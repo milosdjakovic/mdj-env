@@ -7,6 +7,15 @@ rediscover by measuring. The authoring rules live in `docs/PLUGIN-AUTHORING.md`,
 reference in `docs/PLUGIN-CONTRACT.md`, and the workflow for building or changing a plugin in
 the repository's `olm-plugin` skill.
 
+## The migration to Olm.app, where it is planned and tracked
+
+Olm is moving out of Hammerspoon into Olm.app, a native app of its own. The goal, the stages, the
+rules every step follows, how it is tested, and the Progress list with its Next line are all in
+`docs/PLAN-STANDALONE.md`, the one place progress is kept. Any session on this work starts by reading
+its Progress section and its Next line, on a handoff and whenever Milos asks where things stand. What
+was decided, rejected and corrected along the way is `decisions/olm-standalone.md` at the repository
+root, and each step's design note is a `docs/DESIGN-APP-*.md` beside the plan.
+
 ## Names, one word per part a person sees
 
 These are the words for what a person sees, settled by Milos on 2026-11-02, replacing the first

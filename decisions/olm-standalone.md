@@ -2116,3 +2116,13 @@ command against its focused window, which it then had none of, so it dropped it.
 waits in `choose` and runs in `close`, which the stage calls only once the window is ordered out,
 so every app is pressed with its own window key again, the moment a click in its menu bar would
 reach it. Confirmed by Milos for VS Code.
+
+### 2026-11-29 21:28, 8.1 and 8.2 before the remaining tools
+
+Milos asked what to do next once menu search moved, and agreed to this order. Every tool still to
+port has settings in `config/`, and a Swift tool today reads them through a share Hammerspoon writes
+for it, as menu search's `kbd` share and file search's tool paths do. Porting the tools first would
+wire one such share per tool, about eighteen, and rewire each after 8.2. So 8.1, the config's format
+and home, and 8.2, the app reading the config itself, come first, then the rest of stages 6 and 7,
+then 8.3 to 8.7, which are each served well by their shares until then. Doing all of stage 8 first
+was turned down, since 8.3's keymap port is large and holds every tool back for little gain.
