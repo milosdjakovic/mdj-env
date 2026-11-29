@@ -640,6 +640,11 @@ as Lua's `string.lower` does, never by Unicode case rules, or a query with a cap
 would find another memory. In the launcher the memory is the bonus. In any other level
 the row's own `bonus` is.
 
+A typed scope's rows may answer late, menu search's read of an app it has not read yet showing a
+reading row first. When that answer lands outside any request, the Lua side sends the notification
+`launcherRedraw` with `{"level":"<id>"}` for each launcher level open, and the app asks the one its
+shown launcher holds for its rows again, the highlight held, only while that list is on screen.
+
 A spelling the memory holds that is not UTF-8 is never sent. `lib/queryassoc.lua` records a pick
 under every prefix of the query cut by bytes, so a query of letters outside ASCII can leave a
 spelling cut inside a letter, which no JSON can carry. The app walks a typed query's prefixes at

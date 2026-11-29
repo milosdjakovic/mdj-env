@@ -502,8 +502,8 @@ local function runArithmetic(case)
   return {}
 end
 local function runTypedGate(case, file)
-  local answers, quiet = typedSources.gate(case.query, plain(file.words))
-  if answers ~= case.answers or quiet ~= case.quiet then
+  local answers, quiet, rest = typedSources.gate(case.query, plain(file.words))
+  if answers ~= case.answers or quiet ~= case.quiet or rest ~= case.rest then
     return { "wanted answers " .. tostring(case.answers) .. " quiet " .. tostring(case.quiet) .. ", got " ..
       tostring(answers) .. " " .. tostring(quiet) }
   end

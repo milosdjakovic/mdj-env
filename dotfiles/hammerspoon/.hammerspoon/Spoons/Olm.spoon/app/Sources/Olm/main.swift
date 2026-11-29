@@ -573,6 +573,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       // A hosted list's redraw asked by its tool, a timed session ending, step 3.3, where it is up.
       let stage = self.stage
       await bridge.onRedraw { list, hold in Task { @MainActor in stage.redraw(list, hold: hold) } }
+      // The launcher's typed rows answered late, menu search's read, redrawn where it is up.
+      if let launcherList = self.sources[shown.manifest.name] {
+        await bridge.onLauncherRedraw { Task { @MainActor in stage.redraw(launcherList, hold: true) } }
+      }
       await bridge.onEffects { list, effects in Task { @MainActor in stage.applyEffects(list, effects) } }
       // What a hosted list's pane drew in Lua, step 3.3d, drawn where it is up.
       await bridge.onPaneDrawn { list, drawing in Task { @MainActor in stage.drawn(list, drawing) } }

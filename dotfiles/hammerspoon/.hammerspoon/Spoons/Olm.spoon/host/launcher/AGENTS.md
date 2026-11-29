@@ -452,6 +452,19 @@ switch on and Accessibility given, `WindowSize.swift` held to `test/fixtures/win
 and the share carries the floor this load configured as `typed.smallestEdge`. With the switch off
 the gate asks Hammerspoon for a size as before.
 
+Since step 6.10d a typed word whose list the app shows itself is pushed there with no request, read
+from `typed.handOvers` in the share, which `root/compose.lua` builds from the query scope's catalog,
+its `handsTo`, and the bridge's `listsInApp`. A scope for a served tool is never asked of
+Hammerspoon in the app's launcher, so its Lua rows run only in Hammerspoon's own launcher.
+
+A scope the app still asks for that reads the covered app, menu search's `m`, reads the app beneath
+the app's launcher, since every show of that launcher opens a bridge level and the bridge tells this
+host through `bridgeOpened`, which records the covered app and a new open id as `show` does. Before
+that it read whatever Hammerspoon's own launcher last covered, nothing after a reload, and `m `
+answered No match, found by Milos on 2026-11-29.
+
+A late answer reaches the app's launcher too. The root's `refreshLauncher` redraws this launcher and also calls the bridge's `launcherRedraw`, a notification naming each launcher level open, and Olm.app asks the one it shows for its rows again. Without it menu search's reading row stayed in the app's launcher until the next keystroke, found by Milos on 2026-11-29.
+
 ## App enumeration and caching
 
 The installed app list is scanned from the standard app directories and cached.

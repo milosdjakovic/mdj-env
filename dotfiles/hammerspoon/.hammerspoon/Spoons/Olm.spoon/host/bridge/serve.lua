@@ -299,6 +299,9 @@ function M.new(opts)
       -- The app building the catalog itself, step 6.1, so this level serves the typed rows alone.
       typed = what.typed == true and opts.launcher.typedRows ~= nil or nil }
     service.levels[level.id] = level
+    -- Each show of the app's launcher opens a level, so this is its open, told to the launcher so a
+    -- typed scope reading the covered app, menu search's m, reads the app beneath this open.
+    if opts.launcher.opened then opts.launcher.opened() end
     local memory = memoryOut()
     service.sentMemory = {}
     for query, order in pairs(memory) do service.sentMemory[query] = table.concat(order, "\n") end
@@ -882,6 +885,17 @@ function M.new(opts)
   end
 
   service.methods = methods
+
+  --- service.launcherRedraws() -> the params of a launcherRedraw notification for each launcher
+  --- level open, { level = id }, in id order, which the app redraws only where it is on screen.
+  function service.launcherRedraws()
+    local out = {}
+    for id, level in pairs(service.levels) do
+      if level.kind == "launcher" then out[#out + 1] = { level = id } end
+    end
+    table.sort(out, function(a, b) return a.level < b.level end)
+    return out
+  end
 
   --- service.memoryChanges() -> the params of a memory notification, { memory = { [query] = order } },
   --- naming each query whose order differs from what this connection was last sent, a forgotten one

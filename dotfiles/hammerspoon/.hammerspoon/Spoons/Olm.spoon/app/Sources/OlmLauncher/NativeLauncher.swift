@@ -178,6 +178,13 @@ public actor NativeLauncher: ListSource {
     localClaimed = nil
     converts = nil
     if query.text.isEmpty { return RowsAnswer(rows: catalog) }
+    // A typed word for a list the app shows itself hands the list over with no round trip, as the
+    // Lua claim's hand over does, step 6.10d.
+    if let (word, prefix, rest) = TypedGate.word(query.text), let name = share?.gate?.handOvers[word],
+      let token = await inner.nativeToken(name) {
+      localClaimed = true
+      return RowsAnswer(rows: [], handOver: HandOver(token: token, prefix: prefix, query: rest))
+    }
     // A query none of Hammerspoon's other sources can answer is the app's alone, the calculator's
     // and convert's.
     if let gate = localGate(), !gate.asks(query.text) {

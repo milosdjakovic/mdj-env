@@ -260,7 +260,17 @@ public actor BridgedLauncher: ListSource {
     return wire.effects
   }
 
+  /// The token the stage pushes for a list of the app's own by its name, nil where this launcher holds
+  /// no source for it or is not shown, so a typed word can hand over without asking, step 6.10d.
+  public func nativeToken(_ name: String) -> String? {
+    guard shown, natives[name] != nil else { return nil }
+    return WireEffects.native + name
+  }
+
   /// The icons each owner's manifest declares, for the catalog the app builds itself.
+  /// Whether this launcher's open level is the one a launcherRedraw notification names.
+  public func holdsLevel(_ id: String) -> Bool { level == id }
+
   public func icons(_ owners: Set<String>) async -> [String: [String: Icon]] {
     await bridge.icons(owners)
   }

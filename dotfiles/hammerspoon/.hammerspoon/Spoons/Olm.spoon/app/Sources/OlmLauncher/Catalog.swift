@@ -66,6 +66,7 @@ public struct CatalogShare: Sendable {
     guard let words = t["scopeWords"].array, let sources = t["sources"].array else { return nil }
     var gate = TypedGate(scopeWords: Set(words.compactMap(\.string)), sources: Set(sources.compactMap(\.string)))
     gate.smallestEdge = t["smallestEdge"].number
+    for (word, name) in t["handOvers"].object ?? [:] { if let name = name.string { gate.handOvers[word] = name } }
     return gate
   }
 }

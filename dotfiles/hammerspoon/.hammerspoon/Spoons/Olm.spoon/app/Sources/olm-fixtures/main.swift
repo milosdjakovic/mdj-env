@@ -538,6 +538,8 @@ func runTypedGate(_ file: String, _ doc: [String: Any]) {
       fail(file, name, "a source answers it and the gate does not ask")
     } else if c["quiet"] as? Bool == true, asks {
       fail(file, name, "nothing answers plain words and the gate asks")
+    } else if let rest = c["rest"] as? String, TypedGate.word(c["query"] as? String ?? "")?.rest != rest {
+      fail(file, name, "the scope's rest is \(show(rest)), the word split gives \(show(TypedGate.word(c["query"] as? String ?? "")?.rest))")
     } else {
       passed += 1
     }

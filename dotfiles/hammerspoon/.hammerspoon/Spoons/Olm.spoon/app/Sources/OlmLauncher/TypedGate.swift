@@ -15,6 +15,21 @@ public struct TypedGate: Sendable {
   public var sources: Set<String>
   /// Window size's smallest edge as Hammerspoon configured it, nil where the share says none.
   public var smallestEdge: Double?
+  /// Each lowercased word whose list the app shows itself, by that list's name, step 6.10d.
+  public var handOvers: [String: String] = [:]
+
+  /// The word, the text up to and with its whitespace, and the rest, by the scope's
+  /// "^(%S+)%s+(.*)$", nil where the query has no word followed by whitespace.
+  public static func word(_ query: String) -> (word: String, prefix: String, rest: String)? {
+    let b = Array(query.utf8)
+    var i = 0
+    while i < b.count, !isSpace(b[i]) { i += 1 }
+    guard i > 0, i < b.count else { return nil }
+    var j = i
+    while j < b.count, isSpace(b[j]) { j += 1 }
+    let word = String(decoding: b[0..<i].map { ($0 >= 65 && $0 <= 90) ? $0 + 32 : $0 }, as: UTF8.self)
+    return (word, String(decoding: b[0..<j], as: UTF8.self), String(decoding: b[j...], as: UTF8.self))
+  }
 
   public init(scopeWords: Set<String>, sources: Set<String>) {
     self.scopeWords = scopeWords

@@ -2008,6 +2008,10 @@ function obj.run(olm, cfg)
     refreshLauncher = launcherInPlan and function()
       local launcher = modules[launcherIdentity]
       if launcher then launcher:refresh() end
+      -- The same late answer reaches Olm.app's launcher, which asks again only when told, menu
+      -- search's read of an app it had no snapshot for, found by Milos on 2026-11-29.
+      local bridge = modules[(firstPass.identity or {}).bridge or "bridge"]
+      if bridge and type(bridge.launcherRedraw) == "function" then bridge:launcherRedraw() end
     end or nil,
 
     -- The shared when name to predicate table every gated binding is resolved against.
@@ -3497,17 +3501,27 @@ function obj.run(olm, cfg)
               -- What the app needs to know which typed queries Hammerspoon still answers, the typed
               -- rows in the app, every live alias of the query scope and the query sources wired
               -- the way the launcher's are, so a query none of them answers is never asked.
-              local words, sources = {}, {}
+              -- handOvers is each word whose scope hands over to a list the app shows itself, by the
+              -- name the hand over carries, so the app pushes it without asking, step 6.10d.
+              local words, sources, handOvers = {}, {}, {}
               local scopes = modules[plan.identity.queryscope or "queryscope"]
               if scopes and type(scopes.catalog) == "function" then
                 for _, s in ipairs(scopes:catalog()) do
-                  for _, a in ipairs(s.aliases or {}) do words[#words + 1] = tostring(a):lower() end
+                  -- The list a word leads to, the one its scope hands over to, or the scope's own tool,
+                  -- keep awake's, whose word answers rows here and opens nothing.
+                  local to = s.handsTo or s.name
+                  local native = type(to) == "string" and type(bridgeModule.listsInApp) == "function"
+                    and bridgeModule:listsInApp(to)
+                  for _, a in ipairs(s.aliases or {}) do
+                    words[#words + 1] = tostring(a):lower()
+                    if native then handOvers[tostring(a):lower()] = to:lower() end
+                  end
                 end
               end
               for _, identity in ipairs((plan.sets.launcher or {}).queryRows or {}) do
                 if modules[identity] then sources[#sources + 1] = identity end
               end
-              share.typed = { scopeWords = words, sources = sources }
+              share.typed = { scopeWords = words, sources = sources, handOvers = handOvers }
               -- The floor a size source was configured with this load, which the app's own size row
               -- raises a typed edge to, step 6.10c, read off whichever wired source carries one.
               for _, identity in ipairs(sources) do
@@ -3551,6 +3565,9 @@ function obj.run(olm, cfg)
             -- The typed rows alone, for the catalog the app builds itself, step 6.1.
             typedRows = type(launcher.bridgeTypedRows) == "function"
               and function(query) return launcher:bridgeTypedRows(query) end or nil,
+            -- An open of the app's launcher, so the covered app menu search reads is this open's.
+            opened = type(launcher.bridgeOpened) == "function"
+              and function() launcher:bridgeOpened() end or nil,
             -- Return on a row of the app's launcher, step 3.1, through the launcher's own run path.
             choose = function(item, query, hosted) return launcher:bridgeChoose(item, query, hosted) end,
             memoryKey = function(item) return launcher:memoryKeyOf(item) end,

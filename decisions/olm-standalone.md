@@ -2047,3 +2047,48 @@ trimmed wording. Waiting on Milos's trial.
 
 Milos tried a typed size in the app's launcher and said it works. 6.10d, a typed word for a tool
 the app serves opened in the app without asking, is next.
+
+### 2026-11-29 11:24, 6.10d built, a served tool's typed word pushed by the app
+
+Reading what Hammerspoon answered for `k 2h` showed the gap was larger than a round trip. File
+search's `/` came back as a hand over the app pushed, but keep awake's scope has no preview pane, so
+its word answered the Lua plugin's own rows, and choosing one ran the Lua engine's hold while the app
+holds the session since 4.4, the two holding at once. The share now names, for each word, the list
+the app shows itself, the scope's hand over or the scope's own tool where `serves` names it, and the
+app pushes that list straight away with the word as the prefix and the rest as its text. The split is
+the scope's own grammar, held to the `rest` the Lua resolve answers in the gate fixture. Menu search's
+`m` is not served by the app, so it is asked as before and its late rows are left to its own step.
+Waiting on Milos's trial.
+
+### 2026-11-29 11:52, menu search's m in the app's launcher read no app
+
+Milos found `m ` in the app's launcher answering No match while Hyper and E listed Herdr's menus.
+The scope reads the covered app through the Lua launcher's `coveredApp`, which only Hammerspoon's own
+`show` recorded, so after a reload it was nil and the scope answered no rows. Every show of the app's
+launcher opens a bridge level, so `host/bridge/serve.lua` now calls the launcher's `bridgeOpened` there,
+recording the frontmost app, never Hammerspoon or Olm.app, and a new open id, the panel taking no
+focus. A menu read that lands late still waits for the next keystroke in the app's launcher, left to
+menu search's own move. That Menu Search has no launcher row is its manifest's design, a discovery
+opener found through its words and the alias directory, unchanged here.
+
+### 2026-11-29 18:56, menu search's late read now redraws the app's launcher
+
+Milos tried `m ` over Safari, whose menus had not been read yet. The reading row stayed until they
+typed, and then the items showed. The read finished in the background as designed, but its
+`refreshLauncher` redrew only Hammerspoon's own launcher, and the app's launcher asks for rows only
+on a keystroke. This was the limit the 11:52 entry left for later, and it is closed now rather than
+left to menu search's own move, since it shows on every app read for the first time.
+`refreshLauncher` now also calls the bridge's `launcherRedraw`, which sends a `launcherRedraw`
+notification naming each launcher level open. Outside a request only, since inside one the answer
+being built is already the redraw. The app redraws its launcher, highlight held, only when the level
+named is the one its shown launcher holds, and `Stage.redraw` does nothing unless that list is up.
+The pause before the reading row appeared is the first read of Safari's menus, which is large. Hyper
+and E pays the same on a first read.
+
+### 2026-11-29 19:30, 6.10d and menu search's m in the app's launcher confirmed
+
+Milos tried 6.10d and `m ` in the app's launcher, cold and warm, and confirmed both work. They found
+the first read of a big app's menus slow, which is the read itself, `getMenuItems` handing back the
+whole tree at once. Menu search moves into Olm.app next with a streamed read, rows sent to the list as
+each menu is read, and a watcher in Hammerspoon to prewarm copies was turned down by Milos in favour
+of that.

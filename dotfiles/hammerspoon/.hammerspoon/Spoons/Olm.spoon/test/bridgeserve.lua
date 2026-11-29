@@ -152,6 +152,22 @@ ok(remembering.memoryChanges() == nil, "a spelling cut inside a letter never cro
 remembering.methods.hello.run({ protocol = 1 }, {})
 ok(remembering.memoryChanges() == nil, "a new session sends nothing until it opens the launcher again")
 
+-- A late answer the launcher's typed rows waited on, menu search's read, names each launcher level
+-- open so the app asks again for the one on screen, and an open tells the launcher its open.
+local opens = 0
+local late = serve.new({ rpc = rpc, clean = frame.clean, launcher = { memoryKey = memoryKey,
+  rows = function() return {} end, opened = function() opens = opens + 1 end },
+  icons = function() return nil end })
+ok(#late.launcherRedraws() == 0, "no launcher redraw is named before a launcher level opens")
+late.methods.open.run({ what = { launcher = true } })
+late.methods.open.run({ what = { launcher = true } })
+local named = late.launcherRedraws()
+ok(opens == 2 and #named == 2 and named[1].level == "v1" and named[2].level == "v2",
+  "each launcher open is told to the launcher and named for a redraw, in id order")
+late.methods.close.run({ level = "v1" })
+named = late.launcherRedraws()
+ok(#named == 1 and named[1].level == "v2", "a closed launcher level is no longer named")
+
 -- Choosing, step 3.1. A disabled row runs nothing, a run waits for hidden or the fallback, once.
 local picked, later = {}, {}
 local choosing = serve.new({ rpc = rpc, clean = frame.clean, later = function(_, fn) later[#later + 1] = fn end,

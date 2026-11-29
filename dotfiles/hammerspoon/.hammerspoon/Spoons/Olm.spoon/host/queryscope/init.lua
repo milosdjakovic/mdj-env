@@ -187,8 +187,10 @@ function obj:catalog()
   for _, s in ipairs(self._scopes) do
     local aliases = self:aliasesOf(s.name)
     if #aliases > 0 then
+      -- handsTo names the list a scope hands over to, so Olm.app can push its own for a word, 6.10d.
+      local to = s.handOver and type(s.handOverTo) == "table" and s.handOverTo.name or nil
       out[#out + 1] = { name = s.name, title = s.title, icon = s.icon, iconOwner = s.iconOwner or s.name,
-                        aliases = aliases }
+                        aliases = aliases, handsTo = type(to) == "string" and to or nil }
     end
   end
   return out

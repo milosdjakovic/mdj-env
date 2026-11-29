@@ -1909,6 +1909,21 @@ function obj:show(query)
   end
 end
 
+--- Launcher:bridgeOpened()
+--- Method
+--- Olm.app's launcher opened, so this open's covered app and id are recorded as show() records its
+--- own, since a typed scope the app asks for, menu search's m, reads them through coveredApp. The
+--- app's panel does not take focus, so the front app is the one beneath it, and neither this host
+--- nor the app is ever recorded, for the same reason show() keeps itself out.
+function obj:bridgeOpened()
+  self._openId = (self._openId or 0) + 1
+  local front = hs.application.frontmostApplication()
+  local bundle = front and front:bundleID()
+  if front and bundle ~= SELF_BUNDLE and bundle ~= "local.olm.Olm" then
+    self._coveredApp = front
+  end
+end
+
 --- Launcher:coveredApp() -> hs.application, number
 --- Method
 --- The app the launcher opened over and the id of this open. Nil before the first open.

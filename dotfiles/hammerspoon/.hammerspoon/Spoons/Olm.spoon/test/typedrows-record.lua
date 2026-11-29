@@ -42,7 +42,7 @@ local GATE = {
   "5 ft->cm", "100 eur to usd", "to", "km to miles", "10 to", "10 to ", "x to 5", "1920x1080", "1920 x 1080",
   "1920X1080", "1920×1080", "19x1080", "x1080", "1920x", "box 3", "3 boxes", "abc", "2+2", "12%3", "hex 255",
   "255 to hex", "0x1f", "into 5", "token 5", "1 into 2", "5 tons", "v2", "wifi 2", "mail", "ma", "a", "s", "w",
-  "w left", "?", "? ", "3d", "macOS 27", "iPhone 15 Pro",
+  "w left", "?", "? ", "3d", "macOS 27", "iPhone 15 Pro", "k   2h", "K\t\t", "awake 9:30", "/ ", "/  a b ",
 }
 
 local CONVERSIONS = {
@@ -123,8 +123,8 @@ write("windowsize", "rows.json", "windowsize.rows",
 
 local gate = {}
 for i, q in ipairs(GATE) do
-  local answers, quiet = Sources.gate(q, WORDS)
-  gate[i] = { name = q == "" and "empty" or q, query = q, answers = answers, quiet = quiet }
+  local answers, quiet, rest = Sources.gate(q, WORDS)
+  gate[i] = { name = q == "" and "empty" or q, query = q, answers = answers, quiet = quiet, rest = rest }
 end
 write("launcher", "typedgate.json", "launcher.typedgate",
   "Whether a typed source other than the calculator answers each query, the scope over the file's words, convert and window size, and whether it is plain words nothing answers, recorded by test/typedrows-record.lua.",

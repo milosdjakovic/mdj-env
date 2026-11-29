@@ -724,6 +724,16 @@ function obj:_paneDrawn(owner, content, scroll)
     keepScroll = scroll ~= nil and scroll.reset == false })
 end
 
+--- obj:launcherRedraw() tells the app each launcher level it opened to ask for its rows again, a
+--- late answer a typed scope's rows waited on, menu search's read of an app it had not read, since
+--- the app's launcher otherwise asks only on a keystroke. Asked inside a request it is that
+--- answer's own rows already and sends nothing.
+function obj:launcherRedraw()
+  if not self._service then return end
+  if self._facade and self._facade.recording() then return end
+  for _, params in ipairs(self._service.launcherRedraws()) do self:notify("launcherRedraw", params) end
+end
+
 --- obj:memoryChanged() tells the app the launcher's memory moved, after a pick the launcher
 --- recorded, with only the queries whose order differs from what this connection was sent, the
 --- protocol's memory notification. Nothing goes before the app opened a launcher level.
@@ -759,6 +769,13 @@ end
 
 --- obj:serves(identity) -> function or nil
 --- The function the identity's open key runs while Olm.app serves it here, or nil.
+--- obj:listsInApp(identity) -> boolean
+--- Whether the app shows its own list for this tool, the presentation check a hand over makes,
+--- with no side effect, for the launcher share, step 6.10d of docs/PLAN-STANDALONE.md.
+function obj:listsInApp(identity)
+  return type(identity) == "string" and self._serves[identity] == true
+end
+
 function obj:serves(identity)
   -- The piece first and the identity after, so what is asked does not depend on a tool's name.
   local open, app = self:_ready()

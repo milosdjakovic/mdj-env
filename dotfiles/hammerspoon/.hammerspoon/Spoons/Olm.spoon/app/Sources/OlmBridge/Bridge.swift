@@ -63,6 +63,7 @@ public actor Bridge {
   // who redraws one, and each owner's icons as this connection answered them, asked once.
   private var hosted: [String: BridgedLevel] = [:]
   private var redraw: (@Sendable (any ListSource, Bool) -> Void)?
+  private var launcherRedraw: (@Sendable () -> Void)?
   private var applied: (@Sendable (any ListSource, [Effect]) -> Void)?
   private var paneDrawn: (@Sendable (any ListSource, DrawnPane) -> Void)?
   private var ownerIcons: [String: [String: Icon]] = [:]
@@ -111,6 +112,11 @@ public actor Bridge {
   /// word a tool's own code calls outside any request, its field cleared or its placeholder changed.
   public func onEffects(_ fn: @escaping @Sendable (any ListSource, [Effect]) -> Void) {
     applied = fn
+  }
+
+  /// Who asks the launcher a person sees for its rows again, the launcherRedraw notification.
+  public func onLauncherRedraw(_ fn: @escaping @Sendable () -> Void) {
+    launcherRedraw = fn
   }
 
   /// Who hears each global row Hammerspoon's binder ran, by its id, the keyFired notification.
@@ -298,6 +304,12 @@ public actor Bridge {
       let others = (params["effects"].array ?? []).filter { $0["rows"].isNull }
       let wire = WireEffects(others, log: { NSLog("Olm bridge: %@", $0) })
       if !wire.effects.isEmpty { applied?(level, wire.effects) }
+    case "launcherRedraw":
+      // A late answer the launcher's typed rows waited on, menu search's read, asked again where up.
+      guard let id = params["level"].string else { return }
+      for l in launchers where l.shown {
+        if await l.holdsLevel(id) { launcherRedraw?(); return }
+      }
     case "keyFired":
       // A global row the binder ran, step 5.1, which the keys' shadow pairs with a press it heard.
       if let id = params["id"].string { keyFired?(id) }

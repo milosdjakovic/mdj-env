@@ -77,14 +77,15 @@ function M.gate(q, words)
   local byAlias = {}
   for _, w in ipairs(words) do byAlias[w] = { name = w } end
   queryscope._byAlias = byAlias
-  local scoped = queryscope:resolve(q) ~= nil
+  local scope, rest = queryscope:resolve(q)
+  local scoped = scope ~= nil
   _G.hs = stub
   local ok, rows = pcall(convert.rows, convert, q)
   _G.hs = saved
   local converts = ok and rows and #rows > 0
   local sized = windowsize:parse(q) ~= nil
   local answers = scoped or converts or sized
-  return answers, (not answers) and not q:find("%d")
+  return answers, (not answers) and not q:find("%d"), rest
 end
 
 return M
