@@ -12,6 +12,9 @@
 -- test/fixtures/convert/parts.json holds whether plugins/convert takes each query as a conversion,
 -- which Olm.app's Convert.parts answers too.
 --
+-- test/fixtures/windowsize/rows.json holds plugins/windowsize's row for each query over a few
+-- screens, smallest edges and covered apps, which Olm.app's WindowSize answers too.
+--
 -- Rerun after a change to one of those sources made on purpose, and read every changed case.
 --
 -- "$OLM_LUA" test/typedrows-record.lua
@@ -49,12 +52,24 @@ local CONVERSIONS = {
   "10\tkm to mi", "10 km\tto mi", "abc", "", "5", "1->", "->5", "1 ->", "-40 celsius to fahrenheit",
 }
 
+local SIZES = {
+  "1920x1080", "1920X1080", "1920×1080", "1920 x 1080", "  800x600  ", "\t800x600\n", "800 ×600", "800x 600",
+  "19x1080", "0x0", "200x200", "199x200", "5000x5000", "1512x944", "1513x944", "1512x945", "1920*1080",
+  "1920x1080x3", "x1080", "1920x", "1920", "abc", "", "1920 by 1080", "1920xx1080", "1920x1080 ", "007x0080",
+  "99999999999999999999x1080", "1e3x500", "1.5x2", "-100x200", "١٢x٣٤", "1920×", "×1080", "1920 × 1080",
+}
+local SCREENS = { { w = 1512, h = 944 }, { w = 2560, h = 1415 }, { w = 1920.5, h = 1050.25 } }
+
 local WORDS = { "k", "awake", "v", "vpn", "t", "/", "w", "s", "a", "?", "e" }
 
 local function encode(v)
   local t = type(v)
   if v == nil then return "null" end
   if t == "boolean" then return tostring(v) end
+  if t == "number" then
+    if math.type(v) == "integer" or (v == math.floor(v) and math.abs(v) < 2^53) then return string.format("%d", v) end
+    return string.format("%.17g", v)
+  end
   if t == "string" then return '"' .. v:gsub('[%c"\\]', function(c) return string.format("\\u%04x", c:byte()) end) .. '"' end
   if #v > 0 or next(v) == nil then
     local parts = {}
@@ -93,6 +108,18 @@ for i, q in ipairs(CONVERSIONS) do
 end
 write("convert", "parts.json", "convert.parts",
   "Whether plugins/convert takes each query as a conversion, recorded by test/typedrows-record.lua.", "", conversions)
+
+local sized = {}
+for i, q in ipairs(SIZES) do
+  local screen = SCREENS[(i - 1) % #SCREENS + 1]
+  local smallest = (i % 4 == 0) and 50 or 200
+  local app = (i % 3 == 0) and "Safari" or nil
+  sized[i] = { name = (q == "" and "empty" or q) .. " on " .. screen.w .. "x" .. screen.h, query = q,
+    screen = screen, smallest = smallest, app = app, expect = Sources.sized(q, screen, smallest, app) }
+end
+write("windowsize", "rows.json", "windowsize.rows",
+  "Window size's row for each query, its title, subtitle and the size it hands the action, nothing for none, recorded from plugins/windowsize over the window manager's exactSizePlan by test/typedrows-record.lua.",
+  "", sized)
 
 local gate = {}
 for i, q in ipairs(GATE) do

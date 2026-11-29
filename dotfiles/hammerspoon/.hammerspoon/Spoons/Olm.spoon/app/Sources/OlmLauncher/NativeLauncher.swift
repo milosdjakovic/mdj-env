@@ -16,6 +16,25 @@ import OlmBridge
 import CoreGraphics
 import OlmKit
 
+/// What the launcher needs to answer a typed size itself, step 6.10c, handed in by the app, which
+/// holds the window manager.
+public struct SizeHooks: Sendable {
+  /// Whether the app runs the window manager now, the windowsInApp switch on and Accessibility given.
+  public var here: @Sendable () -> Bool
+  /// The visible frame's size of the focused window's screen, and the app in front's name when it
+  /// has a focused window.
+  public var read: @Sendable () async -> (screen: (w: Double, h: Double)?, app: String?)
+  /// Sizes the focused window to exactly this and centres it.
+  public var resize: @Sendable (Double, Double) async -> Void
+  public init(here: @escaping @Sendable () -> Bool,
+              read: @escaping @Sendable () async -> (screen: (w: Double, h: Double)?, app: String?),
+              resize: @escaping @Sendable (Double, Double) async -> Void) {
+    self.here = here
+    self.read = read
+    self.resize = resize
+  }
+}
+
 public actor NativeLauncher: ListSource {
   public nonisolated let manifest: Manifest
   public nonisolated var runsEveryVerb: Bool { false }
@@ -49,6 +68,8 @@ public actor NativeLauncher: ListSource {
   private let convert = Convert(tool: Convert.find())
   /// The query whose conversion the next rowsLanded runs.
   private var converts: String?
+  /// Window size, answered by the app while it runs the window manager, step 6.10c.
+  private let sizes: SizeHooks?
   /// The rows of the plugins the app runs, and the list each opens, docs/DESIGN-APP-PLUGINS.md.
   private let externals: @Sendable () -> [Row]
   private let external: @Sendable (String) async -> (any ListSource)?
@@ -61,7 +82,9 @@ public actor NativeLauncher: ListSource {
               budget: Int? = NativeLauncher.typedBudget,
               say: @escaping @Sendable (String) -> Void = { NSLog("Olm launcher: %@", $0) },
               externals: @escaping @Sendable () -> [Row] = { [] },
-              external: @escaping @Sendable (String) async -> (any ListSource)? = { _ in nil }) {
+              external: @escaping @Sendable (String) async -> (any ListSource)? = { _ in nil },
+              sizes: SizeHooks? = nil) {
+    self.sizes = sizes
     self.externals = externals
     self.external = external
     self.inner = inner
@@ -207,22 +230,31 @@ public actor NativeLauncher: ListSource {
   // MARK: The typed rows the app answers itself
 
   static let calcPrefix = "calc:"
+  static let sizePrefix = "size:"
 
   /// The gate with what the app answers itself taken out, convert where qalc is here, nil from a
   /// share that carries none.
   private func localGate() -> TypedGate? {
     guard var gate = share?.gate else { return nil }
     if convert.tool != nil { gate.sources.remove("convert") }
+    if let sizes, sizes.here() { gate.sources.remove("windowsize") }
     return gate
   }
 
-  /// The calculator's row and convert's, each where Hammerspoon wired it, as the Lua rows read, and
+  /// The calculator's row, window size's and convert's, each where Hammerspoon wired it, as the Lua rows read, and
   /// whether a conversion is still running, its row then the Lua placeholder.
   private func typedHere(_ query: String) async -> ([Row], Bool) {
     let sources = share?.gate?.sources ?? []
     if sources.contains("arithmetic"), let value = Arithmetic.answer(query) {
       return ([Row(key: Self.calcPrefix + value, title: value, subtitle: "Copy the result",
         icon: ownerIcons["arithmetic"]?["arithmetic"], fromQuery: true)], false)
+    }
+    if sources.contains("windowsize"), let sizes, sizes.here(), WindowSize.parse(query) != nil {
+      let (screen, app) = await sizes.read()
+      guard let screen, let size = WindowSize.answer(query, screen: screen,
+        smallest: share?.gate?.smallestEdge ?? 200, app: app) else { return ([], false) }
+      return ([Row(key: Self.sizePrefix + "\(size.width)x\(size.height)", title: size.title, subtitle: size.subtitle,
+        icon: ownerIcons["windowsize"]?["windowsize"], fromQuery: true)], false)
     }
     guard sources.contains("convert"), convert.tool != nil, Convert.parts(query) != nil else { return ([], false) }
     let icon = ownerIcons["convert"]?["convert"]
@@ -287,6 +319,12 @@ public actor NativeLauncher: ListSource {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(value, forType: .string)
       }
+      return [.hide]
+    }
+    if pick.key.hasPrefix(Self.sizePrefix), let sizes {
+      // As the Lua row's launcherRun, the window manager's exact size on the window in front.
+      let parts = pick.key.dropFirst(Self.sizePrefix.count).split(separator: "x")
+      if parts.count == 2, let w = Double(parts[0]), let h = Double(parts[1]) { await sizes.resize(w, h) }
       return [.hide]
     }
     if await inner.holds(pick.key) { return await inner.choose(pick) }

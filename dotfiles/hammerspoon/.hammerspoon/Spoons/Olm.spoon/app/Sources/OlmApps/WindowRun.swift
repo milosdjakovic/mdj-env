@@ -27,7 +27,7 @@ public final class WindowRun: @unchecked Sendable {
   }
 
   /// The actions run here: every one plan.lua answers that a key reaches, the named sizes and Hide
-  /// Others. exactSize is reached from the launcher with a size and stays in Hammerspoon.
+  /// Others. exactSize is reached from the launcher with a size, through run's size, step 6.10c.
   public static func runs(_ action: String, _ settings: WindowSettings) -> Bool {
     if action == "hideAllExceptFocused" || settings.sizes[action] != nil { return true }
     return ["maximize", "center", "fullHeight", "fullHeightReasonableWidth", "reasonableSize", "leftHalf",
@@ -36,16 +36,16 @@ public final class WindowRun: @unchecked Sendable {
   }
 
   /// Runs one action, answering once the frame is written.
-  public func run(_ action: String, depth: Int, settings: WindowSettings) async {
+  public func run(_ action: String, depth: Int, settings: WindowSettings, size: (width: Double, height: Double)? = nil) async {
     await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
       queue.async {
-        self.act(action, depth: depth, settings: settings)
+        self.act(action, depth: depth, settings: settings, size: size)
         done.resume()
       }
     }
   }
 
-  private func act(_ action: String, depth: Int, settings: WindowSettings) {
+  private func act(_ action: String, depth: Int, settings: WindowSettings, size: (width: Double, height: Double)?) {
     if action == "hideAllExceptFocused" {
       DispatchQueue.main.sync { Self.hideOthers() }
       return
@@ -62,6 +62,7 @@ public final class WindowRun: @unchecked Sendable {
     s.gap = settings.gap
     s.sizing = settings.sizing
     s.depth = depth
+    s.size = size
     if let id = snap.id { s.memory = memory[id] ?? [:] }
     var planned = action
     if let named = settings.sizes[action] {

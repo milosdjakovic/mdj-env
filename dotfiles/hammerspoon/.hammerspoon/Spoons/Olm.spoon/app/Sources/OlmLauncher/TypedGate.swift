@@ -13,6 +13,8 @@ public struct TypedGate: Sendable {
   public var scopeWords: Set<String>
   /// The query sources Hammerspoon wired besides the scope, by identity.
   public var sources: Set<String>
+  /// Window size's smallest edge as Hammerspoon configured it, nil where the share says none.
+  public var smallestEdge: Double?
 
   public init(scopeWords: Set<String>, sources: Set<String>) {
     self.scopeWords = scopeWords

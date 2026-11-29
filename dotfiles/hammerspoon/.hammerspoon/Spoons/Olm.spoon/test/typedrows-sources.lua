@@ -34,6 +34,8 @@ convert:configure({ deps = { path = function() return "/qalc" end } })
 local windowsize = load("plugins/windowsize/init.lua")
 if windowsize.init then windowsize:init() end
 
+local windowmanager = load("plugins/windowmanager/init.lua")
+
 local queryscope = load("host/queryscope/init.lua")
 
 local M = {}
@@ -50,6 +52,23 @@ function M.converts(q)
   local ok, rows = pcall(convert.rows, convert, q)
   _G.hs = saved
   return ok and rows ~= nil and #rows > 0
+end
+
+--- Window size's row for q over a screen whose visible frame is screen.w by screen.h, with the
+--- smallest edge and the covered app's name, nil for none: its title, subtitle and the size it hands
+--- the action, the plan the window manager's own exactSizePlan.
+function M.sized(q, screen, smallest, app)
+  local fake = { frame = function() return { x = 0, y = 0, w = screen.w, h = screen.h } end }
+  windowsize:configure({
+    plan = function(w, h) return windowmanager:exactSizePlan(w, h, fake) end,
+    coveredApp = app and function()
+      return { focusedWindow = function() return true end, name = function() return app end }
+    end or nil,
+    smallestEdge = smallest,
+  })
+  local r = windowsize:rows(q)[1]
+  if not r then return nil end
+  return { title = r.title, subtitle = r.subTitle, width = r.item.size.width, height = r.item.size.height }
 end
 
 --- Whether a source other than the calculator answers q, the scope over words, convert and window

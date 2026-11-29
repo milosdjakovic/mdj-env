@@ -447,6 +447,11 @@ the share, the live aliases and the query sources wired. A new query source, or 
 other than a word and a space, changes that gate in the same change, since the gate asks for
 everything only for a source it does not know by name.
 
+Since step 6.10c a typed size is the app's too while it runs the window manager, the windowsInApp
+switch on and Accessibility given, `WindowSize.swift` held to `test/fixtures/windowsize/rows.json`,
+and the share carries the floor this load configured as `typed.smallestEdge`. With the switch off
+the gate asks Hammerspoon for a size as before.
+
 ## App enumeration and caching
 
 The installed app list is scanned from the standard app directories and cached.

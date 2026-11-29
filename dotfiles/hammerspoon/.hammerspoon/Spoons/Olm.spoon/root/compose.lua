@@ -3508,6 +3508,12 @@ function obj.run(olm, cfg)
                 if modules[identity] then sources[#sources + 1] = identity end
               end
               share.typed = { scopeWords = words, sources = sources }
+              -- The floor a size source was configured with this load, which the app's own size row
+              -- raises a typed edge to, step 6.10c, read off whichever wired source carries one.
+              for _, identity in ipairs(sources) do
+                local edge = tonumber(modules[identity]._smallestEdge)
+                if edge then share.typed.smallestEdge = edge end
+              end
               return share
             end)
           end)

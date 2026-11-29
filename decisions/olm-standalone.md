@@ -2029,3 +2029,21 @@ an unknown unit is told apart by the exit status a one shot run gives.
 Milos tried both and said everything works and conversion is much faster: sums and conversions
 answered in the app, typed words, sizes and the rest still asked of Hammerspoon, and Hyper and
 Space opening after a relaunch. 6.10c, window size from the app's own window plan, is next.
+
+### 2026-11-29 10:48, 6.10c built, a typed size answered and run by the app
+
+Window size moved into the app the way the calculator did. The row is the Lua plugin's grammar,
+floor and wording over the window manager's `exactSizePlan`, ported to
+`app/Sources/OlmLauncher/WindowSize.swift` and held to 35 cases recorded from the plugin, and
+choosing it runs `exactSize` through the app's `WindowRun`, which took a size for it. The app answers
+a size only while it runs the window keys itself, since a size it showed but could not run would be a
+row that lies, so with windowsInApp off or Accessibility missing the gate still asks Hammerspoon. The
+floor is read off whichever wired source carries one rather than by the plugin's name, since the dry
+gate refuses the root naming a plugin. With no focused window the screen is the first one, where the
+Lua plan reads the main screen, which differ only on a desk of unequal screens and only in the
+trimmed wording. Waiting on Milos's trial.
+
+### 2026-11-29 10:55, 6.10c tried by Milos
+
+Milos tried a typed size in the app's launcher and said it works. 6.10d, a typed word for a tool
+the app serves opened in the app without asking, is next.

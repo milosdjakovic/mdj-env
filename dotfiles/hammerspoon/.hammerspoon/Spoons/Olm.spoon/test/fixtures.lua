@@ -516,7 +516,17 @@ local function runConvertParts(case)
   return {}
 end
 
+local function runWindowSize(case)
+  local got = typedSources.sized(case.query, plain(case.screen), case.smallest, case.app)
+  local want = case.expect ~= nil and plain(case.expect) or nil
+  if (got == nil) ~= (want == nil) or (got and not near(got, want)) then
+    return { "wanted " .. show(want) .. ", got " .. show(got) }
+  end
+  return {}
+end
+
 local KINDS = {
+  ["windowsize.rows"] = runWindowSize,
   ["convert.parts"] = runConvertParts,
   ["arithmetic.rows"] = runArithmetic,
   ["launcher.typedgate"] = runTypedGate,

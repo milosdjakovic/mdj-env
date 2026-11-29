@@ -553,7 +553,24 @@ func runConvertParts(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+// windowsize.rows, the window size row, recorded from plugins/windowsize by test/typedrows-record.lua.
+func runWindowSize(_ file: String, _ doc: [String: Any]) {
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let name = c["name"] as? String ?? "?"
+    let screen = c["screen"] as? [String: Any] ?? [:]
+    let w = (screen["w"] as? NSNumber)?.doubleValue ?? 0, h = (screen["h"] as? NSNumber)?.doubleValue ?? 0
+    let got = WindowSize.answer(c["query"] as? String ?? "", screen: (w, h),
+      smallest: (c["smallest"] as? NSNumber)?.doubleValue ?? 200, app: c["app"] as? String)
+    let want = (c["expect"] as? [String: Any]).map { e in
+      WindowSize.Answer(title: e["title"] as? String ?? "", subtitle: e["subtitle"] as? String ?? "",
+        width: (e["width"] as? NSNumber)?.doubleValue ?? 0, height: (e["height"] as? NSNumber)?.doubleValue ?? 0)
+    }
+    if got == want { passed += 1 } else { fail(file, name, "wanted \(String(describing: want)), got \(String(describing: got))") }
+  }
+}
+
 let runners: [String: (String, [String: Any]) -> Void] = [
+  "windowsize.rows": runWindowSize,
   "convert.parts": runConvertParts,
   "arithmetic.rows": runArithmetic,
   "launcher.typedgate": runTypedGate,

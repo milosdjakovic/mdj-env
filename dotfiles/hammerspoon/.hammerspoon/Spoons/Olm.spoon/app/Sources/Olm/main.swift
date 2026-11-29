@@ -111,6 +111,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     WindowSettingsCache.shared.set(stamp, settings)
     return settings
   }
+  /// Window size answered and run here while the app runs the window manager, step 6.10c, the
+  /// focused window's screen read as a window key reads it.
+  nonisolated static func sizeHooks() -> SizeHooks {
+    let run = WindowRun(shadow: nil)
+    return SizeHooks(
+      here: { WindowsSwitch.on && AppFocus.allowed },
+      read: {
+        let snap = await WindowRead.snapshot()
+        let screen = snap.screens.first { $0.uuid == snap.screen } ?? snap.screens.first
+        var name: String?
+        if snap.window != nil, let bundle = snap.bundle {
+          name = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first?.localizedName
+        }
+        return (screen.map { ($0.frame.w, $0.frame.h) }, name)
+      },
+      resize: { w, h in
+        guard let settings = windowSettings() else { return }
+        await run.run("exactSize", depth: 0, settings: settings, size: (w, h))
+      })
+  }
   private var appsTimer: Timer?
   // The leaders whose modifier combinations the app claims, step 5.3, docs/DESIGN-APP-KEYS.md.
   private var keyOwner: KeyOwner?
@@ -266,7 +286,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let plugins = PluginHost(bridge: bridge)
     self.plugins = plugins
     let inUse = NativeLauncher(inner: typedLauncher, fallback: shownLauncher, run: context.run,
-      externals: { PluginHost.launcherRows() }, external: { id in await plugins.source(id) })
+      externals: { PluginHost.launcherRows() }, external: { id in await plugins.source(id) },
+      sizes: Self.sizeHooks())
     // Passed through a tee, so each answer it settles on once typing pauses is compared with what
     // Hammerspoon's whole list would have been. A list a typed word handed over is left out.
     let compared = ShadowTee(inUse) { [searcher] query, answer, level in
