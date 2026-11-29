@@ -97,6 +97,19 @@ bridge socket, runs on the trial key Hyper and 0 until step 3.5 gives it Hyper a
   develops be core, accepting that a core plugin cannot be killed or sandboxed. Ours are built into
   the app, and external plugins stay for everyone else's.
 
+- **The config kept in Lua, or moved to JSON, YAML or a property list.** 2026-11-29, 8.1. Lua would
+  have the app embed a Lua runtime only to read its config, and the files are code a reader other
+  than Lua cannot see into. JSON has no comments, which these files are mostly made of. YAML has no
+  Swift reader either and reads a mistyped value as another. A property list is not edited by hand.
+  `docs/DESIGN-APP-CONFIG.md`.
+- **TOMLKit for the app's TOML.** 2026-11-29, 8.1. It wraps the C++ toml++ library, would be the
+  app's first package from outside this repository, and would still leave the Lua side a reader that
+  has to agree with it. A stated subset read by one reader on each side, held to shared fixtures, was
+  chosen instead.
+- **The config in `~/.olm/config/` or kept in `~/.hammerspoon/config/`.** 2026-11-29, 8.1. `~/.olm` is
+  this machine's state and none of it is in git, so a tracked folder there mixes the two. The
+  Hammerspoon folder goes with Hammerspoon.
+
 ## Log
 
 - 2026-11-05 14:37. The route was settled with Milos in one conversation. Three read only sweeps
@@ -2126,3 +2139,16 @@ wire one such share per tool, about eighteen, and rewire each after 8.2. So 8.1,
 and home, and 8.2, the app reading the config itself, come first, then the rest of stages 6 and 7,
 then 8.3 to 8.7, which are each served well by their shares until then. Doing all of stage 8 first
 was turned down, since 8.3's keymap port is large and holds every tool back for little gain.
+
+### 2026-11-29 22:12, the config's format and home decided, 8.1
+
+Milos took every recommendation of `docs/DESIGN-APP-CONFIG.md`, which closes open question 7. The
+config becomes TOML in a stated subset, comments, tables, arrays of tables, quoted keys, strings,
+numbers, booleans, arrays and inline tables, read by a Swift reader in the app and by
+`lib/ui/toml.lua` grown to the same subset, both held to one set of fixtures. It lives in
+`~/.config/olm/`, linked from a new `dotfiles/olm` package and kept a real directory through its
+`NO-FOLD`, with this machine's copies in `machine/` inside it. What the Lua files compute moves into
+the readers and `root/compose.lua`. The bridge's flip switches go to a `migration.toml` of their own,
+retired at 9.2. Another machine's files are converted only on that machine, through `--capture`,
+with `src/setup-hammerspoon-apps.sh` reading both forms meanwhile. The settings store and the plugin
+manifests are left as they are. 8.2 is next.

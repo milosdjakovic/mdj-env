@@ -23,7 +23,7 @@ gets one line under it saying where it stands and on which branch. A decided ope
 ticked with what was decided, and the decision goes into `decisions/olm-standalone.md` in the same
 commit.
 
-Next, as of 2026-11-29. The order Milos agreed on 2026-11-29: 8.1 and 8.2 first, so every tool still to port reads its settings from the config the app owns rather than from a share Hammerspoon writes for it, which would be wired once per tool now and again after 8.2. Then the rest of stage 6, 6.4 Workspaces, 6.5 the clipboard, 6.6 emoji, 6.8 input sources, 6.9 text case and 6.11 System Settings panes, then stage 7, display profiles first, and 8.3 to 8.7 last, as the steps that let Hammerspoon be switched off in stage 9. 8.1 starts with a design note for Milos to decide from, the format, the folder, the files that move and how Hammerspoon keeps reading them, before anything is converted. Waiting on Milos's trial: 5.1, 5.2, 5.3 the plain combinations, 6.2 and 6.2b, and Olm Settings from S.2. Done most recently: 6.7 menu search, 6.10a to 6.10d.
+Next, as of 2026-11-29. The order Milos agreed on 2026-11-29: 8.1 and 8.2 first, so every tool still to port reads its settings from the config the app owns rather than from a share Hammerspoon writes for it, which would be wired once per tool now and again after 8.2. Then the rest of stage 6, 6.4 Workspaces, 6.5 the clipboard, 6.6 emoji, 6.8 input sources, 6.9 text case and 6.11 System Settings panes, then stage 7, display profiles first, and 8.3 to 8.7 last, as the steps that let Hammerspoon be switched off in stage 9. 8.1 is decided, `docs/DESIGN-APP-CONFIG.md`, and 8.2 is under way, the golden of the resolved config first. Waiting on Milos's trial: 5.1, 5.2, 5.3 the plain combinations, 6.2 and 6.2b, and Olm Settings from S.2. Done most recently: 6.7 menu search, 6.10a to 6.10d.
 
 Stage 0, contracts
 - [x] 0.1 The decision record, 2026-11-05
@@ -181,7 +181,8 @@ Stage 7, our other plugins, one per step, each a core plugin built into the app 
 - [ ] Eyedropper
 
 Stage 8, Olm's own config and settings, added on 2026-11-28, asked by Milos
-- [ ] 8.1 The config's format and home decided, open question 7, with Milos
+- [x] 8.1 The config's format and home decided, open question 7, with Milos, 2026-11-29
+  - Its design note is written, `docs/DESIGN-APP-CONFIG.md`, on 2026-11-29. Recommended TOML in a stated subset with a reader on each side held to shared fixtures, `~/.config/olm/` from a new `dotfiles/olm` package kept a real directory, the bridge's switches in a `migration.toml` of their own, and other machines' files converted only on their own machine. Milos took every recommendation on 2026-11-29.
 - [ ] 8.2 The config read by the app, every file under `config/`, Hammerspoon reading the same files until it goes
 - [ ] 8.3 The keymap compiled in the app, `lib/keymap.lua` ported, shadowed against `keymap.json` and flipped
 - [ ] 8.4 Settings decided by the app, the declarations, the checks and the store, Hammerspoon reading the store
@@ -203,7 +204,7 @@ Open questions
 - [ ] 4 Leaders in a password field
 - [ ] 5 The calculator
 - [ ] 6 Lua after Hammerspoon
-- [ ] 7 The config's format and home, decided at 8.1
+- [x] 7 The config's format and home, TOML in a stated subset in `~/.config/olm/`, 2026-11-29
 
 ## Open measurements
 
@@ -1323,4 +1324,6 @@ before Hammerspoon is switched off.
    is gone. Decided in stage 6.
 7. The config's format and home once the app reads it, TOML in a folder of its own recommended,
    with the Lua side reading the same files until it goes. Decided at 8.1, with Milos, added on
-   2026-11-28.
+   2026-11-28. Decided 2026-11-29 by Milos, TOML in a stated subset read by one reader on each side
+   held to shared fixtures, in `~/.config/olm/` from a `dotfiles/olm` package kept a real directory,
+   `docs/DESIGN-APP-CONFIG.md`.
