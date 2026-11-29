@@ -154,8 +154,8 @@ Stage 6, the core in the app, one per step
 - [ ] 6.4 Workspaces
 - [ ] 6.5 The clipboard, the monitor and the store together
 - [ ] 6.6 Emoji
-- [ ] 6.7 Menu search
-  - Built on 2026-11-29 ahead of 6.3 to 6.6 on Milos's ask, after a cold `m ` over Safari waited on `getMenuItems` walking the whole tree. A core list in Swift, `app/Plugins/MenuSearch`, with a streamed read, `docs/DESIGN-APP-MENU-SEARCH.md`, breadth first through the accessibility API on a thread of its own, one request per item, each menu's items on screen as it is read. Its rows, keys, run order and file names are held to 25 cases recorded from `plugins/menusearch/rows.lua` and `lib/recency.lua` in `test/fixtures/menusearch/rows.json`, and shortcuts are spelled from the `kbd` share `kbd.vocabulary()` writes. `menuSearch` joined `serves`. Milos found Safari, Chrome, VS Code and Herdr super fast cold. To be confirmed by Milos.
+- [x] 6.7 Menu search, 2026-11-29, `35b00286`
+  - Built on 2026-11-29 ahead of 6.3 to 6.6 on Milos's ask, after a cold `m ` over Safari waited on `getMenuItems` walking the whole tree. A core list in Swift, `app/Plugins/MenuSearch`, with a streamed read, `docs/DESIGN-APP-MENU-SEARCH.md`, breadth first through the accessibility API on a thread of its own, one request per item, each menu's items on screen as it is read. Its rows, keys, run order and file names are held to 25 cases recorded from `plugins/menusearch/rows.lua` and `lib/recency.lua` in `test/fixtures/menusearch/rows.json`, and shortcuts are spelled from the `kbd` share `kbd.vocabulary()` writes. `menuSearch` joined `serves`. Milos found Safari, Chrome, VS Code and Herdr super fast cold, first rows in 20 to 60 ms. An item is pressed once the list's window is down, which VS Code needed. Confirmed by Milos on 2026-11-29.
 - [ ] 6.8 Input sources
 - [ ] 6.9 Text case
 - [ ] 6.10 The calculator and convert, with window size and the typed words, the typed rows in the app, asked by Milos on 2026-11-28 so typing in the launcher never asks Hammerspoon
