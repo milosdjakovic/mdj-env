@@ -3334,6 +3334,11 @@ function obj.run(olm, cfg)
     if bridgeModule and type(bridgeModule.share) == "function" and swift and swift.look then
       bridgeModule:share("chooser", function() return swift.look({ bottomBar = function() return nil end }) end)
     end
+    -- lib/kbd.lua's vocabulary, so a shortcut the app reads, a menu item's, is spelled as kbd.text
+    -- spells it and no glyph is written in Swift, docs/DESIGN-APP-MENU-SEARCH.md.
+    if bridgeModule and type(bridgeModule.share) == "function" then
+      bridgeModule:share("kbd", function() return kbdLib.vocabulary() end)
+    end
     -- Every setting the Olm Settings window shows, each plugin a person can switch off among them,
     -- with what this load has, docs/DESIGN-APP-SETTINGS.md. Written once at load.
     -- The app's own app keys, laid over the sheets and the launcher as it sends them, step 6.2b.

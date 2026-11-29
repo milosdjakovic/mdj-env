@@ -62,14 +62,17 @@ let package = Package(
       exclude: ["olm-plugin.json", "README.md"]),
     // Keep Awake, a core list since step 4.4, the port of plugins/caffeinate.
     .target(name: "KeepAwakePlugin", dependencies: ["OlmKit"], path: "Plugins/KeepAwake"),
+    // Menu Search, a core list with a streamed read, the port of plugins/menusearch,
+    // docs/DESIGN-APP-MENU-SEARCH.md.
+    .target(name: "MenuSearchPlugin", dependencies: ["OlmKit"], path: "Plugins/MenuSearch"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins",
-        "FileSearchPlugin", "BrowserSwitcherPlugin", "KeepAwakePlugin"],
+        "FileSearchPlugin", "BrowserSwitcherPlugin", "KeepAwakePlugin", "MenuSearchPlugin"],
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",
-      "KeepAwakePlugin", "OlmLauncher"],
+      "KeepAwakePlugin", "MenuSearchPlugin", "OlmLauncher"],
       path: "Sources/olm-fixtures", swiftSettings: v5),
     // The bridge checked over a socket of its own, a fake Hammerspoon answering it.
     .executableTarget(name: "olm-bridge-check", dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings"],

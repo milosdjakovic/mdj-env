@@ -493,6 +493,51 @@ local function runKeepAwake(case, file)
   return {}
 end
 
+-- menusearch.rows, Menu Search's rows, keys, the order runs give and bundle file names, replayed
+-- against plugins/menusearch/rows.lua and lib/recency.lua, as test/menusearch-record.lua recorded them.
+local menuRows = assert(loadfile(spoon .. "plugins/menusearch/rows.lua"))()
+local menuKbd = assert(loadfile(spoon .. "lib/kbd.lua"))()
+local menuRecency = assert(loadfile(spoon .. "lib/recency.lua"))()
+local menuKeyed = setmetatable({}, { __mode = "k" })
+local function runMenuSearch(case, file)
+  local keyed = menuKeyed[file]
+  if not keyed then
+    local list = {}
+    for _, c in ipairs(file.cases) do
+      if c.kind == "row" then
+        local char = c.char ~= "" and c.char or nil
+        list[#list + 1] = { path = plain(c.path), shortcut = menuRows.shortcut(menuKbd, char, plain(c.mods)) }
+      end
+    end
+    keyed = menuRows.keyedList(list)
+    menuKeyed[file] = keyed
+  end
+  local got
+  if case.kind == "row" then
+    local at = 0
+    for _, c in ipairs(file.cases) do
+      if c.kind == "row" then at = at + 1 end
+      if c == case then break end
+    end
+    local row = menuRows.buildRow(keyed[at], nil, nil)
+    got = { key = keyed[at].key, title = row.title, subtitle = row.subTitle, filterText = row.filterText,
+      keywords = row.keywords }
+  elseif case.kind == "order" then
+    local key = "fixtures.menusearch"
+    hs.settings.set(key, nil)
+    local rec = menuRecency.new({ settingsKey = key, limit = case.limit > 0 and case.limit or nil })
+    for _, k in ipairs(case.touches) do rec.touch(k) end
+    local order = {}
+    for i, k in ipairs(rec.order(keyed, function(x) return x.key end)) do order[i] = k.key end
+    got = { order = order, recent = hs.settings.get(key) or {} }
+  else
+    local name = menuRows.encodeBundleId(case.bundle)
+    got = { name = name, back = menuRows.decodeBundleId(name) }
+  end
+  if not near(got, plain(case.expect)) then return { "wanted " .. show(case.expect) .. ", got " .. show(got) } end
+  return {}
+end
+
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
 local typedSources = assert(loadfile(here .. "typedrows-sources.lua"))()
@@ -531,6 +576,7 @@ local KINDS = {
   ["arithmetic.rows"] = runArithmetic,
   ["launcher.typedgate"] = runTypedGate,
   ["keepawake.rows"] = runKeepAwake,
+  ["menusearch.rows"] = runMenuSearch,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,

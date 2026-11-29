@@ -22,6 +22,7 @@
 import AppKit
 import FileSearchPlugin
 import KeepAwakePlugin
+import MenuSearchPlugin
 import OlmApps
 import OlmBridge
 import OlmKeys
@@ -276,7 +277,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // serves names caffeinate.
     let keepAwake = KeepAwake(store: olm.appendingPathComponent("state/caffeinate"))
     self.keepAwake = keepAwake
-    let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake]
+    // Menu Search, its key, its typed words and its list here once config/plugins.lua's serves names
+    // menuSearch, docs/DESIGN-APP-MENU-SEARCH.md.
+    let menuSearch = MenuSearch(context: context)
+    let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
+      menuSearch.manifest.name: menuSearch]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
@@ -298,7 +303,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       let claimed = await inUse.claimed
       await MainActor.run { CatalogCompare.shadow?.settled(query: query, keys: keys, status: answer.status, claimed: claimed) }
     }
-    sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
+    sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)

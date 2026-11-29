@@ -2092,3 +2092,27 @@ the first read of a big app's menus slow, which is the read itself, `getMenuItem
 whole tree at once. Menu search moves into Olm.app next with a streamed read, rows sent to the list as
 each menu is read, and a watcher in Hammerspoon to prewarm copies was turned down by Milos in favour
 of that.
+
+### 2026-11-29 20:06, menu search moved into Olm.app with a streamed read
+
+Built on Milos's ask after the cold `m ` over Safari, step 6.7 ahead of the steps before it. Olm.app
+reads the menus itself, breadth first, one `AXUIElementCopyMultipleAttributeValues` per item, a
+quarter second timeout on every element, and sends each menu's items to the list through the
+stage's pending loop as it is read, so the top level menus land before the deep submenus. A warm
+open shows the saved copy at once and adds new items at the end, dimming only after the read is
+whole, since before that an item may only not have been read yet. A read the five second limit cuts
+short is saved only where there was no copy. Milos tried Safari, Chrome, VS Code and Herdr cold and
+found them super fast. The app's own NSLog lines read as private in the system log, so each read's
+timing goes to `~/.olm/log/menusearch.jsonl`. Rejected on the way, a Hammerspoon watcher prewarming
+copies on app switch and polling reads until three matched, both turned down by Milos for this.
+The saved copies are the app's own, `~/.olm/cache/menusearch-app`, so going back to the Lua plugin
+finds its own cache untouched.
+
+### 2026-11-29 21:09, a menu item is pressed once the list's window is down
+
+Milos found every app ran a chosen menu item except VS Code. The press went 40 ms after Return,
+while the list was still fading out and still held the keyboard, and an Electron app runs a menu
+command against its focused window, which it then had none of, so it dropped it. The press now
+waits in `choose` and runs in `close`, which the stage calls only once the window is ordered out,
+so every app is pressed with its own window key again, the moment a click in its menu bar would
+reach it. Confirmed by Milos for VS Code.

@@ -13,6 +13,7 @@ import OlmLook
 import OlmSearch
 import FileSearchPlugin
 import KeepAwakePlugin
+import MenuSearchPlugin
 import OlmLauncher
 
 var failures = 0, passed = 0, skipped = 0
@@ -517,6 +518,57 @@ func runKeepAwake(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+// menusearch.rows, Menu Search's rows, keys, the order runs give and bundle file names, MenuModel
+// against what plugins/menusearch/rows.lua and lib/recency.lua answered when test/menusearch-record.lua
+// recorded them, the shortcut spelled from the lib/kbd.lua vocabulary written beside the cases.
+func runMenuSearch(_ file: String, _ doc: [String: Any]) {
+  guard let vdata = try? JSONSerialization.data(withJSONObject: doc["vocabulary"] ?? [:]),
+    let vocabulary = KeyVocabulary.parse(vdata) else { fail(file, "vocabulary", "not readable"); return }
+  let cases = (doc["cases"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
+  let rowCases = cases.filter { $0["kind"] as? String == "row" }
+  let items = rowCases.map { c -> MenuItem in
+    let char = c["char"] as? String ?? ""
+    return MenuItem(path: c["path"] as? [String] ?? [], shortcut: vocabulary.spell(char.isEmpty ? nil : char,
+      mods: c["mods"] as? [String] ?? []))
+  }
+  let keyed = MenuModel.keyed(items)
+  for (i, c) in rowCases.enumerated() {
+    let want = c["expect"] as? [String: Any] ?? [:]
+    let row = MenuModel.row(keyed[i], bundle: nil)
+    var problems: [String] = []
+    if keyed[i].key != want["key"] as? String { problems.append("key wanted \(show(want["key"])), got \(show(keyed[i].key))") }
+    if row.title != want["title"] as? String { problems.append("title wanted \(show(want["title"])), got \(show(row.title))") }
+    if row.subtitle != want["subtitle"] as? String { problems.append("subtitle wanted \(show(want["subtitle"])), got \(show(row.subtitle))") }
+    if row.filterText != want["filterText"] as? String { problems.append("filterText wanted \(show(want["filterText"])), got \(show(row.filterText))") }
+    let keywords = row.keywords.joined(separator: " \u{25B8} ")
+    if keywords != want["keywords"] as? String { problems.append("keywords wanted \(show(want["keywords"])), got \(show(keywords))") }
+    let name = (c["path"] as? [String] ?? []).joined(separator: " > ")
+    if problems.isEmpty { passed += 1 } else { fail(file, "row " + name, problems.joined(separator: "; ")) }
+  }
+  for c in cases where c["kind"] as? String == "order" {
+    let want = c["expect"] as? [String: Any] ?? [:]
+    let limit = (c["limit"] as? NSNumber)?.intValue ?? 0
+    var recent: [String] = []
+    for key in c["touches"] as? [String] ?? [] { recent = MenuModel.touched(recent, key, limit: limit > 0 ? limit : Int.max) }
+    let order = MenuModel.ordered(keyed, recent: recent).map(\.key)
+    var problems: [String] = []
+    if order != want["order"] as? [String] { problems.append("order wanted \(show(want["order"])), got \(show(order))") }
+    if recent != want["recent"] as? [String] { problems.append("recent wanted \(show(want["recent"])), got \(show(recent))") }
+    let name = c["name"] as? String ?? "?"
+    if problems.isEmpty { passed += 1 } else { fail(file, "order " + name, problems.joined(separator: "; ")) }
+  }
+  for c in cases where c["kind"] as? String == "file" {
+    let want = c["expect"] as? [String: Any] ?? [:]
+    let bundle = c["bundle"] as? String ?? ""
+    let name = MenuModel.fileName(bundle)
+    var problems: [String] = []
+    if name != want["name"] as? String { problems.append("name wanted \(show(want["name"])), got \(show(name))") }
+    let back = MenuModel.bundle(fromFileName: name)
+    if back != want["back"] as? String { problems.append("back wanted \(show(want["back"])), got \(show(back))") }
+    if problems.isEmpty { passed += 1 } else { fail(file, "file " + bundle, problems.joined(separator: "; ")) }
+  }
+}
+
 // arithmetic.rows, the calculator's row, recorded from plugins/arithmetic by test/typedrows-record.lua.
 func runArithmetic(_ file: String, _ doc: [String: Any]) {
   for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
@@ -577,6 +629,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "arithmetic.rows": runArithmetic,
   "launcher.typedgate": runTypedGate,
   "keepawake.rows": runKeepAwake,
+  "menusearch.rows": runMenuSearch,
   "windows.plan": runWindowPlan,
   "stage.prefix": runPrefix,
   "filesearch.parse": runParse,

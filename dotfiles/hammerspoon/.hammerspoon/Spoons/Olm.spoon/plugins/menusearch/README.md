@@ -12,3 +12,7 @@ the alias reaches it there.
 
 While the list is open, j and k move, i runs the highlighted item, and x closes
 it.
+
+Where the olmapp piece is on, Olm.app serves it, `app/Plugins/MenuSearch`, with a streamed read,
+see `docs/DESIGN-APP-MENU-SEARCH.md`. `rows.lua` holds the pure half both sides are checked against
+by `test/fixtures/menusearch/rows.json`, recorded by `test/menusearch-record.lua`.

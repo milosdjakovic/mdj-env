@@ -212,6 +212,17 @@ function M.binding(keyName, mods, leader)
   return M.chord(keys)
 end
 
+--- kbd.vocabulary() -> the vocabulary as plain data, for Olm.app to spell a chord as kbd.text does,
+--- the modifiers in the menu bar's order with their glyphs, every named key's glyph by its name and
+--- every key folded with Shift by its name, docs/DESIGN-APP-MENU-SEARCH.md.
+function M.vocabulary()
+  local modifiers, named, shifted = {}, {}, {}
+  for i, m in ipairs(M.MODIFIERS) do modifiers[i] = { name = m.name, glyph = m.glyph } end
+  for name, k in pairs(NAMED) do named[name] = k.glyph end
+  for name, k in pairs(SHIFTED) do shifted[name] = k.glyph end
+  return { modifiers = modifiers, named = named, shifted = shifted }
+end
+
 --- kbd.of(...) -> chord. Shorthand for a chord written in code, kbd.of(kbd.Cmd, kbd.Return).
 function M.of(...) return M.chord({ ... }) end
 

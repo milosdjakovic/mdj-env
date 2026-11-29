@@ -108,7 +108,10 @@ return {
     -- checked against plugins/caffeinate/rows.lua by test/fixtures/keepawake, and its session held by
     -- the app, which took over the one Hammerspoon kept. Taking it out is the way back, the app's
     -- session in ~/.olm/state/caffeinate then left for the app alone.
-    serves = { "fileSearch", "caffeinate" },
+    -- Menu Search is the app's since 2026-11-29, a core list in Swift with a streamed read,
+    -- docs/DESIGN-APP-MENU-SEARCH.md, its saved copies its own in ~/.olm/cache/menusearch-app.
+    -- Taking it out is the way back, the Lua plugin then serving with its own cache.
+    serves = { "fileSearch", "caffeinate", "menuSearch" },
     -- Whether the bridge connects to the app's socket, ~/.olm/run/bridge.sock, and serves the
     -- launcher read only, step 2.2 of the plan. On since step 2.3, where the olmapp piece is on,
     -- which is the only place the bridge acts, and turning it off again is the way back.
