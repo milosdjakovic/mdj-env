@@ -341,7 +341,9 @@ Tab and the sidebar's Olm row.
   manifest's `surface.extra` row on it refuses that surface, both naming Olm Settings.
 - **The four launcher rows are gone.** Olm Chooser, Olm Placement, Olm Theme and Olm Plugins keep
   their lists and their `registry.open`, so `olmtheme.open` and the rest can still be given a key in
-  `config/keymap.lua`, which is how a machine without Olm.app changes these.
+  `config/keymap.lua`, which is how a machine without Olm.app changes these. The four plugins were
+  removed on 2026-11-30 with Milos's word, together with the root words only they read and the
+  staged plugin switch only Olm Plugins used, so Olm Settings is the one place these change.
 - **Window Management.** A manifest may now declare `settings`, the contract's section of that
   name. The window manager declares its move and resize steps, pressed and held, its smallest
   width and height, and its default width and height, each a path into its own data, and the root

@@ -140,7 +140,6 @@ The other readers of `config/` move in the same step, each named so none is miss
 - `theme-emit`
 - `src/setup-hammerspoon-apps.sh`
 - `test/parity-lib.lua`
-- `plugins/olmtheme`
 - `lib/ui/style.lua`, `lib/ui/appearance.lua` and the default provider's `init.lua`
 
 The hammerspoon module's `AGENTS.md` also lists a `config/workspaces/` folder that no longer

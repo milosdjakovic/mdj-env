@@ -1388,7 +1388,7 @@ pairs, both declared once in the actions pane's manifest and drawn by stamping i
 
 One of many is the active display profile, the chosen theme, the overlay placement, the input
 source in use, and every choice of an actions pane setting. Each by itself is a plugin switched on
-in Olm Plugins and a browser enabled in BrowserTabs. A row whose other choices keep a picture of
+in Olm Settings and a browser enabled in BrowserTabs. A row whose other choices keep a picture of
 their own, an input source's flag, an audio device's side, a tmux window, sets `chosen = true` on
 the one in force and leaves `chosen` unset on the others, so they keep their picture. Each pair
 differs by shape, the dot or the check, never by colour alone, so it reads to a person who cannot

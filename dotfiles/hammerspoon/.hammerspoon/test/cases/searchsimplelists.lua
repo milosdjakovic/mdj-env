@@ -1,6 +1,5 @@
 -- Unit case for the simple lists that moved onto the shared search in phase two of
--- docs/PLAN-UNIFIED-SEARCH.md, Workspaces, DisplayProfiles, TmuxSessions, the Olm Plugins
--- page and the Olm Placement list. The first row under a typed query is checked by name wherever a pinned row
+-- docs/PLAN-UNIFIED-SEARCH.md, Workspaces, DisplayProfiles, and TmuxSessions. The first row under a typed query is checked by name wherever a pinned row
 -- leads the resting list, since the first row is what the highlight and Enter land on. Each chooser is
 -- loaded by path over a fake api and its rows are ranked through the real rank.lua and
 -- match.lua, since what is under test is that the supplier hands back every row and that the
@@ -220,37 +219,3 @@ do
   check("the scope returns every window for the engine to filter", #M.scopeRows("vic") == 3)
 end
 
---------------------------------------------------------------------------------
--- The Olm Plugins page, and the Olm Placement list
---------------------------------------------------------------------------------
-
-do
-  local catalog = {
-    { identity = "calendar", about = { title = "Calendar" }, needs = {}, disabled = false },
-    { identity = "clipboard", about = { title = "Clipboard" }, needs = {}, disabled = false,
-      pending = true, after = { off = true } },
-    { identity = "olmplugins", about = { title = "Olm Plugins" }, needs = {}, disabled = false },
-  }
-  local M = load("plugins/olmplugins/init.lua")
-  M:configure({
-    pluginCatalog = function() return catalog end,
-    pluginCascade = function() return {} end,
-    stagePluginSwitch = function() return true end,
-  })
-  local rows = M.rows()
-  check("the Plugins page lists only plugins, with no apply row even while one is staged",
-    titles(rows) == "Calendar,Clipboard,Olm Plugins", titles(rows))
-  local kept = ranked(rows, "clip")
-  check("with clip typed the first row, where Enter lands, is Clipboard",
-    titles(kept) == "Clipboard", titles(kept))
-  kept = ranked(rows, "off")
-  check("a plugin's state words are not searched", #kept == 0, titles(kept))
-
-  local P = load("plugins/olmplacement/init.lua")
-  P:configure({
-    overlayPlacementMode = function() return "cursor" end,
-    setOverlayPlacementMode = function() end,
-  })
-  kept = ranked(P.rows(), "active")
-  check("a placement option is found by its title", titles(kept) == "With the Active Window", titles(kept))
-end

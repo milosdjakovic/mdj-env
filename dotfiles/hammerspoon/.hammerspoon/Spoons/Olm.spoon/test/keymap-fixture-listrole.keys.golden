@@ -27,10 +27,6 @@ META	i	any	launcherOpen	100	launcher
 META	i	any	menuSearchOpen	100	menuSearch
 META	i	any	obsidianOpen	100	obsidian
 META	i	any	olmAppPluginOpen	100	olmAppPlugin
-META	i	any	olmchooserOpen	100	olmchooser
-META	i	any	olmplacementOpen	100	olmplacement
-META	i	any	olmpluginsOpen	100	olmplugins
-META	i	any	olmthemeOpen	100	olmtheme
 META	i	any	processesOpen	100	processes
 META	i	any	speedtestOpen	100	speedtest
 META	i	any	textCaseOpen	100	textCase
@@ -51,10 +47,6 @@ META	j	any	launcherOpen	100	launcher
 META	j	any	menuSearchOpen	100	menuSearch
 META	j	any	obsidianOpen	100	obsidian
 META	j	any	olmAppPluginOpen	100	olmAppPlugin
-META	j	any	olmchooserOpen	100	olmchooser
-META	j	any	olmplacementOpen	100	olmplacement
-META	j	any	olmpluginsOpen	100	olmplugins
-META	j	any	olmthemeOpen	100	olmtheme
 META	j	any	processesOpen	100	processes
 META	j	any	speedtestOpen	100	speedtest
 META	j	any	textCaseOpen	100	textCase
@@ -75,10 +67,6 @@ META	k	any	launcherOpen	100	launcher
 META	k	any	menuSearchOpen	100	menuSearch
 META	k	any	obsidianOpen	100	obsidian
 META	k	any	olmAppPluginOpen	100	olmAppPlugin
-META	k	any	olmchooserOpen	100	olmchooser
-META	k	any	olmplacementOpen	100	olmplacement
-META	k	any	olmpluginsOpen	100	olmplugins
-META	k	any	olmthemeOpen	100	olmtheme
 META	k	any	processesOpen	100	processes
 META	k	any	speedtestOpen	100	speedtest
 META	k	any	textCaseOpen	100	textCase
@@ -125,10 +113,6 @@ META	x	any	inputsourcesOpen	100	inputsources
 META	x	any	menuSearchOpen	100	menuSearch
 META	x	any	obsidianOpen	100	obsidian
 META	x	any	olmAppPluginOpen	100	olmAppPlugin
-META	x	any	olmchooserOpen	100	olmchooser
-META	x	any	olmplacementOpen	100	olmplacement
-META	x	any	olmpluginsOpen	100	olmplugins
-META	x	any	olmthemeOpen	100	olmtheme
 META	x	any	processesOpen	100	processes
 META	x	any	speedtestOpen	100	speedtest
 META	x	any	textCaseOpen	100	textCase
@@ -151,10 +135,6 @@ field	,	cmd	launcherOpen	100	launcher
 field	,	cmd	menuSearchOpen	100	menuSearch
 field	,	cmd	obsidianOpen	100	obsidian
 field	,	cmd	olmAppPluginOpen	100	olmAppPlugin
-field	,	cmd	olmchooserOpen	100	olmchooser
-field	,	cmd	olmplacementOpen	100	olmplacement
-field	,	cmd	olmpluginsOpen	100	olmplugins
-field	,	cmd	olmthemeOpen	100	olmtheme
 field	,	cmd	processesOpen	100	processes
 field	,	cmd	speedtestOpen	100	speedtest
 field	,	cmd	textCaseOpen	100	textCase
@@ -175,10 +155,6 @@ field	/	cmd	launcherOpen	100	launcher
 field	/	cmd	menuSearchOpen	100	menuSearch
 field	/	cmd	obsidianOpen	100	obsidian
 field	/	cmd	olmAppPluginOpen	100	olmAppPlugin
-field	/	cmd	olmchooserOpen	100	olmchooser
-field	/	cmd	olmplacementOpen	100	olmplacement
-field	/	cmd	olmpluginsOpen	100	olmplugins
-field	/	cmd	olmthemeOpen	100	olmtheme
 field	/	cmd	processesOpen	100	processes
 field	/	cmd	speedtestOpen	100	speedtest
 field	/	cmd	textCaseOpen	100	textCase
@@ -199,10 +175,6 @@ field	/	cmd+shift	launcherOpen	100	launcher
 field	/	cmd+shift	menuSearchOpen	100	menuSearch
 field	/	cmd+shift	obsidianOpen	100	obsidian
 field	/	cmd+shift	olmAppPluginOpen	100	olmAppPlugin
-field	/	cmd+shift	olmchooserOpen	100	olmchooser
-field	/	cmd+shift	olmplacementOpen	100	olmplacement
-field	/	cmd+shift	olmpluginsOpen	100	olmplugins
-field	/	cmd+shift	olmthemeOpen	100	olmtheme
 field	/	cmd+shift	processesOpen	100	processes
 field	/	cmd+shift	speedtestOpen	100	speedtest
 field	/	cmd+shift	textCaseOpen	100	textCase

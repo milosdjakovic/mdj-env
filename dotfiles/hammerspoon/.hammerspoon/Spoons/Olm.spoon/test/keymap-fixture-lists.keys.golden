@@ -26,10 +26,6 @@ field	,	cmd	launcherOpen	100	launcher
 field	,	cmd	menuSearchOpen	100	menuSearch
 field	,	cmd	obsidianOpen	100	obsidian
 field	,	cmd	olmAppPluginOpen	100	olmAppPlugin
-field	,	cmd	olmchooserOpen	100	olmchooser
-field	,	cmd	olmplacementOpen	100	olmplacement
-field	,	cmd	olmpluginsOpen	100	olmplugins
-field	,	cmd	olmthemeOpen	100	olmtheme
 field	,	cmd	processesOpen	100	processes
 field	,	cmd	speedtestOpen	100	speedtest
 field	,	cmd	textCaseOpen	100	textCase
@@ -50,10 +46,6 @@ field	/	cmd	launcherOpen	100	launcher
 field	/	cmd	menuSearchOpen	100	menuSearch
 field	/	cmd	obsidianOpen	100	obsidian
 field	/	cmd	olmAppPluginOpen	100	olmAppPlugin
-field	/	cmd	olmchooserOpen	100	olmchooser
-field	/	cmd	olmplacementOpen	100	olmplacement
-field	/	cmd	olmpluginsOpen	100	olmplugins
-field	/	cmd	olmthemeOpen	100	olmtheme
 field	/	cmd	processesOpen	100	processes
 field	/	cmd	speedtestOpen	100	speedtest
 field	/	cmd	textCaseOpen	100	textCase
@@ -74,10 +66,6 @@ field	/	cmd+shift	launcherOpen	100	launcher
 field	/	cmd+shift	menuSearchOpen	100	menuSearch
 field	/	cmd+shift	obsidianOpen	100	obsidian
 field	/	cmd+shift	olmAppPluginOpen	100	olmAppPlugin
-field	/	cmd+shift	olmchooserOpen	100	olmchooser
-field	/	cmd+shift	olmplacementOpen	100	olmplacement
-field	/	cmd+shift	olmpluginsOpen	100	olmplugins
-field	/	cmd+shift	olmthemeOpen	100	olmtheme
 field	/	cmd+shift	processesOpen	100	processes
 field	/	cmd+shift	speedtestOpen	100	speedtest
 field	/	cmd+shift	textCaseOpen	100	textCase
@@ -127,10 +115,6 @@ hyper	i	any	launcherOpen	100	launcher
 hyper	i	any	menuSearchOpen	100	menuSearch
 hyper	i	any	obsidianOpen	100	obsidian
 hyper	i	any	olmAppPluginOpen	100	olmAppPlugin
-hyper	i	any	olmchooserOpen	100	olmchooser
-hyper	i	any	olmplacementOpen	100	olmplacement
-hyper	i	any	olmpluginsOpen	100	olmplugins
-hyper	i	any	olmthemeOpen	100	olmtheme
 hyper	i	any	processesOpen	100	processes
 hyper	i	any	speedtestOpen	100	speedtest
 hyper	i	any	textCaseOpen	100	textCase
@@ -152,10 +136,6 @@ hyper	k	any	launcherOpen	100	launcher
 hyper	k	any	menuSearchOpen	100	menuSearch
 hyper	k	any	obsidianOpen	100	obsidian
 hyper	k	any	olmAppPluginOpen	100	olmAppPlugin
-hyper	k	any	olmchooserOpen	100	olmchooser
-hyper	k	any	olmplacementOpen	100	olmplacement
-hyper	k	any	olmpluginsOpen	100	olmplugins
-hyper	k	any	olmthemeOpen	100	olmtheme
 hyper	k	any	processesOpen	100	processes
 hyper	k	any	speedtestOpen	100	speedtest
 hyper	k	any	textCaseOpen	100	textCase
@@ -178,10 +158,6 @@ hyper	n	any	launcherOpen	100	launcher
 hyper	n	any	menuSearchOpen	100	menuSearch
 hyper	n	any	obsidianOpen	100	obsidian
 hyper	n	any	olmAppPluginOpen	100	olmAppPlugin
-hyper	n	any	olmchooserOpen	100	olmchooser
-hyper	n	any	olmplacementOpen	100	olmplacement
-hyper	n	any	olmpluginsOpen	100	olmplugins
-hyper	n	any	olmthemeOpen	100	olmtheme
 hyper	n	any	processesOpen	100	processes
 hyper	n	any	speedtestOpen	100	speedtest
 hyper	n	any	textCaseOpen	100	textCase
@@ -223,10 +199,6 @@ hyper	x	any	inputsourcesOpen	100	inputsources
 hyper	x	any	menuSearchOpen	100	menuSearch
 hyper	x	any	obsidianOpen	100	obsidian
 hyper	x	any	olmAppPluginOpen	100	olmAppPlugin
-hyper	x	any	olmchooserOpen	100	olmchooser
-hyper	x	any	olmplacementOpen	100	olmplacement
-hyper	x	any	olmpluginsOpen	100	olmplugins
-hyper	x	any	olmthemeOpen	100	olmtheme
 hyper	x	any	processesOpen	100	processes
 hyper	x	any	speedtestOpen	100	speedtest
 hyper	x	any	textCaseOpen	100	textCase

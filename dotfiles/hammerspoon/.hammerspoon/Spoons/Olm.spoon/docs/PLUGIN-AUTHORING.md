@@ -39,7 +39,7 @@ return {
 manifest without it, or naming another number, is left out before any of its code runs. `about`
 takes `title`, `description`, `author`, `version`, `license` and `homepage`, all strings, and
 refuses any other key, so a typo is reported rather than shown blank. `description` is one short
-sentence saying what the plugin does, which the Olm Plugins page shows beside the highlighted
+sentence saying what the plugin does, which the Plugins section of Olm Settings shows beside the highlighted
 plugin, so every plugin carries one.
 
 `init.lua` returns the module and exposes `configure(opts)`, unless the manifest declares
@@ -250,8 +250,8 @@ down.
 `intercept` is asked for the highlighted row before that row is allowed to complete. Answer
 "stay" when your row mutates the list it is standing on, changing what a sibling row shows
 or removing one, in place, so the list stays open and rebuilds with the highlight held on
-the row the person just chose rather than jumping away from it, the Olm Placement
-list's own two option rows and the clipboard's own prune page both being shipped examples.
+the row the person just chose rather than jumping away from it, the clipboard's own prune
+page being the shipped example.
 Answer plain true only for a wholesale swap of the whole list, the one case it still means
 what it always has, rebuilt from the top with the highlight starting over at row one. A page
 of options a person flips this way never pops or closes on its own, leaving is always the

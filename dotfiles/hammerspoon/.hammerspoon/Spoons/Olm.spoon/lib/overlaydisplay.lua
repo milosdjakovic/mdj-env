@@ -59,7 +59,7 @@ function M.new(opts)
     return hs.mouse.getCurrentScreen() or hs.screen.primaryScreen()
   end
 
-  -- The persisted choice, layered over the seed. The Olm Placement plugin writes
+  -- The persisted choice, layered over the seed. Olm Settings' Placement writes
   -- here, under one hs.settings key, so the choice survives a reload and a reboot
   -- the same way the launcher's own remembered order does. effectiveMode reads the
   -- stored value first and falls back to the seed, so a choice made in the settings
@@ -101,7 +101,7 @@ function M.new(opts)
 
   --- self.mode() -> string
   --- The effective placement mode right now, one of M.modes, the persisted choice
-  --- when there is one, else the seed. Public so the Olm Placement plugin can
+  --- when there is one, else the seed. Public so Olm Settings can
   --- describe the live choice in words without keeping a second read of
   --- effectiveMode.
   function self.mode()

@@ -2181,3 +2181,19 @@ and emitter moved into it with the theme they write. Live on this machine the sa
 console's warnings the same as the load before and the units 2180 of 2180. This machine's own files
 are still the Lua copies in `~/.hammerspoon`, until `src/setup-hammerspoon-apps.sh` writes TOML.
 
+
+### 2026-11-30 11:28, the four settings plugins removed, Olm Settings the one place
+
+Olm Chooser, Olm Placement, Olm Theme and Olm Plugins are deleted, with Milos's word on 2026-11-30
+after he asked why Olm still listed Olm Theme as a plugin. Olm Settings took their launcher rows on
+2026-11-20 and they were kept only so a Mac without Olm.app could reach the same choices through a
+key in the keymap, and the plan already said they are not carried into Olm.app. The root words only
+they read went with them, `overlayPlacementMode`, `setOverlayPlacementMode`, `themeName`,
+`themeNames`, `setTheme`, `themeLabel`, `chooserName`, `chooserNames`, `setChooser`,
+`pluginCatalog`, `pluginCascade` and `stagePluginSwitch`, and so did the staged plugin switch only
+Olm Plugins fed, held in memory and applied when the stage closed, with `lib/pluginswitch.lua`'s
+`stage`, `save`, `cascade`, `preview`, `proposed`, `changes` and `appliedLine`. Olm Settings writes
+the saved set itself and keeps its catalog. The four leave the bridge's hosts in `migration.toml`
+and in the Lua way back alike, so the config golden still agrees all four ways. The cost is that a
+machine without Olm.app changes the chooser, the theme, the placement and the plugin switches only
+by editing config. The units went from 2180 to 2106 assertions, the 74 being the deleted cases.

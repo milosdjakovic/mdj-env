@@ -113,8 +113,8 @@ about = {
 ```
 
 `title` is the name a person reads, which may differ from both the directory and the identity.
-`description` is one short sentence saying what the plugin does, shown in the Olm Plugins page's
-pane beside the highlighted plugin. `version` is the plugin's own, separate from `apiVersion`. A
+`description` is one short sentence saying what the plugin does, shown in the Plugins section of
+Olm Settings beside each plugin. `version` is the plugin's own, separate from `apiVersion`. A
 key outside these six is refused
 with the plugin, so a misspelt field is reported where it was written. Nothing here is read by
 the wiring, it exists for a page or a listing that describes plugins. `defaults.description`

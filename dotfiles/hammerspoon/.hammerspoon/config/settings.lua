@@ -61,7 +61,7 @@ return {
   -- light and dark, the chooser and its bottom bar, the cheat sheet, the colour toast,
   -- and the clipboard preview pane. Only the shape lives here, the border width and the
   -- corner radius. The colours of the surface and of everything drawn on it come from the
-  -- theme files under config/themes, one file per theme, chosen in the Olm Theme list.
+  -- theme files under config/themes, one file per theme, chosen in Olm Settings under Appearance.
   surface = {
     cornerRadius = 17,   -- the macOS 27 window corner, measured off Finder, Calendar and Reminders, 0 squares every surface at once
     borderWidth = 1,
@@ -121,11 +121,10 @@ return {
   --   "cursor"       the display the mouse pointer is on, the default, since the launcher
   --                  should land where the eyes already are.
   --
-  -- This block is now only the DEFAULT SEED. The live choice is set at runtime from
-  -- the Olm Placement list in the launcher and persisted under the hs.settings key
-  -- overlayDisplayPolicy, which overrides this value. init.lua reads it through
+  -- This block is now only the DEFAULT SEED. The live choice is set at runtime as
+  -- Placement in Olm Settings and saved in the settings store, which overrides this value. init.lua reads it through
   -- effectiveMode, seeded then persisted. So edit here to change the default for a
-  -- fresh machine, and use Olm Placement for day to day switching.
+  -- fresh machine, and use Olm Settings for day to day switching.
   overlayDisplay = {
     -- overlayModes.activeWindow | overlayModes.cursor
     mode = overlayModes.cursor,

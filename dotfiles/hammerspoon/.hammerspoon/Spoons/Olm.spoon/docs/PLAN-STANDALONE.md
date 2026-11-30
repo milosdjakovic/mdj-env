@@ -1148,7 +1148,8 @@ stands alone. The end is Olm.app with no Hammerspoon at all. What is reached con
 touches windows, typing and the clipboard, is the **core**, Swift built into the app. Every other
 plugin is **external**, a program of its own run by the app in a sandbox, ours in Swift and anyone
 else's installed without a build of Olm, `docs/DESIGN-APP-PLUGINS.md`. The four plugins the settings
-window replaced, Olm Chooser, Olm Placement, Olm Theme and Olm Plugins, are not carried over.
+window replaced, Olm Chooser, Olm Placement, Olm Theme and Olm Plugins, are not carried over,
+and were deleted from the spoon on 2026-11-30.
 
 Every move keeps the rules of the stages before it. A plugin's new form runs beside the Lua one in
 shadow where its rows can be compared, then a flip switches the Lua plugin off in

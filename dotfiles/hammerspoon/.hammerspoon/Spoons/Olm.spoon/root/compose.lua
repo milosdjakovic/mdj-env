@@ -963,8 +963,8 @@ function obj.run(olm, cfg)
 
   -- Which chooser serves, decided here rather than where the chooser is configured below,
   -- because the look a person picked belongs to that chooser and the kit's first spec is built
-  -- from it. The Olm Chooser list's choice, persisted under olmChooser, wins over the provider
-  -- config/settings.lua names, and either way the provider is decided once per load, so a switch
+  -- from it. The Chooser setting in Olm Settings, saved in the settings store, wins over the
+  -- provider config/settings.lua names, and either way the provider is decided once per load, so a switch
   -- schedules a reload. Only a provider that declares an appearance can be picked there.
   local chooserAtom = atoms.chooser
   do
@@ -1938,56 +1938,11 @@ function obj.run(olm, cfg)
     switchReloadTimer = hs.timer.doAfter(0.2, hs.reload)
   end
 
-  -- The staged choices a settings page made this load, identity to its new off state, held in
-  -- memory until apply. Not persisted as they are made. A staged choice is a draft the person
-  -- is still looking at, and apply runs on the stage closing, which is the moment the person is
-  -- done with it. Saving each one at once would let any other reload, a config file saved or a
-  -- crash, apply a half made set nobody announced, while losing a draft to such a reload costs a
-  -- few presses, and the page that showed it is gone with it anyway.
-  local pendingSwitches = {}
-
   local resumeStore = {
     read = function() return hs.settings.get(resumeLib.KEY) end,
     write = function(note) hs.settings.set(resumeLib.KEY, note) end,
     clear = function() hs.settings.clear(resumeLib.KEY) end,
   }
-
-  -- The dry run every page question asks, the cascade and the preview alike, so they agree.
-  local function switchDryRun(extra)
-    local opts = { plan = resolver.plan, manifests = allManifests, user = pluginOverrides,
-      libNames = libNames, switchable = isSwitchable }
-    for k, v in pairs(extra or {}) do opts[k] = v end
-    return opts
-  end
-
-  -- Saves the staged set, leaves a resume note, and schedules the one reload, answering whether
-  -- anything was applied. resume is the place a tool described for itself, reopened after the
-  -- reload. announce asks instead for one routine line naming what changed, said once the load
-  -- is done, for an apply the person did not ask to watch. Nothing staged, or a reload already
-  -- on its way, applies nothing.
-  local function applySwitches()
-    if next(pendingSwitches) == nil or switchReloadTimer then return false end
-    local after = switchLib.preview(switchDryRun({ disabled = disabled, pending = pendingSwitches }))
-    local line = switchLib.appliedLine(switchLib.changes(switchedOff, after.off), function(identity)
-      local manifest = allManifests[identity]
-      return manifest and manifest.about and manifest.about.title or identity
-    end)
-    switchLib.save(pendingSwitches, {
-      switchable = isSwitchable,
-      lockedBy = locks,
-      read = function() return olmSettings.saved("plugins.off") or {} end,
-      write = function(list) olmSettings.store.set("plugins.off", list) end,
-    })
-    -- The staged set is kept, not cleared, so the page still shows what is about to apply for
-    -- the moment before the reload lands, and the scheduled reload is what refuses a second
-    -- apply and any further staging.
-    if line and not resumeLib.write(resumeStore, { notify = line }) then
-      log.w("Olm compose, the line naming what the plugin switch changed was not a valid note, "
-        .. "so the reload says nothing")
-    end
-    scheduleSwitchReload()
-    return true
-  end
 
   local launcherIdentity = (firstPass.identity or {}).launcher or "launcher"
   local launcherInPlan = (firstPass.effective or {})[launcherIdentity] ~= nil
@@ -2260,90 +2215,6 @@ function obj.run(olm, cfg)
     storePath = servicesLib.perName(function(name)
       return hs.configdir .. "/config/" .. name .. ".json"
     end),
-
-    -- The settings plugin's own two words, a reader and a writer over the overlay display
-    -- resolver's live mode, backed by the one instance step E already built. Both are thin
-    -- closures over overlay's own public self.mode and self.setMode, added there rather than
-    -- duplicated here, so this file still never calls hs.settings for this policy itself.
-    overlayPlacementMode = function()
-      return overlay and overlay.mode and overlay.mode() or nil
-    end,
-    setOverlayPlacementMode = function(mode)
-      if overlay and overlay.setMode then overlay.setMode(mode) end
-    end,
-
-    -- The theme switcher's words over the look of the chooser that serves, lib/ui/appearance.lua,
-    -- the live name, the names on offer, a writer that applies one at once and answers whether
-    -- it was offered, and the label the list's field reads. The canvas offers every theme file
-    -- and the glass its two highlights, and neither the words nor the list know which serves.
-    themeName = function() return appearance.current() end,
-    themeNames = function() return appearance.names() end,
-    setTheme = function(name) return appearance.set(name) end,
-    themeLabel = function() return appearance.label() end,
-
-    -- The Olm Chooser list's three words. The chooser that serves, every chooser that declares an
-    -- appearance by the title it declares, and a writer that persists a choice and schedules one
-    -- reload, since which chooser draws is decided once per load, the way a plugin switch is.
-    chooserName = function()
-      local provider = chooserAtom.providers and chooserAtom.providers[policy.chooserProvider]
-      return provider and provider.appearance and provider.appearance.title or nil
-    end,
-    chooserNames = function()
-      local titles = {}
-      for _, provider in pairs(chooserAtom.providers or {}) do
-        if provider.appearance and provider.appearance.title then titles[#titles + 1] = provider.appearance.title end
-      end
-      table.sort(titles)
-      return titles
-    end,
-    setChooser = function(title)
-      for name, provider in pairs(chooserAtom.providers or {}) do
-        if provider.appearance and provider.appearance.title == title then
-          if name == policy.chooserProvider then return true end
-          olmSettings.store.set("chooser", name)
-          scheduleSwitchReload()
-          return true
-        end
-      end
-      return false
-    end,
-
-    -- The plugins page's four words over the one switch, lib/pluginswitch.lua. The catalog lists
-    -- only what lives under plugins, since core is not something a person switches, each row
-    -- with what this load has and, while anything is staged, what applying would leave. The
-    -- cascade is a dry run of the resolver's own plan with no modules and no probing, so asking
-    -- it is free. Staging writes nothing, and the stage closing saves the whole staged set and
-    -- schedules one reload, since whether a plugin runs is decided once per load, see the
-    -- observer where the stage is wired.
-    pluginCatalog = function()
-      local preview = next(pendingSwitches) ~= nil
-        and switchLib.preview(switchDryRun({ disabled = disabled, pending = pendingSwitches }))
-        or nil
-      return switchLib.catalog({ manifests = allManifests, directories = directories,
-        switchable = isSwitchable, disabled = disabled, lockedBy = locks,
-        offBecause = offBecause, pending = pendingSwitches, preview = preview })
-    end,
-    -- What the choice for identity brings with it, measured against every other staged choice.
-    -- A staged choice answers what applying it does, an unstaged one what staging it would.
-    pluginCascade = function(identity)
-      local others = {}
-      for name, off in pairs(pendingSwitches) do
-        if name ~= identity then others[name] = off end
-      end
-      local base = switchLib.proposed(disabled, others)
-      local off = pendingSwitches[identity]
-      if off == nil then off = not base[identity] end
-      return { off = off, staged = pendingSwitches[identity] ~= nil,
-        others = switchLib.cascade(switchDryRun({ disabled = base, identity = identity, off = off })) }
-    end,
-    stagePluginSwitch = function(identity, off)
-      if switchReloadTimer then return false, "the plugins are being applied, Olm is reloading" end
-      return switchLib.stage(pendingSwitches, identity, off, {
-        switchable = isSwitchable,
-        lockedBy = locks,
-        current = function(name) return disabled[name] == true end,
-      })
-    end,
   }
 
   local rootFanned = servicesLib.fanOut(manifests, rootValues, "root")
@@ -2452,14 +2323,6 @@ function obj.run(olm, cfg)
   -- ahead of that point in the source.
   stageModule = modules[plan.identity.stage or "stage"]
   olmSettings.overlay("stage", stageModule)
-
-  -- Staged plugin choices apply when the stage goes away, by whatever route, since that is the
-  -- person saying they are done. Leaving a page for the level above is not the stage going away,
-  -- so it applies nothing. Dismissing means done, so nothing is reopened, and one line after the
-  -- reload says what changed.
-  if stageModule and stageModule.onClosed then
-    stageModule:onClosed(applySwitches)
-  end
 
   -- The kind derivation reads a binding's position and the fixed generic navigation set,
   -- and gets these four wrong on that evidence alone, since each sits below the first

@@ -160,8 +160,7 @@ return {
     -- it, and taking it out leaves its row put in the app's launcher, as before. Since step 3.6
     -- every tool a launcher row leads to, launcher naming Olm Keys, the page carrying its name.
     hosts = { "volume", "audio", "wifi", "inputsources", "tmuxSessions", "vpn", "emoji", "browserTabs", "speedtest",
-      "clipboard", "displayProfiles", "obsidian", "textCase", "workspaces", "processes",
-      "olmchooser", "olmplacement", "olmplugins", "olmtheme", "launcher" },
+      "clipboard", "displayProfiles", "obsidian", "textCase", "workspaces", "processes", "launcher" },
     -- The tools whose every settled answer the app answers again and compares, step 1.3e. File
     -- search's compares nothing while the app serves it and resumes by itself after a back out.
     -- The launcher's, step 2.3, goes over the socket, the app ranking the rows the bridge sends.

@@ -25,8 +25,8 @@ section() {
 # dotfiles/hammerspoon/theme-map by src/check-theme.sh, mode $mode. Change a colour in the
 # palette or a role in the map and run the checker.
 #
-# This is the Aura theme for Olm, the second file beside default.toml, and the switcher on the
-# Olm Theme list shows it by its file name.
+# This is the Aura theme for Olm, the second file beside default.toml, and Olm Settings'
+# Appearance page shows it by its file name.
 
 [dark]
 HEADER
