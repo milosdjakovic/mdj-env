@@ -417,7 +417,7 @@ function obj.savedLeaders(keymap, settings, shipped)
     for k in pairs(config) do if type(k) == "string" and k:lower() == name then own = k end end
     if own then
       for _, field in ipairs({ ".key", ".sends", ".sheet" }) do
-        settings.declare(id .. field, { locked = "set in config/keymap.lua" })
+        settings.declare(id .. field, { locked = "set in keymap.toml" })
       end
     else
       local k, how, sheet = settings.value(id .. ".key"), settings.value(id .. ".sends"), settings.value(id .. ".sheet")
@@ -479,7 +479,7 @@ function obj.readConfig(config, opts)
   opts = opts or {}
   local out = { keys = {}, leaders = {}, roles = {}, aliases = {}, lists = {}, problems = {}, notes = {} }
   local function problem(where, why)
-    out.problems[#out.problems + 1] = { where = "config/keymap.lua " .. where, why = why }
+    out.problems[#out.problems + 1] = { where = "keymap.toml " .. where, why = why }
   end
   -- The shipped leaders and the person's entries laid over them, built below. The two early
   -- answers still hold the shipped leaders, since an empty file means exactly those.
@@ -938,7 +938,7 @@ function obj.applyLists(contexts, lists, opts)
   local keycodes = opts.keycodes
   local problems, notes = {}, {}
   local function problem(where, why)
-    problems[#problems + 1] = { where = "config/keymap.lua lists " .. where, why = why }
+    problems[#problems + 1] = { where = "keymap.toml lists " .. where, why = why }
   end
   local heldLeaders = opts.heldLeaders
   if heldLeaders == nil then
@@ -1251,8 +1251,8 @@ function obj.refusePluginKeys(entries)
       if refused then
         for _, field in ipairs(obj.retiredPluginFields) do
           if entry[field] ~= nil then
-            problems[#problems + 1] = { where = "config/plugins.lua " .. tostring(identity) .. " " .. field,
-              why = "is retired, every key, list key and alias a person sets is written in config/keymap.lua, so the field is ignored" }
+            problems[#problems + 1] = { where = "plugins.toml " .. tostring(identity) .. " " .. field,
+              why = "is retired, every key, list key and alias a person sets is written in keymap.toml, so the field is ignored" }
           end
         end
         if next(copy) ~= nil then out[identity] = copy end
@@ -1683,7 +1683,7 @@ function obj.build(inputs)
         if note then
           notes[#notes + 1] = note
         elseif not target then
-          rowProblems[#rowProblems + 1] = { where = "config/keymap.lua keys " .. tostring(entry.text),
+          rowProblems[#rowProblems + 1] = { where = "keymap.toml keys " .. tostring(entry.text),
             why = "the entry " .. why .. ", so the entry is ignored" }
         else
           wanted[#wanted + 1] = { entry = entry, target = target }
@@ -1716,7 +1716,7 @@ function obj.build(inputs)
         if row.entry and slotOf(row, modifierLeaders) == slot then taken = row break end
       end
       if taken then
-        rowProblems[#rowProblems + 1] = { where = "config/keymap.lua keys " .. tostring(e.text),
+        rowProblems[#rowProblems + 1] = { where = "keymap.toml keys " .. tostring(e.text),
           why = "the entry frees a chord the entry '" .. tostring(taken.entry) .. "' takes, two of the person's own chords on one slot, so the chord stays bound to " .. idOf(taken) }
       else
         local dropped = drop(function(row) return row.layer == GLOBAL and slotOf(row, modifierLeaders) == slot end)
@@ -1758,7 +1758,7 @@ function obj.build(inputs)
   end
   for _, name in ipairs(sortedKeys(modifierLeaders)) do
     if not usedLeader[name] then
-      notes[#notes + 1] = "the leader " .. tostring(name) .. " is named in config/keymap.lua and no chord uses it"
+      notes[#notes + 1] = "the leader " .. tostring(name) .. " is named in keymap.toml and no chord uses it"
     end
   end
 
@@ -1852,7 +1852,7 @@ function obj.collisions(rows, modifierLeaders, compositeLeaders)
     for _, b in ipairs(extra[id] or {}) do
       local where = obj.chordText(b) .. " in " .. b.layer
       if b.entry then
-        where = "config/keymap.lua " .. (b.layer == GLOBAL and "keys " or "lists ") .. tostring(b.entry)
+        where = "keymap.toml " .. (b.layer == GLOBAL and "keys " or "lists ") .. tostring(b.entry)
       end
       problems[#problems + 1] = {
         where = where,
@@ -1915,7 +1915,7 @@ function obj.collisions(rows, modifierLeaders, compositeLeaders)
         local a, b = claims[i], claims[j]
         if (a.composite or b.composite) and a.row.leader ~= b.row.leader then
           local where = obj.chordText(b.row) .. " in " .. GLOBAL
-          if b.row.entry then where = "config/keymap.lua keys " .. tostring(b.row.entry) end
+          if b.row.entry then where = "keymap.toml keys " .. tostring(b.row.entry) end
           problems[#problems + 1] = {
             where = where,
             why = named(a.row) .. " on " .. obj.chordText(a.row) .. " and " .. named(b.row) .. " on "

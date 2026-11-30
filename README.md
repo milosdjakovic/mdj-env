@@ -235,7 +235,7 @@ stow -t ~ alacritty # Alternative terminal
 
 ### Stowed Where The Machine Turns Them On
 
-- hammerspoon, herdr, herdr-app, mise, kanata, rex
+- hammerspoon, olm, herdr, herdr-app, mise, kanata, rex
 
 ### Available but Not Stowed
 

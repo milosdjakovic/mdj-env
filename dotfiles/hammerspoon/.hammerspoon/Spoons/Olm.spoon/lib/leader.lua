@@ -105,7 +105,7 @@ local RETIRED = {
   tapTogglesCapsLock = "a quick tap toggles Caps Lock when the leader's key is capsLock and does "
     .. "nothing for any other key, the held trigger decides it from the key",
   contexts = "list keys bind on the leader each chord names and the list role in the roles "
-    .. "section of config/keymap.lua places the defaults, and the tier rule it also chose is ranked",
+    .. "section of keymap.toml places the defaults, and the tier rule it also chose is ranked",
   quietOverLists = "every held leader over an open list answers its bindings for that list first "
     .. "and every other key as it does anywhere",
   sealedOverLists = "every held leader over an open list answers its bindings for that list first "

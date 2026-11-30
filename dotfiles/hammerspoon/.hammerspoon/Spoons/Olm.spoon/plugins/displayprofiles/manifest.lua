@@ -50,7 +50,7 @@ return {
       -- person's own file stays one plain table and nothing in between has to know its shape.
       profiles = { source = "user", policy = "optional",
         breaks = "no curated arrangement exists for this host, so the tool manages "
-          .. "nothing here until one is added to config/displays.lua or captured "
+          .. "nothing here until one is added to this machine's hammerspoon-displays.toml or captured "
           .. "from the chooser" },
       host = { source = "root", policy = "optional",
         breaks = "no curated arrangement can be found, since they are keyed by host, and the "

@@ -818,7 +818,7 @@ function obj.run(olm, cfg)
   for _, field in ipairs({ "leaderCatalog", "leaderPolicy" }) do
     if type(cfg.policy) == "table" and cfg.policy[field] ~= nil then
       keymapProblems[#keymapProblems + 1] = { where = "policy." .. field, why = "is retired, a leader's key and "
-        .. "its behaviour are written in the leaders section of config/keymap.lua, so the field is ignored" }
+        .. "its behaviour are written in the leaders section of keymap.toml, so the field is ignored" }
     end
   end
   -- Which leader each role lands on, app on HYPER and window on META unless the keymap's roles
@@ -841,7 +841,7 @@ function obj.run(olm, cfg)
   local listLeaderName = tostring(listRoleCatalog):lower()
   if cfg.leaders ~= nil then
     keymapProblems[#keymapProblems + 1] = { where = "cfg.leaders", why = "is retired, a role moves "
-      .. "to another held leader in the roles section of config/keymap.lua, so the field is ignored" }
+      .. "to another held leader in the roles section of keymap.toml, so the field is ignored" }
   end
   -- The leaders in use, built in step H, every held one in catalog name order and the plain
   -- combo leader last, and the held leaders among them. Declared this early because
@@ -1253,7 +1253,7 @@ function obj.run(olm, cfg)
   for _, refusal in ipairs(refusedSwitches) do
     if refusal.source == "config" then
       log.e("Olm compose, '" .. refusal.identity .. "' was not switched off, its false entry "
-        .. "in config/plugins.lua " .. refusal.why)
+        .. "in plugins.toml " .. refusal.why)
     else
       log.w("Olm compose, '" .. refusal.identity .. "' was not switched off, the saved switch "
         .. refusal.why .. ", and it will be dropped on the next switch")
@@ -1601,7 +1601,7 @@ function obj.run(olm, cfg)
     return names
   end)()) do
     if allManifests[identity] == nil then
-      keymapProblems[#keymapProblems + 1] = { where = "config/keymap.lua aliases " .. identity,
+      keymapProblems[#keymapProblems + 1] = { where = "keymap.toml aliases " .. identity,
         why = "names no plugin or host in this load, so its words scope nothing" }
     else
       local entry = {}
@@ -2976,7 +2976,7 @@ function obj.run(olm, cfg)
   -- left in a config would otherwise be ignored in silence.
   if type(cfg.policy) == "table" and cfg.policy.hyperTrigger ~= nil then
     w.problem("leaders", "policy.hyperTrigger", "is retired, a held leader is its key and its "
-      .. "behaviour in the leaders section of config/keymap.lua, so the field is ignored")
+      .. "behaviour in the leaders section of keymap.toml, so the field is ignored")
   end
 
   -- What the keymap's own file got wrong, said now too, each naming the entry.
@@ -3222,7 +3222,7 @@ function obj.run(olm, cfg)
             applies = "reload", title = row.about.title or row.identity, detail = row.about.description,
             keywords = { row.identity, "plugin", "enable", "disable" },
             member = { list = "plugins.off", name = row.identity },
-            locked = row.lockedBy and ("set in config/plugins.lua") or nil })
+            locked = row.lockedBy and ("set in plugins.toml") or nil })
         end
         return olmSettings.share()
       end)

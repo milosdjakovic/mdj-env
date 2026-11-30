@@ -2,14 +2,15 @@
 
 Configuration in `dotfiles/hammerspoon/.hammerspoon/`:
 - `init.lua` - Entry point, holding this machine's own data and preferences plus the one call into Olm
-- `config/` - User-editable configuration (pure data)
-  - `apps.lua` - App bundle ID registry
-  - `displays.lua` - The settle delay every machine shares, and this machine's display profiles from `machine.lua`
-  - `keymap.lua` - Every key and alias this person sets, one file Olm owns and reads as `cfg.keymap`, never a plugin. `keys` maps a chord, a leader or modifiers joined by `+` with the key last, to an action id such as `vpn.open`, `apptoggler.Safari` or `systemsettings.General`, or to `false` to free it. The Hyper app keys are not there, they are this machine's, see `machine.lua`. `leaders` names a set of real modifiers as a leader of its own, `roles` moves a role to another leader, and `aliases` replaces a plugin's launcher words. Empty means the shipped keys exactly, see the file's own header and `Spoons/Olm.spoon/lib/keymap.lua`
-  - `machine.lua` - This machine's Hyper app keys, app ids and display profiles, read from `~/.hammerspoon/machine-apps.lua` and `machine-displays.lua`, and the pieces the config reads, the `olmapp` row today, from `machine-pieces.lua`, which the same step writes from `src/machine.sh` and `config/plugins.lua` hands to Olm's bridge host. `src/setup-hammerspoon-apps.sh` copies the first two there from `machines/<name>/hammerspoon-<kind>.lua` at the repository root or from the default beside it. `keymap.lua` adds the keys, `apps.lua` lays the ids over its catalog, `displays.lua` hands the profiles on, and a chord in `keymap.lua` wins over the same chord there. Rule 9 in the root `AGENTS.md` says how a key or a profile is changed, in this machine's file and never here, and what to do with one found changed directly. The copy sits beside `config/` because `config/` is a link into the repository, and the module's `NO-FOLD` keeps `~/.hammerspoon` a real directory
-  - `plugins.lua` - One entry per plugin identity, holding that plugin's overrides of its manifest defaults, its person supplied data and its spoon global, or `false` to switch it off. Only a plugin under `plugins/` can be switched off, a host written `false` is refused with a console line, and a switch turned off in Olm Settings, saved in `~/.olm/state/settings.json` under `plugins.off`, joins these, see `Spoons/Olm.spoon/lib/pluginswitch.lua`
-  - `settings.lua` - Global settings (margins, timing)
-  - `workspaces/` - Workspace definitions (dev.lua, vicert.lua)
+- `~/.config/olm/`, from the `dotfiles/olm` package - The person's configuration, pure data in TOML,
+  read by `Spoons/Olm.spoon/lib/config.lua` here and by Olm.app through `OlmConfig`. `keymap.toml`
+  holds every key and alias, `plugins.toml` each plugin's overrides, data, wiring and switch,
+  `settings.toml` the global settings, and `apps.toml`, `toggles.toml`, `displays.toml`,
+  `filesearch.toml`, `processes.toml` and `migration.toml` beside them. `machine/` there is this
+  machine's app keys, display profiles and pieces, written by `src/setup-hammerspoon-apps.sh`.
+  `dotfiles/olm/AGENTS.md` has the format and how a change is applied.
+- `config/` - The same configuration as Lua, read only when `~/.config/olm` is missing, the way back
+  of Olm's step 8.2, and removed once Milos says so. Edit `~/.config/olm`, never these.
 - `Spoons/` - Real Hammerspoon Spoons (reusable logic). The authoritative list is the
   `Spoons/` directory itself and the `hs.loadSpoon` calls at the top of `init.lua`. This
   file does not re-list the spoons, because a hand-kept roster drifts the moment one is
@@ -22,6 +23,12 @@ call into Olm, and everything that used to be three thousand lines of wiring now
 inside the spoon, where a second person installing Olm would also need it. Below, wherever
 this file still names `init.lua` for a piece of wiring, configuration, or policy, take the
 true location to be `compose.lua` unless the text says otherwise.
+
+Since Olm's step 8.2 the person's config is TOML in `~/.config/olm`, from the `dotfiles/olm`
+package, so wherever this file names `config/<name>.lua` for a setting, the live file is
+`<name>.toml` there, `keymap.toml`, `plugins.toml`, `settings.toml` and the rest. The Lua files
+under `config/` are read only when that folder is missing, the way back, and go once Milos says so.
+`dotfiles/olm/AGENTS.md` has the format.
 
 The words for what a person sees in Olm, components such as the chooser, input field, list, row,
 preview pane, bottom bar, bar item, info pane and actions pane, and the two concepts action and

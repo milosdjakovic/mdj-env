@@ -18,6 +18,12 @@ An external plugin for Olm.app, a folder with `olm-plugin.json` and Swift source
 
 ## Read order
 
+Since Olm's step 8.2 the person's config is TOML in `~/.config/olm`, from the `dotfiles/olm`
+package, so wherever this skill or a doc names `config/<name>.lua` for a setting, the live file is
+`<name>.toml` there, `keymap.toml`, `plugins.toml`, `settings.toml` and the rest. The Lua files
+under `config/` are read only when that folder is missing, the way back, and go once Milos says so.
+`dotfiles/olm/AGENTS.md` has the format.
+
 Do not start from memory of how these plugins look. The contract has moved several times and a
 plugin written from a stale mental model registers, reports success, and shows nothing.
 
@@ -368,8 +374,8 @@ Each concern has one way, and a plugin declares each thing in exactly one place.
 | Which keys a plugin suggests | `defaults.bindings` |
 | Which words a plugin suggests | `defaults.aliases` |
 | A plugin's lists and their verbs | its `surface` block |
-| A person's keys, list keys and aliases | `config/keymap.lua` |
-| A plugin's data and its switch | `config/plugins.lua` |
+| A person's keys, list keys and aliases | `keymap.toml` in `~/.config/olm` |
+| A plugin's data and its switch | `plugins.toml` in `~/.config/olm` |
 | Which physical key is remapped | Olm's leader catalog |
 
 Configuration splits three ways. The plugin proposes its own `defaults`, a leader role, its

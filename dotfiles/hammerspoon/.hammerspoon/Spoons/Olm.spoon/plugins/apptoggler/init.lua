@@ -385,9 +385,9 @@ end
 local STYLE_FIELDS = { hides = true, placement = true }
 local ENTRY_FIELDS = { app = true, style = true, hides = true, placement = true, description = true }
 local MOVED = {
-  key = "a key belongs in config/keymap.lua, naming the app as apptoggler.<app>",
-  modifiers = "modifiers belong in config/keymap.lua, written into the chord",
-  url = "a pane is opened by its System Settings action, systemsettings.<pane>, named in config/keymap.lua",
+  key = "a key belongs in keymap.toml, naming the app as apptoggler.<app>",
+  modifiers = "modifiers belong in keymap.toml, written into the chord",
+  url = "a pane is opened by its System Settings action, systemsettings.<pane>, named in keymap.toml",
 }
 
 local function sortedNames(t)
@@ -457,7 +457,7 @@ function obj:_styled(apps, styles, toggles)
       warnUnread(entry, ENTRY_FIELDS, where, "an entry takes app, style, hides, placement and description")
       local style = entry.style ~= nil and styles[entry.style] or nil
       if not apps[entry.app] then
-        log.w(where .. ", names an app config/apps.lua does not hold, so it is left out")
+        log.w(where .. ", names an app apps.toml does not hold, so it is left out")
       elseif out[entry.app] then
         log.w(where .. ", lists an app already listed, so only the first entry applies")
       elseif entry.style ~= nil and type(style) ~= "table" then

@@ -8,6 +8,12 @@ which of your mistakes the wiring layer will shout about before you ever press a
 each one exists because of. This page does not repeat it. When you want depth on a field,
 go there.
 
+Since Olm's step 8.2 the person's config is TOML in `~/.config/olm`, from the `dotfiles/olm`
+package, so wherever this file names `config/<name>.lua` for a setting, the live file is
+`<name>.toml` there, `keymap.toml`, `plugins.toml`, `settings.toml` and the rest. The Lua files
+under `config/` are read only when that folder is missing, the way back, and go once Milos says so.
+`dotfiles/olm/AGENTS.md` has the format.
+
 ## The shape
 
 A plugin is a directory under `plugins/`. Discovery is a scan, so adding one is a new

@@ -669,7 +669,7 @@ end
 -- A leader the person named that no chord uses is one routine note, and one in use is not.
 do
   local unused = build({ leaders = { nav = { "ctrl" }, side = { "alt", "cmd" } }, keys = { ["nav+T"] = "vpn.open" } })
-  eq(has(noteText(unused), "the leader side is named in config/keymap.lua and no chord uses it"), true, "an unused leader is said")
+  eq(has(noteText(unused), "the leader side is named in keymap.toml and no chord uses it"), true, "an unused leader is said")
   eq(has(noteText(unused), "the leader nav is named"), false, "a used one is not")
   eq(#unused.problems, 0, "and neither is a problem")
 end
@@ -1381,7 +1381,7 @@ do
     { nav = { "alt", "ctrl", "shift" } }, COMPOSITE)
   eq(#problems, 1, "physical: a modifier leader's row on the same combination is one problem")
   problems = keymap.collisions({ row("hyper", "k", nil, "kitty", { entry = "hyper+k" }), row("meta", "k", { "cmd" }, "keep", { entry = "meta+cmd+k" }) }, {}, COMPOSITE)
-  eq(has(whys(problems), "config/keymap.lua keys meta+cmd+k |"), true, "physical: a person's row is named by its entry")
+  eq(has(whys(problems), "keymap.toml keys meta+cmd+k |"), true, "physical: a person's row is named by its entry")
 end
 
 --------------------------------------------------------------------------------
@@ -1824,7 +1824,7 @@ do
   out = keymap.savedLeaders({ leaders = { Hyper = { key = "f13" } } }, s, BOTH)
   eq(out.leaders.Hyper.key, "f13", "saved leaders: the keymap's own entry stands")
   eq(out.leaders.hyper, nil, "saved leaders: and the saved one is not laid beside it")
-  eq(s.decls["leader.hyper.key"].locked, "set in config/keymap.lua", "saved leaders: the page is locked there")
+  eq(s.decls["leader.hyper.key"].locked, "set in keymap.toml", "saved leaders: the page is locked there")
   eq(s.decls["leader.meta.key"].locked, nil, "saved leaders: and only that leader is")
 
   r = readBoth(keymap.savedLeaders(plain, fake({ ["leader.super.key"] = "capsLock", ["leader.super.sends"] = "fkey" }), BOTH))

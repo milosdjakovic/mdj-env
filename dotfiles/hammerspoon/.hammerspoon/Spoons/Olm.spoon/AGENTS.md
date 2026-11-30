@@ -16,6 +16,12 @@ its Progress section and its Next line, on a handoff and whenever Milos asks whe
 was decided, rejected and corrected along the way is `decisions/olm-standalone.md` at the repository
 root, and each step's design note is a `docs/DESIGN-APP-*.md` beside the plan.
 
+Since Olm's step 8.2 the person's config is TOML in `~/.config/olm`, from the `dotfiles/olm`
+package, so wherever this file names `config/<name>.lua` for a setting, the live file is
+`<name>.toml` there, `keymap.toml`, `plugins.toml`, `settings.toml` and the rest. The Lua files
+under `config/` are read only when that folder is missing, the way back, and go once Milos says so.
+`dotfiles/olm/AGENTS.md` has the format.
+
 ## Names, one word per part a person sees
 
 These are the words for what a person sees, settled by Milos on 2026-11-02, replacing the first

@@ -363,7 +363,10 @@ to drift unnoticed.
 
 **Stowed on every machine:** ghostty, tmux, nvim, zsh, claude, lf, lazygit
 
-**Stowed where machines/ turns them on:** hammerspoon, herdr, herdr-app, mise, kanata, rex
+**Stowed where machines/ turns them on:** hammerspoon, olm, herdr, herdr-app, mise, kanata, rex
+
+olm is Olm's config in `~/.config/olm`, stowed wherever the hammerspoon or the olmapp piece is on,
+since both read it, so it has no piece of its own. `dotfiles/olm/AGENTS.md` has it.
 
 herdr-app is the Herdr desktop app's settings, keys, mods and generated colours. Its own piece,
 off by default, also installs the app and switches it to the `mdj` layout, and turns `herdr` on

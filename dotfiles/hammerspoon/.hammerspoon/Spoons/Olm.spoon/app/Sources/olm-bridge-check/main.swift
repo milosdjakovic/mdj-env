@@ -709,7 +709,7 @@ do {
     {"title":"no id"}]},
    {"id":"plugins","title":"Plugins","symbol":"puzzlepiece.extension","settings":[
     {"id":"plugin.vpn","title":"VPN","detail":"Connect and disconnect","kind":"switch","applies":"reload",
-     "keywords":["vpn","plugin"],"default":true,"value":false,"locked":"set in config/plugins.lua"}]}]}
+     "keywords":["vpn","plugin"],"default":true,"value":false,"locked":"set in plugins.toml"}]}]}
   """
   let share = SettingsShare.parse(Data(text.utf8))
   ok(share != nil, "settings: a share is read")
@@ -725,7 +725,7 @@ do {
   ok(rows?.differs == false, "settings: a number at its default does not differ")
   let vpn = share?.sections.last?.settings.first
   ok(vpn?.kind == .switch && vpn?.value == .flag(false) && vpn?.defaultValue == .flag(true), "settings: a switch is a flag, not a number")
-  ok(vpn?.locked == "set in config/plugins.lua" && vpn?.detail == "Connect and disconnect", "settings: its lock and detail")
+  ok(vpn?.locked == "set in plugins.toml" && vpn?.detail == "Connect and disconnect", "settings: its lock and detail")
   ok(share?.matching("").count == 2, "settings: an empty search is every section")
   ok(share?.matching("glass").map(\.id) == ["general"], "settings: a keyword finds its section")
   ok(share?.matching("glass").first?.settings.map(\.id) == ["chooser"], "settings: with only what it found")

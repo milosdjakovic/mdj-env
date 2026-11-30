@@ -1204,7 +1204,7 @@ do
       f:close()
       for _, hit in ipairs(scanner.keyLiterals(text)) do
         finding(string.format(
-          "dry gate refused '%s', line %d, %s, '%s', a shared list verb's key is Olm's all layer in lib/keymap.lua and a person moves it in the lists section of config/keymap.lua",
+          "dry gate refused '%s', line %d, %s, '%s', a shared list verb's key is Olm's all layer in lib/keymap.lua and a person moves it in the lists section of keymap.toml",
           rel, hit.line, hit.what, hit.source))
       end
     end

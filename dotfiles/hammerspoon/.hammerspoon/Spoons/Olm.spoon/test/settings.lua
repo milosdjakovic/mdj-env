@@ -279,7 +279,7 @@ do
   settings.declare("plugin.vpn", { section = "plugins", kind = "switch", applies = "reload", title = "VPN",
     member = { list = "plugins.off", name = "vpn" } })
   settings.declare("plugin.git", { section = "plugins", kind = "switch", applies = "reload", title = "Git",
-    member = { list = "plugins.off", name = "git" }, locked = "set in config/plugins.lua" })
+    member = { list = "plugins.off", name = "git" }, locked = "set in plugins.toml" })
   check("a switch turned off is taken", (settings.change("plugin.vpn", false)), true)
   check("and joins the plugins switched off", table.concat(store.get("plugins.off") or {}, ","), "vpn")
   check("a switch that is not on or off is refused", (settings.change("plugin.vpn", "off")), false)
@@ -287,7 +287,7 @@ do
   check("and leaves an empty list unsaved", store.get("plugins.off"), nil)
   local lockedOk, lockedWhy = settings.change("plugin.git", false)
   check("a locked switch is refused", lockedOk, false)
-  check("saying where it is set", lockedWhy, "is locked, set in config/plugins.lua")
+  check("saying where it is set", lockedWhy, "is locked, set in plugins.toml")
 end
 
 -- S.4, a plugin's own settings from its manifest, laid over its data before it is handed over.

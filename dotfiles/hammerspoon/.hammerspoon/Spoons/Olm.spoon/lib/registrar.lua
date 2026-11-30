@@ -1117,7 +1117,7 @@ local RETIRED = {
     now = "the mods of a defaults.bindings row whose action is open" },
   { section = "provides", field = "bindings",
     now = "an action descriptor in provides.actions, built from the plugin's data where it must be, "
-      .. "with its key in a defaults.bindings row or in config/keymap.lua" },
+      .. "with its key in a defaults.bindings row or in keymap.toml" },
   { section = "provides", field = "cheatSheetSections",
     now = "the group of an action descriptor, a word, a table or a function answering one, which "
       .. "files the action's row on the sheet of the leader its key is on" },

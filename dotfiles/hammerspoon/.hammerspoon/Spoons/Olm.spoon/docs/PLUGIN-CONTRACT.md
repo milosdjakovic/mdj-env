@@ -8,6 +8,12 @@ Read this with `docs/AUDIT-2026-08-13.md` beside it if you are wondering why a f
 exists. Almost every field below is here because its absence caused a real silent
 failure in the first attempt.
 
+Since Olm's step 8.2 the person's config is TOML in `~/.config/olm`, from the `dotfiles/olm`
+package, so wherever this file names `config/<name>.lua` for a setting, the live file is
+`<name>.toml` there, `keymap.toml`, `plugins.toml`, `settings.toml` and the rest. The Lua files
+under `config/` are read only when that folder is missing, the way back, and go once Milos says so.
+`dotfiles/olm/AGENTS.md` has the format.
+
 ## The two files
 
 A plugin is a directory under `plugins/`. Discovery is a scan, so adding one is a new

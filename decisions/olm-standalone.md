@@ -2211,3 +2211,16 @@ watcher was added, since file search reads its settings on every open, so an edi
 open with no reload. Considered and turned down: reading the file from a fixed home path inside the
 plugin, which would have had every check that builds a source read this machine's config.
 
+### 2026-11-30 18:35, the console and the docs name ~/.config/olm
+
+Every console line, problem and lock that named a `config/*.lua` file names the TOML file a person
+edits now, `keymap.toml`, `plugins.toml`, `apps.toml`, and this machine's `hammerspoon-displays.toml`
+for Display Profiles, so Olm Settings' locked rows read set in plugins.toml. The tests and the
+`keys/rules.json` fixture that recorded the words were changed with them. The docs that name the Lua
+files in passing, dozens of lines in the module `AGENTS.md` and the plugin guides, were not rewritten
+line by line, since those files are still the way back. Each carries one note mapping a
+`config/<name>.lua` name to `<name>.toml` in `~/.config/olm`, the way the module `AGENTS.md` already
+maps `init.lua` to `compose.lua`, and the line by line rewrite goes with the Lua files. The module
+`AGENTS.md`'s file list describes `~/.config/olm` now, which also dropped its stale
+`config/workspaces/` line, and the olm package joined the stow lists.
+

@@ -167,7 +167,7 @@ do
   local seen = {}
   for _, row in ipairs(result.rows) do seen[row.source .. ":" .. row.action] = row end
   eq(seen["tool:open"] ~= nil, true, "a registered tool's open row is a tool row")
-  eq(seen["tool:open"].origin, "default", "a manifest's open row is a default, config/plugins.lua setting no key")
+  eq(seen["tool:open"].origin, "default", "a manifest's open row is a default, plugins.toml setting no key")
   eq(seen["tool:open"].role, "app", "an open row stating no leader inherits the plugin's role")
   eq(seen["host:open"] ~= nil, true, "an unregistered owner's open row is a host row")
   eq(seen["bindings:open"], nil, "an open row is never read a second time as a plain binding")
@@ -413,9 +413,9 @@ do
   eq(#problems, 6, "every retired field is one problem")
   local text = ""
   for _, p in ipairs(problems) do text = text .. p.where .. " | " .. p.why .. "\n" end
-  eq(text:find("config/plugins.lua vpn key | is retired", 1, true) ~= nil, true, "the problem names the entry and the field")
-  eq(text:find("config/plugins.lua clipboard surface |", 1, true) ~= nil, true, "a surface override is refused")
-  eq(text:find("written in config/keymap.lua", 1, true) ~= nil, true, "and says where a key is set now")
+  eq(text:find("plugins.toml vpn key | is retired", 1, true) ~= nil, true, "the problem names the entry and the field")
+  eq(text:find("plugins.toml clipboard surface |", 1, true) ~= nil, true, "a surface override is refused")
+  eq(text:find("written in keymap.toml", 1, true) ~= nil, true, "and says where a key is set now")
   eq(out.vpn.key, nil, "the key is taken out")
   eq(out.vpn.description, "Tunnel", "and every other override stays")
   eq(out.vpn.data.x, 1, "data stays")

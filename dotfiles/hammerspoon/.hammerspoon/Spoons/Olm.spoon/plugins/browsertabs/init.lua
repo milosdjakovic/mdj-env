@@ -218,8 +218,8 @@ local function providerNamed(name, chromeBundleID)
     -- it. Nothing usable and nothing supplied are the same case for the person, so both get the
     -- friendly message.
     if chromeBundleID == nil or chromeBundleID == "" then
-      return nil, "no Chrome bundle id was supplied, set data.browserTabs.chromeBundleID "
-        .. "in the top level init.lua, normally apps.GoogleChrome from config/apps.lua"
+      return nil, "no Chrome bundle id was supplied, set chromeBundleID "
+        .. "in browserTabs.from in plugins.toml, normally apps.GoogleChrome from apps.toml"
     end
     -- A value that is present but wrong, a number for instance, is the factory's to judge, and
     -- this does not repeat its checks here where they would drift. What it does is call the
