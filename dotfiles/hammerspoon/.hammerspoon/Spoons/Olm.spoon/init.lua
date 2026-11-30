@@ -39,7 +39,7 @@ end
 --- Olm.lib
 --- The shared mechanisms every later plugin reaches through this table.
 --- Storage is the path builder that turns the two roots in
---- config/settings.lua into a finished directory for a tool, see
+--- settings.toml into a finished directory for a tool, see
 --- lib/storage.lua for its api. Recency is the lift to front ordering
 --- service, a factory handing out an independent instance per caller, see
 --- lib/recency.lua for its api. Paste is the insertion engine, one shared

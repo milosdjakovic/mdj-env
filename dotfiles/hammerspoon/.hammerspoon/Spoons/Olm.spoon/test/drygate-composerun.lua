@@ -100,7 +100,7 @@
 --
 -- THE FIXTURE. With DRYGATE_KEYMAP_FIXTURE naming a Lua file under the spoon that returns a
 -- keymap table, that table is handed to Olm as cfg.keymap in place of the person's own, in every
--- mode, so a keymap can be proved offline without editing config/keymap.lua.
+-- mode, so a keymap can be proved offline without editing keymap.toml.
 
 local spoonDir, hsRoot, sandbox, mapPath = arg[1], arg[2], arg[3], arg[4]
 local scriptDir = debug.getinfo(1, "S").source:sub(2):match("(.*/)")

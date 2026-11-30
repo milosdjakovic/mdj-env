@@ -108,7 +108,7 @@ M.DEFAULT_LAYOUT = {
   -- rowH and baseH come from the one row height rule, the row over the body and caption line
   -- heights and the field over the title line height,
   -- and the provider recomputes them from the kit's tokens so a size set in
-  -- config/typography.toml reflows them. The two numbers here are that same rule applied to
+  -- typography.toml reflows them. The two numbers here are that same rule applied to
   -- the shipped sizes, a title line of 27, a body line of 22 and a caption line of 19, for a caller that has no
   -- kit, a unit case among them.
   -- Every inset is the kit's one inset, tokens.inset, so the chooser pads like every pane.

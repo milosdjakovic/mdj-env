@@ -19,7 +19,7 @@
 import Foundation
 import OlmKit
 
-/// config/filesearch.lua's preview block, the numbers that bound what one highlighted row costs.
+/// filesearch.toml's preview block, the numbers that bound what one highlighted row costs.
 public struct PreviewLimits: Equatable, Sendable {
   public var settleMs = 60
   public var peekSeconds = 5.0

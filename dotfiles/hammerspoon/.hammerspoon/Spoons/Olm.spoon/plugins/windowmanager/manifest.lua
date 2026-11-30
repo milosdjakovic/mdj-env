@@ -102,7 +102,7 @@ return {
     },
   },
   -- The gap, steps and sizes, Olm's own settings in Olm Settings under Window Management,
-  -- docs/DESIGN-APP-SETTINGS.md S.4, and since 2026-11-23 their only home, config/settings.lua no
+  -- docs/DESIGN-APP-SETTINGS.md S.4, and since 2026-11-23 their only home, settings.toml no
   -- longer stating them. Each is a path into this plugin's settings data, filled with the shipped
   -- value and a saved one laid over it before configure, so init.lua reads them with no word of its
   -- own, and the share hands them to Olm.app, step 6.3b.

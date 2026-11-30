@@ -20,7 +20,7 @@
 // THE KEY. Its window never becomes key. The list keeps the caret and stays key, and a list that
 // resigns key closes, so the pane is refused key and every control in it answers the first press.
 //
-// It comes and goes as every Olm surface does, WindowMotion and the motion in config/settings.lua.
+// It comes and goes as every Olm surface does, WindowMotion and the motion in settings.toml.
 
 import Cocoa
 import Quartz

@@ -68,7 +68,7 @@ module it configured, so a malformed descriptor is refused here in the words a l
 
 It refuses a key literal in `lib/surface.lua` as well, since the keys every list shares are Olm's
 own all layer in `lib/keymap.lua` and a person moves them in the `lists` section of
-`config/keymap.lua`. A field named key whose value holds a quoted string or a bare number is a
+`keymap.toml`. A field named key whose value holds a quoted string or a bare number is a
 finding, a string inside a log message and an index such as `keys[1]` are not, and a key reached
 through a local or a value starting on the next line is a blind spot a review reads for.
 
@@ -193,7 +193,7 @@ present. Both runs matched the golden byte for byte when the keymap landed. `key
 Lua cases for the read model itself, collisions by layer, leader, key and modifiers, a person's
 row displacing a default, the spelling, the function each row runs and the binding order, and the
 registrar's descriptor validation, and `keymap-person.lua` is the person's own file,
-`config/keymap.lua`, its chord grammar, every problem an entry can raise, displacement, false,
+`keymap.toml`, its chord grammar, every problem an entry can raise, displacement, false,
 the leaders, roles and aliases sections, which leaders a keymap puts in use, and the lists
 section, Olm's own all layer under every list, a person's all and per list entries, false, a
 refused clash within one list, a list chord shadowing a global one, the bottom bar and the action
@@ -238,7 +238,7 @@ fade and layout, and nothing about its rows, since which apps are installed and 
 about one machine and the goldens are the same on every machine. The offline run answers Finder
 as the one running app, which every Mac runs, so both halves are drawn offline as they are live.
 Those rows are checked by eye, holding Hyper and reading the app section against the app keys in
-`config/keymap.lua`. `launcher-project.lua` and `sheets-project.lua` are the one place each format
+`keymap.toml`. `launcher-project.lua` and `sheets-project.lua` are the one place each format
 is spelled.
 
 ```
@@ -252,7 +252,7 @@ Spoons/Olm.spoon/test/views.sh --fixture keymap-fixture [--update]  # the launch
 ```
 
 A person's keymap is proved offline through fixtures, a Lua file under `test/` returning a keymap
-table, which the stubbed run hands to Olm as `cfg.keymap` in place of `config/keymap.lua`.
+table, which the stubbed run hands to Olm as `cfg.keymap` in place of `keymap.toml`.
 `keymap-fixture.lua` is the person's own case, `keymap-fixture-roles.lua` the window role moved
 alone, `keymap-fixture-lists.lua` a lists section moving and freeing keys inside lists,
 `keymap-fixture-modhyper.lua` Hyper written as the four real modifiers, with its launcher and sheet

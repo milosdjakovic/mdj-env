@@ -1,7 +1,7 @@
 --- === Row height ===
 ---
 --- The one rule both choosers size a row and the field with, so a size set in
---- config/typography.toml or the kit's inset reflows them with no number to edit. Pure Lua,
+--- typography.toml or the kit's inset reflows them with no number to edit. Pure Lua,
 --- no hs, so the canvas geometry and the native provider read the same arithmetic and a unit
 --- case can prove it.
 ---

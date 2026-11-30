@@ -19,7 +19,7 @@
 -- name length pads it the same. A plugin is renamed where its identity lives, its directory on
 -- disk, which drygate.sh copied for this, and through test/drygate-composerun.lua its manifest
 -- name, its surface context, every sibling need that names it, the person's config keys, and
--- the identity in every keymap entry and alias list of config/keymap.lua.
+-- the identity in every keymap entry and alias list of keymap.toml.
 -- Nothing inside a plugin's own code is touched, so a plugin that spells its own name keeps
 -- spelling it the old way, which is the plugin's business, and only a difference in what core
 -- decided is reported.

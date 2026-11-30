@@ -12,7 +12,7 @@
 --- catalog. store.lua persists the captured profiles in a git tracked JSON file. chooser.lua
 --- is the inspect and manage surface, pure command policy over an injected api. The api this
 --- root builds is the one seam that joins them, the merge of the curated profiles from
---- config/displays.lua, injected by the main root, with the captured ones from the store.
+--- displays.toml, injected by the main root, with the captured ones from the store.
 ---
 --- The public contract stays what the rest of the config already calls, the colon methods
 --- current, reconcile, apply, capture, configure, start, and stop, all delegating to the
@@ -24,7 +24,7 @@
 --- every id it names is attached, comparing persistent and serial ids, so a profile written
 --- with portable serial ids matches on any machine those same monitors reach. The first
 --- match wins. Only captured profiles are editable from the tool, the curated ones are read
---- only, so the tool never rewrites the hand maintained config/displays.lua.
+--- only, so the tool never rewrites the hand maintained displays.toml.
 ---
 --- This is the olm side copy of DisplayProfiles, phase six of the olm build plan, and the
 --- original this was copied from lived at Spoons/DisplayProfiles.spoon.
@@ -139,7 +139,7 @@ end
 --- DisplayProfiles:configure(opts)
 --- Method
 --- opts.profiles    the curated reference profiles, KEYED BY HOST, straight out of
----                  config/displays.lua, read only from the tool. This plugin takes the slice
+---                  displays.toml, read only from the tool. This plugin takes the slice
 ---                  belonging to opts.host itself, since an arrangement of monitors is a fact
 ---                  about one desk and a person with two machines has two sets. Defaults to
 ---                  empty.
@@ -266,7 +266,7 @@ end
 --- DisplayProfiles:capture(toClipboard)
 --- Method
 --- Print the current arrangement as a displayplacer command, optionally to the clipboard,
---- the console helper config/displays.lua documents.
+--- the console helper displays.toml documents.
 function obj:capture(toClipboard)
   engine:capture(toClipboard)
   return self

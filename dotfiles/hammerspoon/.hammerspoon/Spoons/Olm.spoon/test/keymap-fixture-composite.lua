@@ -12,7 +12,7 @@
 --   for shift or cmd beside the four is left to the held key and adds no claim of its own. Without
 --   the claim lines the golden is line for line what an empty keymap binds, so nothing else moved.
 --
--- The keys section is empty here, so the toggles config/keymap.lua holds are absent, the same as
+-- The keys section is empty here, so the toggles keymap.toml holds are absent, the same as
 -- in keymap-fixture.lua.
 return {
   leaders = {

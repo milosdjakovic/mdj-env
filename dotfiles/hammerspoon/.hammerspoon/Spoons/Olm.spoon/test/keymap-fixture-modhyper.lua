@@ -13,7 +13,7 @@
 -- The behaviour Hyper ships, ranking and a sheet, stays on the leader, and the sheet is not drawn
 -- yet for a leader of modifiers.
 --
--- The keys section is empty here, so the toggles config/keymap.lua holds are absent, the same as
+-- The keys section is empty here, so the toggles keymap.toml holds are absent, the same as
 -- in keymap-fixture.lua.
 return {
   leaders = {

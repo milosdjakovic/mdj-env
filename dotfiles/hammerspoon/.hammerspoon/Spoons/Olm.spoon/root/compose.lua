@@ -251,7 +251,7 @@ local SHIPPED_POLICY = {
   -- decisions/olm-chooser-keys.md.
   chooserProvider = "default",
   -- The most rows a list shows before its last row offers the rest, when its presentation names
-  -- no rowLimit of its own, false for every row. See chooser.rowLimit in config/settings.lua.
+  -- no rowLimit of its own, false for every row. See chooser.rowLimit in settings.toml.
   chooserRowLimit = 50,
   autoReload = { ignore = { "/config/[^/]+%.json[^/]*$" } },
 
@@ -269,7 +269,7 @@ local SHIPPED_POLICY = {
 }
 
 -- The leaders Olm ships, keyed by lowercase name, in the same shape as an entry of the leaders
--- section of config/keymap.lua, which is laid over this table by lib/keymap.lua's readConfig. An
+-- section of keymap.toml, which is laid over this table by lib/keymap.lua's readConfig. An
 -- entry states its kind with key, a physical key Olm makes act as a modifier, with mods, a set of
 -- real modifiers, or with triggers, one of each. A held key is remapped by lib/keyremap.lua, which
 -- says which spare function key each source goes to, so this table names only the physical key.
@@ -282,7 +282,7 @@ local SHIPPED_POLICY = {
 -- claims, machine wide, the modifier combinations its HYPER and META rows add up to. SUPER binds
 -- nothing here and stays one held key. A leader is live only while
 -- some bound row of the keymap uses it, so shipping all three costs nothing and moving a domain to
--- another physical key is one edit in the roles section of config/keymap.lua. Caps Lock, Right
+-- another physical key is one edit in the roles section of keymap.toml. Caps Lock, Right
 -- Option and Right Command are the exact three keys the owner already wants HYPER, META and SUPER
 -- to be, and they work on any keyboard.
 --
@@ -686,7 +686,7 @@ end
 -- The icon engine and the sf source inside it. Every icon Olm draws, a launcher row, a panel
 -- verb, a row a plugin names by key, a glyph in a pane, comes out of this one instance, so they
 -- cannot drift. The sources are named here and nowhere else, one line each, and which is active
--- and which is the fallback is the one setting in config/icons.toml. color answers the foreground
+-- and which is the fallback is the one setting in icons.toml. color answers the foreground
 -- role, the one a row title is drawn in, read from the kit on every draw so the light and dark
 -- halves and a theme switch reach a tinted source with no watcher, and the engine keys its cache
 -- on it for the sources that take a colour.
@@ -790,7 +790,7 @@ function obj.run(olm, cfg)
   local policy = defaultsLib.merge(SHIPPED_POLICY, cfg.policy)
   -- The one settings store, laid over the policy before anything reads it, see openSettings.
   olmSettings = openSettings(policy)
-  -- The person's keymap, config/keymap.lua, handed in as cfg.keymap beside cfg.plugins and read by
+  -- The person's keymap, keymap.toml, handed in as cfg.keymap beside cfg.plugins and read by
   -- nothing but this root, so no plugin ever learns a person's keys. lib/keymap.lua reads it into
   -- its four sections here, keys, leaders, roles and aliases, every entry it cannot read a problem
   -- line said once the wiring report exists. Read this early because the roles decide which leader
@@ -865,7 +865,7 @@ function obj.run(olm, cfg)
     return false
   end
   local decorate = defaultsLib.merge({ installedBy = "actionspane" }, cfg.decorate)
-  -- The person's per plugin entries, keyed by plugin identity, from config/plugins.lua. One entry
+  -- The person's per plugin entries, keyed by plugin identity, from plugins.toml. One entry
   -- holds that plugin's overrides, its person supplied data and its spoon global, or false to
   -- switch it off. Overrides go to the resolver as they are, and the resolver strips the data and
   -- global fields itself. The other two are read out below, once each.
@@ -877,8 +877,8 @@ function obj.run(olm, cfg)
   -- What the resolver merges over each plugin's defaults. A false entry travels in the disabled
   -- set instead, so a false the merge refuses, one written for a host, switches nothing off. Every
   -- key field a person could once write per plugin, key, mods, leader, bindings, surface and
-  -- aliases, is refused here with one problem line naming config/keymap.lua, which holds every key,
-  -- list key and alias since phase 7 of the keymap plan, so a field left in config/plugins.lua is
+  -- aliases, is refused here with one problem line naming keymap.toml, which holds every key,
+  -- list key and alias since phase 7 of the keymap plan, so a field left in plugins.toml is
   -- said out loud rather than merged or dropped in silence.
   local pluginOverrides, refusedKeyFields = keymapLib.refusePluginKeys(switchLib.overrides(pluginEntries))
   for _, problem in ipairs(refusedKeyFields) do keymapProblems[#keymapProblems + 1] = problem end
@@ -964,7 +964,7 @@ function obj.run(olm, cfg)
   -- Which chooser serves, decided here rather than where the chooser is configured below,
   -- because the look a person picked belongs to that chooser and the kit's first spec is built
   -- from it. The Chooser setting in Olm Settings, saved in the settings store, wins over the
-  -- provider config/settings.lua names, and either way the provider is decided once per load, so a switch
+  -- provider settings.toml names, and either way the provider is decided once per load, so a switch
   -- schedules a reload. Only a provider that declares an appearance can be picked there.
   local chooserAtom = atoms.chooser
   do
@@ -988,7 +988,7 @@ function obj.run(olm, cfg)
   local chosenAppearance = (chooserAtom.providers and chooserAtom.providers[policy.chooserProvider]
     and chooserAtom.providers[policy.chooserProvider].appearance) or nil
 
-  -- The glass palette moved out of config/themes into the swift provider on 2026-11-02, so a
+  -- The glass palette moved out of ~/.config/olm/themes into the swift provider on 2026-11-02, so a
   -- machine whose stored canvas theme was glass would warn on every load. Forgotten once here,
   -- and the canvas starts from the default theme until another is picked.
   if olmSettings.store.get("theme") == "glass" then olmSettings.store.set("theme", nil) end
@@ -1592,7 +1592,7 @@ function obj.run(olm, cfg)
   -- The keymap's aliases, merged over the person's overrides as that plugin's aliases, so the
   -- resolver, the registrar's collision check, the alias directory and every row hint read the one
   -- merged answer, marked as the person's like any override. A plugin named there takes exactly
-  -- those words in place of its defaults.aliases, and config/plugins.lua holds no alias, its field
+  -- those words in place of its defaults.aliases, and plugins.toml holds no alias, its field
   -- refused above. An identity naming no plugin or host is a problem line and merges nothing.
   for _, identity in ipairs((function()
     local names = {}
@@ -2230,7 +2230,7 @@ function obj.run(olm, cfg)
     libs = libs,
     data = servicesLib.merge(fannedData, rootFanned),
     -- Olm's own all layer, the key each list's shared verbs sit on, a core default the person
-    -- moves in the lists section of config/keymap.lua and never here.
+    -- moves in the lists section of keymap.toml and never here.
     listKeys = keymapLib.listDefaults,
   })
 
@@ -4081,7 +4081,7 @@ function obj.run(olm, cfg)
       runners = runners,
       specialRows = launcherEffective.specialRows,
       -- Where the launcher's own special rows sit among the contributed ones, its own shipped
-      -- number, which a person may move in config/plugins.lua like any default.
+      -- number, which a person may move in plugins.toml like any default.
       launcherOrder = launcherEffective.launcherOrder,
 
       -- What a row says about being reachable by a typed word, asked of the resolver that owns

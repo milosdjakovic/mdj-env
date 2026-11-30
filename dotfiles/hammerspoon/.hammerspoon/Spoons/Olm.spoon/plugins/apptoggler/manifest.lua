@@ -1,13 +1,13 @@
 -- AppToggler, what it declares about itself.
 --
--- A general toggle mechanism serving every app in config/apps.lua, so it owns no single key of
+-- A general toggle mechanism serving every app in apps.toml, so it owns no single key of
 -- its own. It answers one action per app in that catalog, apptoggler.Safari, which focuses the
 -- app or cycles its windows, unless its toggles list gives that app a named style, a behaviour
 -- described once and shared by every app that takes it, which changes what the app's own action
 -- does and mints no second action. Which key reaches which action is the person's choice in
--- config/keymap.lua, which this plugin never reads, and Olm binds every one of them, so the plugin
+-- keymap.toml, which this plugin never reads, and Olm binds every one of them, so the plugin
 -- binds nothing and learns no chord. Which apps exist and how each behaves stays this plugin's
--- data, config/apps.lua and config/toggles.lua, handed over by its entry in config/plugins.lua.
+-- data, apps.toml and toggles.toml, handed over by its entry in plugins.toml.
 --
 -- Finder is not personal, though. It ships on every Mac with a fixed bundle id, and the owner
 -- asked for it as a default toggle, so a fresh install gets one working toggle out of the box
@@ -46,12 +46,12 @@ return {
     -- install, but both are still worth declaring, since the person's own fuller list is the
     -- entire point of this plugin and its absence is a real, if contained, loss.
     data = {
-      -- config/apps.lua, the bundle id catalog, one action per entry. Reaches this plugin as
-      -- `data.apps` in its own apptoggler entry in config/plugins.lua.
+      -- apps.toml, the bundle id catalog, one action per entry. Reaches this plugin as
+      -- `data.apps` in its own apptoggler entry in plugins.toml.
       apps = { source = "user", policy = "optional",
                breaks = "only Finder has an action, so a keymap entry naming any other app is a problem line and binds nothing" },
       -- The named styles, each a behaviour beyond focus or cycle, hides and placement, reaching
-      -- this plugin as `data.styles` in the same entry, from config/toggles.lua.
+      -- this plugin as `data.styles` in the same entry, from toggles.toml.
       styles = { source = "user", policy = "optional",
                  breaks = "no style exists, so a toggles entry naming one is logged and its app keeps its plain focus or cycle" },
       -- The list saying which app takes which style, reaching this plugin as `data.toggles`.

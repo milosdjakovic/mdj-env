@@ -75,7 +75,7 @@ own order, through `listing` and `rowFor`. The chord a tool's row names is not o
 the tool's open row in the keymap, asked of the root through the injected `chordOf` by the tool's
 name, a leader role, else the leader's own name for a row the person's keymap put on a leader no
 role answers, or false for a plain combination, so the subtitle names the key the binder bound,
-and a tool moved in `config/keymap.lua` reads its new chord here, Meta E or Nav T, and its old one
+and a tool moved in `keymap.toml` reads its new chord here, Meta E or Nav T, and its old one
 nowhere. The injected `leaderNames` answer both a role word and a leader name. The one `addTool` line per tool this paragraph used to describe is gone, and those
 registry rows lead the catalog ahead of every contributed and declared row. The registry held a
 tool's commands too, the clipboard's append copy, paste next and manage history, until phase 2b
@@ -87,7 +87,7 @@ until phase 5 of the keymap plan. They are this host's own action descriptors no
 answered through `provides.actions`, `launcher.lock` and `launcher.sleep`, with bindings rows for
 their keys beside the open row, `launcher.open`, so their rows come from descriptors like any
 action, owned by this host and run by its runner, and a person moves either in
-`config/keymap.lua`. Each states kind special, so both keep the keys `special:lock` and
+`keymap.toml`. Each states kind special, so both keep the keys `special:lock` and
 `special:sleep` they were always remembered by, and `test/launcher.golden` stayed byte identical.
 This host's own declared rows are pushed ahead of every supplier's, so the alias directory still
 leads lock and sleep inside their shared number. A key left on a special row is named by the
@@ -152,7 +152,7 @@ global combination always was, which is how the clipboard's rows read Clipboard 
 
 The order of an untouched list is a declared number, not something this host works out. Each
 contributor states `defaults.launcherOrder` in its own manifest, a person may move it in
-`config/plugins.lua` like any default, and the root stamps it on every row the plugin answers
+`plugins.toml` like any default, and the root stamps it on every row the plugin answers
 that does not state its own `order`, a descriptor's row included. This host's own declared rows
 take its own `defaults.launcherOrder`. `_buildActionRows` puts the registry's rows first, each
 followed directly by the contributed rows its own tool owns, the clipboard's three actions after
@@ -284,7 +284,7 @@ Asking per row rather than at each site is the whole point, because the version 
 written out by hand had been forgotten on file search, which had an alias and advertised
 nothing. A hint a row can be left out of is a hint that will be.
 
-The question is asked by name, and the name is the plugin's identity, the one its manifest declares and `config/plugins.lua` keys by, which
+The question is asked by name, and the name is the plugin's identity, the one its manifest declares and `plugins.toml` keys by, which
 is also what the row's descriptor carries and what the scope is registered under. One
 identity behind the row, the scope, and the hint, so there is nothing for three strings to
 disagree about. Only a `special` row is asked, since only a command row can be a tool, which
@@ -609,7 +609,7 @@ subtitle, whose order never follows usage, Olm and Olm Settings as shipped, aske
 2026-11-18. Such a row keeps its declared place at rest, takes no bonus from the query memory, and
 is left out of the memory the app's launcher is sent, so both launchers order it alike. It is a
 kind and never a row or a plugin, so every row of that kind follows it with nothing special, and a
-person moves the list in `config/plugins.lua` like any default. Picks of such a row are still
+person moves the list in `plugins.toml` like any default. Picks of such a row are still
 recorded, so taking a kind off the list gives its history back. A row a host adds reads Olm, since
 a host is Olm's own, `lib/contributions.lua`'s `ownerTitle`, which is how Quit Olm App joined them.
 

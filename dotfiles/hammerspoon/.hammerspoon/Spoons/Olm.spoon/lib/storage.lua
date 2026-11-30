@@ -2,7 +2,7 @@
 -- directory from. It owns tilde expansion and the join from a root to a
 -- tool's own directory, so a plugin names itself once and never assembles a
 -- path by hand. configure receives the two roots exactly as written in
--- config/settings.lua, cacheRoot and olmRoot, expands each once, and after
+-- settings.toml, cacheRoot and olmRoot, expands each once, and after
 -- that cacheDir(name) and dataDir(name) each return the finished absolute
 -- path of that tool's directory under the matching root, with no trailing
 -- slash and no double slash regardless of how the root was written. A

@@ -723,7 +723,7 @@ struct Field<Content: View>: View {
 
 /// Temporary, the bridge to Hammerspoon. What the app toggler there knows of each application, its
 /// style, whether it is placed and so its action and key, comes in the share as the setting's
-/// catalog, the apps of config/apps.lua, which names apps for every machine. Only those on this Mac
+/// catalog, the apps of apps.toml, which names apps for every machine. Only those on this Mac
 /// are shown. Removed whole once the app switcher lives in Olm.app, the list then the scan and the
 /// added apps alone, docs/PLAN-STANDALONE.md.
 enum HammerspoonCatalog {

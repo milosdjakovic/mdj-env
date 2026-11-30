@@ -4,7 +4,7 @@
 // fades out while it shrinks back by half as much, both quick enough to read as a response rather
 // than as a wait.
 //
-// ONE PLACE. The look is the motion block of config/settings.lua, which reaches the kit's motion
+// ONE PLACE. The look is the motion block of settings.toml, which reaches the kit's motion
 // tokens through root/uispec.lua and this file through setMotion in Entry.swift, the way every size
 // the library draws with arrives from Lua, so one edit and a reload moves every surface. Nothing else
 // in the library animates a surface. A view comes and goes through appear and disappear, a window

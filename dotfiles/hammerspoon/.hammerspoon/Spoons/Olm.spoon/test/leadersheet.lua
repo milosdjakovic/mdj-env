@@ -436,7 +436,7 @@ do
 end
 
 -- The gaps phase 6 of the keymap plan closes, proved through the code a live load runs. An app
--- toggle is an action built from data, so a toggle the person moves in config/keymap.lua binds its
+-- toggle is an action built from data, so a toggle the person moves in keymap.toml binds its
 -- new chord, shows it on the Hyper sheet's app section, which splits running from not running at
 -- every show, and on the app's own launcher row, and the plain toggle and the placed variant of
 -- one app are two ids, so naming the plain one is accepted.

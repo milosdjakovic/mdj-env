@@ -71,7 +71,7 @@ obj.chooser = load("chooser.lua")
 
 --- Processes:configure(opts)
 --- Method
---- opts.policy   the pure data from config/processes.lua
+--- opts.policy   the pure data from processes.toml
 --- opts.sources  an ordered source list, overriding the default order above
 --- opts.deps     the per consumer dependency adapter from the root, the only way a
 ---               source here learns where its CLI lives

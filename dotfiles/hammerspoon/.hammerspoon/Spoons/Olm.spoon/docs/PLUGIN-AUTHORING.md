@@ -8,10 +8,8 @@ which of your mistakes the wiring layer will shout about before you ever press a
 each one exists because of. This page does not repeat it. When you want depth on a field,
 go there.
 
-Since Olm's step 8.2 the person's config is TOML in `~/.config/olm`, from the `dotfiles/olm`
-package, so wherever this file names `config/<name>.lua` for a setting, the live file is
-`<name>.toml` there, `keymap.toml`, `plugins.toml`, `settings.toml` and the rest. The Lua files
-under `config/` are read only when that folder is missing, the way back, and go once Milos says so.
+Olm's config is the TOML in `~/.config/olm`, from the `dotfiles/olm` package, so `keymap.toml`,
+`plugins.toml`, `settings.toml` and every other file named here for a setting is a file there.
 `dotfiles/olm/AGENTS.md` has the format.
 
 ## The shape
@@ -395,7 +393,7 @@ defers through `enter` cannot be stepped before it shows, so its cycle key prese
 The key is any key a row can name. `globe`, the key macOS posts for a tap of fn, is one Olm names
 itself, since Hammerspoon does not, and it is the one key a row may bind with `leader = false` and
 no `mods`, since no app reads it. A cycle row on a plugin with no presentation is refused by name.
-A person moves it like any action, `yourplugin.cycle` in `config/keymap.lua`.
+A person moves it like any action, `yourplugin.cycle` in `keymap.toml`.
 
 ## Navigation belongs to the user
 
@@ -476,7 +474,7 @@ Each is one line in the wiring report, and costs only the action, the row or the
 - `keymap, <plugin> cycle, the bindings row names cycle, which needs a presentation the stage can show, and this plugin declares none, so it is not bound`
 - `wire, retired, <plugin>, defaults.key is retired, replaced by a defaults.bindings row whose action is open, so it is refused and nothing it declares is bound or listed`
 - `wire, retired, <plugin>, defaults.mods is retired, replaced by the mods of a defaults.bindings row whose action is open, so it is refused and nothing it declares is bound or listed`
-- `wire, retired, <plugin>, provides.bindings is retired, replaced by an action descriptor in provides.actions, built from the plugin's data where it must be, with its key in a defaults.bindings row or in config/keymap.lua, so it is refused and nothing it declares is bound or listed`
+- `wire, retired, <plugin>, provides.bindings is retired, replaced by an action descriptor in provides.actions, built from the plugin's data where it must be, with its key in a defaults.bindings row or in keymap.toml, so it is refused and nothing it declares is bound or listed`
 - `wire, retired, <plugin>, provides.cheatSheetSections is retired, replaced by the group of an action descriptor, a word, a table or a function answering one, which files the action's row on the sheet of the leader its key is on, so it is refused and nothing it declares is bound or listed`
 - `wire, retired, <plugin>, provides.launcherAppDetails is retired, replaced by the app of an action descriptor, which merges the action into that app's own launcher row with its chord, so it is refused and nothing it declares is bound or listed`
 - `wire, retired, <plugin> special row <name>, a key on a special row is retired, replaced by an action descriptor in provides.actions with its key in a defaults.bindings row, so the key is not bound`
@@ -491,29 +489,29 @@ Each is one line in the wiring report, and costs only the action, the row or the
 - `wire, keymap, <plugin> <action>, the bindings row states leader false and no mods, and a key with neither a leader nor a modifier would be taken from every app, so it is not bound`
 - `wire, keymap, <plugin> <action>, the bindings row names a leader that is a <type>, where a row takes a role word or false, so it is not bound`
 
-One more comes from the root about the person's own config/plugins.lua, once per field, since
-every key, list key and alias is written in config/keymap.lua.
+One more comes from the root about the person's own plugins.toml, once per field, since
+every key, list key and alias is written in keymap.toml.
 
-- `wire, keymap, config/plugins.lua <plugin> <field>, is retired, every key, list key and alias a person sets is written in config/keymap.lua, so the field is ignored`, for `key`, `mods`, `leader`, `bindings`, `surface` and `aliases`
+- `wire, keymap, plugins.toml <plugin> <field>, is retired, every key, list key and alias a person sets is written in keymap.toml, so the field is ignored`, for `key`, `mods`, `leader`, `bindings`, `surface` and `aliases`
 
-And the person's keymap, `config/keymap.lua`, says these, each naming the entry. None is about
+And the person's keymap, `keymap.toml`, says these, each naming the entry. None is about
 your plugin's code, but an id naming your action is checked against what you answer.
 
-- `wire, keymap, config/keymap.lua keys <chord>, <why the chord does not parse>, so the entry is ignored`
-- `wire, keymap, config/keymap.lua keys <chord>, the entry names '<identity>', which is no plugin or host in this load, so the entry is ignored`
-- `wire, keymap, config/keymap.lua keys <chord>, the entry names the action '<action>', which '<identity>' does not answer, so the entry is ignored`
-- `wire, keymap, config/keymap.lua keys <chord>, '<owner>' action '<action>' from the keymap entry '<chord>' and ... both bind <chord> in the global layer, so one of them can never be reached by it`
-- `wire, keymap, config/keymap.lua leaders <name>, <why the name or its set is refused>, so it is ignored`
-- `wire, keymap, config/keymap.lua roles <role>, <why the role or its leader is refused>`
-- `wire, keymap, config/keymap.lua aliases <identity>, names no plugin or host in this load, so its words scope nothing`
-- `wire, keymap, config/keymap.lua lists <list> <chord>, opens with <leader>, and a list key opens with a held leader, <held leaders>, so the entry is ignored`, said only when no chooser field can answer a key with no held leader
-- `wire, keymap, config/keymap.lua lists <list> <chord>, names a key that types a character into the list's field, so the entry is ignored, a key the field answers needs a modifier other than shift`
-- `wire, keymap, config/keymap.lua lists <list> <chord>, names a chord the list's field already reads, <what reads it>, so the entry is ignored`
-- `wire, keymap, config/keymap.lua lists <list> <chord>, names the action '<action>', which the list <list> does not answer, so the entry is ignored`
-- `wire, keymap, config/keymap.lua lists <list> <chord>, names <action>, which the list lists with chord false, a key it reads for itself, so it is no person setting and the entry is ignored`
-- `wire, keymap, config/keymap.lua lists all <chord>, names the action '<action>', which no list answers, so the entry is ignored`
-- `wire, keymap, config/keymap.lua lists <list> <chord>, the entries '<chord>' and '<chord>' are two of the person's own chords on one slot of <list>, so neither is applied`
-- `wire, keymap, config/keymap.lua lists <list>, names no list in this load, a list is named by its manifest's surface context, so the section is ignored`
+- `wire, keymap, keymap.toml keys <chord>, <why the chord does not parse>, so the entry is ignored`
+- `wire, keymap, keymap.toml keys <chord>, the entry names '<identity>', which is no plugin or host in this load, so the entry is ignored`
+- `wire, keymap, keymap.toml keys <chord>, the entry names the action '<action>', which '<identity>' does not answer, so the entry is ignored`
+- `wire, keymap, keymap.toml keys <chord>, '<owner>' action '<action>' from the keymap entry '<chord>' and ... both bind <chord> in the global layer, so one of them can never be reached by it`
+- `wire, keymap, keymap.toml leaders <name>, <why the name or its set is refused>, so it is ignored`
+- `wire, keymap, keymap.toml roles <role>, <why the role or its leader is refused>`
+- `wire, keymap, keymap.toml aliases <identity>, names no plugin or host in this load, so its words scope nothing`
+- `wire, keymap, keymap.toml lists <list> <chord>, opens with <leader>, and a list key opens with a held leader, <held leaders>, so the entry is ignored`, said only when no chooser field can answer a key with no held leader
+- `wire, keymap, keymap.toml lists <list> <chord>, names a key that types a character into the list's field, so the entry is ignored, a key the field answers needs a modifier other than shift`
+- `wire, keymap, keymap.toml lists <list> <chord>, names a chord the list's field already reads, <what reads it>, so the entry is ignored`
+- `wire, keymap, keymap.toml lists <list> <chord>, names the action '<action>', which the list <list> does not answer, so the entry is ignored`
+- `wire, keymap, keymap.toml lists <list> <chord>, names <action>, which the list lists with chord false, a key it reads for itself, so it is no person setting and the entry is ignored`
+- `wire, keymap, keymap.toml lists all <chord>, names the action '<action>', which no list answers, so the entry is ignored`
+- `wire, keymap, keymap.toml lists <list> <chord>, the entries '<chord>' and '<chord>' are two of the person's own chords on one slot of <list>, so neither is applied`
+- `wire, keymap, keymap.toml lists <list>, names no list in this load, a list is named by its manifest's surface context, so the section is ignored`
 
 A default a person's chord displaced, a chord false freed, an entry naming a plugin switched off
 this load and a lists section naming a list not loaded this time are each one routine `Olm keymap`
@@ -639,7 +637,7 @@ says what each role is for.
 
 A plugin never draws a row icon. It declares its icons in its manifest and names one on a row,
 and Olm draws it, so every icon comes out of one engine and the active icon set is one setting
-in `config/icons.toml`.
+in `icons.toml`.
 
 ```lua
 -- manifest.lua
@@ -698,7 +696,7 @@ defaults = { leader = "app", description = "VPN", icon = "vpn",
 
 A key `defaults.icon` names that `icons` does not declare is refused at register with one console
 line naming your plugin. A table spec is also accepted there, though a key serves the plugin's
-own rows too and is preferred. A person who writes a string over it in `config/plugins.lua` that is
+own rows too and is preferred. A person who writes a string over it in `plugins.toml` that is
 not a declared key means an emoji, the plain shorthand. An actions pane verb or a binding names
 its icon the same way, `icon = "key"` on the binding, read against the plugin that owns the
 context. A computed row source names `icon = "key"` on the rows it answers, and the root
@@ -739,8 +737,8 @@ Each concern has one way, and a plugin declares each thing in exactly one place.
 | Which keys a plugin suggests | `defaults.bindings` |
 | Which words a plugin suggests | `defaults.aliases` |
 | A plugin's lists and their verbs | its `surface` block |
-| A person's keys, list keys and aliases | `config/keymap.lua` |
-| A plugin's data and its switch | `config/plugins.lua` |
+| A person's keys, list keys and aliases | `keymap.toml` |
+| A plugin's data and its switch | `plugins.toml` |
 | Which physical key is remapped | Olm's leader catalog |
 
 A plugin never binds a key. It says what it can run and which keys it would like, and Olm binds
@@ -792,7 +790,7 @@ Cycling a list, and `defaults.leader`
 is the role every row stating none inherits. Olm builds one keymap row per binding and binds it
 on its leader to the descriptor its action names, the descriptor's `when` and `repeats`
 travelling with it, so a binding never names a keycode. Your bindings are suggestions. A person
-moves any of your actions to any chord in `config/keymap.lua` as your identity, a dot and the
+moves any of your actions to any chord in `keymap.toml` as your identity, a dot and the
 action name, `yourplugin.open` or `yourplugin.someAction`, and the action then takes exactly the
 chords written there and keeps its gate, label and repeat, with nothing in your plugin changed
 and nothing in it able to tell. Never read that file or a person's keys, and never assume your
@@ -811,7 +809,7 @@ by the one `host/leadersheet`, with `when` hiding the row and the key together a
 name. A descriptor's `group` files its row under a section of that name, and a row with none goes
 under the leader's default section. How a leader's sheet is laid out is that leader's policy and
 no plugin's business. A person moves
-every default on a role to another held leader with `roles` in `config/keymap.lua`, and no plugin
+every default on a role to another held leader with `roles` in `keymap.toml`, and no plugin
 changes. The sheet
 is one of the two places every key must be found. The launcher is the other, and you write nothing
 there either, as the next section says.
@@ -939,7 +937,7 @@ declares `launcherRun` alone and leaves `launcherRows` out. Window Size is that 
 ## Rows on a leader's cheat sheet
 
 Holding a leader shows every key bound on it. Every key reaching one of your actions, a default in
-your `bindings` or a line a person wrote in `config/keymap.lua`, is read from the keymap and listed
+your `bindings` or a line a person wrote in `keymap.toml`, is read from the keymap and listed
 without you doing anything, labelled by your descriptor's `description`. A descriptor's `group`
 files its row under a section of that name, and a table `{ title = "DORMANT", faded = true }`
 draws that section dimmed after the ones in full colour. A group that changes with live state is a
@@ -950,7 +948,7 @@ plugin supplies a section of its own, `provides.cheatSheetSections` is retired.
 ## Actions built from your data
 
 An action list may be built from your plugin's data in `configure` rather than fixed in code, one
-action per item, which is how a person reaches any item from `config/keymap.lua` with no key in
+action per item, which is how a person reaches any item from `keymap.toml` with no key in
 your data at all. The app toggler is the worked example, one action per app in its catalog, each
 built in `configure` and styled where its toggles list says so.
 
@@ -998,7 +996,7 @@ disagreement between your declaration and the map. The full rule is in the repos
    row, the word, and the key.
 5. `surface` with a `context` spelled exactly as your identity, and the primary action. The keys
    the shared verbs sit on are Olm's, and a key you state on an `extra` row is a suggestion a
-   person moves in the `lists` section of `config/keymap.lua`, like every other key you suggest.
+   person moves in the `lists` section of `keymap.toml`, like every other key you suggest.
    A surface key names no leader. It rides the `list` role, HYPER unless the person moves it, and
    a person may put any one of them on another held leader by writing its chord.
 6. `presentation` with `rows` and `select` only, table form, `call` stated, nothing else yet.

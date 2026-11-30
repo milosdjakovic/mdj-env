@@ -591,7 +591,7 @@ function obj.validatePresentation(name, identity, manifest, modules, deps)
   -- the same way previewPaneWidth is, since zero, a fraction or a string would read as no
   -- limit at runtime and the list of thousands it exists for would build every row in silence.
   -- false is the one other answer, a list that opts out of the chooser's default limit, see
-  -- chooser.rowLimit in config/settings.lua.
+  -- chooser.rowLimit in settings.toml.
   if p.rowLimit ~= nil and p.rowLimit ~= false
       and (type(p.rowLimit) ~= "number" or p.rowLimit < 1 or p.rowLimit % 1 ~= 0) then
     broken = true
@@ -1098,7 +1098,7 @@ end
 --- own open key, defaults.key and defaults.mods, became a defaults.bindings row whose action is
 --- open. Phase 6 retired three more, the side channels the app toggler alone spoke.
 --- provides.bindings, complete key rows built from a person's data, became descriptors built from
---- that data with their keys in config/keymap.lua. provides.cheatSheetSections became the
+--- that data with their keys in keymap.toml. provides.cheatSheetSections became the
 --- descriptor's group, and provides.launcherAppDetails the descriptor's app. Nothing reads a
 --- retired field any more, so a manifest still declaring one would lose that key, that row or that
 --- section in silence, and this is what says so, one problem per field, the root's wiring report

@@ -15,7 +15,7 @@
 --   with, and the launcher's own selectNext entry keeps all's Meta and N out of the launcher.
 --   The launcher's close moves from Space to Meta and C by the shared verb's name, close.
 --
--- The keys section is empty here, so the toggles config/keymap.lua holds are absent, the same as
+-- The keys section is empty here, so the toggles keymap.toml holds are absent, the same as
 -- in keymap-fixture.lua.
 return {
   leaders = {

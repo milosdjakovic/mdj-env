@@ -166,7 +166,7 @@ for the half macOS is on. Nothing stowed carries a hand copy, and the checker pr
 rather than the maps alone. The Herdr desktop app is painted, both halves of its JSON theme,
 sixteen slots and eight interface colours, through `dotfiles/herdr-app`, which also writes every
 terminal colour as escape sequences a zsh in a Herdr pane sends, since Herdr's core answers
-colour queries from its own defaults. Hammerspoon is painted too, its map and emitter write the aura theme file under `config/themes`,
+colour queries from its own defaults. Hammerspoon is painted too, its map and emitter write the aura theme file under `~/.config/olm/themes`,
 beside a hand chosen `default.toml` that carries its own `theme-exempt` line. Two packages are
 declared exemptions, kitty and alacritty, both unstowed, and the html-reports skill's document palette is exempt in
 its two files. wezterm names WezTerm's bundled Aura scheme and carries no hex, so it is Aura at

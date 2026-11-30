@@ -1,6 +1,6 @@
 -- Which plugins are switched off, and the one switch that changes it.
 --
--- There is one switch. A person writes false for a plugin in config/plugins.lua, or a settings
+-- There is one switch. A person writes false for a plugin in plugins.toml, or a settings
 -- page saves the identity into a list in hs.settings, and the union of the two is the disabled
 -- set the composition root hands to the loader and to the resolver before anything loads. A
 -- disabled plugin's code never runs, and whether it runs is decided once per load, so changing
@@ -32,7 +32,7 @@ local function sortedKeys(set)
 end
 
 --- M.merge(opts) -> disabled, lockedBy, refused
---- opts.entries is the person's config/plugins.lua table, opts.saved the list read from the
+--- opts.entries is the person's plugins.toml table, opts.saved the list read from the
 --- saved setting, opts.switchable(identity) whether a plugin under plugins/ answers to it and
 --- opts.known(identity) whether anything does. opts.coreNeeded is an optional set of plugins a
 --- host requires, refused like a host since switching one off would take the host down. disabled is a set of identities, lockedBy maps an

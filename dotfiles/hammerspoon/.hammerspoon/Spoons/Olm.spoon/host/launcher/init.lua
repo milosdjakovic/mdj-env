@@ -127,7 +127,7 @@ local PREFIX = { app = "Application", olm = "Olm", plugin = "Plugin" }
 
 -- What this host runs beside opening itself, answered through provides.actions like any plugin's
 -- descriptors, so Olm binds their keys, builds their rows and runs a chosen one, and a person
--- moves either in config/keymap.lua as launcher.lock and launcher.sleep. Both are plain macOS
+-- moves either in keymap.toml as launcher.lock and launcher.sleep. Both are plain macOS
 -- calls. Their kind is special so the rows keep the keys special:lock and special:sleep the
 -- launcher's recency and query memory have always remembered them by, from when they were this
 -- host's special rows.

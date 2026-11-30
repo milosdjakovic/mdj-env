@@ -116,7 +116,7 @@ app stays unconnected. Inside one version a field nobody knows is ignored, a met
 answers `-32601`, and a value of an enumeration nobody knows, a new effect, a new outcome, is read
 as nothing and logged, so a newer peer never makes an older one act. A feature both sides list in
 `features` may be used. Removing a field or changing its meaning is a new major version.
-`limits.rowLimit` is the chooser's own default, `chooser.rowLimit` in `config/settings.lua`, which
+`limits.rowLimit` is the chooser's own default, `chooser.rowLimit` in `settings.toml`, which
 a level that declares no limit of its own uses, as the Lua stage does. Revised 2026-11-13 by step
 2.3, since it named the engine's `ROW_LIMIT`, which is the setting handed in and not a number of its
 own, and 2.2 sent 200 where the Lua stage cut at 50.

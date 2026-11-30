@@ -2,7 +2,7 @@
 --
 -- Every key Olm binds comes from one of three sources, a tool's or a host's open row, a plugin's
 -- own bindings, a host's included, and every list's context bindings, and then the person's own
--- keymap, config/keymap.lua, is laid over them. An action a plugin builds from its own data, an
+-- keymap, keymap.toml, is laid over them. An action a plugin builds from its own data, an
 -- app the toggler serves, is an ordinary descriptor reached the same way. A tool's open key is
 -- not a field of its own
 -- any more. It is the bindings row whose action is open, so one list in the manifest suggests
@@ -19,7 +19,7 @@
 -- to, a name the leader catalog carries or a name the person gave a set of modifiers, and a plugin
 -- is whatever the plan's identity table calls its directory.
 --
--- THE PERSON'S KEYMAP. readConfig reads config/keymap.lua, which reaches Olm as cfg.keymap and no
+-- THE PERSON'S KEYMAP. readConfig reads keymap.toml, which reaches Olm as cfg.keymap and no
 -- plugin ever reads, into its five sections, keys, leaders, roles, aliases and lists. applyLists
 -- lays the lists section over every list's bindings before anything reads them, and build lays
 -- the keys section over the defaults by three rules. An action the person names takes exactly the
@@ -63,7 +63,7 @@
 --   app         the bundle id the descriptor behind the row stands for, which a sheet draws the
 --               row with, or nil.
 --   origin      default when the plugin shipped the chord and user when the person set it.
---   entry       the chord as the person wrote it in config/keymap.lua, for a row that file set,
+--   entry       the chord as the person wrote it in keymap.toml, for a row that file set,
 --               so a problem or a note about the row names the entry to look at.
 --   repeats     whether the action keeps firing while its key is held, where the source says.
 --   afterRelease true when the descriptor behind the chord asks to run only once the leader that
@@ -87,7 +87,7 @@ local GLOBAL = "global"
 
 --- obj.LIST_ROLE
 --- The role every default list key rides, Olm's own all layer and every manifest's surface keys,
---- which the roles section of config/keymap.lua may move to any leader as it moves app
+--- which the roles section of keymap.toml may move to any leader as it moves app
 --- and window. A list key the person writes names its own leader and rides no role.
 obj.LIST_ROLE = "list"
 
@@ -220,7 +220,7 @@ local function copyValue(value)
 end
 
 --------------------------------------------------------------------------------
--- The person's keymap, config/keymap.lua, read into one shape
+-- The person's keymap, keymap.toml, read into one shape
 --------------------------------------------------------------------------------
 
 -- The sections the file may hold.
@@ -390,7 +390,7 @@ end
 --- obj.savedLeaders(keymap, settings, shipped) -> keymap
 --- The Leaders page's settings laid over the keymap's leaders section, docs/DESIGN-APP-LEADERS.md.
 -- Each shipped leader gets its three defaults from SHIPPED_LEADERS, its key, how it sends and its
--- sheet, and a leader the person's config/keymap.lua names is locked on the page, that section
+-- sheet, and a leader the person's keymap.toml names is locked on the page, that section
 -- winning. A leader whose saved values differ from what it ships becomes one entry of the section,
 -- its trigger the key, the modifiers or both, and its sheet, so the reader treats it as the
 -- person's own and every rule of the section holds. settings answers declare and value, the root's
@@ -444,7 +444,7 @@ function obj.savedLeaders(keymap, settings, shipped)
 end
 
 --- obj.readConfig(config, opts) -> { keys, leaders, roles, aliases, lists, allocation, problems, notes }
---- config/keymap.lua as one shape, every entry checked here so the rest of Olm reads clean data.
+--- keymap.toml as one shape, every entry checked here so the rest of Olm reads clean data.
 ---   opts.leaders    the leaders Olm ships, lowercase name to an entry in the shape of the leaders
 ---                   section, a key or mods beside any behaviour fields. The person's section is
 ---                   laid over it, so an empty section answers exactly these.
@@ -791,7 +791,7 @@ end
 --- obj.listDefaults
 --- Olm's own all layer, the key every list's shared verbs sit on unless that list's manifest
 --- states its own, the launcher's close for one, or the person moves it in the lists section of
---- config/keymap.lua. A shared verb is named by what it does, primary for the list's own primary
+--- keymap.toml. A shared verb is named by what it does, primary for the list's own primary
 --- action, secondary for its second one, close for its close, and the action names of the rest,
 --- and lib/surface.lua builds each on the key named here. This is a core default rather than a
 --- plugin's, and the one place these keys are written.
@@ -1224,13 +1224,13 @@ function obj.navigationProblems(contexts)
 end
 
 --- obj.retiredPluginFields
---- The fields config/plugins.lua refuses since phase 7 of the keymap plan, each a key, a list key
---- or an alias a person once set per plugin, all of which config/keymap.lua holds now.
+--- The fields plugins.toml refuses since phase 7 of the keymap plan, each a key, a list key
+--- or an alias a person once set per plugin, all of which keymap.toml holds now.
 obj.retiredPluginFields = { "key", "mods", "leader", "bindings", "surface", "aliases" }
 
 --- obj.refusePluginKeys(entries) -> entries, problems
---- The person's config/plugins.lua entries with every retired key field taken out, and one
---- problem per field naming config/keymap.lua. The entries are copied where a field is taken, so
+--- The person's plugins.toml entries with every retired key field taken out, and one
+--- problem per field naming keymap.toml. The entries are copied where a field is taken, so
 --- the person's own table is untouched, and every other field, data and global among them, is
 --- kept as it was. Only an entry's own top level fields are read, so a key or an aliases field
 --- inside its data is the plugin's data and never refused. A false entry and an entry holding none
@@ -1288,7 +1288,7 @@ end
 ---               identity with none, which refuses the row. Absent, no cycle row binds.
 ---   standalone  a function answering whether a key, by name, is one no app reads as typing,
 ---               which a row may bind with neither a leader nor a modifier, or nil for none.
----   personKeys  the keys section readConfig read from config/keymap.lua, or nil.
+---   personKeys  the keys section readConfig read from keymap.toml, or nil.
 ---   modifierLeaders the leaders the person named, name to its sorted set of modifiers, or nil.
 ---   compositeLeaders the held leaders that also listen on a set of modifiers, name to that sorted
 ---               set, or nil. Their rows are checked against every other leader's once the set is
@@ -1459,8 +1459,8 @@ function obj.build(inputs)
       -- The open row of a tool, or of a host that is not a tool. A tool's key sits on whatever
       -- leader its row names, the window leader included, and a tool registered with a global
       -- shortcut is a plain combo. A host's key calls whatever the root answers for it. Every row
-      -- here is the manifest's, since config/plugins.lua holds no key since phase 7 of the keymap
-      -- plan, so a row is the person's only when config/keymap.lua set it, below.
+      -- here is the manifest's, since plugins.toml holds no key since phase 7 of the keymap
+      -- plan, so a row is the person's only when keymap.toml set it, below.
       for _, b in ipairs(eff.bindings or {}) do
         if isOpenRow(directory, b) then
           local place, why = placeOfRow(b, eff)
@@ -1734,7 +1734,7 @@ function obj.build(inputs)
   -- A row the person set wins its slot over a shipped default, which is dropped rather than bound
   -- beside it, with one routine line naming what was displaced, so a default never meets a
   -- person's row in the collision check below. The person's rows are the keymap's entries, the one
-  -- file a person writes keys in, since config/plugins.lua refuses every key field.
+  -- file a person writes keys in, since plugins.toml refuses every key field.
   local userSlot = {}
   for _, row in ipairs(rows) do
     if row.layer == GLOBAL and row.origin == "user" then

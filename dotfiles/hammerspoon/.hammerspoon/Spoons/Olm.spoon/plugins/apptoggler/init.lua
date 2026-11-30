@@ -18,7 +18,7 @@
 --- takes a named style instead, a behaviour described once in its styles and shared by every app
 --- that names it, so the action keeps the app's own name and only what it does changes. Every
 --- descriptor names its app and a group answering whether the app is running, and Olm binds,
---- lists and draws the rest, so a key moved in config/keymap.lua shows its new chord everywhere.
+--- lists and draws the rest, so a key moved in keymap.toml shows its new chord everywhere.
 
 local obj = {}
 obj.__index = obj
@@ -41,7 +41,7 @@ obj._actions = nil    -- the descriptors this plugin answers through provides.ac
 -- to be measured and moved the instant the call that asked for it returns, macOS hands the
 -- app a main window before it has actually taken focus, so this waits a beat and then polls
 -- until the app answers ready or the attempts run out. Nobody has ever tuned these numbers,
--- so they are internal rather than something config/settings.lua carries for a plugin whose
+-- so they are internal rather than something settings.toml carries for a plugin whose
 -- own defaults have never once needed changing.
 local PLACEMENT_TIMING = {
   initialDelay = 0.1,
@@ -378,7 +378,7 @@ end
 
 -- The fields a style describes, and the fields a toggles entry may carry, which are those plus the
 -- app it names, the style it takes and a description. A key or a modifiers field is the person's
--- key choice, which config/keymap.lua holds, and a url a pane's, which System Settings answers as
+-- key choice, which keymap.toml holds, and a url a pane's, which System Settings answers as
 -- an action of its own, so each is named rather than ignored in silence. `variants` and named
 -- variant actions were retired on 2026-10-24, since a style named once and an app taking it keeps
 -- the action on the app's own name rather than minting a second one per behaviour.

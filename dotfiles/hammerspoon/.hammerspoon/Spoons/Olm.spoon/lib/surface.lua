@@ -31,7 +31,7 @@ end
 -- The shared verbs every list agrees on, named once by what they do and never by the key they
 -- sit on. Which key each one sits on is not this module's business. It is Olm's own all layer,
 -- lib/keymap.lua's listDefaults, which the caller hands to context() as keys, and a person moves
--- one in the lists section of config/keymap.lua, so this file holds no key at all and the dry
+-- one in the lists section of keymap.toml, so this file holds no key at all and the dry
 -- gate refuses one written here. Each binding a shared verb builds carries the verb as shared,
 -- which is how the keymap's lists layer finds the primary and the close of a list whose action
 -- names differ from another's.

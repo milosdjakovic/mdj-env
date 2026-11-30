@@ -23,7 +23,7 @@
 #                       loaded and saves a stale one when the reload has not happened yet
 #   views.sh --fixture NAME [--update]
 #                       the offline projections again with the keymap test/NAME.lua handed to Olm
-#                       in place of config/keymap.lua, diffed against test/NAME.launcher.golden and
+#                       in place of keymap.toml, diffed against test/NAME.launcher.golden and
 #                       test/NAME.sheets.golden, or written to them with --update, which proves the
 #                       launcher rows and the sheets spell the chords that keymap moved
 

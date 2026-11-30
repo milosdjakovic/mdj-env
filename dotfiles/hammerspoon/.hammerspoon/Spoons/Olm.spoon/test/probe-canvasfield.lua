@@ -175,7 +175,7 @@ local canvasFrame = {
 
 local dark = hs.host.interfaceStyle() == "Dark"
 
--- A plausible style, hand set here rather than read from config/settings.lua, since
+-- A plausible style, hand set here rather than read from settings.toml, since
 -- this probe answers whether the field feels right on its own, not whether it inherits
 -- the production theme correctly, which is a wiring question for a later phase once
 -- something depends on this field at all. fontSize reads GEOMETRY.textSize rather than a

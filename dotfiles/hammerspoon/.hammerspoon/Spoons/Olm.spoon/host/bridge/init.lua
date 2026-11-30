@@ -34,7 +34,7 @@ obj.license = "MIT"
 
 local log = hs.logger.new("Bridge", "info")
 
--- Which tools Olm.app serves is the person's config, config/plugins.lua, since only that and a
+-- Which tools Olm.app serves is the person's config, plugins.toml, since only that and a
 -- plugin may name a plugin. A served tool's open key hands the app olm://<identity lowercased>,
 -- docs/PROTOCOL-BRIDGE.md, file search's being olm://filesearch. The screen is Olm's placement
 -- choice read at the press, since the Placement page changes it with no reload.
@@ -198,7 +198,7 @@ function obj:_write(name, value)
   end
 end
 
--- Every share the person's config names, config/plugins.lua.
+-- Every share the person's config names, plugins.toml.
 function obj:_share(shares)
   for name, value in pairs(shares) do self:_write(name, value) end
 end
@@ -350,7 +350,7 @@ function obj:onAppsChanged(fn)
 end
 
 --- obj:switchOn(name) -> whether one of the bridge's switches is on, by its name in
---- config/plugins.lua, so a setting may apply live while its owner is the app.
+--- plugins.toml, so a setting may apply live while its owner is the app.
 local SWITCHES = { appCatalog = "_appCatalog", windowsInApp = "_windowsInApp", appToggler = "_appToggler" }
 function obj:switchOn(name)
   local field = SWITCHES[name]

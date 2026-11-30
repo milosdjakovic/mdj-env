@@ -44,7 +44,7 @@ public enum PlaceDisplay: String, Sendable, Equatable {
   case was, active, pointer
 }
 
-/// One app's placement, in two forms. The style form, config/toggles.lua's, a width and a height in
+/// One app's placement, in two forms. The style form, toggles.toml's, a width and a height in
 /// points, the padding and a fractional anchor, always places the window on the display it stands on.
 /// The Applications page's form, an app's own `place`, names a display, centres the window or keeps
 /// where it stands, sizes it or keeps its size, a size in points or a percent of the display with a

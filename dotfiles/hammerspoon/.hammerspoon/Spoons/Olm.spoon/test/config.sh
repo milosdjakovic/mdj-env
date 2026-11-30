@@ -5,7 +5,7 @@
 # to TOML, docs/DESIGN-APP-CONFIG.md. Offline, it needs no Hammerspoon, see config-golden.lua.
 #
 # Usage
-#   config.sh           read the config each of the four ways config-golden.lua names and diff each
+#   config.sh           read the config each of the three ways config-golden.lua names and diff each
 #                       against config.golden, exit 0 when all are identical, 1 on a difference
 #   config.sh --update  overwrite config.golden with the TOML read, read every changed line with git diff
 
@@ -29,7 +29,7 @@ if [ "${1:-}" = "--update" ]; then
   exit 0
 fi
 status=0
-for way in lua toml toml-lua init; do
+for way in toml toml-lua init; do
   dump "$way"
   if diff -u "$golden" "$out" >"$out.diff"; then
     echo "config, read the $way way, matches config.golden, $(wc -l <"$golden" | tr -d ' ') line(s)"

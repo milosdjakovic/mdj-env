@@ -417,8 +417,8 @@ These are rules, not background. Each one exists because the opposite was done o
    `hammerspoon-displays.toml`, after `src/setup-hammerspoon-apps.sh --capture` when the machine has
    none, and then run `src/setup-hammerspoon-apps.sh` so it is live. A machine whose own files are
    still `.lua` is converted by `--capture` on that machine only, never from another. Never put one
-   in `keymap.toml` or `displays.toml` under `dotfiles/olm`, in `config/keymap.lua` or
-   `config/displays.lua`, or in `machines/default/`, which reach every machine.
+   in `keymap.toml` or `displays.toml` under `dotfiles/olm`, in `keymap.toml` or
+   `displays.toml`, or in `machines/default/`, which reach every machine.
    When one turns up changed directly, an `apptoggler` key in a shared keymap or a copy in
    `~/.config/olm/machine/` or `~/.hammerspoon/machine-*.lua` edited by hand, both of which the script reports, propose to the
    person either discarding it or moving it into this machine's file, and once they answer, do it

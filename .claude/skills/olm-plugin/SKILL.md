@@ -18,10 +18,8 @@ An external plugin for Olm.app, a folder with `olm-plugin.json` and Swift source
 
 ## Read order
 
-Since Olm's step 8.2 the person's config is TOML in `~/.config/olm`, from the `dotfiles/olm`
-package, so wherever this skill or a doc names `config/<name>.lua` for a setting, the live file is
-`<name>.toml` there, `keymap.toml`, `plugins.toml`, `settings.toml` and the rest. The Lua files
-under `config/` are read only when that folder is missing, the way back, and go once Milos says so.
+Olm's config is the TOML in `~/.config/olm`, from the `dotfiles/olm` package, so `keymap.toml`,
+`plugins.toml`, `settings.toml` and every other file named here for a setting is a file there.
 `dotfiles/olm/AGENTS.md` has the format.
 
 Do not start from memory of how these plugins look. The contract has moved several times and a
@@ -124,7 +122,7 @@ actions pane reads them from the registry declaration, so never build a second l
 verbs discoverable.
 
 A plugin never puts anything on screen itself, so every surface comes and goes the core's one way,
-with the motion in `config/settings.lua`, and the plugin never meets an animation. Every message,
+with the motion in `settings.toml`, and the plugin never meets an animation. Every message,
 routine or a failure that stopped the action, goes out through the root's `notify` word declared
 under `needs.data`, never `hs.alert`, and a preview, a toast or a list is handed to the core as above.
 The dry gate refuses `hs.alert`, `hs.dialog`, `hs.webview`, `hs.drawing`, `hs.chooser.new`, a canvas
@@ -311,7 +309,7 @@ gate refuses it before, both through `validateMarkers` in `lib/registrar.lua`, t
 a marker emoji or sf symbol written into a row's table spec in code, and stamping names in the console a list
 with several rows saying `chosen = true` and a row saying both. Stated by Milos on 2026-11-02 and
 2026-11-03, replacing the green and red circles of 2026-10-16. A row that carries a real picture keeps its `image`. The
-active icon set is one setting in `config/icons.toml`, and the dry gate refuses a plugin file
+active icon set is one setting in `icons.toml`, and the dry gate refuses a plugin file
 that draws a canvas into an image.
 
 Never write an install command anywhere, not in code, not in a comment, not in help text a
@@ -359,7 +357,7 @@ sheet host, reads the keymap, so a key is listed where it is bound, filed under 
 asked at every show, in a block placed by the plugin's `defaults.cheatSheetOrder`. An action list
 may be built from the plugin's own data in `configure`, one action per item, which is how the app
 toggler answers one action per app, styled from its data, and System Settings one per pane, so a person
-reaches any item from `config/keymap.lua` and the plugin's data holds no key. A descriptor
+reaches any item from `keymap.toml` and the plugin's data holds no key. A descriptor
 standing for an application names its bundle id in `app`, so Olm merges it into that app's launcher
 row with its chord instead of listing it twice and draws its sheet row with the app's icon and
 name. A plugin never supplies a sheet section, a key row or an app row's details of its own,
@@ -381,12 +379,12 @@ Each concern has one way, and a plugin declares each thing in exactly one place.
 Configuration splits three ways. The plugin proposes its own `defaults`, a leader role, its
 `bindings`, aliases, an icon, and its `surface` with the keys of its own list verbs, and a person
 overrides them outside the plugin. Every key, list key and alias a person sets is written in one
-place, `config/keymap.lua`, a chord to `identity.action`, a role moved to another held leader, a
+place, `keymap.toml`, a chord to `identity.action`, a role moved to another held leader, a
 set of modifiers named as a leader, replacement aliases, and the `lists` section for the keys live
 while a list is open, read by Olm's root alone, so a plugin never reads it, never learns a person's
-keys and never assumes its action sits on the key it suggested. `config/plugins.lua` refuses
+keys and never assumes its action sits on the key it suggested. `plugins.toml` refuses
 `key`, `mods`, `leader`, `bindings`, `surface` and `aliases` with a problem line naming
-`config/keymap.lua`, and every other default is overridden in the plugin's entry there. A plugin
+`keymap.toml`, and every other default is overridden in the plugin's entry there. A plugin
 action is reachable from the keymap by its descriptor's `name`, its tool's open row is `open`, and
 a list verb by the action name its `surface` gives it, so name actions as a person would write
 them. The keys every list shares, the primary, the secondary, the two move keys, close, the action
@@ -401,7 +399,7 @@ and a working fallback.
 A field on that configuration surface prefers a structural value over a loose quoted word, a
 number, a boolean, a table, or a function rather than a string a plugin then matches against a
 set of meanings only its own source code knows. A bare string is unchecked vocabulary, and
-`config/plugins.lua` requires nothing from a plugin, so no plugin vocabulary can ever reach it and catch a typo
+`plugins.toml` requires nothing from a plugin, so no plugin vocabulary can ever reach it and catch a typo
 on the way in. AppToggler's own `hides` and `placement` fields are the settled example, a
 boolean and a table or a function rather than a word like `"showAndHide"` naming a behaviour
 from a set nothing validates. Where an enumeration genuinely cannot be avoided, validate it

@@ -64,7 +64,7 @@ do
 end
 
 -- Joining, on a fresh module configured with the settings values exactly as
--- written in config/settings.lua.
+-- written in settings.toml.
 do
   local M = loadfile(modulePath)()
   M.configure({ cacheRoot = "~/.cache/hammerspoon", olmRoot = "~/Olm" })

@@ -15,7 +15,7 @@
 --               the screen's visible frame, below the menu bar and beside the Dock
 --   s.margins   { top, right, bottom, left }, numbers
 --   s.gap       the gutter between tiled halves
---   s.sizing    config/settings.lua's windowSizing block
+--   s.sizing    settings.toml's windowSizing block
 --   s.depth     how deep into a held key a repeating action is, 0 on the press
 --   s.size      { width, height }, the size exactSize asks for
 --   s.target    the uuid toScreen moves to

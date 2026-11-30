@@ -46,7 +46,7 @@ function M.new(opts)
     set = function(mode) held = mode end,
   }
 
-  -- The seed policy handed to configure, config/settings.lua's own overlayDisplay
+  -- The seed policy handed to configure, settings.toml's own overlayDisplay
   -- block. Defaulted here so self.screen answers something sane even the moment
   -- this instance is built, before configure has run at all.
   local seed = { mode = MODE_ACTIVE_WINDOW }

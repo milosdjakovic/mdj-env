@@ -1,7 +1,7 @@
 -- A person's keymap, the case the keymap plan was written for, proved offline.
 --
 -- test/keys.sh --fixture keymap-fixture hands this table to Olm as cfg.keymap in place of
--- config/keymap.lua and records what the binder bound, and views.sh --fixture keymap-fixture
+-- keymap.toml and records what the binder bound, and views.sh --fixture keymap-fixture
 -- writes the launcher rows and the sheets it leads to. Each is diffed against its committed
 -- golden beside this file. What it proves, read off those goldens.
 --

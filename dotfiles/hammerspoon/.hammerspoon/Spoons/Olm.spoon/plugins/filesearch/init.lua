@@ -113,7 +113,7 @@ obj.chooser = load("chooser.lua")
 
 --- FileSearch:configure(opts)
 --- Method
---- opts.policy   the pure data from config/filesearch.lua
+--- opts.policy   the pure data from filesearch.toml
 --- opts.sources  an ordered source list, overriding the default order above
 --- opts.deps     the per consumer dependency adapter from the root, the only way a source
 ---               here learns where its CLI lives

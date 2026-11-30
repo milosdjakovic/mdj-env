@@ -3,7 +3,7 @@
 // Lua view sends Hammerspoon's panel, look in lib/chooser/providers/swift/init.lua, so the style is
 // read here through the same field list Hammerspoon's panel reads, Fields.swift, and the rectangles
 // come from the port of the Lua geometry, OlmLook. Nothing about the look is written in Swift, so a
-// change in config/settings.lua, the theme or the typography reaches the app on the next load.
+// change in settings.toml, the theme or the typography reaches the app on the next load.
 //
 // The file holds both halves, so the app follows the system's light and dark switch by itself.
 //

@@ -1,5 +1,5 @@
 -- Unit case for the one plugin switch, phase five of the core split. A plugin is switched off by
--- a false entry in config/plugins.lua or by an identity a settings page saved, and the union of
+-- a false entry in plugins.toml or by an identity a settings page saved, and the union of
 -- the two decides, before anything loads, which plugins the loader never runs and which the plan
 -- reports as a choice rather than a failure.
 --

@@ -9,7 +9,7 @@
 #   test/parity.sh <scratch dir> [git ref]
 #
 # The old code is the given ref, HEAD unless named, exported from git into the scratch
-# directory, since the old files load their siblings by relative path. Its config/settings.lua
+# directory, since the old files load their siblings by relative path. Its settings.toml
 # comes with it, since before the theme files that held the colours the old code was drawn
 # with. A colour component may differ by one 8 bit step between the two sides, the white
 # values of the old settings against the hex of the default theme, and each probe prints that. Results are written

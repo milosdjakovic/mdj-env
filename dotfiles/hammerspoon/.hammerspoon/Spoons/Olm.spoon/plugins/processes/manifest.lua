@@ -70,7 +70,7 @@ return {
     data = {
       notify = { source = "root", policy = "optional",
         breaks = "a stop that worked or failed says nothing, so the only sign is the row leaving or staying" },
-      -- Everything in config/processes.lua, the runtime allowlist, the commands to ignore, the
+      -- Everything in processes.toml, the runtime allowlist, the commands to ignore, the
       -- directory names that mark a dev tree and the ones too vague to name a project, the grace
       -- period before a stop turns forceful, and the sampling weights.
       --
@@ -169,7 +169,7 @@ return {
     },
   },
 
-  -- No provides. This tool has no alias, in its defaults or in config/keymap.lua, so it is reached only by
+  -- No provides. This tool has no alias, in its defaults or in keymap.toml, so it is reached only by
   -- opening the picker itself, never by a typed scope.
 
   -- Opened from the launcher only, so it proposes no key at all. Named Local Servers

@@ -201,7 +201,7 @@ end
 
 --- E:capture(toClipboard)
 --- Print the current arrangement as a displayplacer command, and optionally copy it. Kept
---- for console use, the same helper config/displays.lua documents.
+--- for console use, the same helper displays.toml documents.
 function E:capture(toClipboard)
   local command = self:currentCommand()
   if not command then

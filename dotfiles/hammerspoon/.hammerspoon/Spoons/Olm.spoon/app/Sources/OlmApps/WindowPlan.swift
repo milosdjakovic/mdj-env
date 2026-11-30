@@ -54,7 +54,7 @@ public struct WindowMargins: Sendable, Equatable {
   }
 }
 
-/// config/settings.lua's windowSizing block, each field nil where the file leaves it out.
+/// settings.toml's windowSizing block, each field nil where the file leaves it out.
 public struct WindowSizing: Sendable, Equatable {
   public var maxWidth: Double?, maxHeight: Double?, fullHeightMaxWidth: Double?
   public var movePixels: Double?, movePixelsHeld: Double?, resizePixels: Double?, resizePixelsHeld: Double?

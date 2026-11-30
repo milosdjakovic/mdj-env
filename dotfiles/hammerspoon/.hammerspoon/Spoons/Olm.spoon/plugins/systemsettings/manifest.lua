@@ -3,7 +3,7 @@
 -- No external tool, it only turns an injected pane catalog into launcher rows and
 -- opens a pane by url. And no surface, unlike every other plugin in this set, it owns no
 -- chooser of its own and no hyperContext names it. Every pane is also an action,
--- systemsettings.General, which config/keymap.lua puts on a key.
+-- systemsettings.General, which keymap.toml puts on a key.
 --
 -- The pane catalog is macOS knowledge, not this person's own, every pane id below ships
 -- with the operating system rather than with anything only this machine's owner could name,
@@ -139,7 +139,7 @@ return {
     -- Where the pane rows sit in the launcher's own catalog, a number compared with every
     -- other contributor's and with the launcher's own. Fifty puts them after every command,
     -- capture at ten, the launcher's own rows at thirty, the window actions at forty, which is
-    -- where the panes have always been. A person moves them in config/plugins.lua.
+    -- where the panes have always been. A person moves them in plugins.toml.
     launcherOrder = 50,
 
     -- config/settingsPanes today, and every id below was read off this machine's installed

@@ -5,7 +5,7 @@
 -- Theme list asks it, so neither the list nor the root ever names a provider, and one provider
 -- never learns that another exists. Two kinds are understood.
 --
---   themes     every theme file a person keeps under config/themes, the whole of every role.
+--   themes     every theme file a person keeps under ~/.config/olm/themes, the whole of every role.
 --              The canvas chooser declares this, and the store it is handed does all the work.
 --   highlight  the provider's own fixed palette, one theme file it carries, and a short list of
 --              choices that change only the highlight role. The glass chooser declares this,
@@ -25,7 +25,7 @@
 --
 -- Everything outside plain Lua is injected, which is what lets the unit load with no hs.
 --   declared    the provider's appearance table, nil reading as themes.
---   themes      the theme store over config/themes, lib/ui/themes.lua.
+--   themes      the theme store over ~/.config/olm/themes, lib/ui/themes.lua.
 --   palette     highlight only, a theme store over the provider's own palette file.
 --   store       a table with get and set, hs.settings in the running config.
 --   accent      a function answering the system accent as "#rrggbb", nil when it cannot.

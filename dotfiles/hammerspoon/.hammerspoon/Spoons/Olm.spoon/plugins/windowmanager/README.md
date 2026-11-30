@@ -28,7 +28,7 @@ and the last coming back to the first: halves left and right, halves top and bot
 thirds, fourths, and quarters from the top left to the bottom right. A press finds the tile the
 window stands on, allowing a terminal its row and column of size, and a window on no tile goes to
 the first. They ship with no key and are found in the launcher by name, and a key is a line in
-config/keymap.lua. The gap parts the tiles as it parts the halves.
+keymap.toml. The gap parts the tiles as it parts the halves.
 
 Named sizes are a list in Olm Settings under Window Management, Small and Recording shipped and any
 number added there, each a width and a height in points or a percent of the screen, one of nine

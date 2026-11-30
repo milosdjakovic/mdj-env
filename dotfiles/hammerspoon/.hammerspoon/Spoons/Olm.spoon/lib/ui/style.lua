@@ -39,7 +39,7 @@ local M = {}
 -- The half names the resolver answers and the spec is keyed by.
 M.halves = { dark = "dark", light = "light" }
 
--- Shipped colours, used only where the spec says nothing. They are config/themes/default.toml
+-- Shipped colours, used only where the spec says nothing. They are ~/.config/olm/themes/default.toml
 -- written as hex, and the light half carries every role of its own, so no role falls through
 -- to the dark half's value on a light page.
 local SHIPPED_COLORS = {
@@ -65,7 +65,7 @@ local SHIPPED_COLORS = {
   },
 }
 
--- The fonts and sizes of the five type roles, shipped. config/typography.toml overrides them
+-- The fonts and sizes of the five type roles, shipped. typography.toml overrides them
 -- key by key, see M.loadTypography below, and anything it leaves out or gets wrong is the
 -- value here. Only fonts and sizes are ever configured. The line height, the font each role
 -- takes and the colour each role is drawn in are derived, one rule each, in ROLE_RULES.
@@ -180,7 +180,7 @@ local SHIPPED = {
 -- glyph's line box with space around it, so its height is the line height of the type role
 -- the glyph is drawn in plus twice padY, and the padding either side of the glyph is padX,
 -- both names of the space scale. Nothing here states a point value, so a size changed in
--- config/typography.toml reflows every chip. cheat is the cheat sheet chip, its glyph in
+-- typography.toml reflows every chip. cheat is the cheat sheet chip, its glyph in
 -- body. hint is the key cap, the one chip every chord in a chooser stands on, in the bar, the
 -- info pane and the actions pane of both choosers, its glyph in code so every key is one width,
 -- with no minimum width since the hint bar it came from never had one. Both choosers read the

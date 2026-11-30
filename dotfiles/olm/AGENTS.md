@@ -41,6 +41,7 @@ Hammerspoon reads the folder at load, so reload it after an edit, `hs -q -c
 spoon's `test/config.sh` holds the whole resolved config to `test/config.golden`, so run it, or
 `test/goldens.sh`, after a change, and read the diff before updating the golden.
 
-While step 8.2 is under way the old Lua files under `dotfiles/hammerspoon/.hammerspoon/config/`
-stay untouched as the way back, read only when this folder is not there. Edit this folder, never
-those.
+Hammerspoon reads nothing else. The Lua files that held this config under
+`dotfiles/hammerspoon/.hammerspoon/config/` until step 8.2 were removed on 2026-11-30, after the way
+back to them was tried, and a file missing here says so in one console line and Olm runs on what it
+ships for it.

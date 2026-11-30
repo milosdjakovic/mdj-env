@@ -4,7 +4,7 @@
 # calls an existing test made into a module, see fixtures-record.lua, so a change made on purpose
 # to the bottom bar, the keymap, the remap or the list keys is recorded again here, the way
 # goldens.sh --update refreshes the goldens, and every changed line is read before it is committed.
-# The bottom bar is recorded from keymap-person.lua, which reads config/keymap.lua, so a change to
+# The bottom bar is recorded from keymap-person.lua, which reads keymap.toml, so a change to
 # the person's keymap is recorded again here too, as it is refreshed in keys.golden.
 #
 # The fixture keymaps run through the dry gate's own composition run, drygate-composerun.lua, with

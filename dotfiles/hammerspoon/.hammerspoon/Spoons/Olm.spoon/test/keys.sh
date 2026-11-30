@@ -39,7 +39,7 @@
 #                      with none the recording is printed.
 #   keys.sh --fixture NAME [--update]
 #                      the bound recording again, with the keymap test/NAME.lua handed to Olm in
-#                      place of config/keymap.lua, followed by one line naming the catalog leaders
+#                      place of keymap.toml, followed by one line naming the catalog leaders
 #                      the remap was applied with, diffed against test/NAME.keys.golden, or written
 #                      to it with --update. This is the offline proof of a person's keymap, which
 #                      keys moved, which were freed and which held leaders it puts in use.

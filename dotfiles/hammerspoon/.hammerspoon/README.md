@@ -40,19 +40,19 @@ newly linked Spoon.
 
 ## Adding New Apps
 
-Edit `config/apps.lua`. The `apptoggler` entry in `config/plugins.lua` hands this catalog to
+Edit `apps.toml`. The `apptoggler` entry in `plugins.toml` hands this catalog to
 the app toggler as its own data, and every app in it becomes an action named after it,
 `apptoggler.NewApp`:
 ```lua
 NewApp = "com.example.newapp",
 ```
 
-Give it a key in the `keys` section of `config/keymap.lua`:
+Give it a key in the `keys` section of `keymap.toml`:
 ```lua
 ["hyper+W"] = "apptoggler.NewApp",
 ```
 An app that needs more than focus or cycle, show and hide or a placement, takes a style in
-`config/toggles.lua`, `{ app = "Ghostty", style = "popup" }`, and its key still names the app,
+`toggles.toml`, `{ app = "Ghostty", style = "popup" }`, and its key still names the app,
 `apptoggler.Ghostty`.
 
 App toggles fire by holding the Hyper key (**Caps Lock**, remapped to **F18** at the

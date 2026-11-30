@@ -274,11 +274,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // File Search's row and its typed word push the app's own file search over the launcher, step
     // 3.3e, the same source its own key opens.
     // Keep Awake, step 4.4, one for the app's life since its session outlives the list, restored at
-    // launch. Its key, its launcher row and its typed word open it here once config/plugins.lua's
+    // launch. Its key, its launcher row and its typed word open it here once plugins.toml's
     // serves names caffeinate.
     let keepAwake = KeepAwake(store: olm.appendingPathComponent("state/caffeinate"))
     self.keepAwake = keepAwake
-    // Menu Search, its key, its typed words and its list here once config/plugins.lua's serves names
+    // Menu Search, its key, its typed words and its list here once plugins.toml's serves names
     // menuSearch, docs/DESIGN-APP-MENU-SEARCH.md.
     let menuSearch = MenuSearch(context: context)
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,

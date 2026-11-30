@@ -25,7 +25,7 @@ return {
   },
 
   -- The registry and the launcher both know this plugin as dockAutoHide, camelCase, not as
-  -- the lowercase directory. Its entry in config/plugins.lua, and a switch saved by the
+  -- the lowercase directory. Its entry in plugins.toml, and a switch saved by the
   -- settings page, both spell it this way.
   name = "dockAutoHide",
 

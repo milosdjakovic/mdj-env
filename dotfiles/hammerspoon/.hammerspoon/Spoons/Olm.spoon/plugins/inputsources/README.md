@@ -9,7 +9,7 @@ The first tap shows the list bare, rows only, on the layout used before, each fu
 down and wraps, and the list switches to the highlighted layout a moment after the last tap. An
 arrow keeps it open for a choice, Escape closes it without switching, and any other key switches
 and lands in the app underneath in the new layout. Olm does all of that, the plugin only answers
-its rows and its choice. With the plugin switched off in `config/plugins.lua`, nothing binds the
+its rows and its choice. With the plugin switched off in `plugins.toml`, nothing binds the
 Globe key and a tap of fn does whatever the Globe key setting in System Settings says. The same
 list opens in full, searchable, from its launcher row or its alias and a space, and the Previous
 Input Source action has a launcher row of its own.

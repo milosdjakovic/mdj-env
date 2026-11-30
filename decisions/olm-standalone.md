@@ -2235,3 +2235,17 @@ evening and the console read the TOML again. The trial turned up one fault outsi
 the file index hiding a real No matches behind Updating index, fixed on both sides,
 `decisions/olm-filesearch.md`. A glass pane was once seen lingering after Escape closed file search
 and could not be made to come back, so it is noted here and not chased.
+
+### 2026-11-30 21:25, the Lua config removed
+
+With the way back tried, Milos said to remove it. `config/*.lua` under the Hammerspoon package went,
+with the theme files, `typography.toml` and `icons.toml` that sat beside them, which only the Lua
+branch read and whose twins live in `dotfiles/olm`. `init.lua` now hands `lib/config.lua`'s table to
+Olm whatever is there, a missing file saying so in one console line and Olm running on what it ships
+for it, rather than falling back to a second copy that had stopped being edited on 2026-11-29 and
+would have run on stale values. `test/config.sh` compares three ways, the TOML, the TOML with this
+machine's Lua copies and `init.lua`, against the same golden the Lua files wrote. The unit case for
+the leader sheets and the parity library read the TOML. Every living doc and comment names the TOML
+file, and the mapping notes added at 18:35 became one line saying where the files are. `config/`
+stays for the one thing still written there, Display Profiles' captured store, with a README saying
+so. git keeps the files, so going back is a checkout.

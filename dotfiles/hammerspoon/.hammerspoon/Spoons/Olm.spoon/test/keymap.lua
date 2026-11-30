@@ -3,7 +3,7 @@
 -- lib/keymap.lua is pure, it takes the plan, the roles and the keycode table as inputs, so it
 -- needs no Hammerspoon and no stub. These cases drive it with small hand written plans and pin
 -- the collision rule, how a person's row displaces a default, and the spelling it normalises to.
--- The person's own keymap file, config/keymap.lua, has its cases in test/keymap-person.lua. The proof that it
+-- The person's own keymap file, keymap.toml, has its cases in test/keymap-person.lua. The proof that it
 -- holds every live chord is a different check, see keys.sh and its offline mode.
 --
 -- Run it.
@@ -81,7 +81,7 @@ end
 -- routine note rather than reported or bound beside it. Two of the person's own are reported,
 -- and every default on a slot the person took is dropped, so none of them is reported either.
 -- This replaced the one exemption the collision check kept until phase 5 of the keymap plan. The
--- person's rows are keymap entries alone since phase 7, config/plugins.lua holding no key.
+-- person's rows are keymap entries alone since phase 7, plugins.toml holding no key.
 do
   local effective = {
     shipped = { leader = "app", bindings = { { action = "a", key = "a" } } },
@@ -400,8 +400,8 @@ do
   eq((said[1] or ""):find("carries commands, which retired", 1, true) ~= nil, true, "and says what replaced them")
 end
 
--- config/plugins.lua refuses every key field since phase 7 of the keymap plan, each one problem
--- naming config/keymap.lua, and keeps every other field, data and global among them, as it was.
+-- plugins.toml refuses every key field since phase 7 of the keymap plan, each one problem
+-- naming keymap.toml, and keeps every other field, data and global among them, as it was.
 do
   local entries = {
     vpn = { key = "Q", mods = { "shift" }, description = "Tunnel", data = { x = 1 } },

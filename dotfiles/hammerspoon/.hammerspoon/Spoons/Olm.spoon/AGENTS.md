@@ -16,10 +16,8 @@ its Progress section and its Next line, on a handoff and whenever Milos asks whe
 was decided, rejected and corrected along the way is `decisions/olm-standalone.md` at the repository
 root, and each step's design note is a `docs/DESIGN-APP-*.md` beside the plan.
 
-Since Olm's step 8.2 the person's config is TOML in `~/.config/olm`, from the `dotfiles/olm`
-package, so wherever this file names `config/<name>.lua` for a setting, the live file is
-`<name>.toml` there, `keymap.toml`, `plugins.toml`, `settings.toml` and the rest. The Lua files
-under `config/` are read only when that folder is missing, the way back, and go once Milos says so.
+Olm's config is the TOML in `~/.config/olm`, from the `dotfiles/olm` package, so `keymap.toml`,
+`plugins.toml`, `settings.toml` and every other file named here for a setting is a file there.
 `dotfiles/olm/AGENTS.md` has the format.
 
 ## Names, one word per part a person sees
@@ -65,7 +63,7 @@ Info bar item, which opens the info pane.
 `CanvasPanel` in `lib/panel.lua` is the mechanism under the toasts and the cheat sheets, and the
 swift chooser's `Panel.swift` is its window, so neither is a component and the word panel names no
 part a person sees. The **outer padding** and the **inner padding** are the two spacing values,
-`spacing.outer` and `spacing.inner` in `config/settings.lua`, see Corners in
+`spacing.outer` and `spacing.inner` in `settings.toml`, see Corners in
 `docs/DESIGN-UI-KIT.md`.
 
 ## Olm Settings, one set of parts
@@ -283,8 +281,8 @@ each manifest declares, and both compare against the spoon's own `obj.apiVersion
 of the number. `decisions/olm-manifest-header.md` at the repository root has why.
 
 **Identity stays off the descriptor.** The keys, the leader each role lands on, whether a plugin
-is switched off, and the alias words live above this spoon in the config tree, `config/keymap.lua`
-for every key and alias and `config/plugins.lua` for a plugin's data and its switch under
+is switched off, and the alias words live above this spoon in the config tree, `keymap.toml`
+for every key and alias and `plugins.toml` for a plugin's data and its switch under
 `.hammerspoon`, or in the plugins Olm Settings switched off, never on the descriptor, so a tool knows what it does and the person's config knows how it is reached.
 That split is why a rebind, a rename, or switching a plugin off never touches a plugin. Switching
 off is one switch, `lib/pluginswitch.lua`, and the registry activates every tool that registered.
@@ -299,7 +297,7 @@ registrar and the wiring pipeline, and the log remains readable in this file's g
 `lib/leader.lua` is the one leader adapter since phase 3 of the keymap plan, replacing
 `lib/hyperkey.lua` and `lib/windowleader.lua`, which were near copies differing in policy. The
 root builds one instance per entry of one leaders table, `SHIPPED_LEADERS` in `root/compose.lua`
-with the person's `leaders` section of `config/keymap.lua` laid over it, keeps those some bound row
+with the person's `leaders` section of `keymap.toml` laid over it, keeps those some bound row
 of the keymap uses, HYPER and META on
 this machine, plus one plain leader for a keymap row with no leader, and loops over them naming
 none. Which held leaders are in use is `lib/keymap.lua`'s `leadersInUse`, every leader a bound
@@ -452,19 +450,19 @@ instance reaches through its metatable, and its `start`, so a combo a named lead
 
 ## The person's keymap
 
-`config/keymap.lua` reaches the root as `cfg.keymap`, and no plugin ever reads it. `lib/keymap.lua`
+`keymap.toml` reaches the root as `cfg.keymap`, and no plugin ever reads it. `lib/keymap.lua`
 reads it in `readConfig`, every entry it cannot read a problem line naming the entry, and lays the
 keys over the defaults inside `build`. The rules are three. An action named in `keys` takes
 exactly its listed chords and loses every row it had, copying its gate, label, repeat and function
 from the first row it had, so a moved action behaves as it did. A row the person set wins a slot a
 default holds, and the default is dropped with one routine `Olm keymap` console line, never bound
 beside it and never a problem, which replaced the one exemption the collision check kept. And
-`false` frees a global chord, dropping whatever holds it. Since phase 7 `config/plugins.lua` holds
+`false` frees a global chord, dropping whatever holds it. Since phase 7 `plugins.toml` holds
 no key, its `key`, `mods`, `leader`, `bindings`, `surface` and `aliases` each refused by
-`keymap.refusePluginKeys` with a problem line naming `config/keymap.lua`, so a keymap entry is the
+`keymap.refusePluginKeys` with a problem line naming `keymap.toml`, so a keymap entry is the
 only row of the person's. Since phase
 6 an app toggle is an action like any other, one per app, whose behaviour a style in
-`config/toggles.lua` may change without minting a second id. `fn` is refused on a held leader, which compares only the other four
+`toggles.toml` may change without minting a second id. `fn` is refused on a held leader, which compares only the other four
 modifiers, the keypad plus is `pad+` and the main row plus `shift+=`. A key `lib/keycodes.lua` calls
 standalone, the Globe key, may be named alone by both readers, a plugin's row and the person's chord,
 `readConfig` taking `standalone` from the root, and a global row with no leader that states no
@@ -977,7 +975,7 @@ app, so a field added to `restyle` or `place` is added there once and both sides
 places the rectangles with its port of `geometry.resolve`, which `test/fixtures/chooser/geometry.json`
 pins, so a change to that file's arithmetic records the fixture again and the app's port follows.
 
-To try it, set `chooser.provider` to `chooserProviders.swift` in `config/settings.lua` and reload,
+To try it, set `chooser.provider` to `chooserProviders.swift` in `settings.toml` and reload,
 then reload once more when the console says the library is built. The shipped value stays
 `default`. `test/swiftview.lua` drives the Lua view under the engine over a fake library and pins
 the fallback, and `decisions/olm-swift-chooser.md` has the measurements and what was turned down.
@@ -1008,7 +1006,7 @@ right group's actions morphs the group, `BarMorph`, its width and its crossfade 
 `reshapeCurve` and length as the window, and on the window's own steps while it reshapes. The small group still reads clearer and its shadow
 lighter than the open pane's, which is macOS drawing glass by size, accepted.
 The look is the `motion` block of
-`config/settings.lua`, which reaches the kit's `motion` tokens through `root/uispec.lua` and the
+`settings.toml`, which reaches the kit's `motion` tokens through `root/uispec.lua` and the
 library once at load, through the view's `attach` and `setMotion`, so a change is one edit and a
 reload and reaches every surface, and the Swift sources hold no number of it, the rule every size the
 library draws with keeps. Its timings are two groups of one number each. `show` is every showing

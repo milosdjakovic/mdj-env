@@ -661,7 +661,7 @@ end
 -- Each is drawn through the UI kit, deps.ui, one node laid out in each rect, so the type,
 -- the colours and the chips come from the kit's tokens. The rects are this file's own
 -- arithmetic, and every height in it is a role's line height plus a space token, so a size
--- set in config/typography.toml reflows the toasts. The roles are title for the message and
+-- set in typography.toml reflows the toasts. The roles are title for the message and
 -- for the report's heading, code for the colour toast's hex value, body for a report row's
 -- label and caption for its detail, its countdown and the Dismiss chip.
 function obj.toast(deps)

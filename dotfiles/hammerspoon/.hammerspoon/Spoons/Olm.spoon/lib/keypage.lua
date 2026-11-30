@@ -15,7 +15,7 @@
 ---             owner, list }, which the root builds once per load and keeps.
 ---   pop       the stage's pop, what the Back row asks.
 ---
---- The page is read only. A key is changed in config/keymap.lua, so a row only says what is bound,
+--- The page is read only. A key is changed in keymap.toml, so a row only says what is bound,
 --- and choosing one answers stay and does nothing, so the page never pops or closes under a person
 --- reading it.
 

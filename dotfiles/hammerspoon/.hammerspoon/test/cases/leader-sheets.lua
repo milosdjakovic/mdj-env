@@ -14,7 +14,7 @@
 -- registrar's own
 -- validateActions, asked of a fresh copy of each plugin that declares provides.actions, the app
 -- toggler's and System Settings' configured first since theirs are built from data. A person's
--- keys reach the keymap from a config/keymap.lua shaped table, read by lib/keymap.lua's own
+-- keys reach the keymap from a keymap.toml shaped table, read by lib/keymap.lua's own
 -- readConfig. No wiring step may bind a key any more, so a step whose
 -- method starts with bind fails the case. Two inputs the root builds inline, which no unit case
 -- can load, are restated small. A host's key calls its show through lib/hints.lua's own rule,
@@ -241,7 +241,7 @@ local function run(manifests, person)
         module = load("plugins/apptoggler/init.lua")
         module:init()
         -- The person's catalog, styles and toggles, handed over as that plugin's data, win over
-        -- the shipped defaults the way config/plugins.lua's entry does for the running config.
+        -- the shipped defaults the way plugins.toml's entry does for the running config.
         local given = (person.data or {}).apptoggler or {}
         module:configure({ apps = given.apps or eff.apps, styles = given.styles or eff.styles,
           toggles = given.toggles or eff.toggles, appFocus = {} })
@@ -265,7 +265,7 @@ local function run(manifests, person)
     end
   end
 
-  -- The person's keys, read the way the root reads config/keymap.lua. With none, Finder's toggle
+  -- The person's keys, read the way the root reads keymap.toml. With none, Finder's toggle
   -- takes a plain combination beside its leader chord, to prove a combination on an app stays off
   -- every sheet. Naming an action gives it exactly the chords named, so its Hyper key is restated.
   -- Until 2026-10-24 this was a variant of its own, ProbePlaced, retired with variants for styles.
@@ -413,46 +413,35 @@ check("the shipped Finder toggle is on the sheet", real.sheet.app["f"] == 1)
 
 --------------------------------------------------------------------------------
 -- The person's own configuration. Every run above has an empty user, which is a machine that
--- configured nothing, so one run is made with the real config/plugins.lua as the user, its
--- entries' data handed over as each plugin's own, and the real config/keymap.lua as the person's
+-- configured nothing, so one run is made with the real plugins.toml as the user, its
+-- entries' data handed over as each plugin's own, and the real keymap.toml as the person's
 -- keys. Loaded by path from this checkout, since a require inside the live Hammerspoon would
 -- return the running config's cached modules.
 --------------------------------------------------------------------------------
 
 do
   local configRoot = caseDir .. "/../../"
-  -- The units run inside the live Hammerspoon, whose own config is already in package.loaded
-  -- under the same config.* names. A plain require would hand back that cached copy instead of
-  -- this checkout's files, so every config.* entry is set aside, the files are loaded from this
-  -- checkout by path, and the cache is put back exactly as it was afterwards.
-  local savedPath = package.path
-  local setAside = {}
-  for name, mod in pairs(package.loaded) do
-    if type(name) == "string" and name:match("^config%.") then
-      setAside[name] = mod
-      package.loaded[name] = nil
-    end
-  end
-  package.path = configRoot .. "?.lua;" .. configRoot .. "?/init.lua;" .. package.path
-  -- config/plugins.lua pulls in config/apps.lua itself, since its apptoggler entry carries the
-  -- catalog as that plugin's data.
-  local loaded, personPlugins = pcall(function()
-    return dofile(configRoot .. "config/plugins.lua")
+  -- The person's config is the TOML of this checkout's dotfiles/olm, read the way init.lua reads
+  -- it, through lib/config.lua, with this machine's own files from ~/.config/olm/machine.
+  local loaded, personConfig = pcall(function()
+    local config = assert(loadfile(configRoot .. "Spoons/Olm.spoon/lib/config.lua"))()
+    return config.load({
+      dir = configRoot .. "../../olm/.config/olm",
+      machineDir = os.getenv("HOME") .. "/.config/olm/machine",
+      legacyMachineDir = hs.configdir,
+      say = function() end,
+    })
   end)
-  local keymapLoaded, personKeymap = pcall(dofile, configRoot .. "config/keymap.lua")
-  package.path = savedPath
-  for name in pairs(package.loaded) do
-    if type(name) == "string" and name:match("^config%.") then package.loaded[name] = nil end
-  end
-  for name, mod in pairs(setAside) do package.loaded[name] = mod end
-  check("the person's config/plugins.lua and the files it points at load", loaded,
+  local personPlugins = loaded and personConfig.plugins or personConfig
+  local keymapLoaded, personKeymap = loaded, loaded and personConfig.keymap or nil
+  check("the person's plugins.toml and the files it points at load", loaded,
     not loaded and tostring(personPlugins) or nil)
   if loaded then
     local data = {}
     for name, entry in pairs(personPlugins) do
       if type(entry) == "table" and entry.data then data[name] = entry.data end
     end
-    check("the person's config/keymap.lua loads", keymapLoaded, not keymapLoaded and tostring(personKeymap) or nil)
+    check("the person's keymap.toml loads", keymapLoaded, not keymapLoaded and tostring(personKeymap) or nil)
     local person = run(realManifests, { user = personPlugins, data = data, keymap = keymapLoaded and personKeymap or nil })
     check("with the person's config the plan has no problems", #person.problems == 0,
       #person.problems > 0 and (tostring(person.problems[1].kind) .. " at " .. tostring(person.problems[1].where)) or nil)

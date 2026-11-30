@@ -22,7 +22,7 @@
 -- not exist.
 --
 -- One table per tool is handed to register, the descriptor. name is the tool's own key,
--- the identity its manifest declares and config/plugins.lua keys by, a string, required. apiVersion is the integer the tool was built
+-- the identity its manifest declares and plugins.toml keys by, a string, required. apiVersion is the integer the tool was built
 -- against, required. open is a function of no arguments, what running this tool's
 -- launcher row does, optional, because a tool may exist only as a scope. commands was a map
 -- of extra named actions belonging to a tool, each with its own row and shortcut, and it
@@ -42,7 +42,7 @@
 -- the fields the composition root's own scope helper passes through today, matcher,
 -- rows, run, peek, redirect, act, and, since phase eight's fourth packet, verbs. The
 -- identity fields that helper adds on top, name, title, glyph, and aliases, are
--- deliberately not here, since three of them come from the manifest defaults and config/plugins.lua and this
+-- deliberately not here, since three of them come from the manifest defaults and plugins.toml and this
 -- registry reads no configuration, the same rule that keeps name the tool's only
 -- identity above. rows and run are required once scope is present at all, since
 -- QueryScope's own admissible function requires both, and refusing here names the
@@ -165,7 +165,7 @@
 -- condition and is legitimately absent when the condition does not hold, never the
 -- mistake an unregistered name is. A resolved tool answers a small table carrying both
 -- name and opts rather than a finished scope, since joining the identity fields
--- the manifest defaults and config/plugins.lua hold, name, title, glyph, and aliases, is the composition root's own
+-- the manifest defaults and plugins.toml hold, name, title, glyph, and aliases, is the composition root's own
 -- scope(name, opts) helper's job and stays there, in the one place that has always done
 -- it, this module reading no configuration at all. Anything that is not a string passes
 -- straight through unexamined, in the position it was given.
@@ -548,7 +548,7 @@ function M.new(opts)
   --- active and declared no scope this run, the emoji case this packet protects, a scope
   --- that registers only under a condition. A resolved tool answers { name = entry, opts
   --- = descriptor.scope } rather than a finished scope, since joining the identity fields
-  --- from the manifest defaults and config/plugins.lua is the root's own scope(name, opts) helper's job and stays
+  --- from the manifest defaults and plugins.toml is the root's own scope(name, opts) helper's job and stays
   --- there. Anything that is not a string passes straight through unexamined, in the
   --- position it was given.
   function instance.scopes(spec)

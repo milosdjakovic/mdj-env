@@ -1,4 +1,4 @@
--- Reads config/icons.toml, the one place the active icon set is chosen. Two keys, set and
+-- Reads icons.toml, the one place the active icon set is chosen. Two keys, set and
 -- fallback, each the name of an icon source. Nothing else is configurable and a stray key is
 -- named in a warning and ignored, the same stance as the typography file.
 --

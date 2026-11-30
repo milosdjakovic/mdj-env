@@ -86,7 +86,7 @@ return {
     -- Where these four rows sit in the launcher's own catalog, a number compared with every
     -- other contributor's and with the launcher's own. Ten leads every other contributed row,
     -- where the screenshot actions have always been. A person moves them in
-    -- config/plugins.lua like any default.
+    -- plugins.toml like any default.
     launcherOrder = 10,
     -- One key each, in a row after the colour picker on 1, so every capture has a single
     -- shortcut and none hides behind Shift. Set by Milos on 2026-11-02.

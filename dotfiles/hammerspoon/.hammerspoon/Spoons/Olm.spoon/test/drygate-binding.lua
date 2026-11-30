@@ -21,7 +21,7 @@
 --
 -- A second rule lives here because it is the same kind of scan. lib/surface.lua builds every
 -- list's shared verbs and holds no key since phase 7 of the keymap plan, the keys being Olm's own
--- all layer in lib/keymap.lua and the person's lists section in config/keymap.lua. A key written
+-- all layer in lib/keymap.lua and the person's lists section in keymap.toml. A key written
 -- there again, key = "j" or a number, would be a second place a list key is set, so a key literal
 -- in that file is a finding too, M.keyLiterals below.
 --

@@ -147,7 +147,7 @@ M.DECLARED = {
 
   -- The three leaders, each its physical key, how that key reaches Olm and whether a hold shows its
   -- cheat sheet, docs/DESIGN-APP-LEADERS.md. The root lays them over SHIPPED_LEADERS as the leaders
-  -- section of config/keymap.lua is laid, gives each its default from there, and locks a leader that
+  -- section of keymap.toml is laid, gives each its default from there, and locks a leader that
   -- section names. They apply on a reload, since Hammerspoon still builds the leaders.
   { id = "leader.hyper.key", section = "leaders", title = "Hyper Key", kind = "choice", applies = "reload",
     choices = M.LEADER_KEYS, detail = M.LEADER_KEY_DETAIL, keywords = { "hyper", "leader", "modifier", "remap", "caps lock", "left", "right" } },
@@ -172,7 +172,7 @@ M.DECLARED = {
     applies = "reload", keywords = { "super", "leader", "cheat sheet", "shortcuts", "hold" } },
 
   -- Every key set in Olm Settings, an action id to its chord, hyper+C, or false for none, laid over
-  -- config/keymap.lua and this machine's app keys by the root before the keymap is read, so a key
+  -- keymap.toml and this machine's app keys by the root before the keymap is read, so a key
   -- set on the Applications page travels with Olm's config when it is exported.
   { id = "keys", section = "applications", title = "Shortcuts", kind = "keys", applies = "reload", shipped = {},
     keywords = { "key", "shortcut", "hotkey", "chord", "hyper" } },

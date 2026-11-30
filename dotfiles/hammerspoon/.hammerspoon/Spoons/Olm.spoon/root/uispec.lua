@@ -37,7 +37,7 @@ end
 --- M.spec(policy, colors, typography) -> the style spec for lib/ui/style.lua. colors is the
 --- table lib/ui/themes.lua answers for the current theme, a half each of theme keys.
 --- typography is what style.loadTypography answered, the valid fonts and sizes of the type
---- roles from config/typography.toml, handed on untouched since the style owns the fallback.
+--- roles from typography.toml, handed on untouched since the style owns the fallback.
 -- A padding from config, a number from zero up, or nil for anything else.
 local function padding(value)
   if type(value) == "number" and value >= 0 then return value end

@@ -153,7 +153,7 @@ result cache protects the date half of that list.
 Which of the used files lead is the time of the last use, newest first, not the score, since
 2026-11-10. The score put a font used all morning above a photo opened a moment ago, and landing on
 this list is nearly always going back to what you just had open. The store holds both facts per
-path and names both orders, `frecency.orders.use` and `lastUse`, `config/filesearch.lua` says which
+path and names both orders, `frecency.orders.use` and `lastUse`, `filesearch.toml` says which
 leads with `recentFloatOrder`, and `init.lua` hands it to the ranker, so the engine still asks only
 `top(n)`. Olm.app reads the same word. The score still decides the bonus under a typed query, where
 how often you use a file is the better tie break. `decisions/olm-filesearch.md` has it.

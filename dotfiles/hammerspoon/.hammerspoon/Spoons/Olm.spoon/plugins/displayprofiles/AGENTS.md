@@ -74,8 +74,8 @@ version had that extra layer and it earned nothing.
 ## Storage, git tracked JSON merged with curated Lua
 
 Captured profiles live in `config/display-profiles.json`, keyed by `LocalHostName` exactly
-like `config/displays.lua`, read and written only through `store.lua`. The curated
-`config/displays.lua` stays the hand maintained reference, read only from the tool. The
+like `displays.toml`, read and written only through `store.lua`. The curated
+`displays.toml` stays the hand maintained reference, read only from the tool. The
 composition root merges the two into one list, curated first, each entry carrying whether it
 is editable. Only captured profiles are editable, so the tool never rewrites the commented
 curated Lua.

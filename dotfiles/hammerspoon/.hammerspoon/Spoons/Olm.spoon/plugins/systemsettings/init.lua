@@ -10,7 +10,7 @@
 --- descriptors the launcher can render, and runs the ones a person chooses there. It
 --- opens a pane by building the x-apple.systempreferences URL for that pane's id. It
 --- answers one action per pane, systemsettings.General, which a person puts on a key in
---- config/keymap.lua, the way Hyper and comma reaches General. And it focuses the System
+--- keymap.toml, the way Hyper and comma reaches General. And it focuses the System
 --- Settings search field through Accessibility, so a single row can drop the user into
 --- Apple's own per setting search for everything the pane list does not reach.
 ---
@@ -64,7 +64,7 @@ end
 --- SystemSettings.actionName(paneName) -> string
 --- The name a pane's action is reached by, its catalog name with every character that is not a
 --- letter or a digit taken out, so General is systemsettings.General and Wi-Fi is
---- systemsettings.WiFi, a word a person writes in config/keymap.lua without quoting trouble.
+--- systemsettings.WiFi, a word a person writes in keymap.toml without quoting trouble.
 function obj.actionName(paneName)
   return (tostring(paneName):gsub("[^%w]", ""))
 end

@@ -9,8 +9,9 @@ Configuration in `dotfiles/hammerspoon/.hammerspoon/`:
   `filesearch.toml`, `processes.toml` and `migration.toml` beside them. `machine/` there is this
   machine's app keys, display profiles and pieces, written by `src/setup-hammerspoon-apps.sh`.
   `dotfiles/olm/AGENTS.md` has the format and how a change is applied.
-- `config/` - The same configuration as Lua, read only when `~/.config/olm` is missing, the way back
-  of Olm's step 8.2, and removed once Milos says so. Edit `~/.config/olm`, never these.
+- `config/` - Only the JSON store a plugin keeps for a person to commit, Display Profiles' captured
+  profiles, through the `storePath` the composition root hands it. The Lua configuration that sat
+  here until Olm's step 8.2 was removed on 2026-11-30.
 - `Spoons/` - Real Hammerspoon Spoons (reusable logic). The authoritative list is the
   `Spoons/` directory itself and the `hs.loadSpoon` calls at the top of `init.lua`. This
   file does not re-list the spoons, because a hand-kept roster drifts the moment one is
@@ -24,10 +25,8 @@ inside the spoon, where a second person installing Olm would also need it. Below
 this file still names `init.lua` for a piece of wiring, configuration, or policy, take the
 true location to be `compose.lua` unless the text says otherwise.
 
-Since Olm's step 8.2 the person's config is TOML in `~/.config/olm`, from the `dotfiles/olm`
-package, so wherever this file names `config/<name>.lua` for a setting, the live file is
-`<name>.toml` there, `keymap.toml`, `plugins.toml`, `settings.toml` and the rest. The Lua files
-under `config/` are read only when that folder is missing, the way back, and go once Milos says so.
+Olm's config is the TOML in `~/.config/olm`, from the `dotfiles/olm` package, so `keymap.toml`,
+`plugins.toml`, `settings.toml` and every other file named here for a setting is a file there.
 `dotfiles/olm/AGENTS.md` has the format.
 
 The words for what a person sees in Olm, components such as the chooser, input field, list, row,
@@ -171,7 +170,7 @@ unused function keys, named for the classic X11/Emacs modifier hierarchy,
 ascending with the Fn number. Hammerspoon owns the remap now, not a login
 LaunchAgent. The root's own shipped leaders table, `SHIPPED_LEADERS` in
 `root/compose.lua`, names each held leader's physical key, the person's `leaders` section of
-`config/keymap.lua` is laid over it, and the core `lib/keyremap.lua` owns which Fn key each key is
+`keymap.toml` is laid over it, and the core `lib/keyremap.lua` owns which Fn key each key is
 remapped to. It turns the keys of the leaders in use into one `hidutil` `UserKeyMapping` and
 applies it on load, clearing on quit. A single `--set` replaces the whole table,
 so each apply is idempotent and frees any dropped key.
@@ -179,7 +178,7 @@ so each apply is idempotent and frees any dropped key.
 | Key | Fn | Name | Policy | Role |
 |-----|-------|------|-------|------|
 | Right Option, or shift ctrl alt | F16 | META | driven repeat, quiet over lists, window sheet | the active window leader: bare arrow = **resize** (halves + full-height + reasonable), `WASD` = **move** (W up, A left, S down, D right); return = maximize; `C` = center; `,`/`.` = prev/next display; letters = presets + grow/shrink |
-| Right Command, or ctrl alt cmd | F17 | SUPER | the same as META | shipped but **unused**, so it is not remapped and Right Command is a normal key; `roles = { window = "super" }` in `config/keymap.lua` swaps it in |
+| Right Command, or ctrl alt cmd | F17 | SUPER | the same as META | shipped but **unused**, so it is not remapped and Right Command is a normal key; `roles = { window = "super" }` in `keymap.toml` swaps it in |
 | Caps Lock, or shift ctrl alt cmd | F18 | HYPER | ranked, Hyper sheet | hold + letter = app toggles; quick tap = `hs.hid.capslock.toggle()` |
 
 A held leader is not limited to those three keys. Its `key` may be any key on the allow list,
@@ -228,7 +227,7 @@ the load says how many such rows there are in one console line.
 A held leader is "active" only while some **bound row uses it**. The leaders table names no
 consumer, so the dependency points one way. A plugin's defaults name a role, `app` or
 `window`, and every default list key rides the `list` role. The app and list roles land on
-HYPER and the window role on META, and the `roles` section of `config/keymap.lua` moves any of
+HYPER and the window role on META, and the `roles` section of `keymap.toml` moves any of
 them to another leader, held or modifier. Every leader is known by its name upper cased whichever
 kind it is. `root/compose.lua` builds the keymap,
 asks it which leaders its bound rows and list keys use, `lib/keymap.lua`'s `leadersInUse`, and
@@ -276,13 +275,13 @@ whose action is `open`, a row may name its own role or `leader = false` for a pl
 combination with its modifiers, and `defaults.leader` is the role a row naming none inherits.
 Every listed action descriptor is also a launcher row Olm builds, so a plugin builds no row
 for what it can run. A person sets every key, every list key and every alias in one place,
-`config/keymap.lua`, the app toggles arriving there from this machine's file through `config/machine.lua`, never in a plugin and never in
-`config/plugins.lua`, which refuses `key`, `mods`, `leader`, `bindings`, `surface` and `aliases`
-with one problem line each naming `config/keymap.lua`. Each concern has one way. A plugin declares
+`keymap.toml`, the app toggles arriving there from this machine's `machine/apps.toml`, never in a plugin and never in
+`plugins.toml`, which refuses `key`, `mods`, `leader`, `bindings`, `surface` and `aliases`
+with one problem line each naming `keymap.toml`. Each concern has one way. A plugin declares
 what it can run in `provides.actions`, the keys it suggests in `defaults.bindings`, the words it
 suggests in `defaults.aliases` and its lists and their verbs in its `surface` block, a person's
-keys, list keys and aliases are `config/keymap.lua`, a plugin's data and its switch are
-`config/plugins.lua`, and which physical key is a leader is the `leaders` section of `config/keymap.lua`. An action id is the identity, a dot and
+keys, list keys and aliases are `keymap.toml`, a plugin's data and its switch are
+`plugins.toml`, and which physical key is a leader is the `leaders` section of `keymap.toml`. An action id is the identity, a dot and
 the action, `vpn.open`, `windowmanager.leftHalf`, `apptoggler.Safari`,
 `systemsettings.General`, `launcher.lock`. An action named there takes
 exactly its listed chords and loses its defaults. A person's chord on a slot a default holds
@@ -314,7 +313,7 @@ not compare. Option on a printable key is accepted though it would type a charac
 list the chord acts and the character is not typed, said in one routine line. A held field key
 repeats only an action that repeats, and the legacy chooser reads none of them. A key a list lists
 with `chord = false`, Backspace leaving a hosted list, is a manifest fact and not a person
-setting. `config/keymap.lua` ships no list entry, and `Spoons/Olm.spoon/test/keymap-fixture-lists.lua`
+setting. `keymap.toml` ships no list entry, and `Spoons/Olm.spoon/test/keymap-fixture-lists.lua`
 with its golden proves the layer offline, `keymap-fixture-listrole.lua` the list role moved and
 `keymap-fixture-listleaders.lua` explicit list chords on several leaders.
 `fn` is refused on a held leader, the keypad plus is `pad+` and the main row plus is `shift+=`. A name under `leaders`, `nav = { mods = { "shift", "ctrl" } }`, is a leader of its own on the
@@ -381,7 +380,7 @@ three moves, and it is why the platform ships two numbers rather than one.
 NOTHING RAMPS, in either mode, and that is a decision rather than an omission. The rate is
 the machine's own and it holds steady for as long as the key is down, because a rate that
 shifts under a held finger makes where a window ends up depend on the exact moment it was
-released, which is the opposite of aiming. The `keyRepeat` block of `config/settings.lua` is
+released, which is the opposite of aiming. The `keyRepeat` block of `settings.toml` is
 therefore empty, carrying only the commented seam for overriding either beat on purpose.
 
 WHAT THE DRIVEN MODE ACTUALLY BUYS IS A KNOWN DEPTH, not a different rate, since the two
@@ -414,9 +413,9 @@ grid renderer, `Spoons/Olm.spoon/lib/cheatsheet.lua` (dark panel, key-badge rows
 across columns). The one `leadersheet` host only builds the content model for whichever leader is
 held, so the drawing never diverges. Its appearance (opacity, background,
 corner radius, font, padding) is global: set once via `CheatSheet:configure`
-from the `cheatSheet` block in `config/settings.lua`, so one edit restyles every
+from the `cheatSheet` block in `settings.toml`, so one edit restyles every
 overlay. Colours are not in settings any more. They come from the theme files under
-`config/themes`, one per theme, chosen in Olm Settings under Appearance and applied on the next draw,
+`~/.config/olm/themes`, one per theme, chosen in Olm Settings under Appearance and applied on the next draw,
 see `Spoons/Olm.spoon/docs/DESIGN-UI-KIT.md`. `default.toml` is hand chosen and `aura.toml` is
 generated by `src/check-theme.sh` from the palette, so never edit the second by hand.
 Per-overlay layout (columns, badge width, icons) is the
@@ -450,7 +449,7 @@ fanned out under the field name `predicates`, is the one
 place the logic lives, injected into both the dispatch gate
 (every leader, handed each binding's `when` as a gate by the binder) and the overlay
 filter (the leader sheet host, for every leader), so
-the key and the overlay never disagree, and `config/keymap.lua` stays pure data.
+the key and the overlay never disagree, and `keymap.toml` stays pure data.
 Predicates are evaluated live (at dispatch and at each overlay show), so they
 track runtime state. An unknown name is treated as always active and warned about once per
 leader, so a typo fails visibly rather than silently disabling a binding. Today the only predicate is
@@ -458,8 +457,8 @@ leader, so a typo fails visibly rather than silently disabling a binding. Today 
 display is attached.
 
 App toggles are actions built from data since phase 6 of the keymap plan. `AppToggler` answers
-one action per app in `config/apps.lua`, `apptoggler.Safari`, which focuses or cycles it or runs
-the style `config/toggles.lua` gives that app, and every key reaching one is a line in
+one action per app in `apps.toml`, `apptoggler.Safari`, which focuses or cycles it or runs
+the style `toggles.toml` gives that app, and every key reaching one is a line in
 this machine's `machines/<name>/hammerspoon-apps.toml`, or the default one, copied to `~/.config/olm/machine/apps.toml`, which `lib/config.lua` lays under the keys of `keymap.toml`. The default holds only apps macOS ships and the Brewfile installs, and a machine's own file replaces it whole, so it repeats those and adds its own. Adding a key is a line in this machine's file and `src/setup-hammerspoon-apps.sh`. Each descriptor names its app in `app` and a group
 function answering RUNNING or DORMANT, so the Hyper sheet draws the apps running now first and the
 rest faded below them with no section of the plugin's own, and the launcher shows each chord on the
@@ -469,7 +468,7 @@ app row with the app's icon and name and leaves off an app not installed, both d
 pane and hides the app when it is already in front showing General, the toggle by url that used
 to be a toggler field. A pane key pressed while System Settings shows another pane goes to its own. A System Settings pane action lands among the Hyper sheet's actions, not the app section.
 
-A style is `hides`, `placement` or both, named once in `config/toggles.lua` and taken by any app
+A style is `hides`, `placement` or both, named once in `toggles.toml` and taken by any app
 listed there, which may override either field and add a `description`, all documented in
 AppToggler's own README. The style changes what the app's own action does, so a key names the app
 and never the style. `hides` swaps focus or cycle for show and hide. `placement` centers and sizes
@@ -499,7 +498,7 @@ the leader its row names, so a plugin needs nothing to fall back on, and a leade
 entry no bound row uses is never started or remapped. The one plugin that still asks about a
 leader, the clipboard, asks Olm's `leader` view only whether any held leader is down, so a
 provider that posts a keystroke waits for release. Window management sits on whichever held
-leader the window role lands on, META unless `config/keymap.lua` moves it, and its rows using
+leader the window role lands on, META unless `keymap.toml` moves it, and its rows using
 that leader is what applies its remap. Trade-offs:
 the remaps are machine-wide, so each used physical key loses its normal
 function in every app (today Caps Lock is F18 and Right Option is F16; the left
@@ -685,7 +684,7 @@ mechanism only, it never names a machine or a layout. Each machine's profiles ar
 `machines/<name>/hammerspoon-displays.toml` at the repository root, none by default, copied into
 `~/.config/olm/machine/` by `src/setup-hammerspoon-apps.sh` and handed on by `plugins.toml` as this
 machine's list already, each profile a name plus a full `displayplacer`
-command. Until 2026-10-27 `config/displays.lua` held every machine's list keyed by `LocalHostName`. `root/compose.lua` resolves this machine's name once, through `scutil`,
+command. Until 2026-10-27 `displays.toml` held every machine's list keyed by `LocalHostName`. `root/compose.lua` resolves this machine's name once, through `scutil`,
 and hands it to every plugin keyed per host. DisplayProfiles' own `configure` is
 where the per host split actually happens, taking its own slice of the curated
 list by that name. The spoon
@@ -736,7 +735,7 @@ needed a restow, but the new sibling files inside it did not, they resolve throu
 the existing symlink.
 
 **Terminal placement.** Hyper+\` toggles the terminal, and the centering and sizing that
-follows lives inside `AppToggler` now, the popup style in `config/toggles.lua` stating the same
+follows lives inside `AppToggler` now, the popup style in `toggles.toml` stating the same
 width, height, and padding a retired `TerminalHandler.spoon` used to hold, and Ghostty taking it.
 That whole spoon is gone, absorbed into AppToggler as a style any app may take rather than a tool
 kept outside Olm for one app's sake. It operates on the display the window is already on,
@@ -788,7 +787,7 @@ sheets, and the colour toast. The list is not enumerated here on purpose, a hand
 roster drifts the moment a picker is added, and the mode to resolver map inside
 `Spoons/Olm.spoon/lib/overlaydisplay.lua` is the authority. This is Strategy wired through
 injection. That map ties a mode name
-to a resolver returning an `hs.screen`, `config/settings.lua` picks the mode in
+to a resolver returning an `hs.screen`, `settings.toml` picks the mode in
 the pure data `overlayDisplay` block, `root/compose.lua` passes it through as policy, and
 the chosen resolver is injected into the
 two atoms, `CanvasPanel.configure({ screen })` and `Chooser.configure({ screen })`.
@@ -802,7 +801,7 @@ settings store, `~/.olm/state/settings.json` under `placement`, handed to the re
 the root, see `Spoons/Olm.spoon/lib/settings.lua`. It was the `hs.settings` key
 `overlayDisplayPolicy` until 2026-11-20, moved once into the store on the first load that
 found it. The resolver reads through `effectiveMode`,
-which returns the persisted choice first and falls back to the `config/settings.lua`
+which returns the persisted choice first and falls back to the `settings.toml`
 `overlayDisplay` block, so that block is now only the seed for a fresh machine and a
 choice made in the settings tool takes effect on the next overlay with no reload.
 
@@ -858,7 +857,7 @@ colour are derived by the kit, the font from the role, the line height as the si
 rounded up, and the colour from the role through the active theme, and a caller may pass a
 theme colour name such as subtext when a different emphasis is meant. Emphasis comes from
 colour, never from an extra size. Case is the caller's choice, the kit never uppercases.
-`config/typography.toml` holds the only two things a person sets, the ui and mono fonts and
+`typography.toml` holds the only two things a person sets, the ui and mono fonts and
 one size per role, and the kit ships the same values as its fallback. A font or size written
 anywhere else is the drift this rule exists to end. Emoji drawn to an image are icons rather
 than text and take an icon size, and `hs.alert` and `hs.dialog` are system drawn and outside
@@ -871,7 +870,7 @@ Milos on 2026-11-02. A key is an object with a name and a glyph, `kbd.Cmd`, `kbd
 `kbd.Hyper`, and a chord is a list of them, one entry per key, built with `kbd.of(kbd.Cmd,
 kbd.Return)` or from data with `kbd.binding(key, mods, leader)`. Code names a key by its constant
 and never by its glyph or a bare string, the constants are capitalised because `return` is a Lua
-keyword, and a key name that is data, a binding's key or a word from `config/keymap.lua`, crosses
+keyword, and a key name that is data, a binding's key or a word from `keymap.toml`, crosses
 in once through `kbd.named`. A chord is never a string anywhere it travels, so the bridge to the
 swift chooser carries `kbd.wire`, lists of glyphs, and a renderer reads a chord through
 `kbd.alternatives` or `kbd.glyphs`, which raise on a string. Two keys of one chord never have a
@@ -913,7 +912,7 @@ second and third. Accents carry no meaning such as success or error, they are ra
 takes its series in that order, the first line primary, the second secondary and the third
 tertiary, and emphasis comes from colour and never from an extra size. Which colours are live is
 the chooser's business. Each chooser provider declares an `appearance`, read by
-`Spoons/Olm.spoon/lib/ui/appearance.lua` alone, the canvas every theme file under `config/themes`
+`Spoons/Olm.spoon/lib/ui/appearance.lua` alone, the canvas every theme file under `~/.config/olm/themes`
 and the glass its own palette in `lib/chooser/providers/swift/palette` with a choice of highlight
 only, its own wash or the accent colour set in System Settings. The Chooser setting in Olm Settings picks the
 chooser, saved in the settings store over `chooser.provider` and applied by one reload, and the
@@ -921,7 +920,7 @@ Theme or Highlight setting there shows whatever the chooser in use offers withou
 or a component names a role and never a hex, a colour table or a colour of the palette, and the
 kit refuses a name outside the eight at build time, so a retired word such as dim, path, note or
 badge fails where it was written. A disabled or faded look is an alpha laid over a role and is
-not a ninth colour. A theme is a file, `config/themes/<name>.toml`, with exactly these eight
+not a ninth colour. A theme is a file, `~/.config/olm/themes/<name>.toml`, with exactly these eight
 keys under `[dark]` and `[light]`. The Aura one is generated, so a colour changes in
 `theme/palettes` or in `theme-map` beside this directory, and the hand written default theme
 changes in its own file. On the glass chooser's solid macOS highlight everything that stands on the
@@ -945,7 +944,7 @@ and Olm draws it. The plugin's own identity icon, which
 the launcher row, the actions pane and the scoped list wear, is `defaults.icon`, a key into the
 same `icons`, and an actions pane verb or a binding names its icon the same way. A string a person
 writes over it in config that is not a key the plugin declares reads as an emoji. Every spec carries
-an `sf` entry beside its `emoji` except content, and the dry gate's coverage line says so. `config/icons.toml` holds the only
+an `sf` entry beside its `emoji` except content, and the dry gate's coverage line says so. `icons.toml` holds the only
 two things a person sets, the active set and its fallback, and the colour a symbol is drawn in is
 the foreground role through the kit, so it follows the light and dark halves, and on a row the
 glass chooser lights with the solid macOS highlight it turns the lit text colour with the title,
@@ -980,10 +979,10 @@ creates a canvas and snapshots it into an image, apart from the files listed wit
 
 **Olm corners, one radius and one formula.** Every corner Olm draws, a chip, a key badge, the
 chooser's highlighted row, a preview picture, a swatch, is derived from the one surface radius,
-`surface.cornerRadius` in `config/settings.lua`. The formula is inner radius equals outer radius
+`surface.cornerRadius` in `settings.toml`. The formula is inner radius equals outer radius
 less the padding between them, never below zero, `ui.nestedRadius(outer, gap)` in the kit, and
 `radius.nested` is the surface radius less the kit's `pad`, the padding every panel takes on all
-four sides. `pad` is `spacing.outer` in `config/settings.lua` and the room inside a row or a bar
+four sides. `pad` is `spacing.outer` in `settings.toml` and the room inside a row or a bar
 group is `spacing.inner`, so more outer padding squares the corners and the inner one moves none. A caller reads `radius.nested`, or calls `nestedRadius` with its own padding when it
 has one, and never writes a number. It is dynamic, so a surface set to 0 squares every corner
 inside it on the next draw. Padding is one value on every side, since unequal sides cannot both
@@ -1150,8 +1149,8 @@ step mirroring what the clipboard already does.
 2. Declare the context in the plugin's own manifest `surface`, with a name, a `when`
    predicate name, a priority, and the bindings by action name. This stays pure data. The
    shared verbs take Olm's own keys, a key on an `extra` row is that list's default, and a
-   person moves or frees any of them in the `lists` section of `config/keymap.lua`, never in
-   the plugin and never in `config/plugins.lua`.
+   person moves or frees any of them in the `lists` section of `keymap.toml`, never in
+   the plugin and never in `plugins.toml`.
 3. Add the predicate, the `when` name mapped to a function returning whether that
    surface is open, either on the plugin's own `predicates` table or, for a root owned
    gate, straight into `ownPredicates` in `root/compose.lua`.
@@ -1530,7 +1529,7 @@ empty query. `rowLimit`, a positive whole number, cuts the rows that are neither
 fromQuery after ranking, since the provider styles every row it is handed, at about 17
 microseconds an `hs.styledtext`, so the emoji set's 5648 rows would cost about 190 milliseconds a
 keystroke. A list that names none takes the chooser's own, `chooser.rowLimit` in
-`config/settings.lua`, 50 as shipped, and `false` opts a list out. Wherever a limit cut rows, the
+`settings.toml`, 50 as shipped, and `false` opts a list out. Wherever a limit cut rows, the
 engine ends the list in a row of more, Show 27 more, which carries no item, so a highlight on it
 reports none and a right press on it reaches nobody, and choosing it ranks in the next page with
 the highlight on the first row it added. A new query, a show or a refresh from row one starts from
@@ -1857,7 +1856,7 @@ claims, and it names no tool. This root names the concrete scopes, each a thin a
 a tool that already answers a rows and a select, so a tool never learns it can be scoped.
 
 Adding one is two edits and there is no third. The `aliases` field goes on that
-tool's manifest `defaults`, a person's own words go under `aliases` in `config/keymap.lua`, and its icon is the `defaults.icon` its manifest already declares, and one `scope(name, policy)` line goes in the list
+tool's manifest `defaults`, a person's own words go under `aliases` in `keymap.toml`, and its icon is the `defaults.icon` its manifest already declares, and one `scope(name, policy)` line goes in the list
 here, where the policy is only where the rows come from, what choosing one does, what
 previewing one does, and whether the shared matcher applies. Everything a scope says about
 itself is read from that one entry by that helper, and one identity ties it together, the
@@ -2082,7 +2081,7 @@ words the title dropped live on the row's hidden `keywords`, so typing process s
 it. It follows the Capture layout, an engine over
 interchangeable discovery sources, and the DisplayProfiles shape of a spoon whose surface is
 its own `chooser.lua` beside the engine, so it is configured twice like DisplayProfiles is.
-The spoon's own root reads the pure data in `config/processes.lua` and hands each source the
+The spoon's own root reads the pure data in `processes.toml` and hands each source the
 slice it needs, staying the one place that names both the concrete sources and their order,
 and the main root injects only the view deps every chooser receives. It follows the picker
 checklist, its `processes` context giving it the shared j, k, i navigation with x to close
@@ -2195,7 +2194,7 @@ already caches them, so there is deliberately no cache directory to configure. T
 clipboard has its own equivalent today and is the obvious second consumer, left alone until
 this one has been used in anger.
 
-Its own `config/filesearch.lua` holds the pure data, the type registry that decides what a
+Its own `filesearch.toml` holds the pure data, the type registry that decides what a
 dot attached token means, the directory aliases, the prune list, the pane's read caps and
 cache location, and the caps and timings.
 The grammar, the source ordering and the two measurements behind it, why one round trip per

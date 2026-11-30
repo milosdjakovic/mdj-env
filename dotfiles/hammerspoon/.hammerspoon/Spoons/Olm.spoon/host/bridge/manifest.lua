@@ -45,7 +45,7 @@ return {
 
   needs = {
     data = {
-      -- This machine's pieces, from config/machine.lua through config/plugins.lua.
+      -- This machine's pieces, from machine/pieces.toml through plugins.toml.
       pieces = { source = "user", policy = "optional",
         breaks = "no tool's key opens Olm.app, so every key opens the Lua list as before" },
       -- Settings the app reads, by name, each written as ~/.olm/run/<name>.json where the olmapp
@@ -53,48 +53,48 @@ return {
       shares = { source = "user", policy = "optional",
         breaks = "the app runs on its own defaults rather than this config's" },
       -- The tools whose answers are handed to Olm.app to answer again and compare, step 1.3e, by
-      -- identity, from config/plugins.lua. Each must offer watch and held.
+      -- identity, from plugins.toml. Each must offer watch and held.
       shadows = { source = "user", policy = "optional",
         breaks = "no answer is compared with the app's, which changes nothing a person sees" },
       -- Whether the bridge connects to Olm.app's socket and serves the launcher read only, step 2.2,
-      -- from config/plugins.lua, off by default.
+      -- from plugins.toml, off by default.
       socket = { source = "user", policy = "optional",
         breaks = "nothing is served over the socket, which changes nothing a person sees" },
-      -- The tools Olm.app serves, by identity, from config/plugins.lua.
+      -- The tools Olm.app serves, by identity, from plugins.toml.
       serves = { source = "user", policy = "optional",
         breaks = "no tool's key opens Olm.app, so every key opens the Lua list as before" },
       -- The tools whose own list Olm.app shows inside its launcher, step 3.3, by identity, from
-      -- config/plugins.lua.
+      -- plugins.toml.
       -- Whether Hyper and Space opens the app's launcher while its socket is up, step 3.5, from
-      -- config/plugins.lua, off by default.
+      -- plugins.toml, off by default.
       launcherFlip = { source = "user", policy = "optional",
         breaks = "Hyper and Space opens the Lua launcher, as before" },
       -- Whether the app's launcher builds its catalog itself and asks only for the typed rows, step
-      -- 6.1, from config/plugins.lua, off by default.
+      -- 6.1, from plugins.toml, off by default.
       launcherCatalog = { source = "user", policy = "optional",
         breaks = "the app's launcher asks Hammerspoon for every row on every keystroke, as before" },
       -- The leaders whose modifier combinations the app claims while its socket is up, step 5.3,
-      -- from config/plugins.lua, none by default.
+      -- from plugins.toml, none by default.
       appKeys = { source = "user", policy = "optional",
         breaks = "every key is bound by Hammerspoon, as before" },
       -- Whether a leader's cheat sheet is drawn by the app while its socket is up, step 5.2, from
-      -- config/plugins.lua, off by default.
+      -- plugins.toml, off by default.
       sheetsInApp = { source = "user", policy = "optional",
         breaks = "every cheat sheet is drawn by Hammerspoon, as before" },
       -- Whether a press on an app is run by the app while it may act, step 6.2, from
-      -- config/plugins.lua, off by default.
+      -- plugins.toml, off by default.
       appToggler = { source = "user", policy = "optional",
         breaks = "every press on an app runs in Hammerspoon, as before" },
-      -- Whether the app runs the window manager's keys itself, step 6.3b, from config/plugins.lua,
+      -- Whether the app runs the window manager's keys itself, step 6.3b, from plugins.toml,
       -- off by default.
       windowsInApp = { source = "user", policy = "optional",
         breaks = "every window key runs in Hammerspoon, as before" },
       -- Whether the app keeps the app catalog, each app's key, mode and place, step 6.2b, from
-      -- config/plugins.lua, off by default.
+      -- plugins.toml, off by default.
       appCatalog = { source = "user", policy = "optional",
         breaks = "the app keys, modes and places are Hammerspoon's, as before" },
       -- Whether a tool's own key opens its list in the app while its socket is up, step 3.8, from
-      -- config/plugins.lua, off by default.
+      -- plugins.toml, off by default.
       keysFlip = { source = "user", policy = "optional",
         breaks = "every tool's own key opens the Lua list, as before" },
       hosts = { source = "user", policy = "optional",

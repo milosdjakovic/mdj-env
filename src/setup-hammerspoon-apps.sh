@@ -39,7 +39,7 @@ ROOT="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 CONFIG_DIR="$HOME/.hammerspoon"
 OLM_DIR="$HOME/.config/olm"
 MACHINE_DIR="$OLM_DIR/machine"
-KEYMAPS=("$ROOT/dotfiles/hammerspoon/.hammerspoon/config/keymap.lua" "$ROOT/dotfiles/olm/.config/olm/keymap.toml")
+KEYMAPS=("$ROOT/dotfiles/olm/.config/olm/keymap.toml")
 KINDS="apps displays"
 
 # shellcheck source=lib/backup.sh
@@ -166,8 +166,7 @@ for kind in $KINDS; do
 done
 
 # The pieces of this machine the running config reads, which Olm cannot ask machines/ for, written
-# as ~/.config/olm/machine/pieces.toml, and as ~/.hammerspoon/machine-pieces.lua while the Lua
-# config is the way back, Olm's step 8.2. They are this step's output rather than a copy, so they
+# as ~/.config/olm/machine/pieces.toml. They are this step's output rather than a copy, so they
 # are rewritten whenever they differ and never refused. Today that is olmapp alone, whether Olm.app
 # takes a tool's key here, Olm's docs/PLAN-STANDALONE.md step 1.2.
 olmapp="$("$SCRIPT_DIR/machine.sh" get olmapp)"
@@ -177,10 +176,6 @@ if [[ -d "$OLM_DIR" ]]; then
     mkdir -p "$MACHINE_DIR"
     printf '# Written by src/setup-hammerspoon-apps.sh from machines/, never by hand.\nolmapp = "%s"\n' "$olmapp" > "$tmp_pieces"
     place "$tmp_pieces" "$MACHINE_DIR/pieces.toml" "pieces, ~/.config/olm/machine/pieces.toml from machines/," free
-fi
-if [[ -d "$CONFIG_DIR" ]]; then
-    printf -- '-- Written by src/setup-hammerspoon-apps.sh from machines/, never by hand.\nreturn {\n  olmapp = "%s",\n}\n' "$olmapp" > "$tmp_pieces"
-    place "$tmp_pieces" "$CONFIG_DIR/machine-pieces.lua" "pieces, ~/.hammerspoon/machine-pieces.lua from machines/," free
 fi
 
 # An app key in the shared keymap reaches every machine, which is what these files exist to avoid.

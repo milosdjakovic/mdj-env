@@ -1,8 +1,8 @@
 -- A person's lists section, the keys live while a list is open, proved offline.
 --
 -- test/keys.sh --fixture keymap-fixture-lists hands this table to Olm as cfg.keymap in place of
--- config/keymap.lua and records what the binder bound, diffed against the golden beside this file.
--- config/keymap.lua itself ships no lists entry, since this machine moves no list key, so this is
+-- keymap.toml and records what the binder bound, diffed against the golden beside this file.
+-- keymap.toml itself ships no lists entry, since this machine moves no list key, so this is
 -- where the layer is shown working through the real root. What it proves, read off the golden.
 --
 --   all moves selectNext from Hyper and J to Hyper and N in every list that moves at all, so no
@@ -14,7 +14,7 @@
 --   where a key reaches it, which is nowhere.
 --   The launcher's close moves from Space to C by the shared verb's name, close.
 --
--- The keys section is empty here, so the toggles config/keymap.lua holds are absent, the same as
+-- The keys section is empty here, so the toggles keymap.toml holds are absent, the same as
 -- in keymap-fixture.lua.
 return {
   lists = {

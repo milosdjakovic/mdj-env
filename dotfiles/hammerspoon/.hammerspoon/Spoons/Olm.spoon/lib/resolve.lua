@@ -60,7 +60,7 @@ function obj.new(deps)
   function self.plan(input)
     input = input or {}
     local manifests = input.manifests or {}
-    -- The person's per plugin entries as config/plugins.lua writes them. An entry may also carry
+    -- The person's per plugin entries as plugins.toml writes them. An entry may also carry
     -- the plugin's person supplied data and its spoon global, which are not overrides of its
     -- defaults and must never be merged into them, so they are stripped here and nowhere else.
     -- The root reads those two fields itself. A false entry stays false, it switches the plugin off.
@@ -300,8 +300,8 @@ function obj.new(deps)
     -- 6. Merge each plugin's proposed defaults under the user's own configuration, keeping the
     -- provenance so every effective value can say where it came from. A person's keys, list keys
     -- and aliases are not among the overrides since phase 7 of the keymap plan. The root refuses
-    -- those fields in config/plugins.lua, keys and list keys reach lib/keymap.lua from
-    -- config/keymap.lua, and the keymap's aliases arrive here as an ordinary override.
+    -- those fields in plugins.toml, keys and list keys reach lib/keymap.lua from
+    -- keymap.toml, and the keymap's aliases arrive here as an ordinary override.
     for _, name in ipairs(order) do
       local proposed = (live[name].defaults) or {}
       local mine = userConfig[name]
@@ -335,9 +335,9 @@ function obj.new(deps)
     -- A surface declaration is NOT one of the proposed defaults and is not merged with anything.
     -- It sits at manifest.surface, and the keys its shared verbs sit on are Olm's own all layer,
     -- input.listKeys, which the builder lays them on. A person's list keys are not read here at
-    -- all. They are the lists section of config/keymap.lua, which the root lays over the built
+    -- all. They are the lists section of keymap.toml, which the root lays over the built
     -- blocks through lib/keymap.lua's applyLists, since phase 7 of the keymap plan retired the
-    -- surface fragment a person could merge in config/plugins.lua. An earlier merge of that
+    -- surface fragment a person could merge in plugins.toml. An earlier merge of that
     -- fragment handed the builder a table holding only the changed key, and the plugin lost its
     -- whole block, which is the reason a declaration is never merged in place.
     for _, name in ipairs(order) do

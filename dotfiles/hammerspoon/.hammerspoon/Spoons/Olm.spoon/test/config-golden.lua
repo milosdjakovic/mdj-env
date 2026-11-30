@@ -2,21 +2,21 @@
 -- step 8.2 of docs/PLAN-STANDALONE.md can show the config read the same before and after its files
 -- moved to TOML, docs/DESIGN-APP-CONFIG.md. What is written is the table init.lua passes to
 -- spoon.Olm:start, so what is compared is exactly what Olm receives, the merges with this machine's
--- files and the paths worked out beside a file included. Four ways of reading it must agree.
+-- files and the paths worked out beside a file included. Three ways of reading it must agree. The
+-- golden was first written from the Lua files under config/ the TOML replaced, removed on 2026-11-30.
 --
---   lua        init.lua run with hs stubbed and no ~/.config/olm, the Lua files under config/
 --   toml       lib/config.lua over dotfiles/olm/.config/olm, this machine's files as TOML
 --   toml-lua   the same with this machine's files as the Lua copies setup wrote until 8.2
---   init       init.lua run with a home whose .config/olm is that folder, its TOML branch
+--   init       init.lua run with hs stubbed and a home whose .config/olm is that folder
 --
 -- This machine's files are the made up ones in test/config-machine/, never the real copies, so the
 -- golden is the same on every machine. The folder a path sits in is written <config>. Two names the
 -- Lua settings file exported and nothing read, overlayModes and chooserProviders, are left out, since
 -- the TOML has no constants. test/config.sh compares every way with test/config.golden.
 --
--- "$OLM_LUA" test/config-golden.lua lua|toml|toml-lua|init
+-- "$OLM_LUA" test/config-golden.lua toml|toml-lua|init
 
-local mode = (arg and arg[1]) or "lua"
+local mode = (arg and arg[1]) or "toml"
 local here = debug.getinfo(1, "S").source:sub(2):match("(.*/)")
 local function real(path)
   local p = io.popen('cd "' .. path .. '" 2>/dev/null && pwd -P')
@@ -27,7 +27,7 @@ end
 local hsDir = real(here .. "../../..") .. "/"
 local packageDir = real(here .. "../../../../../olm/.config/olm")
 local machineDir = real(here .. "config-machine")
-local prefixes = { hsDir .. "config/", packageDir .. "/" }
+local prefixes = { packageDir .. "/" }
 
 package.path = hsDir .. "?.lua;" .. package.path
 package.preload["hs.ipc"] = function() return {} end
@@ -58,9 +58,7 @@ local function runInit(home)
 end
 
 local captured
-if mode == "lua" then
-  captured = runInit("/nonexistent-home-for-the-config-golden")
-elseif mode == "init" then
+if mode == "init" then
   local home = os.tmpname()
   os.remove(home)
   assert(os.execute('mkdir -p "' .. home .. '/.config" && ln -s "' .. packageDir .. '" "' .. home .. '/.config/olm"'))

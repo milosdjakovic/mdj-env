@@ -18,7 +18,7 @@ sizes, its layout, its motion and what a preview pane is laid out with, each hal
 hands over with `share`, so the app's list looks like the Lua one. The open key's URL carries
 Olm's placement choice at the press, which the root hands over with `placeWith`.
 
-Where `config/plugins.lua` sets the bridge's `socket` to true and the piece is on, it also connects to
+Where `plugins.toml` sets the bridge's `socket` to true and the piece is on, it also connects to
 the Unix socket Olm.app listens on, `~/.olm/run/bridge.sock`, step 2.2, and serves the launcher there
 read only, the catalog, the rows for a query and the query memory, as `docs/PROTOCOL-BRIDGE.md`
 writes them. It connects on load and whenever the app posts `local.olm.Olm.listening`, retries quietly
@@ -41,10 +41,10 @@ app's launcher, through `launcherOpen`, which compose swaps in for the launcher'
 the socket at every press and runs the Lua launcher while the socket is down, an app quit or not
 connected yet, and never starts the app, so quitting it hands the key back. The trial key Hyper and
 0 was removed then. The flip was held off the same day behind `launcherFlip` in
-`config/plugins.lua`, since a launcher row leading to a tool the app does not show did nothing, and
+`plugins.toml`, since a launcher row leading to a tool the app does not show did nothing, and
 Hyper and 0 came back. A second action, `bridge.quit`, Quit Olm App, quits the app while it runs.
 
-It runs the shadow of step 1.3e for each tool `config/plugins.lua` lists under `shadows`, file
+It runs the shadow of step 1.3e for each tool `plugins.toml` lists under `shadows`, file
 search today, where the piece is on. The Lua list stays the daily one, so `serves` is empty while
 the shadow runs. Each answer the list settles on, after it has stayed put for `SHADOW_SETTLE`, is
 ranked as the stage ranks it, without the bonus a person's use adds, and written to

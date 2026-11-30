@@ -1,8 +1,8 @@
 --- === DisplayProfiles.store ===
 ---
 --- The persistence layer for captured profiles, a small backend the engine never sees. It
---- owns one JSON file, keyed by LocalHostName exactly like config/displays.lua, holding the
---- arrangements the user captured from the chooser. The curated config/displays.lua stays
+--- owns one JSON file, keyed by LocalHostName exactly like displays.toml, holding the
+--- arrangements the user captured from the chooser. The curated displays.toml stays
 --- the hand maintained reference and is read elsewhere, this file is the only writer of the
 --- JSON, so the two never fight over the same source.
 ---

@@ -7,8 +7,8 @@
 --- engine, the swift view, bar.lua and floatingpane.lua all read it, so every chooser sizes its bar by
 --- one rule. The height is a row, the taller of the key cap and the body line, with the bar's one
 --- padding, the kit's barInner, above and below it, the same padding the groups take on their
---- left and right and the panels on every side, so a size set in config/typography.toml or
---- spacing.bar in config/settings.lua reflows it.
+--- left and right and the panels on every side, so a size set in typography.toml or
+--- spacing.bar in settings.toml reflows it.
 
 local M = {}
 

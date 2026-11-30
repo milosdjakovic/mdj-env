@@ -1,4 +1,4 @@
--- The person's keymap, config/keymap.lua, in plain Lua.
+-- The person's keymap, keymap.toml, in plain Lua.
 --
 -- lib/keymap.lua reads the file through readConfig and lays its keys over the defaults inside
 -- build, and both are pure, so these cases drive them with small hand written plans. They pin the
@@ -570,7 +570,7 @@ do
   eq(has(whys(freed.problems), "frees a chord the entry 'hyper+E' takes"), true, "false on an entry's own slot is a problem")
   eq(chordsOf(freed, "vpn", "open"), "hyper+e with any modifiers", "and the entry keeps the chord")
   -- An action built from data holds its default slot like any other, so an entry takes it the
-  -- same way. config/plugins.lua holds no binding of the person's since phase 7 of the keymap plan.
+  -- same way. plugins.toml holds no binding of the person's since phase 7 of the keymap plan.
   local toggle = build({ keys = { ["hyper+A"] = "vpn.open" } })
   eq(#toggle.problems, 0, "an entry on a slot the toggler's default holds is no problem")
   eq(chordsOf(toggle, "toggler", "Safari"), "", "that default's row there is dropped")

@@ -417,7 +417,7 @@ local ORDER = {
   { name = "screenRecording", description = "Recording", size = "recording" },
   -- The layouts a press steps through, round robin, plan.lua's LAYOUTS, with no key of their own,
   -- found in the launcher by name, Milos's ask of 2026-11-23. A person gives one a key in
-  -- config/keymap.lua like any action.
+  -- keymap.toml like any action.
   { name = "cycleHalves", description = "Halves, Left and Right" },
   { name = "cycleHalvesStacked", description = "Halves, Top and Bottom" },
   { name = "cycleThirds", description = "Thirds" },

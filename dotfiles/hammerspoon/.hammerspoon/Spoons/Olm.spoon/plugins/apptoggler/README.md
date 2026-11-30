@@ -11,7 +11,7 @@ The plugin holds no key. It answers one action per app in its catalog,
 `apptoggler.Safari`, which focuses or cycles that app, or runs the style its
 toggles list gives it. The actions are built once in `configure` and answered
 through `provides.actions`, and a person reaches any of them from
-`config/keymap.lua`, `["hyper+S"] = "apptoggler.Safari"`, on Hyper or on a plain
+`keymap.toml`, `["hyper+S"] = "apptoggler.Safari"`, on Hyper or on a plain
 combination, which is live all the time rather than only while Hyper is held.
 The one key it suggests is Finder on Hyper and F, so a fresh install has a
 working toggle.
@@ -66,7 +66,7 @@ Every mistake is logged and costs only its own entry. A style field no style
 reads, an entry naming an app the catalog does not hold, a style that does not
 exist, or an app listed twice, where the first entry applies, leaves that app on
 its plain focus or cycle. A field an entry does not read is logged with where it
-belongs now, a key or modifiers in `config/keymap.lua`, a url in System Settings'
+belongs now, a key or modifiers in `keymap.toml`, a url in System Settings'
 own pane action.
 
 Named variants, each a second action for one app such as `GhosttyPlaced`, were
@@ -119,14 +119,14 @@ never this one's.
 
 ## Where the data comes from
 
-The catalog of bundle ids is config/apps.lua and the styles and the toggles list are
-config/toggles.lua, and this plugin's own apptoggler entry in config/plugins.lua hands all three
-over as this plugin's own data. None holds a key, every key is in config/keymap.lua.
+The catalog of bundle ids is apps.toml and the styles and the toggles list are
+toggles.toml, and this plugin's own apptoggler entry in plugins.toml hands all three
+over as this plugin's own data. None holds a key, every key is in keymap.toml.
 
 ## Run by Olm.app
 
 Since step 6.2 a press is handed to Olm.app and run there, through the one seam in
-`lib/appfocus.lua`, while the bridge's `appToggler` switch in config/plugins.lua is
+`lib/appfocus.lua`, while the bridge's `appToggler` switch in plugins.toml is
 on and the app holds Accessibility. Otherwise it runs here as before, and so does
 an app whose placement is written as a Lua function, since a function cannot
 cross. `docs/DESIGN-APP-APPS.md` has it.

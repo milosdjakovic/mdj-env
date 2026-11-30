@@ -18,7 +18,7 @@ return {
   },
 
   -- The directory is filesearch, one word, while the identity everywhere outside
-  -- this folder, config/plugins.lua, the registry, the launcher row, is fileSearch.
+  -- this folder, plugins.toml, the registry, the launcher row, is fileSearch.
   name = "fileSearch",
 
   -- The row icons, named by the status and help rows and drawn by Olm. The file rows carry the
@@ -90,7 +90,7 @@ return {
     },
 
     data = {
-      -- Everything in config/filesearch.lua, the type token registry, the directory aliases,
+      -- Everything in filesearch.toml, the type token registry, the directory aliases,
       -- the prune list, the read caps and the cache location. Genuinely the person's own, since
       -- which folders matter and which noise to skip is a fact about their machine rather than
       -- anything shippable, and this plugin deliberately ships none of it.

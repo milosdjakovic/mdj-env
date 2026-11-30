@@ -7,7 +7,7 @@ the pane list does not reach.
 
 Every pane is also an action, named by the pane with everything that is not a
 letter or a digit taken out, `systemsettings.General` or `systemsettings.WiFi`,
-which a person puts on a key in `config/keymap.lua`. Running one opens the pane,
+which a person puts on a key in `keymap.toml`. Running one opens the pane,
 and hides System Settings only when it is in front and the pane this plugin last
 opened, by a key or a row, is that same pane, so a second press of a pane's key
 hides it and a press while another pane shows goes to this one. That is how

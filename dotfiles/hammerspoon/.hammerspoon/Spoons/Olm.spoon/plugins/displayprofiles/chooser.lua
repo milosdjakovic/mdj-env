@@ -314,7 +314,7 @@ function M:isProfile(item)
 end
 
 --- M:isCaptured(item) -> boolean. Whether that profile was captured here and so can be renamed
---- or deleted. A curated one never is, since the tool never rewrites config/displays.lua.
+--- or deleted. A curated one never is, since the tool never rewrites displays.toml.
 function M:isCaptured(item)
   if not M:isProfile(item) then return false end
   local p = profileByName(item.name)

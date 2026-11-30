@@ -47,7 +47,7 @@ return {
         reason = "naming the application that holds secure input when a held leader is pressed " ..
                  "under it",
         origin = { macos = "ships with the system" } },
-      -- Optional, because only the swift chooser runs it, and only where config/settings.lua
+      -- Optional, because only the swift chooser runs it, and only where settings.toml
       -- chooses that provider. Without it the library is never built and the default chooser
       -- serves, so nothing breaks. It is the compiler inside the command line tools rather than
       -- /usr/bin/swiftc, because that one is a shim that exists without the tools and raises
@@ -61,7 +61,7 @@ return {
                  "serving without it",
         origin = { ["xcode-clt"] = "installed by src/install-xcode-clt.sh, which makes sure the " ..
                    "command line tools carry an SDK for the running macOS" } },
-      -- Optional, because only the sf icon source runs it, and only where config/icons.toml
+      -- Optional, because only the sf icon source runs it, and only where icons.toml
       -- reaches that source. It renders SF Symbols into PNG files in a process of its own, so
       -- what its JavaScript bridge leaks dies with that process. Without it every symbol answers
       -- nothing and the fallback source draws the icon.

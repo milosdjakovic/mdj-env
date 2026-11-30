@@ -8,10 +8,8 @@ Read this with `docs/AUDIT-2026-08-13.md` beside it if you are wondering why a f
 exists. Almost every field below is here because its absence caused a real silent
 failure in the first attempt.
 
-Since Olm's step 8.2 the person's config is TOML in `~/.config/olm`, from the `dotfiles/olm`
-package, so wherever this file names `config/<name>.lua` for a setting, the live file is
-`<name>.toml` there, `keymap.toml`, `plugins.toml`, `settings.toml` and the rest. The Lua files
-under `config/` are read only when that folder is missing, the way back, and go once Milos says so.
+Olm's config is the TOML in `~/.config/olm`, from the `dotfiles/olm` package, so `keymap.toml`,
+`plugins.toml`, `settings.toml` and every other file named here for a setting is a file there.
 `dotfiles/olm/AGENTS.md` has the format.
 
 ## The two files
@@ -181,7 +179,7 @@ an icon the same way with `icon = "key"`, and `defaults.glyph` and every `glyph`
 `lib/icons/rows.lua` `image(spec, owner)` is the one function that resolves an owner and a key
 or a spec, and a string that is not an identifier, an emoji a person wrote in config, reads as
 `{ emoji = string }`. A key a row names that nothing declares logs one warning and the row shows no icon.
-Which source draws is the active set in `config/icons.toml`, with the fallback behind it.
+Which source draws is the active set in `icons.toml`, with the fallback behind it.
 
 ### needs.tools
 
@@ -471,7 +469,7 @@ is staged in the root and applied later, all at once, with one reload.
 `pluginCatalog()` answers a list of `{ identity, directory, about, needs, disabled, lockedBy,
 offBecause, pending, after }` for the plugins under `plugins/`, never a host, sorted by about
 title, `needs` being sorted names under `tools`, `libs`, `siblings` and `data`, `lockedBy`
-being `"config"` for a plugin switched off in `config/plugins.lua` and `"core"` for one a host
+being `"config"` for a plugin switched off in `plugins.toml` and `"core"` for one a host
 requires, `offBecause` being the sorted list of every switched off plugin this one depends on
 in this load, or nil, `pending` the staged off state for this identity or nil, and `after`,
 present on every row while anything is staged, `{ off, offBecause }` for the state once the
@@ -675,7 +673,7 @@ A list may be built from the plugin's own data rather than fixed in code, answer
 that builds it in `configure`, once per load, which is an ordinary case rather than a trick. The
 app toggler answers one action per app in its catalog, styled where its toggles list says so, each naming its
 app and a group function answering a `RUNNING` table or a `DORMANT` table with `faded = true`, and
-System Settings one per pane. A person's keys reach them from `config/keymap.lua`,
+System Settings one per pane. A person's keys reach them from `keymap.toml`,
 `["hyper+S"] = "apptoggler.Safari"`. Keys bind at load, so an action added while Hammerspoon runs
 is bindable after the next reload.
 
@@ -765,7 +763,7 @@ no registered tool has. A member named here that resolves to nothing on the real
 by the dry gate and on the console rather than failing in silence.
 
 Where a row sits is a number, `defaults.launcherOrder` in the contributing plugin's manifest,
-which a person overrides in `config/plugins.lua` like any default and which the root stamps on
+which a person overrides in `plugins.toml` like any default and which the root stamps on
 every row of that plugin that states no `order` of its own, the rows Olm builds from its action
 descriptors included. The launcher's own declared rows and the rows of its own descriptors, lock
 and sleep, take its own `defaults.launcherOrder`, its declared alias directory first. The
@@ -898,8 +896,8 @@ registered by that alone.
 ### defaults
 
 What this plugin proposes, which the person may override. A key, a list key and an alias are
-overridden in `config/keymap.lua` and nowhere else, see The person's keymap below, and every other
-default in the plugin's entry in `config/plugins.lua`.
+overridden in `keymap.toml` and nowhere else, see The person's keymap below, and every other
+default in the plugin's entry in `plugins.toml`.
 
 Each concern has one way, and this table is the whole of it.
 
@@ -909,8 +907,8 @@ Each concern has one way, and this table is the whole of it.
 | Which keys a plugin suggests | `defaults.bindings` |
 | Which words a plugin suggests | `defaults.aliases` |
 | A plugin's lists and their verbs | its `surface` block |
-| A person's keys, list keys and aliases | `config/keymap.lua` |
-| A plugin's data and its switch | `config/plugins.lua` |
+| A person's keys, list keys and aliases | `keymap.toml` |
+| A plugin's data and its switch | `plugins.toml` |
 | Which physical key is remapped | Olm's leader catalog |
 
 A default names a leader **role** and never a physical key, so a person who moves the
@@ -938,11 +936,11 @@ naming no leader inherits `defaults.leader`, which is what that field is, the de
 row of the plugin takes, and a person who overrides it moves every such row at once.
 `defaults.key` and `defaults.mods` retired in phase 2b of the keymap plan, each a second way to
 suggest the open key, and a manifest still declaring either is named on the console with the
-open row that replaced it. `config/plugins.lua` refuses `key`, `mods`, `leader`, `bindings`,
+open row that replaced it. `plugins.toml` refuses `key`, `mods`, `leader`, `bindings`,
 `surface` and `aliases` since phase 7 of the keymap plan, each with one problem line naming
-`config/keymap.lua`, which is where a person writes every key, list key and alias.
+`keymap.toml`, which is where a person writes every key, list key and alias.
 
-**The person's keymap.** `config/keymap.lua` reaches Olm as `cfg.keymap` and no plugin ever
+**The person's keymap.** `keymap.toml` reaches Olm as `cfg.keymap` and no plugin ever
 reads it, so nothing here changes for a plugin. It has five sections.
 
 - `keys`, a chord to an action id or `false`. A chord is a leader or modifiers joined by `+`, the
@@ -994,14 +992,14 @@ exists because overloading boolean `false` made a meaningful `false` impossible 
 express, which silently broke `matcher = false`.
 
 `bindings` is not overridden here at all since phase 7 of the keymap plan. A person moves or frees
-any row in `config/keymap.lua`, `["hyper+Q"] = "vpn.open"` or `["hyper+P"] = false`, so the open
+any row in `keymap.toml`, `["hyper+Q"] = "vpn.open"` or `["hyper+P"] = false`, so the open
 row's old exception to the list rule, and `key = defaults.NONE` or `key = false` unbinding it, went
 with the field. A registered tool with a leader shortcut left with no open row is named in the
 wiring report, since it would have no key, unless the person's keymap moved or freed it.
 
 #### Switching a plugin off
 
-There is one switch. A plugin is off when its entry in `config/plugins.lua` is `false` or when
+There is one switch. A plugin is off when its entry in `plugins.toml` is `false` or when
 its identity is in the set a settings page saved, and the root merges the two before anything
 loads. Only a plugin under `plugins/` can be switched off. A host is core, and a host written
 `false` or saved is refused with a console line rather than honoured.
@@ -1087,7 +1085,7 @@ and Command and slash for the info pane, keys the default chooser's field answer
 no key itself, which the dry gate checks. A key a manifest states, an `extra` row's or a `close.key`
 such as the launcher's, is that list's default, laid over the `all` layer, and rides the same role,
 so a surface key names no leader. A person moves any of
-them in the `lists` section of `config/keymap.lua`, never here and never in `config/plugins.lua`.
+them in the `lists` section of `keymap.toml`, never here and never in `plugins.toml`.
 
 `secondary` is optional, the second thing a list does with its highlighted row, the same shape as
 `primary` and checked the same way, with `needs`, `repeats` and `icon` allowed and any other field refused,

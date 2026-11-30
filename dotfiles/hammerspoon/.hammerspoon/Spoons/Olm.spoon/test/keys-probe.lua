@@ -15,7 +15,7 @@
 -- on an unchanged configuration are byte identical.
 --
 --   engine   the leader. hyper is the app leader, the window leader appears under the catalog
---            name the window role lands on, META unless config/keymap.lua moves it, any other
+--            name the window role lands on, META unless keymap.toml moves it, any other
 --            leader under the name a keymap row spells it with, and hotkey is a plain hs.hotkey
 --            combo with no leader at all.
 --   key      the key as Hammerspoon's own keycode table spells it, whatever case or alias the

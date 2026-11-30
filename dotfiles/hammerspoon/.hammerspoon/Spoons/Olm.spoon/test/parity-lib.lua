@@ -57,7 +57,7 @@ local uispec = dofile(M.new .. "root/uispec.lua")
 -- this checkout's own theme directory.
 local function loadDefaultColors()
   local themes = dofile(M.new .. "lib/ui/themes.lua")
-  local dir = M.hsDir .. "config/themes"
+  local dir = M.hsDir .. "../../olm/.config/olm/themes"
   local store = themes.new({
     dir = dir,
     list = function(d)
@@ -78,10 +78,10 @@ local function loadDefaultColors()
 end
 M.colors = loadDefaultColors()
 
--- The new side's policy, this checkout's settings with the two views filled from the default
+-- The new side's policy, this checkout's settings.toml with the two views filled from the default
 -- theme exactly as the composition root fills them.
 function M.policy()
-  local policy = dofile(M.hsDir .. "config/settings.lua")
+  local policy = dofile(M.new .. "lib/toml.lua").read(M.hsDir .. "../../olm/.config/olm/settings.toml")
   policy.chooserTheme = uispec.chooserView({}, M.colors)
   uispec.surfaceView(policy.surface, M.colors)
   return policy

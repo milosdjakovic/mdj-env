@@ -10,7 +10,7 @@
 --- Code names a key by its constant, kbd.Cmd or kbd.Return, never by its glyph and never by a bare
 --- string. The constants are capitalised because return is a Lua keyword and kbd.return does not
 --- parse, and one casing for every constant reads better than one exception. A key name that is
---- data, a chord in config/keymap.lua or a binding's key field, crosses into this vocabulary once,
+--- data, a chord in keymap.toml or a binding's key field, crosses into this vocabulary once,
 --- through kbd.named, which is the only door a string has. A key's glyph is presentation and may
 --- become a picture later, which is why a chord carries keys rather than the characters they draw.
 ---
@@ -131,7 +131,7 @@ function M.physical(name)
 end
 
 --- kbd.named(name) -> key. The one door a key name that is data crosses, a binding's key field or a
---- word from config/keymap.lua. A known name is its constant and any other is a plain key drawn as
+--- word from keymap.toml. A known name is its constant and any other is a plain key drawn as
 --- the name upper cased. Code that knows which key it means names the constant instead.
 function M.named(name)
   if M.isKey(name) then return name end

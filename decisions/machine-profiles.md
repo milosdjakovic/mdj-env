@@ -260,3 +260,11 @@ is what keeps Olm from ever naming a machine, the reason this file gives for cop
 The Lua twins of the three files, `machines/default/hammerspoon-apps.lua` and
 `hammerspoon-displays.lua` and `machines/Jelenas-MacBook-Pro/hammerspoon-apps.lua`, were removed the
 same day with Milos's word, after his trial of the keys read from the TOML copies.
+
+### 2026-11-30 21:25, machine-pieces.lua no longer written
+
+The Lua config Olm read until step 8.2 was removed, so `src/setup-hammerspoon-apps.sh` writes this
+machine's pieces only as `~/.config/olm/machine/pieces.toml`. A `machine-pieces.lua` already on a
+machine stays where it is, since nothing here removes what a machine has, and `lib/config.lua` reads
+it only where `pieces.toml` is missing. A machine whose own app keys or display profiles are still
+Lua keeps those copies in `~/.hammerspoon` until its own `--capture` converts them.

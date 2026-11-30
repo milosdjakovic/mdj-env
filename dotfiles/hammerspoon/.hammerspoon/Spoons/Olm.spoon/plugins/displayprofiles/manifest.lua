@@ -16,7 +16,7 @@ return {
   },
 
   -- The directory is displayprofiles, one word, while the identity everywhere
-  -- outside this folder, config/plugins.lua, the registry, the launcher row, is
+  -- outside this folder, plugins.toml, the registry, the launcher row, is
   -- displayProfiles.
   name = "displayProfiles",
 
@@ -45,7 +45,7 @@ return {
     -- Everything below is a fact about this machine or this person's own monitors,
     -- and none of it can be shipped as a working default on a fresh install.
     data = {
-      -- Keyed by host, the whole profiles table out of config/displays.lua rather than one
+      -- Keyed by host, the whole profiles table out of displays.toml rather than one
       -- machine's slice of it. This plugin takes its own slice, using the host below, so a
       -- person's own file stays one plain table and nothing in between has to know its shape.
       profiles = { source = "user", policy = "optional",
@@ -88,7 +88,7 @@ return {
     },
   },
 
-  -- No provides. This tool has no alias, in its defaults or in config/keymap.lua, so it is reached only by
+  -- No provides. This tool has no alias, in its defaults or in keymap.toml, so it is reached only by
   -- opening the picker itself, never by a typed scope.
 
   -- Opened from the launcher only, so it proposes no key at all.
@@ -107,7 +107,7 @@ return {
   -- morphs its rows from the query rather than filtering a fixed list.
   -- Return applies the highlighted profile, and what else a profile offers is a verb of the
   -- actions pane alone, docs/PLAN-ACTION-PANEL.md. Rename and Delete apply to a captured profile
-  -- only, since a curated one lives in config/displays.lua, and Delete asks first.
+  -- only, since a curated one lives in displays.toml, and Delete asks first.
   surface = {
     context = "displayProfiles",
     primary = { action = "insertSelected", description = "Apply", icon = "apply" },

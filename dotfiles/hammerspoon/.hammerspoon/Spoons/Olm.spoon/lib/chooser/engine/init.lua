@@ -114,7 +114,7 @@ local LIST_KEYS = nil
 local FOCUS_HOLD = nil
 
 -- The most rows a list shows when its presentation names no rowLimit of its own, chooser.rowLimit
--- in config/settings.lua handed through the root, or nil for no default. A presentation's own
+-- in settings.toml handed through the root, or nil for no default. A presentation's own
 -- number wins and its false opts out. Rows past it are offered by the row of more, see moreRow.
 -- Nil until Engine.configure runs.
 local ROW_LIMIT = nil
@@ -1296,7 +1296,7 @@ function M.new(config, makeView)
   local layout = {}
   for k, v in pairs(geometry.DEFAULT_LAYOUT) do layout[k] = v end
   -- Every inset is the kit's one inset and the row and field heights follow it and the type
-  -- roles' real capital heights, so a size change in config/typography.toml or the inset
+  -- roles' real capital heights, so a size change in typography.toml or the inset
   -- reflows them. A consumer's own layout still wins over what is derived.
   local tokens = UI.tokens()
   local inset = tokens.inset or { x = layout.padX, y = layout.marginY }

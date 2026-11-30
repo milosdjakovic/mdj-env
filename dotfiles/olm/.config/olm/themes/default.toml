@@ -1,5 +1,5 @@
 # The default theme, the look Olm had before themes were files. Hand written, and every role
-# that existed then keeps the value config/settings.lua held for it.
+# that existed then keeps the value settings.toml held for it.
 #
 # theme-exempt, a hand chosen palette, the look this config has always had, so it is not painted from theme/palettes
 #
