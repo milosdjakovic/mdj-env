@@ -359,13 +359,15 @@ public actor FileSearchSource: ListSource {
     return building(answer(rows, q, empty, float: floats))
   }
 
-  // An answer from the index while a build runs is pending, so the stage asks rowsLanded, and with
-  // no row it says the build's status in place of its own, index.lua's status.
+  // An answer from the index while a build runs is pending, so the stage asks rowsLanded. With no
+  // index yet it has no row and says Building index. Over an old index the answer stands as it is,
+  // No matches included, since that index did answer and the rebuild only refreshes it once it
+  // lands, Milos's call on 2026-11-30.
   private func building(_ answer: RowsAnswer) -> RowsAnswer {
     guard let build, let status = build.status else { return answer }
     var said = answer
     said.pending = true
-    if said.rows.isEmpty { said.status = status }
+    if said.rows.isEmpty, status == IndexBuild.buildingText { said.status = status }
     return said
   }
 

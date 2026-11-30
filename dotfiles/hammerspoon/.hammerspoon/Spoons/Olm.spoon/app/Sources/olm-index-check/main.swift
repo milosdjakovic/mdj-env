@@ -699,6 +699,10 @@ let whileUpdating = try? await building.rows(Query(text: "report", generation: 2
 check(whileUpdating?.pending == true && whileUpdating?.status == nil && (whileUpdating?.rows.count ?? 0) >= 2,
   "an old index answers while it is rebuilt, pending, its rows shown with no status")
 check(slow.status == IndexBuild.updatingText, "and the build says Updating index")
+let noneWhileUpdating = try? await building.rows(Query(text: "zqxvjk", generation: 2))
+check(noneWhileUpdating?.pending == true && noneWhileUpdating?.status == nil && noneWhileUpdating?.rows.isEmpty == true
+  && noneWhileUpdating?.emptyStatus == "No matches",
+  "and an old index finding nothing says No matches rather than the build, still pending")
 _ = await slow.landed()
 check((try? await source.rowsLanded(Query(text: "report", generation: 3))) == .some(nil), "a list handed no builder never waits")
 

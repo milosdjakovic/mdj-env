@@ -229,3 +229,14 @@ fetch. Opening is unchanged. Olm.app answers the float in the same answer as the
 no held list to go stale. Checked by the unit case `test/cases/filesearch-frecency.lua`, and by
 hand.
 
+
+### 2026-11-30 21:05, a rebuild no longer hides No matches
+
+Found in the way back trial of Olm's step 8.2. Milos searched `filesearch.toml` and saw Updating
+index, then No matches on a second open about a second later. The index was older than
+`indexMaxAgeSeconds`, so the open started a rebuild, and while one ran an empty answer from the old
+index was replaced by the build's status, in Olm.app and in the Lua list alike. The answer was real,
+the files sit under `.config` and an unscoped search leaves hidden paths out, so the list hid a true
+No matches behind a rebuild that would not change it. Now only a first build, with no index to
+answer from, says Building index. Over an old index the answer stands, still pending, and the list
+refreshes when the rebuild lands. Milos asked for it. `olm-index-check` holds the no match case.

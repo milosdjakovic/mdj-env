@@ -311,12 +311,14 @@ function obj:configure(opts)
   -- cannot reach a source, cannot reorder the sources, and cannot learn what an index is.
   obj.chooser:configure({
     api = {
-      -- While the index is being made or replaced, a list with no other status says so in its
-      -- pinned status row, under whatever rows the old index already answered.
+      -- While the first index is being made, a list with no other status says so in its pinned
+      -- status row. A stale one being replaced still answers, its no matches included, and the
+      -- list refreshes once the rebuild lands, Milos's call on 2026-11-30.
       rowsFor = function(q)
         local rows, status = obj:rowsFor(q)
-        if status == nil or status == "searching" or status == "loading" then
-          status = obj.sources.index.status() or status
+        local building = obj.sources.index.status()
+        if building == "building index" and (status == nil or status == "searching" or status == "loading") then
+          status = building
         end
         return rows, status
       end,

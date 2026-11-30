@@ -340,9 +340,10 @@ to 60 ms in its own process, against about 10 ms before, one and two letters abo
 `decisions/olm-filesearch.md` has the measurements and what was rejected.
 
 A rebuild happens only on an open, when the index is older than `indexMaxAgeSeconds`, and runs in
-the background while the old index answers. When it lands the engine is asked to answer again,
-and the list says Updating index in its pinned status row until then, or Building index when
-there was none. So a file saved since the last rebuild appears a second or two after the next
+the background while the old index answers. When it lands the engine is asked to answer again.
+Only a first build, with no index to answer from, says Building index in the pinned status row.
+A rebuild says nothing, so a search the old index finds nothing for reads No matches at once
+rather than Updating index until the rebuild lands, Milos's call on 2026-11-30. So a file saved since the last rebuild appears a second or two after the next
 open, which is what was given up for Spotlight's always current answer. Watching the disk for
 changes, the way tinycast does with FSEvents, was left out to keep this simple, and is the next
 step if that delay is ever noticed.
