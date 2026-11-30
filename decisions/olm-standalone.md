@@ -2197,3 +2197,17 @@ the saved set itself and keeps its catalog. The four leave the bridge's hosts in
 and in the Lua way back alike, so the config golden still agrees all four ways. The cost is that a
 machine without Olm.app changes the chooser, the theme, the placement and the plugin switches only
 by editing config. The units went from 2180 to 2106 assertions, the 74 being the deleted cases.
+
+### 2026-11-30 18:08, Olm.app reads filesearch.toml itself
+
+Step 8.2's first file read by the app. File search's settings come from `~/.config/olm/filesearch.toml`
+through OlmConfig, the folder handed to every plugin as `PluginContext.config`, nil for a check so it
+reads only what it was handed. The table is turned into the very form the share carried,
+`TOMLTable.foundation`, and read by the same code, so the two cannot drift, and
+`test/fixtures/config/filesearch.json` holds both sides to it, the shipped file read by `lib/toml.lua`
+to exactly the share Hammerspoon wrote and by the app to equal settings. A file missing or refused,
+said once in the app's log, falls back to the share, the way back while Hammerspoon writes it. No
+watcher was added, since file search reads its settings on every open, so an edit reaches the next
+open with no reload. Considered and turned down: reading the file from a fixed home path inside the
+plugin, which would have had every check that builds a source read this machine's config.
+

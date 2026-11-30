@@ -23,11 +23,13 @@
 // row with the picture or no preview.
 //
 // The settings, file search's types, limits and preview block and its placeholder, are
-// config/filesearch.lua's,
-// written by the bridge to ~/.olm/run/filesearch.json where the olmapp piece is on and read on
-// every open, so the config keeps one owner.
+// filesearch.toml's in ~/.config/olm, read by the app itself through OlmConfig on every open since
+// Olm's step 8.2, so an edit there reaches the next open with no reload. Where the file is missing
+// or refused, the share the bridge writes to ~/.olm/run/filesearch.json is read as before, the way
+// back.
 
 import Foundation
+import OlmConfig
 import OlmKit
 
 public struct FileSearchSettings: Equatable, Sendable {
@@ -59,11 +61,38 @@ public struct FileSearchSettings: Equatable, Sendable {
   public var recentFloatOrder: Frecency.Order = .use
   public init() {}
 
-  /// config/filesearch.lua's settings as the bridge wrote them, or the Lua defaults.
-  public static func read(from run: URL) -> FileSearchSettings {
-    var settings = FileSearchSettings()
+  /// filesearch.toml in config, else the share the bridge wrote into run, else the Lua defaults.
+  /// A file that is refused is said once and the share read.
+  public static func read(from run: URL, config: URL? = nil) -> FileSearchSettings {
+    if let file = config?.appendingPathComponent("filesearch.toml"),
+      FileManager.default.fileExists(atPath: file.path) {
+      do {
+        return read(doc: try TOML.read(file).foundation, run: run)
+      } catch {
+        Refused.say("Olm config, \(error), so file search reads the share Hammerspoon wrote")
+      }
+    }
     guard let data = try? Data(contentsOf: run.appendingPathComponent("filesearch.json")),
-      let doc = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return settings }
+      let doc = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+      return read(doc: [:], run: run)
+    }
+    return read(doc: doc, run: run)
+  }
+
+  /// A refused file said once per text, since the settings are read on every open.
+  private enum Refused {
+    nonisolated(unsafe) static var said: Set<String> = []
+    static let lock = NSLock()
+    static func say(_ line: String) {
+      lock.lock(); defer { lock.unlock() }
+      if said.insert(line).inserted { NSLog("%@", line) }
+    }
+  }
+
+  /// The settings from filesearch.toml's table, in the form the share carries it, with the tools
+  /// the root resolved from run.
+  public static func read(doc: [String: Any], run: URL) -> FileSearchSettings {
+    var settings = FileSearchSettings()
     if let types = doc["types"] as? [String: [String]] { settings.types = types }
     let limits = doc["limits"] as? [String: Any] ?? [:]
     if let n = limits["retainCap"] as? Int { settings.retainCap = n }
@@ -230,12 +259,12 @@ public actor FileSearchSource: ListSource {
     self.index = index ?? FileIndex(
       helper: context.resources.appendingPathComponent("fileindex").path,
       index: context.cache.appendingPathComponent("filesearch/file-index.txt").path)
-    self.settings = settings ?? FileSearchSettings.read(from: context.run)
+    self.settings = settings ?? FileSearchSettings.read(from: context.run, config: context.config)
   }
 
   /// Reads the settings again and forgets the rows held, since files change between two opens.
   public func open(query: String) async -> Level {
-    settings = FileSearchSettings.read(from: context.run)
+    settings = FileSearchSettings.read(from: context.run, config: context.config)
     held = nil
     rendering = [:]
     await thumbs.forget()
@@ -251,7 +280,7 @@ public actor FileSearchSource: ListSource {
   /// details and the rows a first open reads are warm. Nothing while the folder permissions are
   /// unasked, so a warm never raises a prompt.
   public func prepare() async -> RowsAnswer? {
-    settings = FileSearchSettings.read(from: context.run)
+    settings = FileSearchSettings.read(from: context.run, config: context.config)
     // The answers kept on disk, never a check of the folders, which can raise a prompt.
     if let access, !accessState.asked { accessState = access.load() }
     if access != nil, !accessState.asked { return nil }

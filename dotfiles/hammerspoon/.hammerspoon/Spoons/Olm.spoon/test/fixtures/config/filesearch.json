@@ -1,0 +1,289 @@
+{
+  "kind": "config.filesearch",
+  "about": "File search's settings read by Olm.app from filesearch.toml through OlmConfig, step 8.2, compared with the same settings read from the share Hammerspoon wrote of that file, ~/.olm/run/filesearch.json. Each case's toml is the file's text and its share is the share, or absent for a case read with no file. Recorded on 2026-11-30 from the shipped filesearch.toml and the share Hammerspoon wrote of it.",
+  "cases": [
+    {
+      "name": "the shipped filesearch.toml reads as the share Hammerspoon wrote of it",
+      "toml": "# File search policy.\n#\n# Pure data. Olm reads it and hands each piece to whichever part needs it, so nothing here knows a\n# source or a chooser exists, and Olm.app's file search reads the same values.\n#\n# The parts answer different questions. `types` decides what a dot attached token in a query\n# means. `roots` decides what a bare directory name resolves to. `searchAlso` decides where a search\n# with no folder named starts from, beyond home. `prune` decides what the file index never descends\n# into. `preview` decides how much of a file the pane beside the list reads before drawing it.\n\n# What the empty field says, in the app's file search and over the launcher alike. It names the\n# list and never a key.\nplaceholder = \"Search files and folders\"\n\n# Extra starting points for the file index, crawled beside home and searched by every query with NO\n# folder named. A search that names a folder is unaffected, since that one is answered by walking\n# the tree you named.\n#\n# An entry may be absolute, relative to home, or written with a tilde, and one that is not a\n# directory on this machine is skipped, so the same list works everywhere.\n#\n# Applications are the case this exists for. They live outside home, so without this they are\n# unfindable, which also makes the `app` type token useless. Each entry is crawled on every\n# rebuild, so adding \"/\" would multiply the index and the rebuild time, and every query would then\n# compete with the system.\nsearchAlso = [\"/Applications\", \"/System/Applications\"]\n\n# Folder names the file index never descends into, and a scoped walk skips too. The bulk of a home\n# directory is package caches and build output nobody searches for by name, and leaving them out is\n# what keeps the index small and its rows worth showing.\n#\n# Measured on 2026-10-30, the crawl with this list applied covered 160 thousand entries in 1.2\n# seconds. Editing this list is how you decide what unscoped search can reach, so it is the one knob\n# worth revisiting if something you expected to find is missing.\nprune = [\n  \"Library\", \"Backups\", \".git\", \".cache\", \".Trash\",\n  \".npm\", \".pnpm-store\", \".yarn\", \".bun\", \".cargo\", \".rustup\", \".nvm\", \".gem\",\n  \".venv\", \"venv\", \"__pycache__\", \".gradle\", \".m2\", \".cocoapods\",\n  \"node_modules\", \".next\", \".turbo\", \"target\", \".terraform\",\n  # The macOS custom folder icon, a file rather than a directory, and the trailing carriage return\n  # is part of its real name. Every other artifact of its kind is dot prefixed and therefore already\n  # out of an ordinary search, which is exactly why this one is the only one that ever showed up in a\n  # list. The filter matches a terminal path segment as well as an inner one, so naming a file here\n  # works, and the comment above already frames an entry as a name nobody searches for in either\n  # position.\n  \"Icon\\r\",\n]\n\n# Cloud mirrors and media libraries, pruned from the hidden walk for the same reason but kept\n# separate because these are names on one machine rather than general package noise. Add whatever\n# your home holds that is enormous and not worth indexing.\npruneLocal = [\"Google Drive\", \"DaVinci Resolve Media\", \"Sync\"]\n\n# Type tokens. A query token written with a leading dot is a type filter when its remainder appears\n# here, so `.js hello` means JavaScript files matching hello. Each entry maps the token to the\n# extensions it covers, which is what lets one token stand for a family.\n#\n# This does NOT have to be exhaustive, and that is the point of the design. A dot token that is\n# absent from this table falls through to being a plain text search with hidden files included, and\n# since an extension is part of a filename that still finds the files. So `.zst` finds every zst\n# archive as text even with no entry here, it simply does not filter strictly. Add an entry when you\n# want the strict filter or when one token should cover several extensions.\n[types]\n# Families, the entries that genuinely earn a token\nimg  = [\"png\", \"jpg\", \"jpeg\", \"gif\", \"webp\", \"heic\", \"tiff\", \"bmp\", \"svg\", \"ico\"]\nvid  = [\"mp4\", \"mov\", \"mkv\", \"avi\", \"webm\", \"m4v\"]\naud  = [\"mp3\", \"wav\", \"flac\", \"aac\", \"m4a\", \"ogg\"]\ndoc  = [\"pdf\", \"doc\", \"docx\", \"pages\", \"rtf\", \"odt\", \"epub\"]\n# Sheets and slides kept apart from doc, since narrowing to one of them is the reason you would type\n# a token at all\nxls  = [\"xls\", \"xlsx\", \"numbers\", \"csv\", \"tsv\"]\nppt  = [\"ppt\", \"pptx\", \"key\"]\narch = [\"zip\", \"tar\", \"gz\", \"tgz\", \"bz2\", \"xz\", \"zst\", \"7z\", \"rar\", \"dmg\"]\n# Source families, where one token standing for several extensions is the win\njs   = [\"js\", \"mjs\", \"cjs\", \"jsx\"]\nts   = [\"ts\", \"tsx\", \"mts\", \"cts\"]\nweb  = [\"html\", \"htm\", \"css\", \"scss\", \"sass\", \"less\"]\ncfg  = [\"json\", \"yaml\", \"yml\", \"toml\", \"ini\", \"conf\", \"plist\", \"env\"]\n# Single extension entries, listed so the strict filter is available on the ones reached most often\n# here. Anything missing still works as text, see above.\nlua  = [\"lua\"]\npy   = [\"py\", \"pyi\"]\ngo   = [\"go\"]\nrs   = [\"rs\"]\nsh   = [\"sh\", \"bash\", \"zsh\", \"fish\"]\nmd   = [\"md\", \"markdown\", \"mdx\"]\ntxt  = [\"txt\", \"text\", \"log\"]\nswift = [\"swift\"]\njava = [\"java\", \"kt\"]\nc    = [\"c\", \"h\"]\ncpp  = [\"cpp\", \"cc\", \"hpp\", \"cxx\"]\nrb   = [\"rb\"]\nphp  = [\"php\"]\nsql  = [\"sql\"]\napp  = [\"app\"]\n\n# Directory aliases. A query token ending in a slash is resolved against these first, so `dl/` and\n# `downloads/` both reach the same place, then against a literal path, then against the frecency\n# tool if one is available.\n#\n# Paths are relative to the home directory, so nothing here names an absolute location and the same\n# table works on any machine. A leading slash makes one absolute when that is genuinely meant.\n[roots]\ndownloads = \"Downloads\"\ndl        = \"Downloads\"\ndocuments = \"Documents\"\ndocs      = \"Documents\"\ndesktop   = \"Desktop\"\npictures  = \"Pictures\"\npics      = \"Pictures\"\nmovies    = \"Movies\"\nmusic     = \"Music\"\nhome      = \"\"\ndev       = \"Development\"\npersonal  = \"Development/personal\"\nconfig    = \".config\"\nhs        = \".hammerspoon\"\n# Outside home, which is what the absolute form is for. Typing `/` on its own already browses the\n# volume root with no alias at all, so `root` is only a shorter way to say it.\napps      = \"/Applications\"\nroot      = \"/\"\n\n# The pane beside the list, which describes the highlighted row. Every number here bounds work that\n# happens once per highlighted row rather than once per row on screen, which is why reading a file\n# at all is affordable here and is not in a list.\n[preview]\n# How long the highlight rests on a row before the pane describes it, in milliseconds. It moves on\n# every key while you type, and arrowing down a list, so a row you only passed costs nothing. Longer\n# is calmer and a beat later, and shorter follows closer and paints more.\nsettleMs = 60\n\n# How long the helper may take to read one path, in seconds, before the row is described by its\n# name alone. A slow file costs its own preview and never a key, whatever this says.\npeekSeconds = 5\n\n# How much of a file is read to show its head, in bytes, 64 KiB. Two hundred lines of source is\n# around eight kilobytes, so this is generous enough that the cut is never what you are looking at,\n# and small enough that the read stays imperceptible on a local disk.\nreadCap = 65536\n\n# How many lines of that are kept. The pane scrolls, so this is how far it can be scrolled rather\n# than how much is visible, and past a few hundred lines you want the file open in an editor rather\n# than in a pane.\nheadLines = 400\n\n# How far past that a file is shown whole anyway. A hard edge would trade the last few lines of a\n# file that only just exceeds the budget for a notice about those same lines, which is a worse thing\n# to be given. So a file of four hundred and fifteen lines is complete and silent, and only past\n# four hundred and twenty is it trimmed and reported.\nheadSlack = 20\n\n# How many entries of a folder are listed, newest first. The count over the heading is the real\n# total, so a bigger folder still reports its size honestly.\nfolderEntries = 100\n\n# The larger edge of a rendered picture, in pixels. Above the pane's own width so it stays sharp on\n# a retina display, which draws it at twice the point size.\nimageEdge = 600\n\n# Past this many bytes, 1 MiB, an image is not decoded in process. A decode happens on the main\n# thread and Hammerspoon owns every leader key in this config, so a stall here is a stalled\n# keyboard. It is also memory, since an in process decode is the whole picture at full size, a phone\n# photo near 48MB, held until the picker closes. Quick Look hands back a picture the size of the\n# pane, near 1.4MB, so anything but a small image goes there, at the price of a moment on its first\n# preview, cached after that.\n#\n# It routes rather than refuses. A file over it goes to Quick Look, which is another process and\n# does not care how big the file is, so this is not a maximum size the pane can show. There is no\n# such maximum.\nnativeMaxBytes = 1048576\n\n# Where rendered pictures are kept between opens, so a pdf costs a Quick Look render once rather\n# than on every open. Outside the git tracked config, beside the other caches, and written with a\n# tilde since nothing here names an absolute location.\ncacheDir = \"~/.olm/cache/filesearch/previews\"\n\n# How many renders are kept before the oldest are dropped. Each is a small PNG, so this is about not\n# growing without bound over months rather than about space.\ncacheFiles = 400\n\n# Limits and timings. Every one of these was chosen against a measurement, so the comment says what\n# the measurement was rather than asserting a number is right.\n[limits]\n# How long after the last keystroke a search is dispatched. Below this a fast typist never pays for\n# an intermediate query, above it the pause starts to read as lag.\ndebounceMs = 70\n\n# Rows kept in memory and handed to the chooser, where the shared search ranks them and the\n# presentation's rowLimit shows the best two hundred. Narrowing ranks this retained set again\n# instead of dispatching, and it is only valid while the set was not truncated, so retaining well\n# above what is shown is what makes one round trip per search rather than one per keystroke the\n# common case. The display cap that sat here until phase three of the unified search cut before any\n# ranking, so it left the engine for the presentation's rowLimit.\nretainCap = 2000\n\n# Shortest unscoped query that is dispatched at all. One since 2026-11-09, when Milos asked for the\n# search to start on the first letter typed. It was three while Spotlight answered, when one letter\n# matched nearly every file in process, and the index helper answers one letter in about 100 ms in a\n# process of its own.\nminChars = 1\n\n# How long a source may take before it is abandoned. An index search measured about 10ms, a scoped\n# walk 13ms on a small tree and 353ms on one holding 196 thousand entries, so this is several times\n# the worst observed case.\ntimeoutSeconds = 5\n\n# How stale the file index may be before an open rebuilds it in the background. The stale answer\n# stays on screen while the fresh one is built, and a rebuild measured about a second, so this\n# bounds how far behind a just saved file can be.\nindexMaxAgeSeconds = 300\n\n# How many recent files fill the list before anything is typed, and how far back they may reach.\n# This is the state the picker opens in, so it is answering what you touched lately rather than\n# listing a directory.\n#\n# The window used to be three days, on a measurement of 3,136 files in 207ms that was taken BEFORE\n# the search scopes were narrowed to exclude ~/Library. Almost all of those were logs and caches, so\n# once the noise was gone the same three days matched only 22 real files and the list was nearly\n# empty. Seven days matches about 38 thousand and gathers in under a tenth of a second, because only\n# a page is ever read out of the result set and the gather itself is cheap. So this is no longer the\n# setting that can make opening the picker slow, and it should be wide enough to be useful rather\n# than as narrow as possible.\n#\n# The count of files in a window is lumpy rather than smooth, since one checkout or install writes\n# tens of thousands at once. On this machine six days matched 494 and seven matched 38,172. Nothing\n# here depends on which side of such a step the window lands, which is the point of not tuning to\n# it.\nrecentCount = 40\nrecentDays = 7\n\n# How many of the files you have used are floated to the top of that opening list, ahead of the\n# ones ordered by date.\n#\n# This is bounded rather than generous on purpose. Modification date answers what changed and your\n# own history answers what you reach for, and both belong in that list, because right after a\n# download or a build is exactly when this picker gets opened and a file that did not exist a\n# minute ago has no history at all. Let the history fill the page and the view becomes the same\n# handful of files forever, which is the opposite of what landing on it is for. So a few rows, then\n# the dates.\nrecentFloat = 8\n\n# Which of those files lead, and in what order. `lastUse` puts the file you touched most recently\n# first, since landing on this list is nearly always going back to something you just had open, a\n# screenshot, a download, the photo from a minute ago. `use` orders them by how much you use them\n# over weeks instead, which kept one file used all morning above one opened a moment ago. How much\n# you use a file still breaks a tie between equal matches once you type, whichever this says.\n# Olm.app reads the same word.\nrecentFloatOrder = \"lastUse\"\n\n# How long a use takes to count half as much. Two weeks means the project you are on this month\n# outranks the one you finished last month without ever forgetting it, and it is the only number\n# that changes the character of the ranking.\nfrecencyHalfLifeDays = 14\n\n# How many paths to remember before the weakest are dropped. The store is one small number per\n# path, so this is about keeping the list meaningful rather than about space, and a few hundred is\n# far more than the set of files anyone actually returns to.\nfrecencyMaxEntries = 500\n",
+      "share": {
+        "placeholder": "Search files and folders",
+        "limits": {
+          "timeoutSeconds": 5,
+          "frecencyHalfLifeDays": 14,
+          "indexMaxAgeSeconds": 300,
+          "minChars": 1,
+          "recentCount": 40,
+          "recentDays": 7,
+          "recentFloat": 8,
+          "debounceMs": 70,
+          "recentFloatOrder": "lastUse",
+          "retainCap": 2000,
+          "frecencyMaxEntries": 500
+        },
+        "searchAlso": [
+          "/Applications",
+          "/System/Applications"
+        ],
+        "types": {
+          "php": [
+            "php"
+          ],
+          "cpp": [
+            "cpp",
+            "cc",
+            "hpp",
+            "cxx"
+          ],
+          "c": [
+            "c",
+            "h"
+          ],
+          "ts": [
+            "ts",
+            "tsx",
+            "mts",
+            "cts"
+          ],
+          "vid": [
+            "mp4",
+            "mov",
+            "mkv",
+            "avi",
+            "webm",
+            "m4v"
+          ],
+          "img": [
+            "png",
+            "jpg",
+            "jpeg",
+            "gif",
+            "webp",
+            "heic",
+            "tiff",
+            "bmp",
+            "svg",
+            "ico"
+          ],
+          "ppt": [
+            "ppt",
+            "pptx",
+            "key"
+          ],
+          "go": [
+            "go"
+          ],
+          "java": [
+            "java",
+            "kt"
+          ],
+          "doc": [
+            "pdf",
+            "doc",
+            "docx",
+            "pages",
+            "rtf",
+            "odt",
+            "epub"
+          ],
+          "rb": [
+            "rb"
+          ],
+          "aud": [
+            "mp3",
+            "wav",
+            "flac",
+            "aac",
+            "m4a",
+            "ogg"
+          ],
+          "rs": [
+            "rs"
+          ],
+          "sh": [
+            "sh",
+            "bash",
+            "zsh",
+            "fish"
+          ],
+          "py": [
+            "py",
+            "pyi"
+          ],
+          "arch": [
+            "zip",
+            "tar",
+            "gz",
+            "tgz",
+            "bz2",
+            "xz",
+            "zst",
+            "7z",
+            "rar",
+            "dmg"
+          ],
+          "sql": [
+            "sql"
+          ],
+          "swift": [
+            "swift"
+          ],
+          "web": [
+            "html",
+            "htm",
+            "css",
+            "scss",
+            "sass",
+            "less"
+          ],
+          "js": [
+            "js",
+            "mjs",
+            "cjs",
+            "jsx"
+          ],
+          "txt": [
+            "txt",
+            "text",
+            "log"
+          ],
+          "xls": [
+            "xls",
+            "xlsx",
+            "numbers",
+            "csv",
+            "tsv"
+          ],
+          "lua": [
+            "lua"
+          ],
+          "md": [
+            "md",
+            "markdown",
+            "mdx"
+          ],
+          "app": [
+            "app"
+          ],
+          "cfg": [
+            "json",
+            "yaml",
+            "yml",
+            "toml",
+            "ini",
+            "conf",
+            "plist",
+            "env"
+          ]
+        },
+        "preview": {
+          "cacheDir": "~/.olm/cache/filesearch/previews",
+          "folderEntries": 100,
+          "settleMs": 60,
+          "headLines": 400,
+          "peekSeconds": 5,
+          "nativeMaxBytes": 1048576,
+          "readCap": 65536,
+          "cacheFiles": 400,
+          "headSlack": 20,
+          "imageEdge": 600
+        },
+        "roots": {
+          "movies": "Movies",
+          "documents": "Documents",
+          "docs": "Documents",
+          "music": "Music",
+          "downloads": "Downloads",
+          "dl": "Downloads",
+          "personal": "Development/personal",
+          "dev": "Development",
+          "pictures": "Pictures",
+          "apps": "/Applications",
+          "config": ".config",
+          "home": "",
+          "root": "/",
+          "desktop": "Desktop",
+          "hs": ".hammerspoon",
+          "pics": "Pictures"
+        },
+        "pruneLocal": [
+          "Google Drive",
+          "DaVinci Resolve Media",
+          "Sync"
+        ],
+        "prune": [
+          "Library",
+          "Backups",
+          ".git",
+          ".cache",
+          ".Trash",
+          ".npm",
+          ".pnpm-store",
+          ".yarn",
+          ".bun",
+          ".cargo",
+          ".rustup",
+          ".nvm",
+          ".gem",
+          ".venv",
+          "venv",
+          "__pycache__",
+          ".gradle",
+          ".m2",
+          ".cocoapods",
+          "node_modules",
+          ".next",
+          ".turbo",
+          "target",
+          ".terraform",
+          "Icon\r"
+        ]
+      },
+      "expect": "toml"
+    },
+    {
+      "name": "a small file, a decimal written whole and a nested table",
+      "toml": "placeholder = \"Find\"\nprune = [\"a\", \"b\"]\npruneLocal = [\"c\"]\n[limits]\nminChars = 2\ntimeoutSeconds = 3\nfrecencyHalfLifeDays = 1.5\nrecentFloatOrder = \"lastSeen\"\n[types]\nmd = [\"md\", \"markdown\"]\n[roots]\ndl = \"Downloads\"\n",
+      "share": {
+        "placeholder": "Find",
+        "prune": [
+          "a",
+          "b"
+        ],
+        "pruneLocal": [
+          "c"
+        ],
+        "limits": {
+          "minChars": 2,
+          "timeoutSeconds": 3,
+          "frecencyHalfLifeDays": 1.5,
+          "recentFloatOrder": "lastSeen"
+        },
+        "types": {
+          "md": [
+            "md",
+            "markdown"
+          ]
+        },
+        "roots": {
+          "dl": "Downloads"
+        }
+      },
+      "expect": "toml"
+    },
+    {
+      "name": "a file the subset refuses falls back to the share in run",
+      "toml": "placeholder = \"\"\"two\nlines\"\"\"\n",
+      "share": {
+        "placeholder": "From the share"
+      },
+      "expect": "share"
+    },
+    {
+      "name": "no file reads the share in run",
+      "share": {
+        "placeholder": "From the share"
+      },
+      "expect": "share"
+    }
+  ]
+}

@@ -84,8 +84,9 @@ policy = "processes"
 providers = "settings.capture.providers"
 
 # The bridge host reads this machine's pieces, to know whether Olm.app takes a key here, and every
-# switch in migration.toml. shares is what Olm.app reads of this config, written beside it where the
-# olmapp piece is on.
+# switch in migration.toml. shares is what Olm.app read of this config before it read the folder
+# itself, written beside it where the olmapp piece is on, and read by the app now only where its file
+# is missing or refused, filesearch.toml since Olm's step 8.2.
 [bridge]
 merge = ["migration"]
 

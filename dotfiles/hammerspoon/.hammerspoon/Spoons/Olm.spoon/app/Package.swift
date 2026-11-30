@@ -59,7 +59,7 @@ let package = Package(
     // docs/DESIGN-APP-PLUGINS.md, step 4.1.
     .target(name: "OlmPlugins", dependencies: ["OlmKit", "OlmBridge"], path: "Sources/OlmPlugins"),
     // File search, the first native plugin. Its grammar and its index are its own.
-    .target(name: "FileSearchPlugin", dependencies: ["OlmKit"], path: "Plugins/FileSearch"),
+    .target(name: "FileSearchPlugin", dependencies: ["OlmKit", "OlmConfig"], path: "Plugins/FileSearch"),
     // Browser Switcher, a core plugin since 2026-11-28, its declarations beside it for Olm Settings.
     .target(name: "BrowserSwitcherPlugin", dependencies: ["OlmKit"], path: "Plugins/BrowserSwitcher",
       exclude: ["olm-plugin.json", "README.md"]),

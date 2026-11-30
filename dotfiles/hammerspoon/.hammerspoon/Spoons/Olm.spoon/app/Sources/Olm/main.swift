@@ -38,7 +38,8 @@ let context = PluginContext(
   run: olm.appendingPathComponent("run"),
   cache: olm.appendingPathComponent("cache"),
   resources: Bundle.main.resourceURL ?? URL(fileURLWithPath: "."),
-  store: olm.appendingPathComponent("state/filesearch"))
+  store: olm.appendingPathComponent("state/filesearch"),
+  config: home.appendingPathComponent(".config/olm"))
 
 /// A value handed to the main thread that Swift cannot see is safe to send, JSON from the bridge
 /// that nothing else holds.
@@ -309,7 +310,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,
       searcher: searcher, run: context.run, log: olm.appendingPathComponent("log"),
-      skip: { FileSearchSource.shadowSkip($0, settings: .read(from: context.run)) })]
+      skip: { FileSearchSource.shadowSkip($0, settings: .read(from: context.run, config: context.config)) })]
     bridgedLauncher = launcher
     launcherShadow = Shadow(tool: launcher.manifest.name, source: launcher, searcher: searcher,
       run: context.run, log: olm.appendingPathComponent("log"), skip: { _ in nil },

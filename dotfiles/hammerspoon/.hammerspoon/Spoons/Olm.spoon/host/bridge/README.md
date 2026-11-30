@@ -12,7 +12,8 @@ reached from the launcher. Switching the piece off gives the key back on the nex
 
 Where the piece is on it also writes what the app reads of this config into `~/.olm/run/`, so the
 config keeps one owner. `filesearch.json` is file search's types, limits, preview block and placeholder, from
-`config/plugins.lua`. `chooser.json` is the swift chooser's look, both halves of its style, its
+`filesearch.toml`, which Olm.app reads itself since step 8.2 and takes this share for only where the
+file is missing or refused, the way back. `chooser.json` is the swift chooser's look, both halves of its style, its
 sizes, its layout, its motion and what a preview pane is laid out with, each half's under `pane`, which the root builds through the swift provider's `look` and
 hands over with `share`, so the app's list looks like the Lua one. The open key's URL carries
 Olm's placement choice at the press, which the root hands over with `placeWith`.

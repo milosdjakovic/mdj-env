@@ -31,6 +31,19 @@ public indirect enum TOMLValue: Equatable, Sendable {
   public var bool: Bool? { if case .bool(let b) = self { return b } else { return nil } }
   public var array: [TOMLValue]? { if case .array(let a) = self { return a } else { return nil } }
   public var table: TOMLTable? { if case .table(let t) = self { return t } else { return nil } }
+
+  /// The value as JSONSerialization would have read it, a whole number an Int and a decimal a
+  /// Double, so a reader written for a share Hammerspoon wrote reads the file unchanged.
+  public var foundation: Any {
+    switch self {
+    case .string(let s): return s
+    case .integer(let n): return n
+    case .decimal(let d): return d
+    case .bool(let b): return b
+    case .array(let a): return a.map(\.foundation)
+    case .table(let t): return t.foundation
+    }
+  }
 }
 
 /// A table, its keys in the order the file wrote them.
@@ -48,6 +61,13 @@ public struct TOMLTable: Equatable, Sendable {
   }
 
   public var isEmpty: Bool { keys.isEmpty }
+
+  /// The table as JSONSerialization would have read it, see TOMLValue.foundation.
+  public var foundation: [String: Any] {
+    var out: [String: Any] = [:]
+    for key in keys { out[key] = values[key]?.foundation }
+    return out
+  }
 }
 
 public struct TOMLError: Error, CustomStringConvertible, Sendable {

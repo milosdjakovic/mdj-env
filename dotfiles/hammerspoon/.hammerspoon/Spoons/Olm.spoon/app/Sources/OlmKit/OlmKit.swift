@@ -506,13 +506,17 @@ public struct PluginContext: Sendable {
   /// `~/.olm/state/<plugin>`, what the plugin keeps, a directory of its own nothing else writes,
   /// docs/DESIGN-APP.md's store.
   public var store: URL
+  /// `~/.config/olm`, the person's config, docs/DESIGN-APP-CONFIG.md, read and never written. Nil
+  /// for a check, so it reads only what it was handed.
+  public var config: URL?
 
   /// store defaults to the state folder beside run, for a check that keeps nothing.
-  public init(run: URL, cache: URL, resources: URL, store: URL? = nil) {
+  public init(run: URL, cache: URL, resources: URL, store: URL? = nil, config: URL? = nil) {
     self.run = run
     self.cache = cache
     self.resources = resources
     self.store = store ?? run.deletingLastPathComponent().appendingPathComponent("state")
+    self.config = config
   }
 }
 

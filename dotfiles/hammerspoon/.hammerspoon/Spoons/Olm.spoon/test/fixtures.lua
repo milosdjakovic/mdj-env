@@ -560,6 +560,21 @@ local function runConfigToml(case)
   return {}
 end
 
+-- config.filesearch, filesearch.toml read by lib/toml.lua to exactly the share Hammerspoon writes
+-- of it, the twin of olm-fixtures' check that Olm.app reads the file to the settings the share
+-- gives, step 8.2. A case expecting the share has a file the subset refuses, or none.
+local function runConfigFilesearch(case)
+  if case.toml == nil then return {} end
+  local ok, value = pcall(configToml.parse, case.toml, "case")
+  if case.expect == "share" then
+    if ok then return { "read where the subset should refuse it" } end
+    return {}
+  end
+  if not ok then return { "refused, " .. tostring(value) } end
+  if not same(value, plain(case.share)) then return { "read to " .. show(value) .. ", the share is " .. show(case.share) } end
+  return {}
+end
+
 local function runArithmetic(case)
   local got = typedSources.sum(case.query)
   if got ~= case.expect then return { "wanted " .. show(case.expect) .. ", got " .. show(got) } end
@@ -593,6 +608,7 @@ local KINDS = {
   ["windowsize.rows"] = runWindowSize,
   ["convert.parts"] = runConvertParts,
   ["config.toml"] = runConfigToml,
+  ["config.filesearch"] = runConfigFilesearch,
   ["arithmetic.rows"] = runArithmetic,
   ["launcher.typedgate"] = runTypedGate,
   ["keepawake.rows"] = runKeepAwake,

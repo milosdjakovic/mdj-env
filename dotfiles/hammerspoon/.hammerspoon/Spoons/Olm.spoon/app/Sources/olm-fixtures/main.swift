@@ -551,6 +551,37 @@ func runConfigToml(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+// config.filesearch, file search's settings read from filesearch.toml through OlmConfig equal to
+// those read from the share Hammerspoon writes of it, and a file refused or missing read as the
+// share, step 8.2. Each case runs in folders of its own, so nothing on this machine is read.
+func runConfigFilesearch(_ file: String, _ doc: [String: Any]) {
+  let fm = FileManager.default
+  for (i, raw) in ((doc["cases"] as? [[String: Any]]) ?? []).enumerated() {
+    let name = raw["name"] as? String ?? "case \(i + 1)"
+    let base = fm.temporaryDirectory.appendingPathComponent("olm-fixtures-config-\(getpid())-\(i)")
+    let config = base.appendingPathComponent("config"), run = base.appendingPathComponent("run")
+    let empty = base.appendingPathComponent("empty")
+    defer { try? fm.removeItem(at: base) }
+    for dir in [config, run, empty] { try? fm.createDirectory(at: dir, withIntermediateDirectories: true) }
+    let share = raw["share"] as? [String: Any] ?? [:]
+    if let text = raw["toml"] as? String {
+      try? Data(text.utf8).write(to: config.appendingPathComponent("filesearch.toml"))
+    }
+    // The share sits in run only for a case expecting it, so a toml case proves the file was read.
+    let expectShare = (raw["expect"] as? String) == "share"
+    if expectShare, let data = try? JSONSerialization.data(withJSONObject: share) {
+      try? data.write(to: run.appendingPathComponent("filesearch.json"))
+    }
+    let got = FileSearchSettings.read(from: expectShare ? run : empty, config: config)
+    let want = FileSearchSettings.read(doc: share, run: empty)
+    if got == want && got != FileSearchSettings.read(doc: [:], run: empty) {
+      passed += 1
+    } else {
+      fail(file, name, got == want ? "read only the defaults" : "read \(got), the share gives \(want)")
+    }
+  }
+}
+
 func runMenuSearch(_ file: String, _ doc: [String: Any]) {
   guard let vdata = try? JSONSerialization.data(withJSONObject: doc["vocabulary"] ?? [:]),
     let vocabulary = KeyVocabulary.parse(vdata) else { fail(file, "vocabulary", "not readable"); return }
@@ -661,6 +692,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "keepawake.rows": runKeepAwake,
   "menusearch.rows": runMenuSearch,
   "config.toml": runConfigToml,
+  "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,
   "stage.prefix": runPrefix,
   "filesearch.parse": runParse,
