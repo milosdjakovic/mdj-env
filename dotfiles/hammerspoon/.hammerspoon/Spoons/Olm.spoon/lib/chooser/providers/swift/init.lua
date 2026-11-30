@@ -109,8 +109,8 @@ M.appearance = {
   settingsKey = "olmGlassHighlight",
   default = "olm",
   choices = {
-    { name = "olm", title = "Olm Highlight" },
-    { name = "macos", title = "macOS Highlight", highlight = "system" },
+    { name = "olm", title = "Default" },
+    { name = "macos", title = "macOS", highlight = "system" },
   },
 }
 
