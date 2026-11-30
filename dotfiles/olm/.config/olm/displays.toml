@@ -2,8 +2,8 @@
 #
 # The profiles themselves are this machine's, not this file's. An arrangement of monitors belongs to
 # one desk and the built in panel has a different id on every Mac, so each machine keeps its own
-# list in machines/<LocalHostName>/hammerspoon-displays.lua at the repository root, and a machine
-# with none takes machines/default/hammerspoon-displays.lua, which is empty. Setup copies the one
+# list in machines/<LocalHostName>/hammerspoon-displays.toml at the repository root, and a machine
+# with none takes machines/default/hammerspoon-displays.toml, which is empty. Setup copies the one
 # that applies into machine/ beside this file. Display Profiles takes that list as it is, since it
 # is already this machine's slice, and applies whichever profile fits the displays attached. Only
 # what every machine shares stays here.

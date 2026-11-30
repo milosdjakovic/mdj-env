@@ -141,7 +141,7 @@
 # "meta+E" = "vpn.open"
 # "meta+Y" = "clipboard.open"
 
-# App keys are not here. Each machine has its own, in machines/<name>/hammerspoon-apps.lua at the
+# App keys are not here. Each machine has its own, in machines/<name>/hammerspoon-apps.toml at the
 # repository root, or the default one there, which setup copies into machine/ beside this file. A
 # chord written here wins over the same chord there, so a key set here for every machine is never
 # lost to one machine's file.

@@ -28,12 +28,15 @@ only when its config exists, so it needs no knowledge of the profile at all.
 Switching a piece off never removes anything. It only stops a run from adding it.
 
 A machine's Hyper app keys and display profiles are two more files in its folder,
-`hammerspoon-apps.lua` and `hammerspoon-displays.lua`, Lua tables Hammerspoon reads. The default
-apps are only those macOS ships and the Brewfile installs, the default displays are none, and a
-machine's own file replaces its default whole. `src/setup-hammerspoon-apps.sh` copies each one that
-applies to `~/.hammerspoon/machine-<kind>.lua`, and `config/machine.lua` reads them, so the
-Hammerspoon config never names a machine. A copy edited by hand is refused rather than overwritten,
-and an app key in `config/keymap.lua` is reported, both as closing notes. `--capture` writes this
+`hammerspoon-apps.toml` and `hammerspoon-displays.toml`, the TOML Olm's config is written in. The
+default apps are only those macOS ships and the Brewfile installs, the default displays are none,
+and a machine's own file replaces its default whole. `src/setup-hammerspoon-apps.sh` copies each one
+that applies to `~/.config/olm/machine/<kind>.toml`, with `pieces.toml` beside them, and Olm's
+`lib/config.lua` reads them, so the config never names a machine. A machine not converted yet keeps
+`.lua` files, copied to `~/.hammerspoon/machine-<kind>.lua` and read when no TOML copy is there,
+until `--capture` on that machine converts them, since only the machine a session runs on is its to
+describe. A copy edited by hand is refused rather than overwritten, and an app key in a shared
+keymap is reported, both as closing notes. `--capture` writes this
 machine's files from what is in place, `--discard` overwrites a hand edit. Rule 9 in the root
 `AGENTS.md` says an agent changes a key or a profile in this machine's file only, runs the script,
 and proposes discarding or moving a change it finds made directly.
@@ -239,3 +242,21 @@ Now still said `machines/default/pieces` lists eight pieces. It lists twelve, re
 olmapp and editor having joined the first eight, each off or none by default. Now names all
 twelve and why the four are off. Found by an audit of this directory against the repository on
 this date.
+
+### 2026-11-30 12:38, the machine files become TOML in Olm's own folder
+
+Olm's step 8.2 moves its config into `~/.config/olm` as TOML, so a machine's files moved with it.
+`src/setup-hammerspoon-apps.sh` takes a machine's own file before the default and TOML before Lua,
+copies a TOML one into `~/.config/olm/machine/` and a Lua one into `~/.hammerspoon` as before, and
+writes `pieces.toml` there beside `machine-pieces.lua`, which the Lua config still reads as the way
+back. `--capture` converts a machine's own Lua files through `src/lib/machine-toml.lua`, which needs
+lua, declared optional in `src/DEPENDENCIES`, and leaves the Lua file for the person to remove. The
+default files and `Jelenas-MacBook-Pro`'s were written by hand with their comments kept, and each
+read through Olm's TOML reader to the same table its Lua twin returns, as did the converter's own
+output. `Miloss-MacBook-Pro-Vicert`'s files stay Lua until its own `--capture`, rule 2. Writing
+straight into `~/.config/olm/machine/` was chosen over a reader that knows `machines/`, since the copy
+is what keeps Olm from ever naming a machine, the reason this file gives for copying at all.
+
+The Lua twins of the three files, `machines/default/hammerspoon-apps.lua` and
+`hammerspoon-displays.lua` and `machines/Jelenas-MacBook-Pro/hammerspoon-apps.lua`, were removed the
+same day with Milos's word, after his trial of the keys read from the TOML copies.

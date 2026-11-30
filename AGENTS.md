@@ -410,12 +410,14 @@ These are rules, not background. Each one exists because the opposite was done o
    one exists, otherwise from the exact list `uv pip freeze` gives, and compare the lists before
    and after. Delete the old one only after the new one has been checked.
 9. **A Hyper app key or a display profile is changed in this machine's file, never in the shared
-   config.** Asked to add or change one, edit `machines/<this machine>/hammerspoon-apps.lua` or
-   `hammerspoon-displays.lua`, after `src/setup-hammerspoon-apps.sh --capture` when the machine has
-   none, and then run `src/setup-hammerspoon-apps.sh` so it is live. Never put one in
-   `config/keymap.lua`, `config/displays.lua` or `machines/default/`, which reach every machine.
-   When one turns up changed directly, an `apptoggler` key in `config/keymap.lua` or a copy in
-   `~/.hammerspoon/machine-*.lua` edited by hand, both of which the script reports, propose to the
+   config.** Asked to add or change one, edit `machines/<this machine>/hammerspoon-apps.toml` or
+   `hammerspoon-displays.toml`, after `src/setup-hammerspoon-apps.sh --capture` when the machine has
+   none, and then run `src/setup-hammerspoon-apps.sh` so it is live. A machine whose own files are
+   still `.lua` is converted by `--capture` on that machine only, never from another. Never put one
+   in `keymap.toml` or `displays.toml` under `dotfiles/olm`, in `config/keymap.lua` or
+   `config/displays.lua`, or in `machines/default/`, which reach every machine.
+   When one turns up changed directly, an `apptoggler` key in a shared keymap or a copy in
+   `~/.config/olm/machine/` or `~/.hammerspoon/machine-*.lua` edited by hand, both of which the script reports, propose to the
    person either discarding it or moving it into this machine's file, and once they answer, do it
    and run the script again, `--discard` for the copy when they chose to drop it.
 
@@ -429,9 +431,10 @@ and `default` is never a machine name.
 through `on?`, and the reconciler all ask it, and nothing else knows the layout. The steps a
 person follows to capture a machine are in `README.md` under "Capturing a machine", keep them
 current when capture changes. A machine's Hyper app keys and display profiles are two more files
-there, `hammerspoon-apps.lua` and `hammerspoon-displays.lua`, Lua tables rather than rows because
-Hammerspoon reads them, copied into `~/.hammerspoon` by `src/setup-hammerspoon-apps.sh`, which
-refuses to overwrite a copy edited by hand. The default apps are only those macOS ships and the
+there, `hammerspoon-apps.toml` and `hammerspoon-displays.toml`, tables rather than rows because
+Olm reads them, copied into `~/.config/olm/machine/` by `src/setup-hammerspoon-apps.sh`, which
+refuses to overwrite a copy edited by hand. A machine not yet converted keeps `.lua` files, copied
+into `~/.hammerspoon` as before, until its own `--capture` converts them. The default apps are only those macOS ships and the
 Brewfile installs, the default displays are none, and a machine's own file replaces the default
 whole. Rule 9 above says how an agent changes one. `decisions/machine-profiles.md` has why it is copied rather than read by machine name. On a machine
 that has no pieces file yet, or has changed, run `src/machine.sh capture` in a terminal. It probes each

@@ -259,8 +259,8 @@ step_if hammerspoon on "$SRC_DIR/setup-capslock-hyper.sh"
 # when it is already off. decisions/macos-shortcuts.md has why.
 step_if hammerspoon on "$SRC_DIR/setup-macos-shortcuts.sh"
 
-# Copy this machine's Hyper app keys, machines/<name>/hammerspoon-apps.lua or the default, to
-# ~/.hammerspoon/machine-apps.lua, where the config reads them. Writes only on a difference.
+# Copy this machine's Hyper app keys, display profiles and pieces, machines/<name>/ or the default,
+# to ~/.config/olm/machine/, where Olm reads them. Writes only on a difference.
 step_if hammerspoon on "$SRC_DIR/setup-hammerspoon-apps.sh"
 
 # Build Olm.app from the spoon's own sources into /Applications and register it for olm:// URLs, where

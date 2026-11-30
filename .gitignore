@@ -23,3 +23,5 @@ dotfiles/hammerspoon/.hammerspoon/config/*.json.*
 # src/setup-hammerspoon-apps.sh and linked into a worktree by bin/hs-devlock while it holds the
 # lock. They describe one machine, so no checkout ever commits one.
 dotfiles/hammerspoon/.hammerspoon/machine-*.lua
+# The same files in Olm's own folder, which the olm package's NO-FOLD keeps a real directory.
+dotfiles/olm/.config/olm/machine/

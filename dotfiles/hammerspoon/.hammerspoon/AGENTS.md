@@ -453,7 +453,7 @@ display is attached.
 App toggles are actions built from data since phase 6 of the keymap plan. `AppToggler` answers
 one action per app in `config/apps.lua`, `apptoggler.Safari`, which focuses or cycles it or runs
 the style `config/toggles.lua` gives that app, and every key reaching one is a line in
-this machine's `machines/<name>/hammerspoon-apps.lua`, or the default one, which `config/keymap.lua` adds to its keys through `config/machine.lua`. The default holds only apps macOS ships and the Brewfile installs, and a machine's own file replaces it whole, so it repeats those and adds its own. Adding a key is a line in this machine's file and `src/setup-hammerspoon-apps.sh`. Each descriptor names its app in `app` and a group
+this machine's `machines/<name>/hammerspoon-apps.toml`, or the default one, copied to `~/.config/olm/machine/apps.toml`, which `lib/config.lua` lays under the keys of `keymap.toml`. The default holds only apps macOS ships and the Brewfile installs, and a machine's own file replaces it whole, so it repeats those and adds its own. Adding a key is a line in this machine's file and `src/setup-hammerspoon-apps.sh`. Each descriptor names its app in `app` and a group
 function answering RUNNING or DORMANT, so the Hyper sheet draws the apps running now first and the
 rest faded below them with no section of the plugin's own, and the launcher shows each chord on the
 app's own row, merging the action into it rather than listing the app twice. The sheet draws an
@@ -675,8 +675,8 @@ wakes monitors in a different order, and the Settings UI cannot force a layout
 back. Olm's DisplayProfiles plugin watches screen changes with `hs.screen.watcher` and
 reapplies the saved arrangement that fits whatever is attached. It is the
 mechanism only, it never names a machine or a layout. Each machine's profiles are its own
-`machines/<name>/hammerspoon-displays.lua` at the repository root, none by default, copied beside
-the config by `src/setup-hammerspoon-apps.sh` and handed on by `config/displays.lua` as this
+`machines/<name>/hammerspoon-displays.toml` at the repository root, none by default, copied into
+`~/.config/olm/machine/` by `src/setup-hammerspoon-apps.sh` and handed on by `plugins.toml` as this
 machine's list already, each profile a name plus a full `displayplacer`
 command. Until 2026-10-27 `config/displays.lua` held every machine's list keyed by `LocalHostName`. `root/compose.lua` resolves this machine's name once, through `scutil`,
 and hands it to every plugin keyed per host. DisplayProfiles' own `configure` is

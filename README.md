@@ -80,30 +80,33 @@ does not have yet, such as kanata or mise, see the next section.
 
 ## Giving a machine its own Hyper app keys and display profiles
 
-A machine with no files of its own gets `machines/default/hammerspoon-apps.lua`, which holds only
+A machine with no files of its own gets `machines/default/hammerspoon-apps.toml`, which holds only
 apps every machine has, the ones macOS ships and the ones the Brewfile installs, and
-`machines/default/hammerspoon-displays.lua`, which holds no display profile.
+`machines/default/hammerspoon-displays.toml`, which holds no display profile.
 
 1. **Capture what it has now** into files of its own.
    ```bash
    ./src/setup-hammerspoon-apps.sh --capture
    ```
-   This writes `machines/<name>/hammerspoon-apps.lua` and `hammerspoon-displays.lua`, each
-   only where the machine has none yet. Each replaces its default whole, so keep the lines it
-   starts with. Delete a captured file you have nothing to add to, and the default applies.
-2. **Add this machine's keys** to that file, such as `["hyper+G"] = "apptoggler.GoogleChat"`,
-   the name from `dotfiles/hammerspoon/.hammerspoon/config/apps.lua`. An app whose bundle id
+   This writes `machines/<name>/hammerspoon-apps.toml` and `hammerspoon-displays.toml`, each
+   only where the machine has no TOML file yet. A machine whose own files are still the older
+   `.lua` ones gets them converted, which needs `lua`, and the `.lua` file is then removed by hand
+   once the TOML is read. Each replaces its default whole, so keep the lines it starts with.
+   Delete a captured file you have nothing to add to, and the default applies.
+2. **Add this machine's keys** to that file, such as `"hyper+G" = "apptoggler.GoogleChat"` under
+   `[keys]`, the name from `dotfiles/olm/.config/olm/apps.toml`. An app whose bundle id
    differs on this machine, as every Chrome web app does, goes under `apps`, the id from
-   `osascript -e 'id of app "Google Chat"'`. A display profile goes under `profiles` in the
+   `osascript -e 'id of app "Google Chat"'`. A display profile is a `[[profiles]]` table in the
    displays file, a name and the `displayplacer ...` line `displayplacer list` prints last, and
    the default file's header says how matching works.
-3. **Apply it.** Hammerspoon reloads by itself when the file changes.
+3. **Apply it.** It is copied into `~/.config/olm/machine/`, and Hammerspoon reads it on its next
+   reload.
    ```bash
    ./src/setup-hammerspoon-apps.sh
    ```
 4. **Commit and push it.** `./setup.sh` applies it from then on.
 
-Change these files, never the copies in `~/.hammerspoon`. A copy edited by hand is left alone and
+Change these files, never the copies in `~/.config/olm/machine`. A copy edited by hand is left alone and
 reported, and `./src/setup-hammerspoon-apps.sh --discard` overwrites it once the change is moved
 or not wanted.
 

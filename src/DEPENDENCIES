@@ -9,6 +9,7 @@ sw_vers      | system | /usr/bin/sw_vers      | required | install-xcode-clt.sh 
 softwareupdate | system | /usr/sbin/softwareupdate | required | install-xcode-clt.sh | finding and installing the command line tools for this macOS without a dialog
 sudo         | system | /usr/bin/sudo         | required | setup.sh, install-xcode-clt.sh, setup-kanata.sh | asking for the password once and keeping it for the run, installing the command line tools and the Karabiner driver, and loading the kanata daemons, which only root may do
 brew         | path   | brew                  | required | install-homebrew-packages.sh, setup-kanata.sh | every package install in this repository runs through it, and holding kanata with a pin
+lua          | path   | lua                   | optional | setup-hammerspoon-apps.sh | converting a machine's Lua app keys and display profiles to TOML on --capture, which is refused with a line naming it without lua
 stow         | path   | stow                  | required | setup-stow-dotfiles.sh | symlinking every module into the home directory
 git          | path   | git                   | required | install-ohmyzsh-plugins.sh, bootstrap-nvim.sh | cloning the framework and its plugins, and reading each installed plugin's revision to compare it against the lockfile
 duti         | path   | duti                  | required | set-dev-defaults.sh | setting the default application for development file types
