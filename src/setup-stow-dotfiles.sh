@@ -17,6 +17,10 @@ PACKAGES=(ghostty tmux nvim zsh claude lf lazygit)
 for optional in hammerspoon herdr herdr-app mise kanata rex; do
     "$SCRIPT_DIR/machine.sh" on "$optional" && PACKAGES+=("$optional")
 done
+# Olm's config, read by Hammerspoon and by Olm.app alike, so either piece takes it.
+if "$SCRIPT_DIR/machine.sh" on hammerspoon || "$SCRIPT_DIR/machine.sh" on olmapp; then
+    PACKAGES+=(olm)
+fi
 
 if [[ ! -d "$DOTFILES" ]]; then
     echo "Error: dotfiles directory not found at $DOTFILES"

@@ -1,0 +1,94 @@
+# Per plugin configuration, the person side mirror of the plugin manifests.
+#
+# One table per plugin, keyed by the plugin's own identity, the name its manifest declares and every
+# launcher row and log line uses. That is not always its directory, browsertabs is browserTabs and
+# eyedropper is colorPicker, and a key spelled the directory way matches nothing, which Olm says out
+# loud in the console rather than dropping in silence.
+#
+# A plugin's defaults, its suggested keys, its aliases, its icon and its place on a sheet, live in
+# its own manifest. This file holds only what this person changes about a plugin other than how it
+# is reached, so a plugin with no entry here runs exactly as shipped and deleting an entry returns
+# that plugin to its defaults. An entry is one of two things.
+#
+#   false   the plugin is switched off. Its code never runs, it is taken out of every list and
+#           claims no key, and a plugin that requires it goes off with it. Only a plugin under
+#           plugins can be, a host written false is refused out loud. A plugin switched off here
+#           shows as locked in Olm Settings, which saves its own switches in the settings store and
+#           cannot undo a line in this file.
+#             tmuxSessions = false
+#   table   any of the following, all optional.
+#             override fields, merged over that plugin's manifest defaults, so naming one field
+#                leaves its siblings alone. A key, a list key or an alias is never one of them.
+#                keymap.toml holds every key, list key and alias a person sets, and key, mods,
+#                leader, bindings, surface and aliases written here are each refused with a console
+#                line naming that file.
+#             data    values only this machine knows, handed to the plugin as its own declared needs,
+#                never merged into its defaults.
+#
+#             from and merge, what the plugin reads of the other files of this folder, named by
+#                path so no value is written twice, below.
+
+# External clipboard shortcut, for the clipboard's generic `shortcut` provider. Olm fires this combo
+# and whatever clipboard manager you bind the SAME combo to, Raycast, Alfred or any other, reveals
+# its history. It is purely shortcut based and names no app, so it always fires and the manager on
+# the other end decides what happens. This is the one place the combo lives, keep it in step with
+# the shortcut set inside that app. Add an optional `app` naming an entry in apps.toml to instead
+# gate on it, firing only while it runs and letting the native clipboard take over otherwise.
+[clipboard.data.shortcut]
+mods = ["cmd", "alt", "ctrl", "shift"]
+key = "c"
+
+# What each plugin reads of the other files of this folder. from maps a name in the plugin's data,
+# dotted to reach inside it, to a path, a file of this folder and the fields inside it, so
+# "toggles.styles" is the styles table of toggles.toml. apps is apps.toml with this machine's ids
+# laid over it, settings is settings.toml with the paths of the themes, the typography and the
+# icons beside it, and machine.apps, machine.displays and machine.pieces are this machine's three
+# files. merge lists files whose every field is laid into the plugin's data. A path that is not
+# there is said in the console and hands the plugin nothing for that name.
+
+[displayProfiles.from]
+profiles = "machine.displays.profiles"
+settleDelay = "displays.settleDelay"
+
+# The gap and the window sizes are Olm's settings, laid into settings before configure, and the
+# margins follow the gap unless stated here.
+[windowmanager.from]
+settings = "settings"
+
+# The app toggler's data, no keys. Every app in the catalog is an action, apptoggler.Safari, and
+# which key reaches it is written in keymap.toml or this machine's file.
+[apptoggler.from]
+apps = "apps"
+styles = "toggles.styles"
+toggles = "toggles.apps"
+
+# The BrowserTabs test suite reaches its plugin through a global, so that one name is mirrored out
+# for it.
+[browserTabs]
+global = "BrowserTabs"
+
+[browserTabs.from]
+chromeBundleID = "apps.GoogleChrome"
+
+# Two whole policy files, each too large and too particular to this machine to live anywhere but its
+# own file. Both tools open and work without either, and recognise almost nothing, which is why
+# their absence looked like nothing being wrong.
+[fileSearch.from]
+policy = "filesearch"
+
+[processes.from]
+policy = "processes"
+
+# The screen capture chain, in priority order, by name.
+[capture.from]
+providers = "settings.capture.providers"
+
+# The bridge host reads this machine's pieces, to know whether Olm.app takes a key here, and every
+# switch in migration.toml. shares is what Olm.app reads of this config, written beside it where the
+# olmapp piece is on.
+[bridge]
+merge = ["migration"]
+
+[bridge.from]
+pieces = "machine.pieces"
+"shares.filesearch" = "filesearch"

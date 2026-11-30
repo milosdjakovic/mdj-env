@@ -48,6 +48,9 @@ let package = Package(
     .target(name: "OlmSettings", dependencies: ["OlmApps", "OlmPlugins"], path: "Sources/OlmSettings"),
     // The launcher's catalog built in the app, its typed rows still Hammerspoon's, step 6.1.
     .target(name: "OlmLauncher", dependencies: ["OlmKit", "OlmBridge", "OlmSearch"], path: "Sources/OlmLauncher"),
+    // Olm's config read by the app itself, the TOML subset of docs/DESIGN-APP-CONFIG.md and the
+    // files in ~/.config/olm, step 8.2, held to test/fixtures/config like lib/toml.lua.
+    .target(name: "OlmConfig", path: "Sources/OlmConfig"),
     // The keys, heard through a tap and resolved as the Lua leaders resolve them, step 5.1.
     .target(name: "OlmKeys", path: "Sources/OlmKeys"),
     // Bringing an app forward, the first thing the app does to another application, step 6.2.
@@ -72,7 +75,7 @@ let package = Package(
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",
-      "KeepAwakePlugin", "MenuSearchPlugin", "OlmLauncher"],
+      "KeepAwakePlugin", "MenuSearchPlugin", "OlmLauncher", "OlmConfig"],
       path: "Sources/olm-fixtures", swiftSettings: v5),
     // The bridge checked over a socket of its own, a fake Hammerspoon answering it.
     .executableTarget(name: "olm-bridge-check", dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings"],

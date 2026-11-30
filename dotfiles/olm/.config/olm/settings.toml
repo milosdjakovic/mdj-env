@@ -1,0 +1,126 @@
+# Global settings, every value Olm reads from one place.
+#
+# Olm's config is TOML in the subset docs/DESIGN-APP-CONFIG.md states, read the same by Olm.app and
+# by Hammerspoon's lib/config.lua. A file with a line outside the subset is named in the console
+# with that line, and Olm runs as if the file were empty, on what it ships. The theme files, the
+# typography and the icons sit beside this file, so nothing here names where they are.
+
+# Window animation in seconds, 0 for instant. The window gap and every window size and step are
+# Olm's own settings since 2026-11-23, in Olm Settings under Window Management, declared in
+# plugins/windowmanager/manifest.lua, so they travel with Olm's exported config and Olm.app reads
+# them too, step 6.3b.
+windowAnimationDuration = 0
+
+# Which picker draws every chooser. swift, the shipped value, is the picker drawn by a native glass
+# panel Olm compiles on this machine, which serves default until its first build is done and takes
+# over from the reload after, and serves default again whenever it cannot build or load. default is
+# the same picker hand drawn on the shared panel chrome, with its own field, list and mouse
+# handling. legacy is the built in hs.chooser window, DEPRECATED since 2026-10-14, kept only as a
+# fallback for now and warned about in the console on every load that picks it.
+#   provider  "swift" | "default" | "legacy"
+# rowLimit is the most rows a list shows before its last row offers the rest, Show 27 more, a page
+# of this many at a time. Applied after ranking, so a search still finds the best rows among every
+# one. A list whose presentation names its own rowLimit keeps it, and false there opts that list
+# out. false here shows every row of every list. Every chooser reads it.
+[chooser]
+provider = "swift"
+rowLimit = 50
+
+# The shared canvas surface, one source for how every canvas panel looks in light and dark, the
+# chooser and its bottom bar, the cheat sheet, the colour toast, and the clipboard preview pane.
+# Only the shape lives here, the border width and the corner radius. The colours of the surface and
+# of everything drawn on it come from the theme files under themes/ beside this file, one file per
+# theme, chosen in Olm Settings under Appearance.
+[surface]
+cornerRadius = 17   # the macOS 27 window corner, measured off Finder, Calendar and Reminders, 0 squares every surface at once
+borderWidth = 1
+
+# The two paddings every surface reads. outer is how far content stands from any edge of the glass,
+# the chooser's field and its highlighted rows, the right pane's content, the action bar's two
+# groups and the gap between the chooser and the pane, and every panel's padding. inner is the room
+# inside a highlighted or filled shape, between a row's edge and its icon, and inside each bottom
+# bar group. The corner of a row and of a group is cornerRadius above less outer, so more outer
+# padding makes squarer corners and less makes rounder ones. bar is the one padding inside the
+# bottom bar's two groups and inside the info pane and the actions pane, the same on every side, so
+# a group's height is its tallest part and this twice.
+[spacing]
+outer = 9
+inner = 14
+bar = 6
+
+# How every surface comes and goes, in two groups.
+#   show     seconds every showing and hiding takes, the chooser's window, the cheat sheets and the
+#            toasts coming and going, and the info and actions panes growing out of their bar group
+#            and shrinking back onto it, always above the bar. One number for all of them, both
+#            ways. A pane fades over its group in 0.3 of it.
+#   reshape  seconds the chooser takes to widen or narrow while it is up, a preview pane arriving or
+#            leaving, with the bar's actions and their labels morphing beside it.
+# rise is how many points below its place a surface starts and scale how much smaller, 1 for none,
+# a closing surface travelling half of both. open, close, paneOpen, paneClose or paneFade set here
+# override show for that one motion. paneContent is how long a preview pane's new content takes to
+# fade in, 0.12 unless set here. 0 turns a group off. Reduce Motion in System Settings keeps only
+# the fade. Read by the swift chooser at load, see native/Motion.swift.
+[motion]
+show = 0.15
+rise = 4
+scale = 0.98
+reshape = 0.18
+
+# The cheat sheet overlays, the Hyper and SUPER sheets. The grid content styling every overlay
+# shares, which the shared CheatSheet renderer applies. Per overlay layout, the column count and
+# the icons, stays with each leader. The panel surface, its fill, border and corners, is not here,
+# since the cheat sheet draws through the shared CanvasPanel and shares the one surface above. The
+# badge radius is not a setting any more. Every panel pads by the kit's one inset on all four sides,
+# the cheat sheet by twice it, and every chip's corner is the surface radius less its panel's
+# padding, so it follows surface.cornerRadius above.
+[cheatSheet]
+# padding = 28   # an override of twice the kit inset, the badge corner follows it
+
+# Which display every transient overlay appears on, every chooser with its bottom bar, every cheat
+# sheet, and the colour toast. One choice moves every overlay together. Two modes.
+#   "activeWindow"  the display holding the focused window.
+#   "cursor"        the display the mouse pointer is on, the default, since the launcher should
+#                   land where the eyes already are.
+# This is only the seed for a fresh machine. The live choice is Placement in Olm Settings, saved in
+# the settings store, which overrides this value.
+[overlayDisplay]
+mode = "cursor"
+
+# How OFTEN a held key repeats, which is empty on purpose. Both beats are read off this machine, the
+# Delay Until Repeat and Key Repeat sliders in System Settings under Keyboard, so a held leader key
+# waits and then runs exactly like a held key in any text field and follows whatever is set there.
+# The long first beat is what keeps one deliberate press to one press, and the steady rate after it
+# never changes under the finger, so where a window ends up does not depend on the exact moment it
+# is released.
+#
+# Naming either number here overrides the machine for the leader keys alone, which is worth doing
+# only to make them differ from every other held key on purpose. How FAR each of those repeats
+# moves a window is the move and resize steps in Olm Settings, and that is the knob to reach for,
+# since one is a property of the keyboard and the other of the action.
+[keyRepeat]
+# delay = 0.5
+# interval = 0.08
+
+# Screen capture priority. An ordered list of Capture provider names, tried front to back, so the
+# first one that supports the action and is usable right now handles it. Reordering the chain, or
+# dropping a backend to stay off it, is one edit here.
+#
+# macshot leads because its capture is the one wanted for screenshots and recording, and it stands
+# aside on its own whenever it is not installed, does not own its URL scheme, or is simply not
+# running. native is the macOS shortcuts and is always available, so it belongs last of the two and
+# is what answers while macshot is down. macocr is the only backend for the OCR action, so nothing
+# competes with it and its position does not matter, but removing it removes OCR entirely.
+#
+# A name nothing answers to is named in the console and skipped, and a list that resolves to no
+# provider at all leaves Capture on its own built in order rather than on an empty chain.
+[capture]
+providers = ["macshot", "native", "macocr"]
+
+# The two storage roots every plugin's data lives under. cacheRoot holds regenerable data, safe to
+# delete since it only costs a rebuild, compiled helpers, menu snapshots, preview renders. olmRoot
+# holds durable data, clipboard history, layouts, speed test runs. Both sit under one hidden
+# directory so everything Olm writes on this machine is in one place and none of it is in the
+# config folder or in git.
+[paths]
+cacheRoot = "~/.olm/cache"
+olmRoot = "~/.olm/data"

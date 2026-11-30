@@ -1,8 +1,8 @@
-# The keys of a Hammerspoon theme file, each pointing at a role from theme/VOCABULARY. The
+# The keys of an Olm theme file, each pointing at a role from theme/VOCABULARY. The
 # left hand names are the eight colour roles Olm draws with, the kit's own words rather than
-# anything Hammerspoon defines, and they are the only colours a plugin, a pane, a host or a
+# anything Hammerspoon or AppKit defines, and they are the only colours a plugin, a pane, a host or a
 # component may name. See "Olm colour, eight roles and nothing else" in
-# .hammerspoon/AGENTS.md.
+# dotfiles/hammerspoon/.hammerspoon/AGENTS.md.
 #
 # foreground is the ink, subtext is the ink stepped back, background is the fill of every
 # panel, and border is the outline and divider colour, which the palette calls dim. highlight

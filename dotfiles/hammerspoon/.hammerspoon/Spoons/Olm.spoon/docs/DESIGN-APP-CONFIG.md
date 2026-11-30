@@ -112,8 +112,8 @@ The other homes were considered and turned down:
 |---|---|---|
 | `settings.lua` | `settings.toml` | The two constant tables go, and the reader checks the words instead. The three paths go, since the reader knows the themes, typography and icons sit beside it. |
 | `keymap.lua` | `keymap.toml` | Chords become quoted keys. The merge with this machine's keys moves into the reader, keeping the rule that a chord here wins. |
-| `plugins.lua` | `plugins.toml` | Only what a person sets stays: a plugin switched off, override fields, and the clipboard's shortcut. The wiring of other files into plugins moves to `root/compose.lua`, as does `global = "BrowserTabs"`, which only the test suite uses. |
-| the `bridge` block of `plugins.lua` | `migration.toml` | `serves`, `hosts`, `shadows` and the flip switches are the migration's own switches. A file of their own makes them easy to see and easy to delete at 9.2. `shares` is wiring and moves to `root/compose.lua`. |
+| `plugins.lua` | `plugins.toml` | What a person sets stays: a plugin switched off, override fields, the clipboard's shortcut and the test suite's `global`. The wiring of other files into plugins stays here too, as data: `from` maps a name in a plugin's data to a path into another file, and `merge` lays a whole file into it. Revised 2026-11-29 during 8.2, since a core lib naming plugins is what the dry gate refuses. |
+| the `bridge` block of `plugins.lua` | `migration.toml` | `serves`, `hosts`, `shadows` and the flip switches are the migration's own switches. A file of their own makes them easy to see and easy to delete at 9.2. The bridge takes it through `merge`, and its `shares` through `from`. |
 | `apps.lua` | `apps.toml` | The overlay of this machine's ids moves into the reader. |
 | `toggles.lua` | `toggles.toml` | Nothing, it is data. |
 | `displays.lua` | `displays.toml` | Only `settleDelay`. The profiles come from this machine's copy. |
@@ -192,8 +192,8 @@ holds them.
 2. Write the TOML subset's fixtures, then the Swift reader and the Lua reader, until both pass.
 3. Create `dotfiles/olm`, its `NO-FOLD` and its `.stow-local-ignore`, add it to the stow list and
    `machines/`, and stow it.
-4. Run a converter, which writes each file once. Read every converted file in `git diff`, comments
-   included, before committing it.
+4. Write each file once, by hand, since a converter carries values and these files are mostly
+   comments. The golden proves the values. Read every file in `git diff` before committing it.
 5. Add `lib/config.lua`, point `init.lua` and `root/compose.lua` at it, and compare the golden.
 6. The app reads the folder itself and watches it, starting with what the tools still to port need
    and what the shares carry now, `filesearch.json` first.

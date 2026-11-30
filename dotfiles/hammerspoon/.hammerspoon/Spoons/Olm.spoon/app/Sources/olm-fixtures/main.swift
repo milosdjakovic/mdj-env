@@ -15,6 +15,7 @@ import FileSearchPlugin
 import KeepAwakePlugin
 import MenuSearchPlugin
 import OlmLauncher
+import OlmConfig
 
 var failures = 0, passed = 0, skipped = 0
 
@@ -521,6 +522,35 @@ func runKeepAwake(_ file: String, _ doc: [String: Any]) {
 // menusearch.rows, Menu Search's rows, keys, the order runs give and bundle file names, MenuModel
 // against what plugins/menusearch/rows.lua and lib/recency.lua answered when test/menusearch-record.lua
 // recorded them, the shortcut spelled from the lib/kbd.lua vocabulary written beside the cases.
+// config.toml, the TOML subset of Olm's config, each text read by OlmConfig to the canonical form
+// lib/toml.lua recorded, or refused on the same line, docs/DESIGN-APP-CONFIG.md.
+func runConfigToml(_ file: String, _ doc: [String: Any]) {
+  for c in (doc["cases"] as? [Any] ?? []).compactMap({ $0 as? [String: Any] }) {
+    let name = c["name"] as? String ?? "?"
+    let want = c["expect"] as? [String: Any] ?? [:]
+    let text = c["text"] as? String ?? ""
+    do {
+      let table = try TOML.parse(text, label: "case")
+      if let line = (want["refusedOnLine"] as? NSNumber)?.intValue {
+        fail(file, name, "read where it should be refused on line \(line)")
+        continue
+      }
+      let got = TOML.canonical(table)
+      if got == want["canonical"] as? String { passed += 1 } else {
+        fail(file, name, "wanted\n\(want["canonical"] as? String ?? "?")\ngot\n\(got)")
+      }
+    } catch let e as TOMLError {
+      if let line = (want["refusedOnLine"] as? NSNumber)?.intValue {
+        if e.line == line { passed += 1 } else { fail(file, name, "refused on line \(e.line) where it should be line \(line), \(e)") }
+      } else {
+        fail(file, name, "refused, \(e)")
+      }
+    } catch {
+      fail(file, name, "refused, \(error)")
+    }
+  }
+}
+
 func runMenuSearch(_ file: String, _ doc: [String: Any]) {
   guard let vdata = try? JSONSerialization.data(withJSONObject: doc["vocabulary"] ?? [:]),
     let vocabulary = KeyVocabulary.parse(vdata) else { fail(file, "vocabulary", "not readable"); return }
@@ -630,6 +660,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "launcher.typedgate": runTypedGate,
   "keepawake.rows": runKeepAwake,
   "menusearch.rows": runMenuSearch,
+  "config.toml": runConfigToml,
   "windows.plan": runWindowPlan,
   "stage.prefix": runPrefix,
   "filesearch.parse": runParse,

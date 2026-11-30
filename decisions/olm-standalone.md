@@ -2152,3 +2152,32 @@ the readers and `root/compose.lua`. The bridge's flip switches go to a `migratio
 retired at 9.2. Another machine's files are converted only on that machine, through `--capture`,
 with `src/setup-hammerspoon-apps.sh` reading both forms meanwhile. The settings store and the plugin
 manifests are left as they are. 8.2 is next.
+
+### 2026-11-29 22:42, 8.2 begun, Hammerspoon reads ~/.config/olm, held to a golden of what Olm receives
+
+The resolved config is recorded first, `test/config.golden` in the spoon, by running `init.lua`
+itself with `hs` stubbed and keeping the table it hands `spoon.Olm:start`, this machine's files
+replaced by made up ones in `test/config-machine/` so the golden is every machine's. The TOML reader
+was written twice, `lib/toml.lua` and `OlmConfig/TOML.swift`, and 59 cases recorded from the Lua into
+`test/fixtures/config/toml.json` pass on both sides, the Swift one on its first build.
+
+The files were written by hand rather than by a converter, since a converter writes values and
+these files are mostly comments, which had to be carried and reworded for their new names. The
+golden is what proves the values, four ways that must agree, the Lua files, the TOML, the TOML with
+this machine's files still the Lua copies, and `init.lua`'s own TOML branch. They agree at 557 lines.
+The only lines the move drops are `overlayModes` and `chooserProviders`, two constant tables the Lua
+`settings.lua` exported and nothing read.
+
+The wiring the Lua `plugins.lua` did, a plugin handed a table of another file, went into
+`lib/config.lua` first, and the dry gate refused it, since only plugins and the person's config may
+name a plugin. So it is data in `plugins.toml` again, `from` mapping a name in a plugin's data to a
+path into another file of the folder and `merge` laying a whole file into it, the bridge taking
+`migration.toml` that way. `lib/config.lua` resolves paths and names no plugin.
+
+`init.lua` reads `~/.config/olm` through `spoon.Olm.lib.config` when the folder is there and the Lua
+files otherwise, which is the way back until they are removed. `dotfiles/olm` is stowed wherever the
+hammerspoon or the olmapp piece is on, `~/.config/olm` kept real by its `NO-FOLD`, and the theme map
+and emitter moved into it with the theme they write. Live on this machine the same evening, the
+console's warnings the same as the load before and the units 2180 of 2180. This machine's own files
+are still the Lua copies in `~/.hammerspoon`, until `src/setup-hammerspoon-apps.sh` writes TOML.
+

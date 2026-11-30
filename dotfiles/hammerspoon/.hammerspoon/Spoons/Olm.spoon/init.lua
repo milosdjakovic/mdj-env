@@ -113,6 +113,9 @@ obj.lib = {
   -- them. One shared instance, configured once by the root from policy. See
   -- docs/DESIGN-UI-KIT.md.
   ui = load("lib/ui/init.lua"),
+  -- The config read from ~/.config/olm, docs/DESIGN-APP-CONFIG.md, which Hammerspoon's init.lua
+  -- asks for the table it hands start. Pure, it reads files and builds a table.
+  config = load("lib/config.lua"),
 }
 
 --- Olm:start(cfg)

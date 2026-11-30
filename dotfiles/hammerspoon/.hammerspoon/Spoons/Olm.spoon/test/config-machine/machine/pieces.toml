@@ -1,0 +1,2 @@
+# A machine's pieces for test/config-golden.lua, the TOML twin of ../machine-pieces.lua, made up.
+olmapp = "on"

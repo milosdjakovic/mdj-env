@@ -541,6 +541,25 @@ end
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
 local typedSources = assert(loadfile(here .. "typedrows-sources.lua"))()
+-- config.toml, the TOML subset of Olm's config, each text read by lib/toml.lua to its canonical
+-- form or refused on its line, as test/config-toml-record.lua recorded it, docs/DESIGN-APP-CONFIG.md.
+local configToml = assert(loadfile(spoon .. "lib/toml.lua"))()
+local function runConfigToml(case)
+  local ok, value = pcall(configToml.parse, case.text, "case")
+  if case.expect.refusedOnLine then
+    if ok then return { case.name .. ", read where it should be refused on line " .. case.expect.refusedOnLine } end
+    local line = tonumber(tostring(value):match("^case, line (%d+), "))
+    if line ~= case.expect.refusedOnLine then
+      return { case.name .. ", refused on line " .. tostring(line) .. " where it should be line " .. case.expect.refusedOnLine .. ", " .. tostring(value) }
+    end
+    return {}
+  end
+  if not ok then return { case.name .. ", refused, " .. tostring(value) } end
+  local got = configToml.canonical(value)
+  if got ~= case.expect.canonical then return { case.name .. ", wanted\n" .. case.expect.canonical .. "\ngot\n" .. got } end
+  return {}
+end
+
 local function runArithmetic(case)
   local got = typedSources.sum(case.query)
   if got ~= case.expect then return { "wanted " .. show(case.expect) .. ", got " .. show(got) } end
@@ -573,6 +592,7 @@ end
 local KINDS = {
   ["windowsize.rows"] = runWindowSize,
   ["convert.parts"] = runConvertParts,
+  ["config.toml"] = runConfigToml,
   ["arithmetic.rows"] = runArithmetic,
   ["launcher.typedgate"] = runTypedGate,
   ["keepawake.rows"] = runKeepAwake,

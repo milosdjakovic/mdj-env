@@ -1,13 +1,13 @@
 #!/bin/bash
-# The Hammerspoon theme file for the palette, written from the resolved map. This script
-# knows the shape of a theme under .hammerspoon/config/themes, a [dark] and a [light] section
+# Olm's theme file for the palette, written from the resolved map. This script
+# knows the shape of a theme under .config/olm/themes, a [dark] and a [light] section
 # of key = "#rrggbb" lines, and nothing about colour. It is handed one file per half of
 # key TAB hex lines, already resolved by src/check-theme.sh.
 #
 # --list prints the file this owns, relative to this directory.
 set -euo pipefail
 
-OUT=".hammerspoon/config/themes/aura.toml"
+OUT=".config/olm/themes/aura.toml"
 if [[ "${1:-}" == "--list" ]]; then
     printf '%s\n' "$OUT"
     exit 0

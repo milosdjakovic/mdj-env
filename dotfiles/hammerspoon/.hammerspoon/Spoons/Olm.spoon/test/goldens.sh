@@ -12,6 +12,7 @@
 #                       with its modifier claims written too,
 #                       and views.sh --fixture for the person's case and the modifier Hyper one,
 #                       every one against its own committed golden
+#                       and config.sh, the resolved config against config.golden
 #   goldens.sh --live   keys.sh and views.sh against the running config, read only
 #   goldens.sh --update every offline golden rewritten from the offline runs, the one way to
 #                       refresh them after a change that moves what they record. keys.golden is
@@ -41,7 +42,8 @@ case "${1:-}" in
     run "$here/keys.sh" --fixture keymap-fixture-modhyper
     DRYGATE_CLAIMS=1 run "$here/keys.sh" --fixture keymap-fixture-composite
     run "$here/views.sh" --fixture keymap-fixture
-    run "$here/views.sh" --fixture keymap-fixture-modhyper ;;
+    run "$here/views.sh" --fixture keymap-fixture-modhyper
+    run "$here/config.sh" ;;
   --update)
     run "$here/keys.sh" --offline --update
     run "$here/views.sh" --offline --update
@@ -52,6 +54,7 @@ case "${1:-}" in
     DRYGATE_CLAIMS=1 run "$here/keys.sh" --fixture keymap-fixture-composite --update
     run "$here/views.sh" --fixture keymap-fixture --update
     run "$here/views.sh" --fixture keymap-fixture-modhyper --update
+    run "$here/config.sh" --update
     # The calls fixtures are recorded from the same keymaps and the person's own, so they are
     # recorded again with them, see fixtures-record.sh.
     run "$here/fixtures-record.sh" ;;
