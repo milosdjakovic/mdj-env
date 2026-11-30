@@ -2224,3 +2224,14 @@ maps `init.lua` to `compose.lua`, and the line by line rewrite goes with the Lua
 `AGENTS.md`'s file list describes `~/.config/olm` now, which also dropped its stale
 `config/workspaces/` line, and the olm package joined the stow lists.
 
+
+### 2026-11-30 21:10, the way back of 8.2 tried
+
+`~/.config/olm` was moved aside and Hammerspoon reloaded onto the Lua files under `config/`, the
+branch `init.lua` takes when the folder is missing. The console said no problems, and Milos tried
+the Hyper app keys, the Hyper sheet, the launcher, a META window key and file search, all working,
+file search's placeholder back to the one Hammerspoon hands over. The folder was put back the same
+evening and the console read the TOML again. The trial turned up one fault outside 8.2, a rebuild of
+the file index hiding a real No matches behind Updating index, fixed on both sides,
+`decisions/olm-filesearch.md`. A glass pane was once seen lingering after Escape closed file search
+and could not be made to come back, so it is noted here and not chased.
