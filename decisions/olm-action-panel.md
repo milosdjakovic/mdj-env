@@ -274,3 +274,13 @@ its Actions through `dropIdleActionsPanes`, which is unchanged. While the pane i
 Return now does nothing, since the pane lists no row for it, the rule every other list key follows
 there. The entry of 2026-10-23 that put the two rows in the pane is superseded by this one.
 
+### 2026-12-01 11:40, Actions shows only where the pane has a row
+
+With the primary and the secondary gone, Milos opened the actions pane on a row no verb applies to,
+New snapshot in Workspaces, saw nothing open, and asked why Actions was on the bar at all. Olm.app's
+stage now asks, as the highlight moves, whether the pane would hold a row there, the same filtering
+opening it runs, and leaves Actions off the bar and its key inert while it would not. The Lua
+choosers, the fallback, still show it per list, and are owed the same rule. An earlier reading of
+this session took Milos's "Hyper and O does nothing" for the Obsidian app key. It was this key, the
+actions pane's, over an open list, which is why Olm.app's key log never held an O.
+

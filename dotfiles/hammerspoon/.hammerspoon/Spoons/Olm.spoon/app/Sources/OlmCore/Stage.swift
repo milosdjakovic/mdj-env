@@ -103,6 +103,11 @@ public final class Stage {
   }
   private var actionsPane: ActionsPane?
   private var actionsGeneration = 0
+  // Whether the actions pane would hold a row over the highlighted row, asked as the highlight moves,
+  // the key of the row it was asked for and the answer, so the bar shows Actions and its key opens
+  // the pane only where there is something in it, Milos's rule of 2026-12-01.
+  private var actionsAsked: String?
+  private var actionsEmpty = false
   // The status the last redraw showed, so a redraw for the bar alone keeps it.
   private var status: String?
   // Each file's icon once it has been drawn, so a row is sent with its icon whenever it has one.
@@ -905,6 +910,11 @@ public final class Stage {
     self.status = status
     var state = ViewState()
     state.bottomBar = infoOpen ? (infoBar ?? bar) : bar
+    askActions()
+    if actionsEmpty, var resting = state.bottomBar {
+      resting.right.removeAll { $0.action == "openActionsPane" }
+      state.bottomBar = resting
+    }
     state.infoOpen = infoOpen && bar != nil
     state.placeholder = level?.placeholder ?? ""
     state.highlight = highlight
@@ -1266,30 +1276,59 @@ public final class Stage {
       !rows[highlight - 1].inert else { return }
     closeInfo()
     let pick = Pick(key: rows[highlight - 1].key, query: text)
-    let candidates = bars.actions.filter { runnable($0) }
     actionsGeneration += 1
     let mine = actionsGeneration
     Task {
-      // A source that answers for its own actions says which apply and what each is called, the
-      // Lua pane's answer for a hosted list, step 3.3b. The primary stays, Return on the row.
-      let answered = await source.actions(on: pick)
-      var kept: [Bars.ActionRow] = []
-      for var row in candidates {
-        if let answered {
-          guard row.verb == "insertSelected" || answered[row.verb] != nil else { continue }
-          if let word = answered[row.verb], row.verb != "insertSelected" { row.row.title = word }
-          kept.append(row)
-          continue
-        }
-        if let gate = row.applies, !(await source.applies(gate, on: pick)) { continue }
-        // The row's word over this row, Copy Folder over a folder, the Lua pane's labels.
-        if let word = await source.label(row.verb, on: pick) { row.row.title = word }
-        kept.append(row)
-      }
+      let kept = await self.paneRows(source, on: pick)
       guard mine == self.actionsGeneration, self.panel.isVisible, self.actionsPane == nil else { return }
+      guard !kept.isEmpty else { return }
       self.actionsPane = ActionsPane(rows: kept, shown: Array(kept.indices), lit: kept.isEmpty ? 0 : 1,
         savedText: self.text, savedHighlight: self.highlight)
       self.panel.setText("")
+      self.apply(status: self.status)
+    }
+  }
+
+  // The rows the actions pane holds over a row, the share's rows this source can run, kept where
+  // they apply and worded for the row.
+  private func paneRows(_ source: any ListSource, on pick: Pick) async -> [Bars.ActionRow] {
+    let candidates = bars.actions.filter { runnable($0) }
+    // A source that answers for its own actions says which apply and what each is called, the
+    // Lua pane's answer for a hosted list, step 3.3b.
+    let answered = await source.actions(on: pick)
+    var kept: [Bars.ActionRow] = []
+    for var row in candidates {
+      if let answered {
+        guard row.verb == "insertSelected" || answered[row.verb] != nil else { continue }
+        if let word = answered[row.verb], row.verb != "insertSelected" { row.row.title = word }
+        kept.append(row)
+        continue
+      }
+      if let gate = row.applies, !(await source.applies(gate, on: pick)) { continue }
+      // The row's word over this row, Copy Folder over a folder, the Lua pane's labels.
+      if let word = await source.label(row.verb, on: pick) { row.row.title = word }
+      kept.append(row)
+    }
+    return kept
+  }
+
+  // Asks, once per highlighted row, whether the actions pane would hold anything there, and redraws
+  // the bar when the answer changes. A row with nothing, or no row at all, shows no Actions.
+  private func askActions() {
+    guard bars.panelBar != nil, actionsPane == nil, let source else { return }
+    guard highlight >= 1, highlight <= rows.count, !rows[highlight - 1].inert else {
+      actionsAsked = nil
+      if !actionsEmpty { actionsEmpty = true; apply(status: status) }
+      return
+    }
+    let pick = Pick(key: rows[highlight - 1].key, query: text)
+    let asked = pick.key + "\u{1}" + pick.query
+    guard asked != actionsAsked else { return }
+    actionsAsked = asked
+    Task {
+      let empty = await self.paneRows(source, on: pick).isEmpty
+      guard self.actionsAsked == asked, empty != self.actionsEmpty else { return }
+      self.actionsEmpty = empty
       self.apply(status: self.status)
     }
   }
