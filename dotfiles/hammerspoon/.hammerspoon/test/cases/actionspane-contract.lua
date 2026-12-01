@@ -59,7 +59,8 @@ for _, r in ipairs(ordered) do titles[#titles + 1] = r.title end
 check("Back and the primary lead, then plain verbs, then each section in declared order",
   table.concat(titles, ",") == "Back,Apply,Plain,Manage one,Manage two,Layout one", table.concat(titles, ","))
 
--- A verb on the same action as the secondary is the secondary on a second key, listed once.
+-- A verb on the same action as the secondary is the secondary on a second key, and the secondary is
+-- never a row, since the bottom bar already shows it, Milos's rule of 2026-12-01.
 do
   local plan = { contexts = { demo = { bindings = {
     { shared = "primary", action = "insertSelected", key = "i", description = "Open" },
@@ -70,7 +71,7 @@ do
   local rows = hints.rowsFor("demo", plan, {})
   local reveals = 0
   for _, r in ipairs(rows) do if r.action == "reveal" then reveals = reveals + 1 end end
-  check("the secondary's action is listed once though a key also names it", reveals == 1)
+  check("the secondary's action is never a row, though a key also names it", reveals == 0)
 end
 
 -- The secondary may carry applies, the same field a verb of extra takes, and it reaches the panel's
@@ -91,5 +92,5 @@ do
   local rows = hints.rowsFor("demo", { contexts = { demo = block } }, {})
   local listed
   for _, r in ipairs(rows) do if r.shared == "secondary" then listed = r end end
-  check("and so does its row in the panel", listed and listed.applies == "isEntry")
+  check("and the panel lists no row for it", listed == nil)
 end

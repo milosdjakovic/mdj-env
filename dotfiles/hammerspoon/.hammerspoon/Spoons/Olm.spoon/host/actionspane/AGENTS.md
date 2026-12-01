@@ -88,7 +88,9 @@ the next section gives. The correction was owed the moment a picker grew a page 
 verbs are gated off, since the panel was listing two rows that did nothing, and it belonged in
 `rowsFor` because that is the function whose gate the hint bar, and now the bottom bar's
 `bottomBarModel`, already read the same answer from. Since the bottom bar landed the panel also
-lists the primary and the secondary right after Back, with the same live labels the bar shows.
+listed the primary and the secondary right after Back, with the same live labels the bar shows,
+until 2026-12-01, when Milos ruled that a row repeating a key the bar already shows has no reason
+to be there, so the panel lists neither.
 
 Keeping them out here is what makes verbsIn a statement about the declarations themselves,
 a fact that only changes when a manifest or actionKinds changes, rather than a

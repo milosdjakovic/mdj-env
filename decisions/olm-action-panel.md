@@ -262,3 +262,15 @@ popover, words retired by `decisions/olm-names.md` on 2026-11-02 in favour of th
 the floating pane. Both now use the current words. The context's `panel` list keeps its name, since
 that is still the identifier in `lib/surface.lua` and `lib/hints.lua`. Found by an audit against
 the repo on 2026-11-16.
+
+### 2026-12-01 11:20, the primary and the secondary leave the actions pane
+
+Milos, trying Workspaces: the actions pane repeated what the list does on Return and Command and
+Return, and Olm should settle that in the core rather than any list declaring around it, since the
+bottom bar already shows both keys. `rowsFor` in `lib/hints.lua` now lists neither, so the pane is
+Back and the verbs. It is the one function both choosers and Olm.app's share read, so every list
+follows with no plugin touched. A list whose pane would hold nothing beyond those two already lost
+its Actions through `dropIdleActionsPanes`, which is unchanged. While the pane is open Command and
+Return now does nothing, since the pane lists no row for it, the rule every other list key follows
+there. The entry of 2026-10-23 that put the two rows in the pane is superseded by this one.
+

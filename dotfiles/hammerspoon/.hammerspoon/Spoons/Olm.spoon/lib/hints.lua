@@ -453,7 +453,6 @@ function obj.rowsFor(contextName, plan, deps, hosted)
   if not ctx then return rows end
   local kinds = obj.actionKinds(plan, deps and deps.kinds)
   local labels = deps and deps.labelsFor and deps.labelsFor(contextName) or nil
-  local sharedListed = {}
   -- The context's bindings and then its panel verbs, the actions pane's alone, which carry no key.
   local candidates, secondaryAction = {}, nil
   for _, b in ipairs(ctx.bindings) do
@@ -464,10 +463,12 @@ function obj.rowsFor(contextName, plan, deps, hosted)
   for _, b in ipairs(candidates) do
     -- A shared binding is listed only as the primary or the secondary, once each, since the
     -- secondary sits on two keys and a shared verb's action may be classified a verb elsewhere.
+    -- The primary and the secondary are never rows. The bottom bar already shows both on Return
+    -- and Command and Return, so a row for either only repeats a key on screen, Milos's rule of
+    -- 2026-12-01, and the pane lists only what the bar does not.
     local listed
     if b.shared == "primary" or b.shared == "secondary" then
-      listed = not sharedListed[b.shared]
-      sharedListed[b.shared] = true
+      listed = false
     elseif b.key == nil then
       listed = true
     else
@@ -508,9 +509,10 @@ function obj.rowsFor(contextName, plan, deps, hosted)
   return obj.sectioned(rows)
 end
 
--- The panel's rows in the order docs/PLAN-ACTION-PANEL.md gives, Back, the primary and the
--- secondary first whatever their section, then the verbs with no section, then each section in
--- the order its first verb was declared, every row keeping its declared place inside its group.
+-- The panel's rows in the order docs/PLAN-ACTION-PANEL.md gives, Back first, and the primary and
+-- the secondary next whatever their section should a caller hand them in, though rowsFor no
+-- longer does, then the verbs with no section, then each section in the order its first verb was
+-- declared, every row keeping its declared place inside its group.
 function obj.sectioned(rows)
   local lead, plain, order, groups = {}, {}, {}, {}
   for _, row in ipairs(rows) do

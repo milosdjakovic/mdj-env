@@ -694,12 +694,13 @@ beside the info icon, `bottomBarModel`'s `keysChord`, which follows a person's m
 when both keys are freed, and the icon and the chord light and hit as one group. It is not a Hyper key since macOS takes Hyper and slash before any event tap, and it
 reaches a list only where the Show Help menu shortcut is off, which `src/setup-macos-shortcuts.sh`
 sees to. Both move and free in the `lists` section like
-every shared verb. The actions pane lists Back, the primary, the secondary and then the verbs.
-The primary row reads Return and the secondary row Command and Return, the keys a person presses,
-and the info pane spells the primary as Return alone. Every row carries an icon. A
-surface's `primary` and `secondary` may name one of the manifest's icons like an extra row, and one
-naming none takes Olm's own, `primary` and `secondary` in the actions pane's manifest beside `back`. No icon is the Return glyph, since the row's cap already shows Return, so Olm's own primary is
-`play`.
+every shared verb. The actions pane lists Back and then the verbs, never the primary or the
+secondary, since the bottom bar already shows both on Return and Command and Return and a row for
+either only repeated a key on screen, Milos's rule of 2026-12-01. `rowsFor` decides it once, so
+every list in both choosers and in Olm.app follows it and no plugin declares anything for it. The
+info pane spells the primary as Return alone. Every row carries an icon. A surface's `primary` and
+`secondary` may still name one of the manifest's icons, and Olm's own, `primary` and `secondary` in
+the actions pane's manifest beside `back`, stay for the bar.
 
 The canvas view draws the info pane and the actions pane as floating panes since 2026-10-30, the
 canvas clone of the swift chooser's `native/FloatingPane.swift`, one drawing routine for both in

@@ -234,8 +234,8 @@ do
   local verbs = {}
   for _, r in ipairs(open.actions or {}) do verbs[#verbs + 1] = r.action end
   -- This plan names no kinds, so rowsFor keeps every binding, the chordless leave among them.
-  eq(table.concat(verbs, ",", 1, 3), "insertSelected,reveal,peekPreview",
-    "appShare: the pane's rows in rowsFor's order, Back left out, each its routed verb")
+  eq(table.concat(verbs, ",", 1, 2), "peekPreview,leave",
+    "appShare: the pane's rows in rowsFor's order, Back, the primary and the secondary left out")
 
   -- The actions pane's own input field rides on the open bar, its placeholder from the pane, and
   -- never on the bar at rest.

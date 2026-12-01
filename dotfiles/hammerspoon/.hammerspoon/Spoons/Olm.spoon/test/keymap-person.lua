@@ -1508,10 +1508,11 @@ do
   eq(live.state ~= gated.state, true, "bottomBar: and a label changing changes the state")
   local panel = {}
   for _, row in ipairs(hints.rowsFor("bar", plan, deps)) do panel[#panel + 1] = tostring(row.action) .. "=" .. row.title end
-  eq(table.concat(panel, ","), "nil=Back,insertSelected=Choose 4 Files,uninstall=Uninstall 4,deleteSelected=Delete",
-    "actions pane: Back, the primary and the secondary with their live labels, then the verbs")
+  eq(table.concat(panel, ","), "nil=Back,deleteSelected=Delete",
+    "actions pane: Back and the verbs, never the primary or the secondary the bottom bar already shows")
   labels = { secondary = "" }
   eq(hints.bottomBarModel("bar", plan, deps).right[2].label, "Uninstall", "bottomBar: an empty label falls back to the description")
+
 
   local bare = barList({ primary = { action = "open" } })
   keymap.applyLists({ bare = bare }, {}, { listLeader = "hyper", keycodes = LIST_KEYCODES })
@@ -1583,15 +1584,16 @@ do
 
   local rows = {}
   for _, row in ipairs(hints.rowsFor("bar", plan, deps)) do rows[#rows + 1] = tostring(row.action) end
-  eq(table.concat(rows, ","), "nil,insertSelected,uninstall,deleteSelected", "panel rows: the secondary is listed once")
+  eq(table.concat(rows, ","), "nil,deleteSelected", "panel rows: neither the primary nor the secondary is a row")
   local spelled = {}
   for _, row in ipairs(hints.rowsFor("bar", plan, deps)) do
     spelled[#spelled + 1] = tostring(txt(row.chord)) .. "/" .. tostring(row.icon) .. "/" .. tostring(row.owner)
   end
-  eq(table.concat(spelled, ","), "\u{232B}/back/panel,\u{21A9}/primary/panel,\u{2318}\u{21A9}/secondary/panel,\u{2726}D/nil/nil",
-    "panel rows: the primary reads Return, the secondary Command and Return, and both take Olm's own icons")
+  eq(table.concat(spelled, ","), "\u{232B}/back/panel,\u{2726}D/nil/nil",
+    "panel rows: Back and the verb with its own chord")
   local mine = barList({ primary = { action = "insertSelected", icon = "paste" },
-    secondary = { action = "uninstall", icon = "trash" } })
+    secondary = { action = "uninstall", icon = "trash" },
+    extra = { { key = "r", action = "reveal", icon = "folder", description = "Reveal" } } })
   keymap.applyLists({ mine = mine }, {}, { listLeader = "hyper", keycodes = LIST_KEYCODES })
   local ownIcons = {}
   for _, row in ipairs(hints.rowsFor("mine", { contexts = { mine = mine } },
@@ -1599,7 +1601,7 @@ do
       owners = { mine = "minePlugin" } })) do
     ownIcons[#ownIcons + 1] = tostring(row.icon) .. "/" .. tostring(row.owner)
   end
-  eq(table.concat(ownIcons, ","), "back/panel,paste/minePlugin,trash/minePlugin",
+  eq(table.concat(ownIcons, ","), "back/panel,folder/minePlugin",
     "panel rows: an icon the surface names is read against the plugin that owns the list")
   eq(surface.validate("bar", { primary = { action = "open", icon = 3 } }), false, "icons: a primary icon that is no key is refused")
   eq(surface.validate("bar", { primary = { action = "open" }, secondary = { action = "go", icon = "trash" } }), true,
@@ -1619,7 +1621,7 @@ do
   local rows = {}
   for _, row in ipairs(hints.rowsFor("two", { contexts = { one = one, two = two } }, { leaderName = kbd.Hyper,
     chordLabel = spell })) do rows[#rows + 1] = tostring(row.action) end
-  eq(table.concat(rows, ","), "nil,insertSelected,reveal", "kinds: the other list's panel lists its verb")
+  eq(table.concat(rows, ","), "nil,reveal", "kinds: the other list's panel lists its verb")
 end
 
 -- Every handler in the dispatch table tells onAction first, routed and exception alike, which is
