@@ -301,9 +301,12 @@ end
 -- Whether a verb applies to the row the panel was opened over, asked of the plugin's surface
 -- method its applies names, docs/PLAN-ACTION-PANEL.md. A verb naming none always applies, and so
 -- does one the surface cannot answer, since a verb hidden by a typo is worse than one shown.
-function obj:_applies(row)
+-- item and contextName default to what toggle captured, and hasRows hands in the row under the
+-- highlight while the panel is closed.
+function obj:_applies(row, item, contextName)
   if not row.applies or type(self._call) ~= "function" then return true end
-  local ok, answer, found = pcall(self._call, row.applies, self._capturedItem, self._contextName)
+  if item == nil then item = self._capturedItem end
+  local ok, answer, found = pcall(self._call, row.applies, item, contextName or self._contextName)
   if ok and found == false then return true end
   if not ok then
     self._log.w(string.format("ActionsPane applies '%s' raised, the verb stays listed, %s",
@@ -721,10 +724,42 @@ function obj:toggle(contextName, hosted)
     instance:setMatcher(matcher, nil)
   end
   local floats = type(instance.floatsActionsPane) == "function" and instance:floatsActionsPane() == true
-  self._panelRows = self:_buildRows(contextName, hosted, floats)
+  local rows = self:_buildRows(contextName, hosted, floats)
+  -- A pane with no verb for the row under the highlight does not open, since the bar shows no
+  -- Actions there either, Milos's rule of 2026-12-01, the same answer hasRows gives the bar.
+  local anyVerb = false
+  for _, row in ipairs(rows) do
+    if row.item and row.item.action ~= nil then anyVerb = true break end
+  end
+  if not anyVerb then
+    self._capturedItem, self._contextName, self._capturedRow, self._capturedQuery = nil, nil, nil, nil
+    if self._capturedSearch ~= nil then
+      instance:setMatcher(matcher, self._capturedSearch)
+      self._capturedSearch = nil
+    end
+    return
+  end
+  self._panelRows = rows
   self._openInstance = instance
   instance:setQuery("")
   instance:refresh(true)
+end
+
+--- ActionsPane:hasRows(contextName, hosted) -> boolean
+--- Method
+--- Whether the pane would list a verb for the row highlighted in the showing list now, asked by
+--- the bottom bar so Actions shows only where opening the pane has something to offer, Milos's
+--- rule of 2026-12-01. Back is not a verb. Answers true when no list is showing or the panel is
+--- open, since only a showing list has a row to ask about.
+function obj:hasRows(contextName, hosted)
+  if self._openInstance or not self._rowsFor then return true end
+  local instance = self:_findShowing()
+  if not instance then return true end
+  local item = instance:selectedItem()
+  for _, r in ipairs(self:rowsFor(contextName, hosted)) do
+    if r.action ~= nil and self:_applies(r, item, contextName) then return true end
+  end
+  return false
 end
 
 -- The panel's own row for an action, a verb listed at its top level, or nil while the panel is
@@ -776,7 +811,8 @@ function obj:confirmAction(contextName, action)
   if self._openInstance then return false end
   self:toggle(contextName)
   local instance = self._openInstance
-  if not instance then return false end
+  -- The pane refusing to open, no verb fitting the row, still answers the key, running nothing.
+  if not instance then return self:_findShowing() ~= nil end
   local item = self:_rowFor(action)
   if not (item and item.confirm) then
     self:_leave(instance, nil)

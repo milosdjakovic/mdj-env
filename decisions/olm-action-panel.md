@@ -284,3 +284,14 @@ choosers, the fallback, still show it per list, and are owed the same rule. An e
 this session took Milos's "Hyper and O does nothing" for the Obsidian app key. It was this key, the
 actions pane's, over an open list, which is why Olm.app's key log never held an O.
 
+### 2026-12-01 12:30, the Lua choosers follow, Actions per row there too
+
+Milos asked for the fallback to match. `bottomBarModel` in `lib/hints.lua` now asks
+`deps.actionsPaneHasRows` and leaves Actions off the bar when it answers false, and keeps the list's
+verbs out of the info pane there too, since none of them applies to that row. The root answers it
+through `ActionsPane:hasRows`, which runs the same rows and the same `applies` the pane runs on
+opening, against the row under the highlight, and resolves a hosted scope the way the open key does.
+The bar's quarter second poll keeps it current as the highlight moves. `ActionsPane:toggle` no
+longer opens a pane with no verb for the row, so the key is inert where the bar shows no Actions,
+which is what Olm.app's stage does. The entry of 11:40 saying the Lua choosers were owed this is
+answered here.

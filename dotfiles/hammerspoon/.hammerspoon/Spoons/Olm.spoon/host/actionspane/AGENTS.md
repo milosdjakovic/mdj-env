@@ -376,3 +376,13 @@ so Hyper and I chooses the highlighted pane row at the top level and inside a le
 the list's own `insertSelected`, which asks the pane's intercept as Return does. Claimed, it chose
 the pane's primary row whatever was highlighted, and inside a level, where nothing is claimed, it
 looked dead.
+
+## A pane with no verb for the row does not open
+
+Since 2026-12-01 `toggle` refuses to open a pane whose rows hold no verb for the highlighted row,
+Back being no verb, and `hasRows` answers the same question while the pane is closed, which the
+bottom bar asks through the root so Actions shows only where its key opens something. Both read
+the same `rowsFor` and the same `_applies`, `_applies` taking the item explicitly so `hasRows` can
+ask about the row under the highlight without capturing anything. `confirmAction` still answers
+the key when the pane refuses, running nothing. Olm.app's stage does the same,
+`decisions/olm-action-panel.md` has it.

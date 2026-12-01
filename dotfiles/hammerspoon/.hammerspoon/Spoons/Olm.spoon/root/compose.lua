@@ -2581,6 +2581,21 @@ function obj.run(olm, cfg)
     -- table when it is open on no row, and nil while it is closed, so the bottom bar describes the
     -- panel the person is looking at rather than the list it borrowed. Read late, like the stage.
     actionsPane = function() return actionsPaneShowingRow() end,
+    -- Whether the actions pane has a verb for the highlighted row, so the bar shows Actions only
+    -- where its key opens something, asked the way openActionsPane resolves a hosted scope.
+    actionsPaneHasRows = function(contextName)
+      local panel = modules and modules[plan.identity.actionspane or "actionspane"]
+      if not (panel and panel.hasRows) then return true end
+      if contextOwners and contextOwners[contextName] == (plan.identity.launcher or "launcher") then
+        local queryScopeModule = modules[plan.identity.queryscope or "queryscope"]
+        local launcherModule = modules[plan.identity.launcher or "launcher"]
+        if queryScopeModule and launcherModule then
+          local scope = queryScopeModule:resolve(launcherModule:currentQuery())
+          if scope then return panel:hasRows(scope.name, scope.verbs or {}) end
+        end
+      end
+      return panel:hasRows(contextName)
+    end,
     -- The title of a level a verb opened in the actions pane, which heads it in the floatingPane.
     actionsPaneTitle = function()
       local panel = modules and modules[plan.identity.actionspane or "actionspane"]

@@ -405,7 +405,7 @@ end
 -- and answers nothing (false) for either beforehand, since there is no original to fall
 -- through to and the panel is not yet open.
 do
-  local ap = configuredPanel({ demo = {} })
+  local ap = configuredPanel({ demo = { { action = "doThing", title = "Do Thing" } } })
   local config = fakeConfig({ intercept = OMIT, back = OMIT })
   local instance = fakeInstance({ showing = true })
   ap:decorate(instance, config)
@@ -677,7 +677,7 @@ end
 -- pane keeps showing the item the panel was opened over, and reaches the original as always
 -- while the panel is closed.
 do
-  local ap = configuredPanel({ demo = {} })
+  local ap = configuredPanel({ demo = { { action = "doThing", title = "Do Thing" } } })
   local config, calls = fakeConfig()
   local instance = fakeInstance({ showing = true })
   ap:decorate(instance, config)
@@ -708,7 +708,7 @@ end
 -- A panel row reaching onSelect is a defect, since intercept should have answered first and
 -- kept it from ever completing, so this warns naming it rather than reaching the original.
 do
-  local ap, _, warnings = configuredPanel({ demo = {} })
+  local ap, _, warnings = configuredPanel({ demo = { { action = "doThing", title = "Do Thing" } } })
   local config, calls = fakeConfig()
   local instance = fakeInstance({ showing = true })
   ap:decorate(instance, config)
@@ -723,20 +723,21 @@ do
   )
 end
 
--- A context with no verbs, deps.rowsFor answering only its Back row, shows exactly one row,
--- the shape nine of the twelve real contexts take.
+-- A context with no verbs, deps.rowsFor answering only its Back row, does not open the pane, since
+-- the bar shows no Actions there either, Milos's rule of 2026-12-01, and hasRows says so.
 do
-  local ap = configuredPanel({ empty = { { title = "Back", chord = "⌫" } } })
+  local ap = configuredPanel({ empty = { { title = "Back", chord = "⌫" } },
+    demo = { { title = "Back", chord = "⌫" }, { action = "doThing", title = "Do Thing" } } })
   local config = fakeConfig()
   local instance = fakeInstance({ showing = true })
   ap:decorate(instance, config)
 
+  check("hasRows answers false for a context with Back alone", ap:hasRows("empty") == false)
+  check("and true for one with a verb", ap:hasRows("demo") == true)
   ap:toggle("empty")
-  local rows = config.rows("")
-  check(
-    "a context with no verbs answers exactly one row, Back alone",
-    #rows == 1 and rows[1].title == "Back"
-  )
+  check("a context with no verbs does not open the pane", not ap:isOpen())
+  ap:toggle("demo")
+  check("one with a verb does", ap:isOpen())
 end
 
 -- The panel filters its own rows by a plain case insensitive substring against the title when

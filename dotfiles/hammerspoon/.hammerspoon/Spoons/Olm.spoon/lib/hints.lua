@@ -238,6 +238,9 @@ end
 --- since a field key acts on the list rather than on a panel row, and the info pane lists only the
 --- keys that still mean something there, the shared ones and Back.
 ---
+--- deps.actionsPaneHasRows(contextName), optional, answers whether the actions pane would list a
+--- verb for the highlighted row, and Actions is left off the bar when it answers false.
+---
 --- keysChord is the key button's chord, shown beside it, nil when showInfo has no key, and
 --- infoIcon the button's own icon, a key and the manifest owner it is read against.
 ---
@@ -310,6 +313,13 @@ function obj.bottomBarModel(contextName, plan, deps)
     right[#right + 1] = { label = obj.labelFor(secondary, contextName, deps.liveLabels, labels),
       chord = obj.chordFor(secondary, deps), action = secondary.action, fit = true }
   end
+  -- Actions shows only where the pane has a verb for the row under the highlight, Milos's rule of
+  -- 2026-12-01, asked of deps.actionsPaneHasRows while the pane is closed. The list's verbs stay
+  -- out of the info pane then too, since none of them applies to that row.
+  local paneIdle = false
+  if panel and not panelRow and deps.actionsPaneHasRows and not deps.actionsPaneHasRows(contextName) then
+    panel, paneIdle = nil, true
+  end
   if panel then
     right[#right + 1] = { label = obj.labelFor(panel, contextName, deps.liveLabels, labels),
       chord = obj.chordFor(panel, deps), action = panel.action }
@@ -331,7 +341,7 @@ function obj.bottomBarModel(contextName, plan, deps)
   if keysAction ~= nil then onScreen[keysAction] = true end
   local kept = {}
   for _, k in ipairs(keys) do
-    if (k.action == nil or not onScreen[k.action]) and not (panel and k.verb) then
+    if (k.action == nil or not onScreen[k.action]) and not ((panel or paneIdle) and k.verb) then
       kept[#kept + 1] = { badges = k.badges, label = k.label, action = k.action }
     end
   end

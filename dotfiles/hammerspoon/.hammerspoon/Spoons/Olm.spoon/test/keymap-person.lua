@@ -1513,6 +1513,18 @@ do
   labels = { secondary = "" }
   eq(hints.bottomBarModel("bar", plan, deps).right[2].label, "Uninstall", "bottomBar: an empty label falls back to the description")
 
+  -- Actions shows only where the pane has a verb for the highlighted row, and the verbs stay out
+  -- of the info pane there too, Milos's rule of 2026-12-01.
+  local idleDeps = setmetatable({ actionsPaneHasRows = function() return false end }, { __index = deps })
+  local idle = hints.bottomBarModel("bar", plan, idleDeps)
+  local idleRight = {}
+  for _, r in ipairs(idle.right) do idleRight[#idleRight + 1] = tostring(r.action) end
+  eq(table.concat(idleRight, ","), "insertSelected,uninstall", "bottomBar: no Actions on a row the pane has no verb for")
+  local idleVerb = false
+  for _, k in ipairs(idle.keys) do if k.action == "deleteSelected" then idleVerb = true end end
+  eq(idleVerb, false, "bottomBar: and its verbs stay out of the info pane")
+  local busyDeps = setmetatable({ actionsPaneHasRows = function() return true end }, { __index = deps })
+  eq(#hints.bottomBarModel("bar", plan, busyDeps).right, 3, "bottomBar: and Actions where it has one")
 
   local bare = barList({ primary = { action = "open" } })
   keymap.applyLists({ bare = bare }, {}, { listLeader = "hyper", keycodes = LIST_KEYCODES })
