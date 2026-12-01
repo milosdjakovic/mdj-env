@@ -145,6 +145,11 @@ public actor NativeLauncher: ListSource {
       var count: UInt32 = 0
       CGGetActiveDisplayList(0, nil, &count)
       return count > 1
+    // host/bridge's own rows. This launcher is the app's, so the app is running and ready, and
+    // Quit Olm App and Olm Settings show, which hiding them as unknown gates had lost, found by
+    // Milos on 2026-12-01. App Launcher opens this same launcher, so it stays out.
+    case "olmAppRunning", "olmAppReady": return true
+    case "olmAppLauncher": return false
     default: return nil
     }
   }

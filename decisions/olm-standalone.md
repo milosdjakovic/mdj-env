@@ -2261,3 +2261,12 @@ plugin's pure half, `test/fixtures/workspaces/model.json` records 142 cases from
 a field the app does not know survives every change. Nothing is wired into the app yet, so
 `swift build --product Olm` is unchanged. `decisions/olm-workspaces.md` has the two orders that
 became fixed.
+
+### 2026-12-01 17:45, Olm.app's launcher hid Quit Olm App and Olm Settings
+
+Found by Milos, who typed quit olm into the app's launcher and got No results. The catalog share
+carries host/bridge's rows gated on `olmAppRunning` and `olmAppReady`, and the app's launcher shows
+a gated row only for a gate it answers itself, which was `multipleDisplays` alone, so both rows
+were hidden as unknown gates and logged once. The app answers them now, true, since its own
+launcher being open means it runs, and `olmAppLauncher` false, since App Launcher opens the same
+launcher. Choosing either still runs the Lua action over the bridge, as before.
