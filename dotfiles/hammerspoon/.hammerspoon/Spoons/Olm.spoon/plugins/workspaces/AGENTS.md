@@ -96,6 +96,17 @@ the pathwatcher.
 and an apply through `hs.application:allWindows` may pair a recorded window with one on another
 Space. Named rather than fixed, as before.
 
+## The pure half is one file, held to Olm.app's port
+
+Since 2026-12-01, step 6.4a of `docs/PLAN-STANDALONE.md`, everything that decides an answer from
+plain values lives in `model.lua`: roles and their words, availability, unit rects, landing,
+pairing, statuses, the report, every change to the layouts file and every row. The engine keeps
+only what touches `hs.screen` and `hs.window`, the store only the file and its cache, and the
+chooser only the levels. `test/workspaces-record.lua` records `test/fixtures/workspaces/model.json`
+from it, and the dry gate and Olm.app's `olm-fixtures` both replay that file, so a change to a row's
+words or to what Update keeps lands here and is recorded again, never written twice.
+`docs/DESIGN-APP-WORKSPACES.md` has the port.
+
 ## No restow
 
 These files live inside an already symlinked spoon, so they resolve through the existing link.

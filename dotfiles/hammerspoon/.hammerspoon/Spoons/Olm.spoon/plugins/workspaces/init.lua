@@ -41,6 +41,7 @@ local function load(name)
   end
   return chunk()
 end
+local model = load("model.lua")
 local engine = load("engine.lua")
 local store = load("store.lua")
 obj.chooser = load("chooser.lua")
@@ -69,23 +70,7 @@ function obj:init()
   return self
 end
 
--- What each apply outcome says on the report, one short phrase per app.
-local function statusDetail(row)
-  if row.status == "placed" then
-    return row.recorded == 1 and "placed" or (row.recorded .. " windows placed")
-  elseif row.status == "partial" then
-    return row.placed .. " of " .. row.recorded .. " windows placed"
-  elseif row.status == "notOpen" then
-    return "not open"
-  elseif row.status == "noWindow" then
-    return "open, no window"
-  elseif row.status == "noDisplay" then
-    return "its display is not attached"
-  elseif row.status == "refused" then
-    return "would not move"
-  end
-  return ""
-end
+local statusDetail = model.statusDetail
 
 -- Everything the chooser is allowed to know, and the one place the engine and the store are
 -- joined. Every write flushes at once, since each is a person's own act, and the answer to a
@@ -102,30 +87,8 @@ function obj:_buildApi()
 
   -- Every layout, available ones first, each carrying what the top level row needs.
   local function list()
-    local attached = engine.attached()
-    local out = {}
-    for _, layout in ipairs(self._store and self._store:list() or {}) do
-      local included, excluded = 0, 0
-      for _, app in ipairs(layout.apps or {}) do
-        if app.excluded then excluded = excluded + 1 else included = included + 1 end
-      end
-      local available, reason = engine.availability(layout, attached)
-      out[#out + 1] = {
-        id = layout.id,
-        name = layout.name,
-        taken = layout.taken,
-        topology = engine.topologyLabel(layout.topology),
-        apps = included,
-        excluded = excluded,
-        available = available,
-        reason = reason,
-      }
-    end
-    table.sort(out, function(a, b)
-      if a.available ~= b.available then return a.available end
-      return a.name:lower() < b.name:lower()
-    end)
-    return out
+    if not self._store then return {} end
+    return model.summaries(self._store:all(), engine.attached())
   end
 
   return {
@@ -149,34 +112,14 @@ function obj:_buildApi()
       return engine.topologyLabel({ internal = attached.internal, externals = attached.externals })
     end,
 
-    -- One layout's apps, each with the app's name, its icon, whether it is excluded, and where
-    -- its windows sit, sorted with the included ones first so the excluded read as a tail.
+    -- One layout's apps, each with the app's name, whether it is excluded, and where its windows
+    -- sit, sorted with the included ones first so the excluded read as a tail.
     apps = function(id)
-      local layout = self._store and self._store:get(id)
-      local out = {}
-      for _, app in ipairs((layout or {}).apps or {}) do
-        local displays, seen = {}, {}
-        for _, w in ipairs(app.windows or {}) do
-          if type(w.display) == "string" and not seen[w.display] then
-            seen[w.display] = true
-            displays[#displays + 1] = engine.roleLabel(w.display)
-          end
-        end
-        out[#out + 1] = {
-          bundle = app.bundle,
-          name = app.name or app.bundle,
-          icon = appIcon(app.bundle),
-          excluded = app.excluded == true,
-          windows = #(app.windows or {}),
-          displays = table.concat(displays, " and "),
-        }
-      end
-      table.sort(out, function(a, b)
-        if a.excluded ~= b.excluded then return b.excluded end
-        return a.name:lower() < b.name:lower()
-      end)
-      return out
+      return model.apps(self._store and self._store:get(id))
     end,
+
+    -- An app's own icon, or nil for the generic mark.
+    icon = appIcon,
 
     exists = function(name) return self._store ~= nil and self._store:nameExists(name) end,
 
@@ -205,20 +148,13 @@ function obj:_buildApi()
       local available, reason = engine.availability(layout)
       if not available then return false, reason end
       local report = engine.apply(layout)
-      local rows = {}
       for _, r in ipairs(report) do
         log.i(string.format("apply '%s', %s, %s", layout.name, r.name, statusDetail(r)))
-        if r.status ~= "placed" then
-          rows[#rows + 1] = {
-            icon = appIcon(r.bundle),
-            label = r.name,
-            detail = statusDetail(r),
-            dim = r.status == "notOpen",
-          }
-        end
       end
-      if #rows > 0 and self._report then
-        self._report({ title = layout.name .. ", not placed", rows = rows })
+      local shown = model.report(layout.name, report)
+      if shown and self._report then
+        for _, r in ipairs(shown.rows) do r.icon = appIcon(r.bundle) end
+        self._report(shown)
       end
       return true
     end,

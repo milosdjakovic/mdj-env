@@ -28,138 +28,84 @@
 
 local E = {}
 
-local OWN_BUNDLE = "org.hammerspoon.Hammerspoon"
-local BUILTIN_UUID = "37D8832A-2D66-02CA-B9F7-8F30A301B230"
-local TOLERANCE = 5
+-- The pure half, shared with Olm.app's port through test/fixtures/workspaces.
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "model.lua"))()
 
 --------------------------------------------------------------------------------
 -- Displays and roles
 --------------------------------------------------------------------------------
 
-local function isBuiltin(screen)
-  if screen:getUUID() == BUILTIN_UUID then return true end
-  local name = screen:name() or ""
-  return name:find("Built%-in") ~= nil or name == "Color LCD"
+E.externalRole = model.externalRole
+E.topologyLabel = model.topologyLabel
+E.roleLabel = model.roleLabel
+
+local function rect(f) return { x = f.x, y = f.y, w = f.w, h = f.h } end
+
+-- Every attached display as the model reads one, and the hs.screen behind each id.
+local function screens()
+  local list, byId = {}, {}
+  for _, s in ipairs(hs.screen.allScreens()) do
+    local f = s:fullFrame()
+    list[#list + 1] = { id = s:id(), uuid = s:getUUID(), name = s:name(), x = f.x, y = f.y, w = f.w, h = f.h }
+    byId[s:id()] = s
+  end
+  return list, byId
 end
 
---- E.externalRole(i) -> string
---- The role name of the i-th external display counted left to right, "external" for the first
---- so the common single external case reads plainly in the file.
-function E.externalRole(i)
-  return i == 1 and "external" or ("external" .. i)
-end
-
---- E.attached() -> { internal = bool, externals = n, byRole = { role = hs.screen } }
+--- E.attached() -> { internal = bool, externals = n, byRole = { role = hs.screen }, screens }
 --- The displays attached right now, the built in panel under "internal" and every other one
 --- under an external role in left to right order. Read fresh on every call, since a snapshot and
 --- an apply are each one person's key press and a cached answer could only ever be stale.
 function E.attached()
-  local internal, externals = nil, {}
-  for _, s in ipairs(hs.screen.allScreens()) do
-    if not internal and isBuiltin(s) then internal = s else externals[#externals + 1] = s end
-  end
-  table.sort(externals, function(a, b)
-    local fa, fb = a:fullFrame(), b:fullFrame()
-    if fa.x ~= fb.x then return fa.x < fb.x end
-    return fa.y < fb.y
-  end)
+  local list, byId = screens()
+  local roles = model.roles(list)
   local byRole = {}
-  if internal then byRole.internal = internal end
-  for i, s in ipairs(externals) do byRole[E.externalRole(i)] = s end
-  return { internal = internal ~= nil, externals = #externals, byRole = byRole }
-end
-
---- E.topologyLabel(t) -> string
---- A topology in words, for a row's detail. t is { internal = bool, externals = n }.
-function E.topologyLabel(t)
-  t = t or {}
-  local n = t.externals or 0
-  local ext
-  if n == 1 then ext = "one external display"
-  elseif n == 2 then ext = "two external displays"
-  elseif n > 2 then ext = n .. " external displays" end
-  if t.internal and n == 0 then return "the built in display only" end
-  if t.internal then return "the built in display and " .. ext end
-  if n == 0 then return "no display" end
-  return ext .. ", lid closed"
-end
-
---- E.roleLabel(role) -> string
-function E.roleLabel(role)
-  if role == "internal" then return "the built in display" end
-  if role == "external" then return "the external display" end
-  local n = tonumber((role or ""):match("^external(%d+)$"))
-  if n then
-    local ordinal = ({ "second", "third", "fourth" })[n - 1] or (n .. "th")
-    return "the " .. ordinal .. " external display"
-  end
-  return "an unknown display"
-end
-
--- What a layout needs from the displays, the roles its included windows sit on.
-local function rolesNeeded(layout)
-  local needsInternal, externals = false, 0
-  for _, app in ipairs(layout.apps or {}) do
-    if not app.excluded then
-      for _, w in ipairs(app.windows or {}) do
-        if w.display == "internal" then needsInternal = true end
-        local n = w.display == "external" and 1 or tonumber((w.display or ""):match("^external(%d+)$"))
-        if n and n > externals then externals = n end
-      end
-    end
-  end
-  return needsInternal, externals
+  for role, id in pairs(roles.byRole) do byRole[role] = byId[id] end
+  return { internal = roles.internal, externals = roles.externals, byRole = byRole, screens = list }
 end
 
 --- E.availability(layout, attached) -> available, reason
---- Whether every display a layout places a window on is attached right now. A layout taken on
---- the built in display alone applies just as well with an external plugged in, since the built
---- in display is still there, so availability is about what the layout needs rather than an
---- exact match of the topology it was taken under. The reason names what is missing.
+--- Whether every display a layout places a window on is attached right now, model.availability.
 function E.availability(layout, attached)
-  attached = attached or E.attached()
-  local needsInternal, externals = rolesNeeded(layout)
-  if needsInternal and not attached.internal then
-    return false, "needs the built in display"
-  end
-  if externals > attached.externals then
-    if externals == 1 then return false, "needs an external display" end
-    return false, "needs " .. externals .. " external displays"
-  end
-  return true
+  return model.availability(layout, attached or E.attached())
 end
 
 --------------------------------------------------------------------------------
 -- Windows
 --------------------------------------------------------------------------------
 
--- A window worth recording or placing, standard and neither minimized nor fullscreen, and not
--- one of ours. The id is asked for first because a window object that outlived its window
--- answers nil to everything.
+-- A window worth recording or placing, standard and neither minimized nor fullscreen. Whose it
+-- is, never Olm's own, is asked of the app before its windows are read. The id is asked for
+-- first because a window object that outlived its window answers nil to everything.
 local function placeable(win)
   if win == nil or not win:id() then return false end
   if not win:isStandard() then return false end
   if win:isMinimized() or win:isFullScreen() then return false end
-  local app = win:application()
-  if app and app:bundleID() == OWN_BUNDLE then return false end
   return true
-end
-
-local function round4(v)
-  return math.floor((tonumber(v) or 0) * 10000 + 0.5) / 10000
 end
 
 --- E.snapshot() -> { topology = { internal, externals }, apps = { { bundle, name, windows } } }
 --- What is open right now on the current Space, grouped by app and sorted by app name, each
 --- window as the role of the display it sits on and its frame as a unit rect of that display's
---- visible frame. Windows keep the order hs.window.allWindows answers them in, front to back,
---- which is the order apply falls back to when titles do not match.
+--- visible frame. Each app's windows keep the order it answers them in, front to back, which is
+--- the order apply falls back to when titles do not match.
+---
+--- Only regular apps are asked, the ones with a Dock icon, never every background process.
+--- hs.window.allWindows asks every running process in turn, 138 of them here on 2026-12-01, and
+--- took 1.66 seconds with Hammerspoon blocked throughout, where asking the 19 regular apps took
+--- 0.07 and found the same windows bar Hammerspoon's own console.
 function E.snapshot()
   local attached = E.attached()
   local roleOf = {}
   for role, s in pairs(attached.byRole) do roleOf[s:id()] = role end
   local byBundle, apps = {}, {}
-  for _, win in ipairs(hs.window.allWindows()) do
+  local windows = {}
+  for _, app in ipairs(hs.application.runningApplications()) do
+    if app:kind() == 1 and model.recordable(app:bundleID()) then
+      for _, win in ipairs(app:allWindows() or {}) do windows[#windows + 1] = win end
+    end
+  end
+  for _, win in ipairs(windows) do
     if placeable(win) then
       local app = win:application()
       local bundle = app and app:bundleID()
@@ -172,50 +118,23 @@ function E.snapshot()
           byBundle[bundle] = entry
           apps[#apps + 1] = entry
         end
-        local unit = screen:toUnitRect(win:frame())
         entry.windows[#entry.windows + 1] = {
           title = win:title() or "",
           display = role,
-          unit = { x = round4(unit.x), y = round4(unit.y), w = round4(unit.w), h = round4(unit.h) },
+          unit = model.unitRect(rect(win:frame()), rect(screen:frame())),
         }
       end
     end
   end
-  table.sort(apps, function(a, b) return a.name:lower() < b.name:lower() end)
+  model.sortApps(apps)
   return { topology = { internal = attached.internal, externals = attached.externals }, apps = apps }
 end
 
-local function sameFrame(a, b)
-  return math.abs(a.x - b.x) <= TOLERANCE and math.abs(a.y - b.y) <= TOLERANCE
-    and math.abs(a.w - b.w) <= TOLERANCE and math.abs(a.h - b.h) <= TOLERANCE
-end
-
-local function screenAt(x, y)
-  for _, s in ipairs(hs.screen.allScreens()) do
-    local fr = s:fullFrame()
-    if x >= fr.x and x < fr.x + fr.w and y >= fr.y and y < fr.y + fr.h then return s:id() end
-  end
-  return nil
-end
-
--- Set a frame and read it back. An app with a grid of its own, a terminal snapping to cell
--- boundaries or a window with a minimum size, never answers the exact frame and never will, so
--- a readback off by more than the tolerance still counts as landed as long as it landed on the
--- display that was asked for. Only a window macOS pushed onto some other display is a refusal.
-local function place(win, f)
-  local cur = win:frame()
-  if sameFrame(cur, f) then return true end
+-- Set a frame and read it back, landed as model.landed says.
+local function place(win, f, list)
+  if model.sameFrame(rect(win:frame()), f) then return true end
   win:setFrame(hs.geometry.rect(f.x, f.y, f.w, f.h), 0)
-  local after = win:frame()
-  if sameFrame(after, f) then return true end
-  local wanted = screenAt(f.x + f.w / 2, f.y + f.h / 2)
-  local got = screenAt(after.x + after.w / 2, after.y + after.h / 2)
-  return wanted ~= nil and wanted == got
-end
-
-local function validUnit(u)
-  if type(u) ~= "table" then return false end
-  return type(u.x) == "number" and type(u.y) == "number" and type(u.w) == "number" and type(u.h) == "number"
+  return model.landed(rect(win:frame()), f, list)
 end
 
 -- The standard windows of every running instance of a bundle, front to back, and whether the
@@ -232,79 +151,41 @@ local function liveWindows(bundle)
   return out, #running > 0
 end
 
--- Pair recorded windows with live ones. A title that matches exactly wins first, so two Chrome
--- windows go back to their own places rather than swapping, and whatever is left is paired in
--- order, front to back on both sides, since a title that changed with the tab is still most
--- likely the same window in the same place in the stack.
-local function pairWindows(recorded, live)
-  local pairs_, usedLive, usedRec = {}, {}, {}
-  for ri, r in ipairs(recorded) do
-    for li, w in ipairs(live) do
-      if not usedLive[li] and (r.title or "") ~= "" and w:title() == r.title then
-        pairs_[#pairs_ + 1] = { r, w }
-        usedLive[li], usedRec[ri] = true, true
-        break
-      end
-    end
-  end
-  local li = 1
-  for ri, r in ipairs(recorded) do
-    if not usedRec[ri] then
-      while li <= #live and usedLive[li] do li = li + 1 end
-      if li > #live then break end
-      pairs_[#pairs_ + 1] = { r, live[li] }
-      usedLive[li] = true
-    end
-  end
-  return pairs_
-end
-
 --- E.apply(layout) -> report
 --- Place every included app's windows where the layout recorded them and say what happened to
 --- each app. The report is a list, in the layout's own order, of
 ---   { bundle, name, status, placed, recorded }
---- where status is one of
----   "placed"      every recorded window found a live one and landed,
----   "partial"     some did, placed says how many of recorded,
----   "notOpen"     the app is not running, and it is left that way,
----   "noWindow"    the app is running with no standard window to place,
----   "noDisplay"   its windows sit on a display that is not attached,
----   "refused"     macOS would not put the window where it was asked.
---- Excluded apps are not in the report at all, since the layout does not speak for them.
+--- with status as model.status names it. Excluded apps are not in the report at all, since the
+--- layout does not speak for them.
 function E.apply(layout)
   local attached = E.attached()
   local report = {}
   for _, app in ipairs(layout.apps or {}) do
-    if not app.excluded then
-      local recorded = {}
-      for _, w in ipairs(app.windows or {}) do
-        if validUnit(w.unit) and type(w.display) == "string" then recorded[#recorded + 1] = w end
-      end
+    -- A layout taken before Olm's own windows were left out may still name them, and they are
+    -- passed over as if excluded, never moved.
+    if not app.excluded and model.recordable(app.bundle) then
+      local recorded = model.recorded(app)
       local row = { bundle = app.bundle, name = app.name or app.bundle, placed = 0, recorded = #recorded }
       local live, running = liveWindows(app.bundle)
-      if not running then
-        row.status = "notOpen"
-      elseif #live == 0 then
-        row.status = "noWindow"
-      else
-        local missing, refused = 0, 0
-        for _, pair in ipairs(pairWindows(recorded, live)) do
-          local r, win = pair[1], pair[2]
+      local missing, refused = 0, 0
+      if running and #live > 0 then
+        local titles, liveTitles = {}, {}
+        for i, r in ipairs(recorded) do titles[i] = r.title or "" end
+        for i, w in ipairs(live) do liveTitles[i] = w:title() or "" end
+        for _, p in ipairs(model.pair(titles, liveTitles)) do
+          local r, win = recorded[p[1]], live[p[2]]
           local screen = attached.byRole[r.display]
           if not screen then
             missing = missing + 1
-          elseif place(win, screen:fromUnitRect(hs.geometry.rect(r.unit.x, r.unit.y, r.unit.w, r.unit.h))) then
+          elseif place(win, model.fromUnit(r.unit, rect(screen:frame())), attached.screens) then
             row.placed = row.placed + 1
           else
             refused = refused + 1
           end
         end
-        if row.placed == #recorded then row.status = "placed"
-        elseif row.placed > 0 then row.status = "partial"
-        elseif missing > 0 then row.status = "noDisplay"
-        elseif refused > 0 then row.status = "refused"
-        else row.status = "partial" end
       end
+      row.status = model.status({ running = running, live = #live, placed = row.placed,
+        recorded = #recorded, missing = missing, refused = refused })
       report[#report + 1] = row
     end
   end

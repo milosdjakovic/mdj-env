@@ -538,6 +538,59 @@ local function runMenuSearch(case, file)
   return {}
 end
 
+-- workspaces.model, Workspaces' pure half, replayed against plugins/workspaces/model.lua as
+-- test/workspaces-record.lua recorded it, docs/DESIGN-APP-WORKSPACES.md.
+local wsModel = assert(loadfile(spoon .. "plugins/workspaces/model.lua"))()
+local function runWorkspaces(case)
+  local c = plain(case)
+  local got
+  if c.kind == "roles" then got = wsModel.roles(c.screens)
+  elseif c.kind == "topology" then got = wsModel.topologyLabel(c.topology)
+  elseif c.kind == "role" then got = wsModel.roleLabel(c.role)
+  elseif c.kind == "availability" then
+    local ok, reason = wsModel.availability(c.layout, c.attached)
+    got = { available = ok, reason = reason }
+  elseif c.kind == "unit" then got = wsModel.unitRect(c.frame, c.visible)
+  elseif c.kind == "place" then got = wsModel.fromUnit(c.unit, c.visible)
+  elseif c.kind == "landed" then got = wsModel.landed(c.after, c.wanted, c.screens)
+  elseif c.kind == "pair" then got = wsModel.pair(c.recorded, c.live)
+  elseif c.kind == "status" then
+    local status = wsModel.status(c.counts)
+    got = { status = status, detail = wsModel.statusDetail({ status = status, placed = c.counts.placed, recorded = c.counts.recorded }) }
+  elseif c.kind == "report" then got = wsModel.report(c.layout, c.rows)
+  elseif c.kind == "valid" then got = wsModel.validFile(c.read)
+  elseif c.kind == "recordable" then got = wsModel.recordable(c.bundle)
+  elseif c.kind == "store" then
+    local file, answers = c.file, {}
+    for i, s in ipairs(c.steps) do
+      local a, b
+      if s.op == "add" then a, b = wsModel.add(file, s.name, s.snapshot, s.id, s.taken)
+      elseif s.op == "update" then a, b = wsModel.update(file, s.id, s.snapshot, s.taken)
+      elseif s.op == "setExcluded" then a, b = wsModel.setExcluded(file, s.id, s.bundle, s.excluded)
+      elseif s.op == "rename" then a, b = wsModel.rename(file, s.id, s.name)
+      elseif s.op == "remove" then a, b = wsModel.remove(file, s.id) end
+      answers[i] = { ok = a ~= nil and a ~= false, value = type(a) == "string" and a or nil, message = b }
+    end
+    got = { answers = answers, file = file }
+  elseif c.kind == "summaries" then got = wsModel.summaries(c.file, c.attached)
+  elseif c.kind == "apps" then got = wsModel.apps(c.layout)
+  elseif c.kind == "placeholder" then got = wsModel.renamePlaceholder(c.layout)
+  elseif c.kind == "rows" then
+    local function exists(n) for _, x in ipairs(c.names or {}) do if x == n then return true end end return false end
+    if c.level == "top" then got = wsModel.topRows(c.persists, c.here, c.summaries)
+    elseif c.level == "scope" then got = wsModel.scopeRows(c.persists, c.summaries)
+    elseif c.level == "new" then got = wsModel.newRows(c.query, exists)
+    elseif c.level == "rename" then got = wsModel.renameRows(c.current, c.query, exists)
+    elseif c.level == "apps" then got = wsModel.appsRows(c.apps, nil)
+    elseif c.level == "app" then got = wsModel.appRows(c.app, c.excluded) end
+  end
+  local want = c.expect
+  if (got == nil) ~= (want == nil) or (got ~= nil and not near(got, want)) then
+    return { c.kind .. " " .. tostring(c.name) .. ", wanted " .. show(case.expect) .. ", got " .. show(got) }
+  end
+  return {}
+end
+
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
 local typedSources = assert(loadfile(here .. "typedrows-sources.lua"))()
@@ -613,6 +666,7 @@ local KINDS = {
   ["launcher.typedgate"] = runTypedGate,
   ["keepawake.rows"] = runKeepAwake,
   ["menusearch.rows"] = runMenuSearch,
+  ["workspaces.model"] = runWorkspaces,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,

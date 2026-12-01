@@ -14,6 +14,7 @@ import OlmSearch
 import FileSearchPlugin
 import KeepAwakePlugin
 import MenuSearchPlugin
+import WorkspacesPlugin
 import OlmLauncher
 import OlmConfig
 
@@ -630,6 +631,188 @@ func runMenuSearch(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+// workspaces.model, Workspaces' pure half, WSModel against what plugins/workspaces/model.lua
+// answered when test/workspaces-record.lua recorded it, docs/DESIGN-APP-WORKSPACES.md. Each answer is
+// written the way the Lua table reads, so one comparison holds them all, an empty list and an empty
+// table alike as Lua writes both as [].
+func wsRect(_ v: Any?) -> WSRect {
+  let d = v as? [String: Any] ?? [:]
+  func n(_ k: String) -> Double { (d[k] as? NSNumber)?.doubleValue ?? 0 }
+  return WSRect(x: n("x"), y: n("y"), w: n("w"), h: n("h"))
+}
+func wsRectAny(_ r: WSRect) -> [String: Any] { ["x": r.x, "y": r.y, "w": r.w, "h": r.h] }
+func wsScreens(_ v: Any?) -> [WSScreen] {
+  (v as? [Any] ?? []).compactMap { $0 as? [String: Any] }.map { s in
+    WSScreen(id: (s["id"] as? NSNumber)?.intValue ?? 0, uuid: s["uuid"] as? String, name: s["name"] as? String,
+      frame: WSRect(x: (s["x"] as? NSNumber)?.doubleValue ?? 0, y: (s["y"] as? NSNumber)?.doubleValue ?? 0,
+        w: (s["w"] as? NSNumber)?.doubleValue ?? 0, h: (s["h"] as? NSNumber)?.doubleValue ?? 0))
+  }
+}
+func wsItem(_ i: WSItem) -> [String: Any] {
+  switch i {
+  case .back: return ["nav": "back"]
+  case .noop: return ["noop": true]
+  case .new: return ["nav": "new"]
+  case .layout(let id): return ["nav": "layout", "id": id]
+  case .create(let name): return ["act": "create", "name": name]
+  case .app(let bundle, let name, let excluded):
+    var d: [String: Any] = ["nav": "app", "excluded": excluded]
+    d["bundle"] = bundle
+    d["name"] = name
+    return d
+  case .include: return ["act": "include"]
+  case .exclude: return ["act": "exclude"]
+  case .saveRename(let name): return ["act": "saveRename", "newName": name]
+  case .apply(let id): return ["id": id]
+  }
+}
+func wsRowAny(_ r: WSRow) -> [String: Any] {
+  var d: [String: Any] = ["title": r.title, "subTitle": r.subtitle, "icon": r.icon ?? "app", "item": wsItem(r.item),
+    "enabled": r.enabled, "filterText": r.title]
+  if r.pinned { d["pinned"] = true }
+  return d
+}
+func wsSummaryAny(_ s: WSSummary) -> [String: Any] {
+  var d: [String: Any] = ["id": s.id, "name": s.name, "topology": s.topology, "apps": s.apps, "excluded": s.excluded,
+    "available": s.available]
+  d["taken"] = s.taken
+  d["reason"] = s.reason
+  return d
+}
+func wsSummary(_ v: Any?) -> [WSSummary] {
+  (v as? [Any] ?? []).compactMap { $0 as? [String: Any] }.map { d in
+    WSSummary(id: d["id"] as? String ?? "", name: d["name"] as? String ?? "", taken: d["taken"] as? String,
+      topology: d["topology"] as? String ?? "", apps: (d["apps"] as? NSNumber)?.intValue ?? 0,
+      excluded: (d["excluded"] as? NSNumber)?.intValue ?? 0, available: d["available"] as? Bool ?? false, reason: d["reason"] as? String)
+  }
+}
+func wsApps(_ v: Any?) -> [WSAppSummary] {
+  (v as? [Any] ?? []).compactMap { $0 as? [String: Any] }.map { d in
+    WSAppSummary(bundle: d["bundle"] as? String, name: d["name"] as? String, excluded: d["excluded"] as? Bool ?? false,
+      windows: (d["windows"] as? NSNumber)?.intValue ?? 0, displays: d["displays"] as? String ?? "")
+  }
+}
+func wsAppSummaryAny(_ a: WSAppSummary) -> [String: Any] {
+  var d: [String: Any] = ["excluded": a.excluded, "windows": a.windows, "displays": a.displays]
+  d["bundle"] = a.bundle
+  d["name"] = a.name
+  return d
+}
+// Lua writes an empty table as [], so an empty object and an empty list read alike, and numbers
+// are near rather than equal, as test/fixtures.lua's near.
+func wsSame(_ a: Any?, _ b: Any?) -> Bool {
+  let a = (a is NSNull) ? nil : a, b = (b is NSNull) ? nil : b
+  switch (a, b) {
+  case (nil, nil): return true
+  case (nil, _), (_, nil): return false
+  case let (x as [String: Any], y as [Any]) where x.isEmpty && y.isEmpty: return true
+  case let (x as [Any], y as [String: Any]) where x.isEmpty && y.isEmpty: return true
+  case let (x as [Any], y as [Any]): return x.count == y.count && zip(x, y).allSatisfy { wsSame($0, $1) }
+  case let (x as [String: Any], y as [String: Any]):
+    return Set(x.keys).union(y.keys).allSatisfy { wsSame(x[$0], y[$0]) }
+  case let (x as NSNumber, y as NSNumber):
+    let xb = CFGetTypeID(x) == CFBooleanGetTypeID(), yb = CFGetTypeID(y) == CFBooleanGetTypeID()
+    if xb || yb { return xb == yb && x.boolValue == y.boolValue }
+    return abs(x.doubleValue - y.doubleValue) < 1e-6
+  case let (x as Bool, y as NSNumber): return CFGetTypeID(y) == CFBooleanGetTypeID() && x == y.boolValue
+  case let (x as NSNumber, y as Bool): return CFGetTypeID(x) == CFBooleanGetTypeID() && x.boolValue == y
+  case let (x as Int, y as NSNumber): return abs(Double(x) - y.doubleValue) < 1e-6
+  case let (x as Double, y as NSNumber): return abs(x - y.doubleValue) < 1e-6
+  case let (x as String, y as String): return x == y
+  case let (x as NSObject, y as NSObject): return x.isEqual(y)
+  default: return false
+  }
+}
+func runWorkspaces(_ file: String, _ doc: [String: Any]) {
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    func num(_ v: Any?) -> Int { (v as? NSNumber)?.intValue ?? 0 }
+    func attached(_ v: Any?) -> (Bool, Int) {
+      let d = v as? [String: Any] ?? [:]
+      return (d["internal"] as? Bool ?? false, num(d["externals"]))
+    }
+    var got: Any?
+    switch kind {
+    case "roles":
+      let r = WSModel.roles(wsScreens(c["screens"]))
+      got = ["internal": r.builtIn, "externals": r.externals, "byRole": r.byRole] as [String: Any]
+    case "topology":
+      let (i, e) = attached(c["topology"])
+      got = WSModel.topologyLabel(builtIn: i, externals: e)
+    case "role": got = WSModel.roleLabel(c["role"] as? String)
+    case "availability":
+      let (i, e) = attached(c["attached"])
+      let a = WSModel.availability(WSValue(c["layout"]), builtIn: i, externals: e)
+      var d: [String: Any] = ["available": a.available]
+      d["reason"] = a.reason
+      got = d
+    case "unit": got = wsRectAny(WSModel.unitRect(wsRect(c["frame"]), in: wsRect(c["visible"])))
+    case "place": got = wsRectAny(WSModel.fromUnit(wsRect(c["unit"]), in: wsRect(c["visible"])))
+    case "landed": got = WSModel.landed(wsRect(c["after"]), wanted: wsRect(c["wanted"]), screens: wsScreens(c["screens"]))
+    case "pair":
+      got = WSModel.pair(recorded: c["recorded"] as? [String] ?? [], live: c["live"] as? [String] ?? []).map { [$0.0 + 1, $0.1 + 1] }
+    case "status":
+      let d = c["counts"] as? [String: Any] ?? [:]
+      let counts = WSCounts(running: d["running"] as? Bool ?? false, live: num(d["live"]), placed: num(d["placed"]),
+        recorded: num(d["recorded"]), missing: num(d["missing"]), refused: num(d["refused"]))
+      let status = WSModel.status(counts)
+      got = ["status": status, "detail": WSModel.statusDetail(status: status, placed: counts.placed, recorded: counts.recorded)]
+    case "report":
+      let rows = (c["rows"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }.map {
+        WSApplied(bundle: $0["bundle"] as? String ?? "", name: $0["name"] as? String ?? "", status: $0["status"] as? String ?? "",
+          placed: num($0["placed"]), recorded: num($0["recorded"]))
+      }
+      got = WSModel.report(name: c["layout"] as? String ?? "", rows).map { r in
+        ["title": r.title, "rows": r.rows.map { ["bundle": $0.bundle, "label": $0.label, "detail": $0.detail, "dim": $0.dim] }] as [String: Any]
+      }
+    case "valid": got = WSModel.validFile(WSValue(c["read"]))
+    case "recordable": got = WSModel.recordable(c["bundle"] as? String)
+    case "store":
+      var f = WSValue(c["file"])
+      var answers: [Any] = []
+      for case let s as [String: Any] in c["steps"] as? [Any] ?? [] {
+        let id = s["id"] as? String ?? ""
+        let a: WSModel.Answer
+        switch s["op"] as? String {
+        case "add": a = WSModel.add(&f, name: s["name"] as? String ?? "", snapshot: WSValue(s["snapshot"]), id: id, taken: s["taken"] as? String ?? "")
+        case "update": a = WSModel.update(&f, id: id, snapshot: WSValue(s["snapshot"]), taken: s["taken"] as? String ?? "")
+        case "setExcluded": a = WSModel.setExcluded(&f, id: id, bundle: s["bundle"] as? String ?? "", excluded: s["excluded"] as? Bool ?? false)
+        case "rename": a = WSModel.rename(&f, id: id, name: s["name"] as? String ?? "")
+        default: a = WSModel.remove(&f, id: id)
+        }
+        var d: [String: Any] = ["ok": a.ok]
+        d["value"] = a.value
+        d["message"] = a.message
+        answers.append(d)
+      }
+      got = ["answers": answers, "file": f.any] as [String: Any]
+    case "summaries":
+      let (i, e) = attached(c["attached"])
+      got = WSModel.summaries(WSValue(c["file"]), builtIn: i, externals: e).map(wsSummaryAny)
+    case "apps": got = WSModel.apps(c["layout"].map { WSValue($0) }).map(wsAppSummaryAny)
+    case "placeholder": got = WSModel.renamePlaceholder(c["layout"] as? String)
+    case "rows":
+      let names = Set(c["names"] as? [String] ?? [])
+      let exists: (String) -> Bool = { names.contains($0) }
+      let persists = c["persists"] as? Bool ?? false
+      let rows: [WSRow]
+      switch c["level"] as? String {
+      case "top": rows = WSModel.topRows(persists: persists, here: c["here"] as? String ?? "", wsSummary(c["summaries"]))
+      case "scope": rows = WSModel.scopeRows(persists: persists, wsSummary(c["summaries"]))
+      case "new": rows = WSModel.newRows(query: c["query"] as? String ?? "", exists: exists)
+      case "rename": rows = WSModel.renameRows(current: c["current"] as? String ?? "", query: c["query"] as? String ?? "", exists: exists)
+      case "apps": rows = WSModel.appsRows(wsApps(c["apps"]))
+      default: rows = WSModel.appRows(name: c["app"] as? String ?? "", excluded: c["excluded"] as? Bool ?? false)
+      }
+      got = rows.map(wsRowAny)
+    default:
+      fail(file, name, "a case kind this runner does not know"); continue
+    }
+    if wsSame(got, c["expect"]) { passed += 1 } else { fail(file, name, "wanted \(show(c["expect"])), got \(show(got))") }
+  }
+}
+
 // arithmetic.rows, the calculator's row, recorded from plugins/arithmetic by test/typedrows-record.lua.
 func runArithmetic(_ file: String, _ doc: [String: Any]) {
   for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
@@ -691,6 +874,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "launcher.typedgate": runTypedGate,
   "keepawake.rows": runKeepAwake,
   "menusearch.rows": runMenuSearch,
+  "workspaces.model": runWorkspaces,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,

@@ -2249,3 +2249,15 @@ the leader sheets and the parity library read the TOML. Every living doc and com
 file, and the mapping notes added at 18:35 became one line saying where the files are. `config/`
 stays for the one thing still written there, Display Profiles' captured store, with a README saying
 so. git keeps the files, so going back is a checkout.
+
+### 2026-12-01 08:57, 6.4a Workspaces' pure model
+
+Milos agreed the order for 6.4 on 2026-12-01, `docs/DESIGN-APP-WORKSPACES.md`: the pure model, the
+app's list, a Workspaces page in Olm Settings, the flip, then opening closed apps on apply, and plugin
+notes as a step of their own after. 6.4a is built. `plugins/workspaces/model.lua` holds the Lua
+plugin's pure half, `test/fixtures/workspaces/model.json` records 142 cases from it, and
+`app/Plugins/Workspaces/Model.swift`, the new `WorkspacesPlugin` target, passes all of them in
+`olm-fixtures`. The model works on the layouts file as a JSON value, as the Lua works on its table, so
+a field the app does not know survives every change. Nothing is wired into the app yet, so
+`swift build --product Olm` is unchanged. `decisions/olm-workspaces.md` has the two orders that
+became fixed.

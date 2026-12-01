@@ -54,6 +54,10 @@ what crosses the config, each with a `CLAUDE.md` beside it that only imports it.
   Update snapshot replaces the record with what is open now, and a deleted app would come back on
   every update. The app stays with `excluded` set and keeps its windows, so updates keep the
   removals and Include again has something to place.
+- **Applying a layout on its own when a display is connected or disconnected.** Asked about and
+  turned down by Milos on 2026-11-30 while planning step 6.4 of the Olm.app migration, "abandon
+  this". It brings back the settling and retrying the automatic plugin carried before 2026-09-15,
+  for something one press does, and choosing which layout a new desk means is the person's call.
 
 ## Log
 
@@ -143,3 +147,38 @@ and tracked, while `store.lua` writes `layouts.json` under the olm data root, as
 said, and no `config/workspaces.json` exists. It also pointed at the plugin's and the module's
 `CLAUDE.md` for the design record, and both are now a bare `@AGENTS.md` import, so Now points at
 the `AGENTS.md` files. Found by an audit against the repo on 2026-11-16.
+
+### 2026-12-01 08:55, step 6.4 planned, Milos's decisions
+
+Recorded the morning after, from the planning of step 6.4 on the evening of 2026-11-30, which moves
+Workspaces into Olm.app, `docs/DESIGN-APP-WORKSPACES.md` in the spoon. Milos decided six things.
+The `ws` and `layout` typed words hand over to the app's whole list, New snapshot included, for now.
+A layout that cannot apply here is greyed out, for now, with its actions still offered. An app the
+layout names that is not running is opened when the layout is applied, with a switch per layout on
+by default, which ends the contract that nothing is launched once it is built, step 6.4e, and Now
+says so then. Applying on a display change is abandoned, added to Rejected above. What a plugin
+does not do, recording only the current Space here, is said in the UI, from notes a plugin declares
+once. Managing layouts, renaming, pruning apps and deleting, moves to a Workspaces page in Olm
+Settings, and the chooser keeps Apply, New snapshot, Update and a way to that page.
+
+### 2026-12-01 08:56, the pure half moved into model.lua
+
+Step 6.4a. Every pure part of the plugin moved into `plugins/workspaces/model.lua`, the engine, the
+store, the chooser and the root calling it, and `test/workspaces-record.lua` records 142 cases from
+it into `test/fixtures/workspaces/model.json`, which the dry gate and Olm.app's port both replay.
+Two answers that had never been fixed became fixed. Update carries an excluded app that is not open
+now in the layout's own order, where it was Lua's table order, and every sort breaks a tie on the
+exact name and then the id or the bundle, so "Dev" and "dev" stand in one order. Nothing a person
+sees changed otherwise, held by the unit cases and a reload with a clean console.
+
+### 2026-12-01 10:05, Milos's trial of 6.4a, the freeze and Olm's own window
+
+Milos took two layouts from Olm.app's launcher, which hosts this list, and found the list froze
+after Save before the layout appeared. The snapshot read windows through `hs.window.allWindows`,
+which asks every running process in turn, 138 here, and took 1.66 seconds with Hammerspoon blocked
+throughout. It now asks only the regular apps, 19, in 0.10 seconds for the whole snapshot, the same
+windows bar Hammerspoon's own console. Both layouts also held an app named Olm, Olm.app's launcher
+window, since only Hammerspoon's own bundle was left out and the launcher is now Olm.app's. Both of
+Olm's processes are now left out of a snapshot and passed over on apply, so a layout taken before
+this does not move the launcher, `model.recordable`. Applying worked throughout. A Hyper and O that
+did nothing during the trial has no cause found yet, nothing in the logs reaching back to it.

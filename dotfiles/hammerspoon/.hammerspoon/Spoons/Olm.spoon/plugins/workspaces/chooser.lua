@@ -30,40 +30,9 @@ local log = hs.logger.new("Workspaces", "info")
 local cfg = {}  -- injected across two calls, api from the plugin root, stage words from the wiring step
 
 
---------------------------------------------------------------------------------
--- Small row builders
---------------------------------------------------------------------------------
-
--- Every row searches its title alone. A subtitle here is a status, a count or a sentence about
--- what the row does, "Applies here, 3 apps, taken on Studio", and searched it would let apps or
--- studio match every layout, so filterText is the title, the vocabulary in lib/chooser/rank.lua.
-local function row(title, subTitle, icon, item, enabled, pinned)
-  return { title = title, subTitle = subTitle, icon = icon, item = item, enabled = enabled,
-    filterText = title, pinned = pinned }
-end
-
--- Back is pinned, so on a level that searches it is never scored or dropped, and under a typed
--- query it trails the matches so Enter takes the best one. Where a level keeps matcher false the
--- flag changes nothing.
-local function backRow()
-  return row("Back", "", "back", { nav = "back" }, true, true)
-end
-
--- One app row, carrying the app's own icon from the api rather than the generic emoji mark, so
--- the Apps list reads at a glance the way the launcher and the other choosers already do. It
--- searches the app's name alone, since the subtitle says where its windows sit.
-local function appRow(title, subTitle, icon, item)
-  return { title = title, subTitle = subTitle, image = icon, icon = icon == nil and "app" or nil, item = item,
-    enabled = true, filterText = title }
-end
-
-local function trim(s)
-  return (s or ""):gsub("^%s+", ""):gsub("%s+$", "")
-end
-
-local function countLabel(n, one, many)
-  return n .. " " .. (n == 1 and one or many)
-end
+-- Every row is the model's, plugins/workspaces/model.lua, shared with Olm.app's port through
+-- test/fixtures/workspaces, so the words on a row are written once.
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "model.lua"))()
 
 local function pop()
   if cfg.stagePop then cfg.stagePop() end
@@ -80,25 +49,8 @@ end
 -- resting list and trails the matches once something is typed, so Enter on a typed name opens
 -- that layout rather than taking a snapshot.
 local function topRows()
-  local out = {}
-  if not cfg.api.persists() then
-    out[#out + 1] = row("Nothing can be stored", "No file was given for layouts to live in",
-      "warn", { noop = true }, false, true)
-    return out
-  end
-  out[#out + 1] = row("New snapshot", "Record where every window sits on " .. cfg.api.here(),
-    "new", { nav = "new" }, true, true)
-  for _, l in ipairs(cfg.api.list()) do
-    local sub
-    if l.available then
-      sub = "Applies here, " .. countLabel(l.apps, "app", "apps") .. ", taken on " .. l.topology
-    else
-      sub = "Not here, it " .. l.reason .. ", taken on " .. l.topology
-    end
-    out[#out + 1] = row(l.name, sub, l.available and "available" or "unavailable",
-      { nav = "layout", id = l.id }, true)
-  end
-  return out
+  local persists = cfg.api.persists()
+  return model.topRows(persists, persists and cfg.api.here() or "", persists and cfg.api.list() or {})
 end
 
 -- The name level for a new snapshot. The input field is the name, and with nothing typed the level
@@ -106,76 +58,24 @@ end
 -- disabled one while the name is already used, so a confirm can never write a bad one. No Back
 -- row, since Backspace on an empty field leaves, stated by Milos on 2026-11-09.
 local function newRows(query)
-  local name = trim(query)
-  local out = {}
-  if name == "" then
-    return out
-  elseif cfg.api.exists(name) then
-    out[#out + 1] = row("Name already used", "Choose a name no other layout has", "warn",
-      { noop = true }, false)
-  else
-    out[#out + 1] = row("Save as '" .. name .. "'", "Record where every window sits now", "save",
-      { act = "create", name = name }, true)
-  end
-  return out
+  return model.newRows(query, cfg.api.exists)
 end
 
 -- The apps of one layout, included first and the excluded as a tail, each saying where its
 -- windows sit so an app recorded somewhere silly is visible as such before anybody prunes it.
 local function appsRows(id)
-  local out = { backRow() }
-  local apps = cfg.api.apps(id)
-  if #apps == 0 then
-    out[#out + 1] = row("Nothing recorded here", "Update the snapshot with some windows open",
-      "hint", { noop = true }, false, true)
-    return out
-  end
-  for _, a in ipairs(apps) do
-    local detail
-    if a.excluded then
-      detail = "Excluded, this layout leaves it alone"
-    else
-      detail = countLabel(a.windows, "window", "windows") .. " on " .. a.displays
-    end
-    out[#out + 1] = appRow(a.name, detail, a.icon, { nav = "app", bundle = a.bundle, name = a.name, excluded = a.excluded })
-  end
-  return out
+  return model.appsRows(cfg.api.apps(id), cfg.api.icon)
 end
 
 -- One app. Back leads, so this level is safe to land on, and the one action it offers flips
 -- whether the layout speaks for this app.
-local function appRows(name, excluded)
-  if excluded then
-    return {
-      backRow(),
-      row("Include '" .. name .. "' again", "Place its windows when this layout is applied",
-        "include", { act = "include" }, true),
-    }
-  end
-  return {
-    backRow(),
-    row("Remove '" .. name .. "'", "Leave this app alone when this layout is applied",
-      "remove", { act = "exclude" }, true),
-  }
-end
+local appRows = model.appRows
 
 -- The rename level. Same shape as the name level for a new snapshot, no row until a name is typed
 -- and no Back row.
 local function renameRows(id, query)
   local l = cfg.api.get(id)
-  local current = l and l.name or ""
-  local newName = trim(query)
-  local out = {}
-  if newName == "" then
-    return out
-  elseif newName ~= current and cfg.api.exists(newName) then
-    out[#out + 1] = row("Name already used", "Choose a name no other layout has", "warn",
-      { noop = true }, false)
-  else
-    out[#out + 1] = row("Save as '" .. newName .. "'", "Rename '" .. current .. "'", "save",
-      { act = "saveRename", newName = newName }, true)
-  end
-  return out
+  return model.renameRows(l and l.name or "", query, cfg.api.exists)
 end
 
 --------------------------------------------------------------------------------
@@ -267,7 +167,7 @@ buildRenameChild = function(id)
   return {
     -- Read when the level is pushed, so it names the layout as it is now, the way Display
     -- Profiles' rename names its profile.
-    placeholder = "New name for '" .. ((cfg.api.get(id) or {}).name or "this layout") .. "'",
+    placeholder = model.renamePlaceholder((cfg.api.get(id) or {}).name),
     -- search-exempt, the field is the layout's new name being typed, input and not a search
     matcher = false,
     rows = function(query) return renameRows(id, query) end,
@@ -379,22 +279,8 @@ end
 --- here is still listed, disabled and saying what it needs, so the answer to why is it not
 --- here is on the row rather than in a silence.
 function M.scopeRows()
-  local out = {}
-  if not cfg.api.persists() then
-    return { row("Nothing can be stored", "No place was given for layouts to live in", "warn", { noop = true }, false, true) }
-  end
-  for _, l in ipairs(cfg.api.list()) do
-    if l.available then
-      out[#out + 1] = row(l.name, "Apply, " .. countLabel(l.apps, "app", "apps") .. ", taken on " .. l.topology,
-        "available", { id = l.id }, true)
-    else
-      out[#out + 1] = row(l.name, "Not here, it " .. l.reason, "unavailable", { noop = true }, false)
-    end
-  end
-  if #out == 0 then
-    out[#out + 1] = row("No layout to apply", "Open Workspaces and take a snapshot", "hint", { noop = true }, false, true)
-  end
-  return out
+  local persists = cfg.api.persists()
+  return model.scopeRows(persists, persists and cfg.api.list() or {})
 end
 
 --- M.applyScoped(item) - the launcher's own scope.run, handed the item a scope row carries.

@@ -52,11 +52,10 @@ S.__index = S
 
 local log = hs.logger.new("Workspaces", "info")
 
-local VERSION = 2
-
-local function trim(s)
-  return (s or ""):gsub("^%s+", ""):gsub("%s+$", "")
-end
+-- The pure half, every change to the table, shared with Olm.app's port through
+-- test/fixtures/workspaces.
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "model.lua"))()
+local VERSION = model.VERSION
 
 --- store.new(opts)
 --- opts.storage  lib/storage.lua, which owns the roots and the join, so nothing here assembles
@@ -106,7 +105,7 @@ function S:_all()
   local all = { version = VERSION, layouts = {} }
   if self.path and hs.fs.attributes(self.path) then
     local read = hs.json.read(self.path)
-    if type(read) ~= "table" or type(read.layouts) ~= "table" then
+    if not model.validFile(read) then
       -- A FILE THAT IS THERE AND WILL NOT PARSE, OR IS NOT THIS SHAPE, IS NEVER SILENTLY
       -- REPLACED, it is the only copy of every layout a person ever took.
       self:_setAside("could not read the layouts file", "corrupt")
@@ -140,145 +139,70 @@ end
 
 --- S:list()
 --- Every layout, sorted by name so two reads answer the same order. The live tables rather than
---- copies, since the engine reads windows off them and the chooser reads only through the api,
---- and copying a whole layout per keystroke is a cost with no caller that needs it.
+--- copies, since the engine reads windows off them and the chooser reads only through the api.
 function S:list()
-  local out = {}
-  for _, layout in ipairs(self:_all().layouts) do
-    if type(layout) == "table" and type(layout.id) == "string" then out[#out + 1] = layout end
-  end
-  table.sort(out, function(a, b) return tostring(a.name):lower() < tostring(b.name):lower() end)
-  return out
+  return model.list(self:_all())
 end
 
 --- S:get(id)
 --- One layout by id, or nil.
 function S:get(id)
-  if not id then return nil end
-  for _, layout in ipairs(self:_all().layouts) do
-    if type(layout) == "table" and layout.id == id then return layout end
-  end
-  return nil
+  return model.get(self:_all(), id)
+end
+
+--- S:all()
+--- The whole table, for the model's summaries.
+function S:all()
+  return self:_all()
 end
 
 --- S:nameExists(name)
 --- Whether any layout already goes by this name, so a rename or a new snapshot never produces
 --- two rows a person cannot tell apart.
 function S:nameExists(name)
-  for _, layout in ipairs(self:_all().layouts) do
-    if type(layout) == "table" and layout.name == name then return true end
-  end
-  return false
+  return model.nameExists(self:_all(), name)
 end
 
--- Whether the snapshot the engine handed over has the shape this file stores. A snapshot is
--- built by the engine from live screens and windows, so a wrong shape here is a defect in the
--- engine rather than a state to tolerate, and it is refused with a message rather than written.
-local function validSnapshot(snapshot)
-  if type(snapshot) ~= "table" then return false end
-  if type(snapshot.topology) ~= "table" then return false end
-  if type(snapshot.apps) ~= "table" then return false end
-  return true
+-- Every change below is the model's, on the cached table, marked dirty when it succeeded so the
+-- composition root's flush writes it.
+local function change(self, ok, err)
+  if ok then self.dirty = true end
+  return ok, err
 end
+
+local function now() return os.date("%Y-%m-%d %H:%M") end
 
 --- S:add(name, snapshot)
 --- A new layout named by the person and filled from a snapshot the engine took. Returns the new
 --- layout's id, or nil plus a message when the name is empty, already used, or the snapshot is
 --- not one.
 function S:add(name, snapshot)
-  name = trim(name)
-  if name == "" then return nil, "name is empty" end
-  if self:nameExists(name) then return nil, "name already used" end
-  if not validSnapshot(snapshot) then return nil, "not a snapshot" end
-  local layout = {
-    id = hs.host.uuid(),
-    name = name,
-    taken = os.date("%Y-%m-%d %H:%M"),
-    topology = { internal = snapshot.topology.internal == true, externals = snapshot.topology.externals or 0 },
-    apps = {},
-  }
-  for _, app in ipairs(snapshot.apps) do
-    layout.apps[#layout.apps + 1] = { bundle = app.bundle, name = app.name, excluded = false, windows = app.windows }
-  end
-  local all = self:_all()
-  all.layouts[#all.layouts + 1] = layout
-  self.dirty = true
-  return layout.id
+  return change(self, model.add(self:_all(), name, snapshot, hs.host.uuid(), now()))
 end
 
 --- S:update(id, snapshot)
---- Replace what a layout records with a fresh snapshot, keeping its name and its exclusions. An
---- app excluded before stays excluded, with the new windows when it is open now and the old ones
---- when it is not, so an update never resurrects a pruned app and including it again always has
---- something to place. An app that was included and is not open now leaves the layout, which is
---- what replacing the record means.
+--- Replace what a layout records with a fresh snapshot, keeping its name and its exclusions,
+--- model.update.
 function S:update(id, snapshot)
-  local layout = self:get(id)
-  if not layout then return false, "layout not found" end
-  if not validSnapshot(snapshot) then return false, "not a snapshot" end
-  local excludedBefore = {}
-  for _, app in ipairs(layout.apps or {}) do
-    if app.excluded then excludedBefore[app.bundle] = app end
-  end
-  local apps, seen = {}, {}
-  for _, app in ipairs(snapshot.apps) do
-    seen[app.bundle] = true
-    apps[#apps + 1] = { bundle = app.bundle, name = app.name,
-      excluded = excludedBefore[app.bundle] ~= nil, windows = app.windows }
-  end
-  for bundle, app in pairs(excludedBefore) do
-    if not seen[bundle] then apps[#apps + 1] = app end
-  end
-  layout.apps = apps
-  layout.topology = { internal = snapshot.topology.internal == true, externals = snapshot.topology.externals or 0 }
-  layout.taken = os.date("%Y-%m-%d %H:%M")
-  self.dirty = true
-  return true
+  return change(self, model.update(self:_all(), id, snapshot, now()))
 end
 
 --- S:setExcluded(id, bundle, excluded)
---- Mark one app as left out of a layout, or bring it back. Returns true, or false plus a message
---- when the layout or the app is not there.
+--- Mark one app as left out of a layout, or bring it back.
 function S:setExcluded(id, bundle, excluded)
-  local layout = self:get(id)
-  if not layout then return false, "layout not found" end
-  for _, app in ipairs(layout.apps or {}) do
-    if app.bundle == bundle then
-      app.excluded = excluded == true
-      self.dirty = true
-      return true
-    end
-  end
-  return false, "that app is not in this layout"
+  return change(self, model.setExcluded(self:_all(), id, bundle, excluded))
 end
 
 --- S:rename(id, newName)
---- Give a layout a different name. Returns true, or false plus a message when the name is
---- empty, already used, or the layout is not there.
+--- Give a layout a different name, refused when empty or already used.
 function S:rename(id, newName)
-  newName = trim(newName)
-  if newName == "" then return false, "name is empty" end
-  local layout = self:get(id)
-  if not layout then return false, "layout not found" end
-  if layout.name == newName then return true end
-  if self:nameExists(newName) then return false, "name already used" end
-  layout.name = newName
-  self.dirty = true
-  return true
+  return change(self, model.rename(self:_all(), id, newName))
 end
 
 --- S:remove(id)
---- Delete a layout for good. Returns true, or false plus a message when it is not there.
+--- Delete a layout for good.
 function S:remove(id)
-  local all = self:_all()
-  for i, layout in ipairs(all.layouts) do
-    if type(layout) == "table" and layout.id == id then
-      table.remove(all.layouts, i)
-      self.dirty = true
-      return true
-    end
-  end
-  return false, "layout not found"
+  return change(self, model.remove(self:_all(), id))
 end
 
 return S

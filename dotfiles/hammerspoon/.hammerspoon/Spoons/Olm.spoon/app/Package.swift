@@ -68,6 +68,9 @@ let package = Package(
     // Menu Search, a core list with a streamed read, the port of plugins/menusearch,
     // docs/DESIGN-APP-MENU-SEARCH.md.
     .target(name: "MenuSearchPlugin", dependencies: ["OlmKit"], path: "Plugins/MenuSearch"),
+    // Workspaces, a core list that takes and applies window layouts, the port of plugins/workspaces,
+    // docs/DESIGN-APP-WORKSPACES.md.
+    .target(name: "WorkspacesPlugin", dependencies: ["OlmKit"], path: "Plugins/Workspaces"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins",
@@ -75,7 +78,7 @@ let package = Package(
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",
-      "KeepAwakePlugin", "MenuSearchPlugin", "OlmLauncher", "OlmConfig"],
+      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "OlmLauncher", "OlmConfig"],
       path: "Sources/olm-fixtures", swiftSettings: v5),
     // The bridge checked over a socket of its own, a fake Hammerspoon answering it.
     .executableTarget(name: "olm-bridge-check", dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings"],
