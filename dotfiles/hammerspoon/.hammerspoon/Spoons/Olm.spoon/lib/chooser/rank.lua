@@ -48,8 +48,8 @@ local M = {}
 -- or substring, never sees names, since joining a body of megabytes into one string on every
 -- key is the cost the shared search exists to avoid.
 --
--- Four fields say where a row goes rather than what it answers to, settled 2026-10-17 for
--- phase two. A field of the wrong type is read as absent.
+-- Five fields say where a row goes rather than what it answers to, four settled 2026-10-17 for
+-- phase two and fallback on 2026-12-01. A field of the wrong type is read as absent.
 -- pinned, when true, means the row is never scored and never dropped. It is a row that always
 -- shows whatever is typed, Back, New snapshot, a placeholder. On an empty query it
 -- keeps its place in the supplier's order like every row. Under a typed query every pinned row
@@ -61,6 +61,12 @@ local M = {}
 -- such row leads, ahead of every ranked row, in the supplier's order, since its supplier
 -- already decided it is the answer to this query. On an empty query it keeps its place like
 -- every row. A row setting both is a fromQuery row.
+-- fallback, when true, means the row is the answer to a query nothing else answers, Save as the
+-- typed name over a list of layouts. It is never scored, and under a typed query it shows only
+-- when no fromQuery row and no ranked row does, ahead of the pinned rows, so it takes the
+-- highlight and Enter exactly when the search found nothing, and is gone the moment one row
+-- matches. On an empty query it keeps its place like every row. fromQuery and pinned both win
+-- over it on a row setting either. Asked for by Milos on 2026-12-01.
 -- tier is a number, zero when absent, and a smaller tier sorts first among ranked rows, ahead
 -- of how well a row matched, so a list can keep one kind of row above another.
 -- bonus is a number from zero to one, clamped, zero when absent. It orders only rows the
@@ -71,7 +77,7 @@ local M = {}
 -- Two more belong to the list rather than to a row, settled 2026-10-17 for phase three, and
 -- reach M.apply as its search argument, see searchTextOf below. searchText turns the raw field
 -- text into the text ranked by, so a field's own grammar stays in its plugin, and rowLimit cuts
--- the rows that are neither pinned nor fromQuery after ranking, for a list of thousands.
+-- the rows that are neither pinned, fromQuery nor fallback after ranking, for a list of thousands.
 
 -- tier and bonus as M.before reads them, a wrong type being the default. A NaN fails both
 -- comparisons below and so reads as the default too, since it would break the sort's order.
@@ -139,7 +145,7 @@ M.fieldsOf = fieldsOf
 --- between them are not kept, since phase four of docs/PLAN-UNIFIED-SEARCH.md removed the
 --- launcher's own ordering, their one reader. tier and bonus are the row's own, read as the
 --- vocabulary above says.
---- pinned and fromQuery are not read here, M.apply keeps those rows out of the loop. This is
+--- pinned, fromQuery and fallback are not read here, M.apply keeps those rows out of the loop. This is
 --- the one scoring loop, so no host or list keeps a copy of it, docs/PLAN-UNIFIED-SEARCH.md
 --- phase one.
 function M.score(items, query, matcher)
@@ -234,7 +240,7 @@ local function limited(list, limit)
   local out, counted, cut, at = {}, 0, 0, nil
   for i = 1, #list do
     local it = list[i]
-    if it.fromQuery == true or it.pinned == true then
+    if it.fromQuery == true or it.pinned == true or it.fallback == true then
       out[#out + 1] = it
     elseif counted < limit then
       counted = counted + 1
@@ -263,7 +269,8 @@ end
 --- searchText when the search declares one, and an empty answer keeps the supplier's order. The
 --- fromQuery rows and the pinned rows are set aside, every other candidate is scored through
 --- M.score, a nil score drops it, and the survivors are sorted by M.before. The answer is the
---- fromQuery rows, the ranked rows, then the pinned rows, each kept group in the supplier's
+--- fromQuery rows, the ranked rows, the fallback rows only when neither of those has one, then
+--- the pinned rows, each kept group in the supplier's
 --- order. With no matcher, an empty query, or matcher set to false, every candidate is kept in
 --- the order the supplier gave them, whatever it sets, since false means the supplier already
 --- owns its own filtering and an empty query has nothing yet to score against. Either way a
@@ -298,11 +305,11 @@ function M.apply(items, query, matcher, search)
 
   -- A list with no kept row hands M.score its own items, so the common case builds nothing
   -- extra.
-  local lead, trail, rest = {}, {}, items
+  local lead, trail, fall, rest = {}, {}, {}, items
   local anyKept = false
   for i = 1, #items do
     local it = items[i]
-    if it.fromQuery == true or it.pinned == true then anyKept = true; break end
+    if it.fromQuery == true or it.pinned == true or it.fallback == true then anyKept = true; break end
   end
   if anyKept then
     rest = {}
@@ -312,6 +319,8 @@ function M.apply(items, query, matcher, search)
         lead[#lead + 1] = it
       elseif it.pinned == true then
         trail[#trail + 1] = it
+      elseif it.fallback == true then
+        fall[#fall + 1] = it
       else
         rest[#rest + 1] = it
       end
@@ -329,6 +338,9 @@ function M.apply(items, query, matcher, search)
   end
   local more = nil
   if limit and #ranked > limit then more = { count = #ranked - limit, at = #out + 1 } end
+  if #out == 0 then
+    for i = 1, #fall do out[#out + 1] = fall[i] end
+  end
   for i = 1, #trail do out[#out + 1] = trail[i] end
   return out, reason, more
 end

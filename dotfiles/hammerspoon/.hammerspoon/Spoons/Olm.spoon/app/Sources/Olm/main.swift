@@ -299,7 +299,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let compared = ShadowTee(inUse) { [searcher] query, answer, level in
       guard answer.handOver == nil else { return }
       let ranked = await searcher.rank(answer, query: query, level: level)
-      let kept = ranked.rows.filter { !$0.pinned && !$0.fromQuery }
+      let kept = ranked.rows.filter { !$0.pinned && !$0.fromQuery && !$0.fallback }
       let keys = await inUse.remembered(kept)
       let claimed = await inUse.claimed
       await MainActor.run { CatalogCompare.shadow?.settled(query: query, keys: keys, status: answer.status, claimed: claimed) }

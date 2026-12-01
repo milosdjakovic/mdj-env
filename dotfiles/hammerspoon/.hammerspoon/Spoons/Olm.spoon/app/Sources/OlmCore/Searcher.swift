@@ -26,6 +26,6 @@ public actor Searcher {
 
   static func rankRow(_ r: Row) -> RankRow {
     RankRow(title: r.title, subTitle: r.subtitle, filterText: r.filterText, keywords: r.keywords, names: r.names,
-      pinned: r.pinned, fromQuery: r.fromQuery, tier: r.tier, bonus: r.bonus)
+      pinned: r.pinned, fromQuery: r.fromQuery, fallback: r.fallback, tier: r.tier, bonus: r.bonus)
   }
 }

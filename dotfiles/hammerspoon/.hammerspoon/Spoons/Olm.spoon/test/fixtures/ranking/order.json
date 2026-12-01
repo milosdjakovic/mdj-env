@@ -34,6 +34,36 @@
       "expect": ["Save as"]
     },
     {
+      "name": "a fallback row shows when nothing matches, ahead of the pinned rows",
+      "query": "zzz",
+      "rows": [{ "title": "Back", "pinned": true }, { "title": "Alpha" }, { "title": "Save as", "fallback": true }],
+      "expect": ["Save as", "Back"]
+    },
+    {
+      "name": "a fallback row is gone the moment one row matches",
+      "query": "alp",
+      "rows": [{ "title": "Back", "pinned": true }, { "title": "Alpha" }, { "title": "Save as", "fallback": true }],
+      "expect": ["Alpha", "Back"]
+    },
+    {
+      "name": "a fromQuery row answering the query also hides a fallback row",
+      "query": "zzz",
+      "rows": [{ "title": "42", "fromQuery": true }, { "title": "Save as", "fallback": true }],
+      "expect": ["42"]
+    },
+    {
+      "name": "a fallback row keeps its place on an empty query",
+      "query": "",
+      "rows": [{ "title": "Save as", "fallback": true }, { "title": "Alpha" }],
+      "expect": ["Save as", "Alpha"]
+    },
+    {
+      "name": "a fallback row that is also pinned is a pinned row",
+      "query": "alp",
+      "rows": [{ "title": "Alpha" }, { "title": "Door", "pinned": true, "fallback": true }],
+      "expect": ["Alpha", "Door"]
+    },
+    {
       "name": "an empty query leaves pinned and fromQuery rows where the supplier put them",
       "query": "",
       "rows": [

@@ -1324,7 +1324,8 @@ search a row may also carry `pinned`, `fromQuery`, `tier` and `bonus`, which
 so they replace a false matcher wherever the only reason for one was a row that must always show.
 Under a typed query a `fromQuery` row, made from what was typed, leads the ranked rows and a
 `pinned` row, a door or a placeholder, trails them, and on an empty query both keep the
-supplier's order. `matcher` is `false`, meaning the field is not a
+supplier's order. A `fallback` row, since 2026-12-01, is never scored either and shows under a
+typed query only when no ranked and no `fromQuery` row does, ahead of the pinned rows. `matcher` is `false`, meaning the field is not a
 search and the supplier owns what shows, the one case that stays for an input page or a confirm,
 which says so with a `-- search-exempt, <reason>` comment on the line or the line above, since the
 dry gate refuses a false matcher without one. The registrar still accepts a string naming a

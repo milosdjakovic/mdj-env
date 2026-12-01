@@ -204,7 +204,9 @@ There is no exception list beyond those comments. A row that always shows comes 
 a capture or new snapshot row, Apply now, which keeps its place on an empty query and trails the
 matches under a typed one, so Enter takes the best match. `fromQuery = true` is a row made from
 what was typed, a calculator answer, a conversion, a scope's already filtered rows, which leads
-under a typed query. `tier` and `bonus` order rows without changing what matches. A row with
+under a typed query. `fallback = true` is what to do with a query nothing answers, Workspaces'
+Save as the typed name, shown only when no other row matches, never a pinned row that would
+trail the matches. `tier` and `bonus` order rows without changing what matches. A row with
 further names a person might type, a tab's host and address or a clipboard entry's body, lists
 them in `names`, never in the title or keywords, since names match at the title's levels and
 keywords below them. A field that carries its own grammar, a root, an extension or a kind before

@@ -70,7 +70,7 @@ do
   check("workspaces top level leads with New snapshot, pinned", rows[1].title == "New snapshot" and rows[1].pinned == true)
   check("workspaces top level returns every layout without filtering", #M.rows("desk") == 4)
   local kept = ranked(M.rows("desk"), "desk")
-  check("a query keeps the layout that matches and New snapshot after it", titles(kept) == "Desk,New snapshot",
+  check("a query that matches a layout shows only the layout, no save row", titles(kept) == "Desk",
     titles(kept))
   kept = ranked(M.rows("work"), "work")
   check("with work typed the first row, where Enter lands, is the Work layout and not New snapshot",
@@ -78,11 +78,20 @@ do
   for _, q in ipairs({ "apps", "studio", "applies" }) do
     kept = ranked(M.rows(q), q)
     check("a layout's status subtitle is not searched, " .. q .. " matches no layout",
-      titles(kept) == "New snapshot", titles(kept))
+      titles(kept) == "Save as '" .. q .. "'", titles(kept))
   end
   kept = ranked(M.rows("zzzq"), "zzzq")
-  check("a query matching nothing leaves New snapshot, never an empty list",
-    titles(kept) == "New snapshot", titles(kept))
+  check("a query matching nothing leads with Save as the typed name, never an empty list",
+    titles(kept) == "Save as 'zzzq'" and kept[1].icon == "new" and kept[1].item.act == "create", titles(kept))
+  local created
+  api.create = function(name) created = name; return "new-id" end
+  local cleared
+  M:configure({ stageSetQuery = function(text) cleared = text end })
+  check("choosing it saves under the typed name, clears the field and keeps the list open",
+    M.intercept(kept[1].item) == true and created == "zzzq" and cleared == "", tostring(cleared))
+  cleared = nil
+  check("and any other row is left to select, the field untouched",
+    M.intercept({ nav = "layout", id = "a" }) == false and cleared == nil)
   check("there is no row for a query that matches nothing", not has(M.rows("zzzq"), "No layout matches"))
 
   local scope = M.scopeRows("desk")

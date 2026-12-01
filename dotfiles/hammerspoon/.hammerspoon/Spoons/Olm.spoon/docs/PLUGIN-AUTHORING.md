@@ -161,11 +161,14 @@ search says so on the `matcher = false` line or the line above, `-- search-exemp
 with the comma, and the gate counts it as accepted. A marker with no comma, no reason or no hit
 is itself a finding. A memory of what was picked, recency or a learned query, is a `bonus`, never a
 sort. A row that must
-always show comes in two kinds. A door or a placeholder, Back, a capture or new snapshot row,
+always show comes in two kinds, and a third shows only when nothing else does. A door or a placeholder, Back, a capture or new snapshot row,
 sets `pinned = true`, keeping its place on an empty query and trailing the matches
 under a typed one, so the first row, which takes the highlight and Enter, is the best match. A
 row made from what was typed, a calculator answer or a conversion, sets `fromQuery = true` and
-leads under a typed query. Neither is ever scored or dropped. A row whose subtitle is a status,
+leads under a typed query. Neither is ever scored or dropped. A row offering what to do with a
+query nothing answers, Workspaces' Save as the typed name, sets `fallback = true`, never scored,
+shown under a typed query only when no ranked or fromQuery row is, ahead of the pinned ones, so it
+takes Enter exactly when the search found nothing. A row whose subtitle is a status,
 a count or a sentence sets `filterText` to its title, so the subtitle is not searched. A row may also set
 `tier`, a number where smaller sorts first among ranked rows, and `bonus`, a number from zero to
 one that only breaks a tie between equally good matches, both read from `rank.lua`. A row with
@@ -543,7 +546,7 @@ by the gate, never by a live reload, so running it is what stands between a typo
 that does nothing.
 
 A `matcher = false` level over a long list would show an unfiltered list, which is why the dry
-gate refuses one without a `search-exempt` reason. Declare it only where the field is input. The row fields `pinned`, `fromQuery`, `tier` and
+gate refuses one without a `search-exempt` reason. Declare it only where the field is input. The row fields `pinned`, `fromQuery`, `fallback`, `tier` and
 `bonus` are the way to say where a row goes without turning the search off.
 
 An `enter` that never calls `proceed` strands the person on a launcher row that silently does

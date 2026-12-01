@@ -646,7 +646,7 @@ local function wireShadows(bridge, modules, registry, rank, matcher, opts)
             { searchText = presentation.searchText, rowLimit = presentation.rowLimit or opts.rowLimit })
           local keys = {}
           for _, row in ipairs(ranked or {}) do
-            local key = not row.pinned and not row.fromQuery and keyOf(row) or nil
+            local key = not row.pinned and not row.fromQuery and not row.fallback and keyOf(row) or nil
             if key ~= nil then keys[#keys + 1] = key end
           end
           return { query = held.query or "", status = held.status, claimed = held.claimed, keys = keys }

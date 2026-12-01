@@ -84,6 +84,8 @@ return {
         breaks = "every verb of the actions pane finds no layout to act on and does nothing" },
       redrawPresented = { source = "root", policy = "optional",
         breaks = "an update or a delete from the actions pane leaves the list showing what it showed until it is reopened" },
+      stageSetQuery = { source = "root", policy = "optional",
+        breaks = "a save from the list leaves the typed name in the field rather than clearing it" },
       stagePop = { source = "root", policy = "optional",
         breaks = "every Back row, and every successful rename, delete, remove, and include, all stand on the level they meant to leave rather than returning to its parent" },
     },
@@ -136,6 +138,7 @@ return {
   presentation = {
     rows = { member = "chooser.rows", call = "dot" },
     select = { member = "chooser.select", call = "dot" },
+    intercept = { member = "chooser.intercept", call = "dot" },
     placeholder = { member = "chooser.placeholder", call = "dot" },
   },
 

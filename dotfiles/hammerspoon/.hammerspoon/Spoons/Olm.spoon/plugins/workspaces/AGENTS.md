@@ -61,6 +61,16 @@ snapshot offers none of them, Delete behind the panel's confirm, and Apps and Re
 levels through `stagePush`. Save on the name level now pops back to the list, where the new
 layout is listed, rather than landing on a layout level that no longer exists.
 
+## A typed name saves from the list
+
+Once something is typed over the layouts, New snapshot gives way to Save as the typed name, with the
+camera New snapshot wears, and it shows only when no layout matches. A pinned row trailing the matches was tried
+first the same day and turned down by Milos, since a row offering to save under a name a layout
+already answers to is noise. The plugin cannot ask whether the search found nothing, so the row is a
+`fallback`, the shared search's own kind for exactly that, `lib/chooser/rank.lua`. Its intercept
+saves, clears the field through `stageSetQuery` and keeps the list open, so the new layout is listed
+with the rest. Milos's call of 2026-12-01, `decisions/olm-workspaces.md`.
+
 ## The typed word applies, the row manages
 
 `ws` and a space scopes the launcher to the layouts and choosing one applies it, the second rung

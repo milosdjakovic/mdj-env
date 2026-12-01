@@ -148,6 +148,7 @@ function M.new(opts)
     if type(row.filterText) == "string" then out.filterText = (text(row.filterText)) end
     if row.pinned then out.pinned = true end
     if row.fromQuery then out.fromQuery = true end
+    if row.fallback then out.fallback = true end
     if type(row.tier) == "number" then out.tier = row.tier end
     if type(row.bonus) == "number" and row.bonus ~= 0 then out.bonus = row.bonus end
     if row.enabled == false then out.enabled = false end

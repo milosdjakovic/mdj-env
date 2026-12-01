@@ -42,6 +42,8 @@ public struct Row: Sendable, Equatable {
   public var bonus: Double
   public var pinned: Bool
   public var fromQuery: Bool
+  /// Shown under a typed query only when nothing else is, rank.lua's fallback.
+  public var fallback: Bool
   /// Where the subtitle is a folder after this lead, fitted to the row by the stage, which drops
   /// whole folders from its middle, file search's elideDir, nil for a subtitle shown as given. The
   /// subtitle itself stays whole, so anything comparing rows compares the folder.
@@ -60,7 +62,8 @@ public struct Row: Sendable, Equatable {
   public init(key: String, title: String, subtitle: String = "", icon: Icon? = nil,
               filterText: String? = nil, bonus: Double = 0, pinned: Bool = false, fromQuery: Bool = false,
               pathLead: String? = nil, inert: Bool = false, keywords: [String] = [], names: [String]? = nil,
-              tier: Double = 0) {
+              tier: Double = 0, fallback: Bool = false) {
+    self.fallback = fallback
     self.keywords = keywords
     self.names = names
     self.tier = tier

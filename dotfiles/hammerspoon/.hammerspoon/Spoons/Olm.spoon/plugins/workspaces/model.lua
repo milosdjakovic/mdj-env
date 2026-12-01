@@ -492,14 +492,29 @@ function M.backRow()
   return row("Back", "", "back", { nav = "back" }, true, true)
 end
 
---- M.topRows(persists, here, summaries) -> rows
---- New snapshot leads, pinned, then every layout, the ones that apply here first.
-function M.topRows(persists, here, summaries)
+--- M.topRows(persists, here, summaries, query, exists) -> rows
+--- New snapshot leads, pinned, then every layout, the ones that apply here first. Once a name is
+--- typed, New snapshot gives way to Save as that name, a fallback row, so the shared search shows
+--- it only when no layout matches, Milos's call of 2026-12-01. A name already used answers a
+--- disabled fallback, so a save can never write a second layout of that name.
+function M.topRows(persists, here, summaries, query, exists)
   if not persists then
     return { row("Nothing can be stored", "No file was given for layouts to live in",
       "warn", { noop = true }, false, true) }
   end
-  local out = { row("New snapshot", "Record where every window sits on " .. here, "new", { nav = "new" }, true, true) }
+  local name = M.trim(query or "")
+  local first
+  if name == "" then
+    first = row("New snapshot", "Record where every window sits on " .. here, "new", { nav = "new" }, true, true)
+  elseif exists and exists(name) then
+    first = row("Name already used", "Choose a name no other layout has", "warn", { noop = true }, false)
+    first.fallback = true
+  else
+    first = row("Save as '" .. name .. "'", "Record where every window sits on " .. here, "new",
+      { act = "create", name = name }, true)
+    first.fallback = true
+  end
+  local out = { first }
   for _, l in ipairs(summaries) do
     local sub
     if l.available then

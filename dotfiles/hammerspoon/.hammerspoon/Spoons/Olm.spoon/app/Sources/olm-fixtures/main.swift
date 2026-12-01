@@ -107,7 +107,7 @@ func number(_ v: Any?) -> Double? {
 }
 
 // A row as a fixture writes it, each field read the way rank.lua reads it, a field of the wrong
-// type being absent. pinned and fromQuery count only when they are the boolean true.
+// type being absent. pinned, fromQuery and fallback count only when they are the boolean true.
 func rankRow(_ d: [String: Any]) -> RankRow {
   var keywords: [String] = []
   if let k = d["keywords"] as? String { keywords = [k] }
@@ -120,6 +120,7 @@ func rankRow(_ d: [String: Any]) -> RankRow {
     names: (d["names"] as? [Any]).map { $0.compactMap { $0 as? String } },
     pinned: isBool(d["pinned"]) && (d["pinned"] as? Bool) == true,
     fromQuery: isBool(d["fromQuery"]) && (d["fromQuery"] as? Bool) == true,
+    fallback: isBool(d["fallback"]) && (d["fallback"] as? Bool) == true,
     tier: number(d["tier"]) ?? 0,
     bonus: number(d["bonus"]) ?? 0
   )
@@ -670,6 +671,7 @@ func wsRowAny(_ r: WSRow) -> [String: Any] {
   var d: [String: Any] = ["title": r.title, "subTitle": r.subtitle, "icon": r.icon ?? "app", "item": wsItem(r.item),
     "enabled": r.enabled, "filterText": r.title]
   if r.pinned { d["pinned"] = true }
+  if r.fallback { d["fallback"] = true }
   return d
 }
 func wsSummaryAny(_ s: WSSummary) -> [String: Any] {
@@ -798,7 +800,8 @@ func runWorkspaces(_ file: String, _ doc: [String: Any]) {
       let persists = c["persists"] as? Bool ?? false
       let rows: [WSRow]
       switch c["level"] as? String {
-      case "top": rows = WSModel.topRows(persists: persists, here: c["here"] as? String ?? "", wsSummary(c["summaries"]))
+      case "top": rows = WSModel.topRows(persists: persists, here: c["here"] as? String ?? "", wsSummary(c["summaries"]),
+                                          query: c["query"] as? String ?? "", exists: exists)
       case "scope": rows = WSModel.scopeRows(persists: persists, wsSummary(c["summaries"]))
       case "new": rows = WSModel.newRows(query: c["query"] as? String ?? "", exists: exists)
       case "rename": rows = WSModel.renameRows(current: c["current"] as? String ?? "", query: c["query"] as? String ?? "", exists: exists)

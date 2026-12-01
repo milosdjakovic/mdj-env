@@ -78,7 +78,7 @@ struct RowStore {
     let row = Row(key: key, title: Self.text(wire["title"]) ?? "", subtitle: Self.text(wire["subtitle"]) ?? "",
       filterText: wire["filterText"].string, pinned: wire["pinned"].bool ?? false,
       fromQuery: wire["fromQuery"].bool ?? false, inert: wire["enabled"].bool == false, keywords: kw,
-      names: rowNames, tier: wire["tier"].number ?? 0)
+      names: rowNames, tier: wire["tier"].number ?? 0, fallback: wire["fallback"].bool ?? false)
     rows[key] = row
     if let ref = wire["ref"].string { refs[key] = ref }
     iconSpecs[key] = wire["icon"].isNull ? nil : wire["icon"]

@@ -248,6 +248,10 @@ add({ kind = "rows", name = "scope with nothing taken", level = "scope", persist
 add({ kind = "rows", name = "scope with no file", level = "scope", persists = false, summaries = {}, expect = M.scopeRows(false, {}) })
 local names = { "Dev", "Couch" }
 local function exists(n) for _, x in ipairs(names) do if x == n then return true end end return false end
+for _, q in ipairs({ "   ", "Desk", "  Desk  ", "Dev" }) do
+  add({ kind = "rows", name = "top typed '" .. q .. "'", level = "top", persists = true, here = "the built in display only",
+    summaries = sums, query = q, names = names, expect = M.topRows(true, "the built in display only", sums, q, exists) })
+end
 for _, q in ipairs({ "", "   ", "Desk", "  Desk  ", "Dev", "dev" }) do
   add({ kind = "rows", name = "new '" .. q .. "'", level = "new", query = q, names = names, expect = M.newRows(q, exists) })
   add({ kind = "rows", name = "rename Dev '" .. q .. "'", level = "rename", current = "Dev", query = q, names = names,

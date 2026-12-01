@@ -44,13 +44,14 @@ end
 
 -- The top level. New snapshot leads, since taking one is the reason to open this at all on a
 -- fresh machine, then every layout, the ones that apply here first. The shared search filters
--- and ranks the layouts by name. New snapshot is pinned, so no query drops it and the list is
--- never empty, which is why there is no row for a query that matches nothing. It leads the
--- resting list and trails the matches once something is typed, so Enter on a typed name opens
--- that layout rather than taking a snapshot.
-local function topRows()
+-- and ranks the layouts by name. Once something is typed the first row saves a snapshot under it,
+-- pinned like New snapshot, so no query drops it and the list is never empty. It trails the
+-- matches, so Enter on a typed name opens that layout, and leads when nothing matches, so Enter
+-- saves the name typed, Milos's call of 2026-12-01.
+local function topRows(query)
   local persists = cfg.api.persists()
-  return model.topRows(persists, persists and cfg.api.here() or "", persists and cfg.api.list() or {})
+  return model.topRows(persists, persists and cfg.api.here() or "", persists and cfg.api.list() or {},
+    query, cfg.api.exists)
 end
 
 -- The name level for a new snapshot. The input field is the name, and with nothing typed the level
@@ -202,6 +203,17 @@ end
 --- M.rows(query) -> list. The top level's own row supplier, named on the manifest's presentation
 --- block as the contract's rows.
 M.rows = topRows
+
+--- M.intercept(item) -> boolean. The top level's own intercept. Save as the typed name takes the
+--- snapshot, clears the field and keeps the list open, rebuilt from the top, so the new layout is
+--- listed with the rest, Milos's call of 2026-12-01.
+function M.intercept(item)
+  if not (item and item.act == "create") then return false end
+  local id, err = cfg.api.create(item.name)
+  if not id then log.e("snapshot failed, " .. tostring(err)) end
+  if cfg.stageSetQuery then cfg.stageSetQuery("") end
+  return true
+end
 
 --- M.select(item) -> presentation or nil. The top level's own onSelect. New snapshot drills into
 --- the name level, and a layout row applies the layout, since applying is what a layout is for and

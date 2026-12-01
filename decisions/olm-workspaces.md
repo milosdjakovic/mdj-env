@@ -58,6 +58,10 @@ what crosses the config, each with a `CLAUDE.md` beside it that only imports it.
   turned down by Milos on 2026-11-30 while planning step 6.4 of the Olm.app migration, "abandon
   this". It brings back the settling and retrying the automatic plugin carried before 2026-09-15,
   for something one press does, and choosing which layout a new desk means is the person's call.
+- **A pinned Save row trailing the layouts a typed name matches.** Built and turned down by Milos
+  on 2026-12-01 the same afternoon. A row offering to save under a name a layout already answers
+  to is noise, and after a save it lingered as a greyed Name already used. The row is a fallback,
+  shown only when nothing matches.
 
 ## Log
 
@@ -182,3 +186,37 @@ window, since only Hammerspoon's own bundle was left out and the launcher is now
 Olm's processes are now left out of a snapshot and passed over on apply, so a layout taken before
 this does not move the launcher, `model.recordable`. Applying worked throughout. A Hyper and O that
 did nothing during the trial has no cause found yet, nothing in the logs reaching back to it.
+
+### 2026-12-01 15:10, a typed name saves straight from the list
+
+Milos asked that a name typed over the layouts, matching none, offer saving it as a new layout
+with a plus icon. The plugin cannot ask whether the search found nothing, since filtering is the
+shared search's, so the row is pinned like New snapshot and takes its place once anything is
+typed, Save as 'desk' with the plus. Pinned rows trail the matches and lead when nothing matched,
+which gives exactly the asked behaviour, Enter on a matching name still applying that layout. A
+name already used answers a disabled Name already used row instead. Choosing it takes the
+snapshot through the top level's own intercept and keeps the list open, the field still holding
+the name, so the new layout leads. New snapshot keeps its camera on an empty field, Milos's
+choice. The row lives in `model.lua`'s `topRows`, so `test/fixtures/workspaces/model.json` now
+records 146 cases, the four new ones typed queries, and Olm.app's port answers them too.
+
+### 2026-12-01 16:25, the save row shows only when nothing matches, and saving clears the field
+
+Corrects the 15:10 entry. Milos tried it and called it wrong. After saving "what is this" the list
+showed the new layout and, below it, a greyed Name already used row, and with a layout matching
+the typed text the Save row still trailed it. Wanted instead, the Save row only when no layout
+matches, and the field cleared once it saves. A pinned row cannot give the first, since pinned
+means always shown. So the shared search gained a fifth row field, `fallback`, in
+`lib/chooser/rank.lua` and its Swift port `OlmSearch/Rank.swift`, a row never scored that shows
+under a typed query only when no fromQuery and no ranked row does, ahead of the pinned rows, and
+keeps its place on an empty query. `test/fixtures/ranking/order.json` holds five cases for it,
+replayed by both. The bridge carries it on the wire, `host/bridge/serve.lua` to
+`BridgedLevel.swift`, and the shadow comparisons leave it out like pinned and fromQuery. The Save
+row and the Name already used row are fallback rows now, so the second never shows while the
+matcher finds a layout of that name, and the intercept calls `stageSetQuery("")` after saving.
+
+### 2026-12-01 16:45, the save row wears the camera
+
+Milos asked why the Save row had changed to a plus when the camera was fine. The 15:10 entry read
+his "use camera that's ok" as about New snapshot alone. Both rows take a snapshot, so Save as the
+typed name wears New snapshot's camera too, and the plus icon the manifest gained for it is gone.

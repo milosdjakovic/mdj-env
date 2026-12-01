@@ -95,7 +95,7 @@ public final class Shadow {
       let status = answer.status ?? (ranked.rows.isEmpty ? answer.emptyStatus : nil)
       // A pinned row or one made from the query is the list's own, the `..` row of a browse among
       // them, and the Lua side leaves them out of what it sends too.
-      let kept = ranked.rows.filter { !$0.pinned && !$0.fromQuery }
+      let kept = ranked.rows.filter { !$0.pinned && !$0.fromQuery && !$0.fallback }
       let keys = await named?(kept) ?? kept.map(\.key)
       self.compare(request, keys, status: status)
     }

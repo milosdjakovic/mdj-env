@@ -207,6 +207,8 @@ public struct WSRow: Sendable, Equatable {
   public var item: WSItem
   public var enabled: Bool
   public var pinned: Bool
+  /// Shown under a typed query only when no layout matches, rank.lua's fallback.
+  public var fallback: Bool = false
 }
 
 public enum WSModel {
@@ -594,12 +596,28 @@ public enum WSModel {
 
   public static func backRow() -> WSRow { row("Back", "", "back", .back, true, pinned: true) }
 
-  /// New snapshot leads, pinned, then every layout, the ones that apply here first.
-  public static func topRows(persists: Bool, here: String, _ summaries: [WSSummary]) -> [WSRow] {
+  /// New snapshot leads, pinned, then every layout, the ones that apply here first. Once a name is
+  /// typed the first row saves a snapshot under it instead, a fallback shown only when no layout
+  /// matches, or says the name is used.
+  public static func topRows(persists: Bool, here: String, _ summaries: [WSSummary],
+                             query: String = "", exists: (String) -> Bool = { _ in false }) -> [WSRow] {
     guard persists else {
       return [row("Nothing can be stored", "No file was given for layouts to live in", "warn", .noop, false, pinned: true)]
     }
-    return [row("New snapshot", "Record where every window sits on " + here, "new", .new, true, pinned: true)]
+    let name = trim(query)
+    let first: WSRow
+    if name.isEmpty {
+      first = row("New snapshot", "Record where every window sits on " + here, "new", .new, true, pinned: true)
+    } else if exists(name) {
+      var used = row("Name already used", "Choose a name no other layout has", "warn", .noop, false)
+      used.fallback = true
+      first = used
+    } else {
+      var save = row("Save as '\(name)'", "Record where every window sits on " + here, "new", .create(name), true)
+      save.fallback = true
+      first = save
+    }
+    return [first]
       + summaries.map { l in
         let sub = l.available
           ? "Applies here, " + countLabel(l.apps, "app", "apps") + ", taken on " + l.topology

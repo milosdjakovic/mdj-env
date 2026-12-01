@@ -23,6 +23,8 @@ public struct RankRow {
   public var names: [String]?
   public var pinned: Bool
   public var fromQuery: Bool
+  /// Shown under a typed query only when no fromQuery and no ranked row is, ahead of the pinned.
+  public var fallback: Bool
   /// Smaller sorts first among ranked rows. NaN reads as zero.
   public var tier: Double
   /// From zero to one, clamped. NaN reads as zero.
@@ -30,7 +32,7 @@ public struct RankRow {
 
   public init(title: String? = nil, subTitle: String? = nil, filterText: String? = nil,
               keywords: [String] = [], names: [String]? = nil, pinned: Bool = false,
-              fromQuery: Bool = false, tier: Double = 0, bonus: Double = 0) {
+              fromQuery: Bool = false, fallback: Bool = false, tier: Double = 0, bonus: Double = 0) {
     self.title = title
     self.subTitle = subTitle
     self.filterText = filterText
@@ -38,6 +40,7 @@ public struct RankRow {
     self.names = names
     self.pinned = pinned
     self.fromQuery = fromQuery
+    self.fallback = fallback
     self.tier = tier
     self.bonus = bonus
   }
@@ -103,7 +106,7 @@ public enum Rank {
     var counted = 0, cut = 0
     var at: Int? = nil
     for i in all {
-      if rows[i].fromQuery || rows[i].pinned {
+      if rows[i].fromQuery || rows[i].pinned || rows[i].fallback {
         out.append(i)
       } else if counted < limit {
         counted += 1
@@ -119,7 +122,7 @@ public enum Rank {
 
   /// M.apply with the shared fuzzy matcher. An empty query, or a searchText answering no text,
   /// keeps the supplier's order. Otherwise fromQuery rows lead, the ranked rows follow cut to
-  /// rowLimit, and pinned rows trail, each kept group in the supplier's order. A rowLimit below
+  /// rowLimit, the fallback rows only when neither shows a row, and pinned rows trail, each kept group in the supplier's order. A rowLimit below
   /// one is read as none.
   public static func apply(_ rows: [RankRow], query: String, rowLimit: Int? = nil,
                            searchText: ((String) -> String)? = nil,
@@ -132,12 +135,14 @@ public enum Rank {
       if !answer.utf8.contains(where: { !Fuzzy.isSpace($0) }) { return limited(rows, limit) }
       query = answer
     }
-    var lead: [Int] = [], trail: [Int] = [], ranked: [Entry] = []
+    var lead: [Int] = [], trail: [Int] = [], fall: [Int] = [], ranked: [Entry] = []
     for (i, row) in rows.enumerated() {
       if row.fromQuery {
         lead.append(i)
       } else if row.pinned {
         trail.append(i)
+      } else if row.fallback {
+        fall.append(i)
       } else if let m = fuzzy.match(query, row.fields) {
         ranked.append(Entry(idx: i, match: m, tier: row.tierValue, bonus: row.bonusValue))
       }
@@ -150,6 +155,7 @@ public enum Rank {
     }
     var more: RankCut? = nil
     if let limit, ranked.count > limit { more = RankCut(count: ranked.count - limit, at: out.count) }
+    if out.isEmpty { out += fall }
     out += trail
     return Ranked(order: out, more: more)
   }

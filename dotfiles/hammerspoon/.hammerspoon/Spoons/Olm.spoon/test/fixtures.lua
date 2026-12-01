@@ -577,7 +577,7 @@ local function runWorkspaces(case)
   elseif c.kind == "placeholder" then got = wsModel.renamePlaceholder(c.layout)
   elseif c.kind == "rows" then
     local function exists(n) for _, x in ipairs(c.names or {}) do if x == n then return true end end return false end
-    if c.level == "top" then got = wsModel.topRows(c.persists, c.here, c.summaries)
+    if c.level == "top" then got = wsModel.topRows(c.persists, c.here, c.summaries, c.query, exists)
     elseif c.level == "scope" then got = wsModel.scopeRows(c.persists, c.summaries)
     elseif c.level == "new" then got = wsModel.newRows(c.query, exists)
     elseif c.level == "rename" then got = wsModel.renameRows(c.current, c.query, exists)
