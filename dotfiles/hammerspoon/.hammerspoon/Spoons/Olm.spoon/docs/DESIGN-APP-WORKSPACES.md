@@ -126,6 +126,11 @@ the fixtures and the hand trial are the check.
    page with Back: its name with undo, a switch per app, where its windows sit, Update from open
    windows and Delete behind a confirm, all written to `layouts.json`. The chooser keeps Apply, New
    snapshot, Update and Edit…, which opens the layout's page.
+   **As built, 2026-12-01, ahead of 6.4b.** Milos narrowed it to renaming, deleting and seeing what
+   a layout holds, its displays and its apps, so the switch per app, Update from open windows and
+   Edit… in the list are left out, and the list keeps every verb it has. Built from 6.4b: `WSStore`,
+   the Swift side of the layouts file, held by nine checks in `olm-fixtures`, and the Lua store's
+   re-read when the file's time or size moves, held by `test/cases/workspaces-store.lua`.
 4. **6.4d, the flip.** `serves`, Milos's trial, the plan and the decision logs.
 5. **6.4e, opening closed apps.** On apply, an app the layout names that is not running is opened
    in the background, its windows waited for, a few seconds at most and every app at once, then

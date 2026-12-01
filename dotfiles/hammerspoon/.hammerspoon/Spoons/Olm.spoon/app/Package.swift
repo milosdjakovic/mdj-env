@@ -45,7 +45,7 @@ let package = Package(
     // The app's end of the bridge, docs/PROTOCOL-BRIDGE.md, and the launcher Hammerspoon serves over it.
     .target(name: "OlmBridge", dependencies: ["OlmKit", "OlmSearch"], path: "Sources/OlmBridge"),
     // The Olm Settings window, drawn from the share Hammerspoon writes, docs/DESIGN-APP-SETTINGS.md.
-    .target(name: "OlmSettings", dependencies: ["OlmApps", "OlmPlugins"], path: "Sources/OlmSettings"),
+    .target(name: "OlmSettings", dependencies: ["OlmApps", "OlmPlugins", "WorkspacesPlugin"], path: "Sources/OlmSettings"),
     // The launcher's catalog built in the app, its typed rows still Hammerspoon's, step 6.1.
     .target(name: "OlmLauncher", dependencies: ["OlmKit", "OlmBridge", "OlmSearch"], path: "Sources/OlmLauncher"),
     // Olm's config read by the app itself, the TOML subset of docs/DESIGN-APP-CONFIG.md and the

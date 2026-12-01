@@ -468,6 +468,18 @@ their actions, smallSize and screenRecording, so META and Z still reaches Small;
 action size and its id. Adding, changing or removing one applies on the reload the window's close
 runs, so a new size takes a key once the window has closed once.
 
+**Workspaces, a plugin page Olm.app draws itself, 2026-12-01.** Step 6.4c of
+`docs/PLAN-STANDALONE.md`. The Workspaces switch under Plugins has a gear though the plugin has no
+setting in the share, since `SectionPage.nativePages` names the plugins whose page the app draws.
+Its page lists every layout from `~/.olm/data/workspaces/layouts.json`, each opening a page with
+Back: the name in a field with undo, saved on Return or leaving the field and refused when another
+layout has it, the displays the layout needs with whether each is connected now, its apps with their
+icons and where their windows sit, excluded ones faded, and Delete Layout behind an alert, Keep the
+default. Each change is `WSModel`'s on the file through `WSStore`, written whole at once, and the
+page reads the file again when it shows and when the window comes forward. Milos kept the page to
+renaming, deleting and seeing a layout. Taking, updating and excluding apps stay in the list.
+`WorkspacesPage.swift` has it.
+
 **Export and import, 2026-11-23.** Milos's aim is one Olm config, exported and imported, that makes
 another Mac's Olm the same, with Hammerspoon still behind the bridge until its behaviour moves. The
 store is that config. Export writes its values under the kind `olm.config` to a file the person

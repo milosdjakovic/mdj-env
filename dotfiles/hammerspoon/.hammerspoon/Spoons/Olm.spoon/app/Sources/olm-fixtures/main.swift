@@ -916,5 +916,47 @@ for url in files {
     skippedKinds.insert(kind)
   }
 }
+// WSStore over a scratch file, the file side the model's fixtures cannot reach: an empty start,
+// a change keeping what this side does not know, a refusal writing nothing, and a file that will
+// not read moved aside rather than written over. Olm Settings renames and deletes through it.
+func runWorkspacesStore() {
+  let file = "workspaces store"
+  let dir = FileManager.default.temporaryDirectory.appendingPathComponent("olm-wsstore-\(getpid())")
+  try? FileManager.default.removeItem(at: dir)
+  defer { try? FileManager.default.removeItem(at: dir) }
+  let url = dir.appendingPathComponent("layouts.json")
+  let store = WSStore(url: url)
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  check("no file reads as an empty one", (try? store.read().get()) == WSModel.emptyFile())
+  try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+  let seeded: [String: Any] = ["version": 2, "mine": "kept", "layouts": [
+    ["id": "a", "name": "Desk", "extra": 7, "topology": ["internal": true, "externals": 0], "apps": []],
+    ["id": "b", "name": "Dev", "topology": ["internal": true, "externals": 1], "apps": []],
+    "not a layout"]]
+  try? JSONSerialization.data(withJSONObject: seeded).write(to: url)
+  check("a rename saves", (try? store.rename(id: "a", to: "  Couch  ").get()) != nil)
+  let after = (try? store.read().get()) ?? .null
+  check("the name is trimmed", WSModel.get(after, "a")?["name"].string == "Couch", show(after.any))
+  check("a field this side does not know is kept", after["mine"].string == "kept" && WSModel.get(after, "a")?["extra"].number == 7)
+  check("an entry that is not a layout is kept", after["layouts"].array?.contains(.string("not a layout")) == true)
+  if case .failure(.refused(let why)) = store.rename(id: "a", to: "Dev") {
+    check("a used name is refused", why == "name already used", why)
+  } else {
+    check("a used name is refused", false, "it was not")
+  }
+  check("and nothing was written", WSModel.get((try? store.read().get()) ?? .null, "a")?["name"].string == "Couch")
+  check("a delete saves", (try? store.remove(id: "b").get()) != nil && WSModel.get((try? store.read().get()) ?? .null, "b") == nil)
+  try? Data("{ not json".utf8).write(to: url)
+  if case .failure(.unreadable(let movedTo)) = store.read(), let movedTo {
+    check("a file that will not read is moved aside", !FileManager.default.fileExists(atPath: url.path)
+      && FileManager.default.fileExists(atPath: movedTo) && movedTo.contains(".corrupt."), movedTo)
+  } else {
+    check("a file that will not read is moved aside", false, "it was not")
+  }
+}
+runWorkspacesStore()
+
 print("olm-fixtures, \(passed) passed, \(failures) failed, \(skipped) not ported yet (\(skippedKinds.sorted().joined(separator: ", ")))")
 exit(failures == 0 ? 0 : 1)

@@ -50,8 +50,11 @@ final class SettingsModel: ObservableObject {
   let installer: PluginInstaller?
   /// The plugin whose own page is open inside Plugins, nil for the Plugins list itself.
   @Published var pluginPage: String? {
-    didSet { if oldValue != pluginPage { logPage = false } }
+    didSet { if oldValue != pluginPage { logPage = false; workspace = nil } }
   }
+  /// The layout whose page is open over the Workspaces plugin's page, WorkspacesPage.swift.
+  @Published var workspace: String?
+  let workspaces = WorkspacesModel()
   /// That plugin's log is open over its page, PluginLogPage.swift, and what it held last.
   @Published var logPage = false
   @Published var logEntries: [PluginLog.Entry] = []
@@ -619,8 +622,11 @@ struct SettingsDetail: View {
       } else if model.current?.id == "plugins", model.logPage, let plugin = model.pluginPage {
         PluginLogPage(plugin: plugin, title: model.pluginTitle(plugin), model: model)
           .id("log/" + plugin)
+      } else if model.current?.id == "plugins", model.pluginPage == WorkspacesPage.plugin, let id = model.workspace {
+        WorkspaceLayoutPage(id: id, model: model, workspaces: model.workspaces)
+          .id("workspace/" + id)
       } else if let section = model.current, let plugin = model.pluginPage,
-        section.settings.contains(where: { $0.page == plugin }) {
+        section.settings.contains(where: { $0.page == plugin }) || SectionPage.nativePages(section).contains(plugin) {
         SectionPage(section: section, model: model, plugin: plugin)
           .id(section.id + "/" + plugin)
       } else if let section = model.current {
@@ -760,7 +766,15 @@ struct SectionPage: View {
   private var installs: Bool { section.id == "plugins" && plugin == nil && model.installer != nil }
 
   /// The plugins that have a page of their own, each reached from its switch.
-  private var pages: Set<String> { Set(section.settings.compactMap(\.page)) }
+  private var pages: Set<String> { Set(section.settings.compactMap(\.page)).union(Self.nativePages(section)) }
+
+  /// The plugins whose page Olm.app draws itself rather than from settings in the share, Workspaces'
+  /// layouts, WorkspacesPage.swift, offered while its switch is listed.
+  static func nativePages(_ section: SettingsSection) -> Set<String> {
+    guard section.id == "plugins",
+      section.settings.contains(where: { $0.plugin == WorkspacesPage.plugin }) else { return [] }
+    return [WorkspacesPage.plugin]
+  }
 
   var body: some View {
     ScrollViewReader { proxy in
@@ -780,6 +794,9 @@ struct SectionPage: View {
               .searchMark(model, SearchTarget.setting(setting.id))
           }
           .units(rows)
+          if plugin == WorkspacesPage.plugin {
+            WorkspacesLayouts(model: model, workspaces: model.workspaces)
+          }
           if !abilities.isEmpty {
             // What the plugin asks Olm to do with Olm's permissions, each turned off here or under
             // the permission on the Permissions page, the same setting, docs/DESIGN-APP-PLUGINS.md.

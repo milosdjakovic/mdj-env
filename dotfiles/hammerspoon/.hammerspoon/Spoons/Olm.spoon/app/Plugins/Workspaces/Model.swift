@@ -150,7 +150,7 @@ public struct WSReport: Sendable, Equatable {
 }
 
 /// A layout as the lists read it.
-public struct WSSummary: Sendable, Equatable {
+public struct WSSummary: Sendable, Equatable, Identifiable {
   public var id: String
   public var name: String
   public var taken: String?
@@ -633,15 +633,33 @@ public enum WSModel {
     return [row("Save as '\(name)'", "Record where every window sits now", "save", .create(name), true)]
   }
 
+  /// What an app's row says under its name, in the Apps level and on the layout's page in Olm
+  /// Settings alike.
+  public static func appDetail(_ a: WSAppSummary) -> String {
+    a.excluded
+      ? "Excluded, this layout leaves it alone"
+      : countLabel(a.windows, "window", "windows") + " on " + a.displays
+  }
+
+  /// Every display role the layout's included windows sit on, the built in display first, then the
+  /// externals in order, what Olm Settings lists under a layout's displays.
+  public static func rolesUsed(_ layout: WSValue) -> [String] {
+    var internalUsed = false, externals = Set<Int>()
+    for app in layout["apps"].array ?? [] where !app["excluded"].truthy {
+      for w in app["windows"].array ?? [] {
+        if w["display"].string == "internal" { internalUsed = true }
+        if let n = externalNumber(w["display"].string, bareIsOne: true) { externals.insert(n) }
+      }
+    }
+    return (internalUsed ? ["internal"] : []) + externals.sorted().map(externalRole)
+  }
+
   public static func appsRows(_ apps: [WSAppSummary]) -> [WSRow] {
     guard !apps.isEmpty else {
       return [backRow(), row("Nothing recorded here", "Update the snapshot with some windows open", "hint", .noop, false, pinned: true)]
     }
     return [backRow()] + apps.map { a in
-      let detail = a.excluded
-        ? "Excluded, this layout leaves it alone"
-        : countLabel(a.windows, "window", "windows") + " on " + a.displays
-      return WSRow(title: a.name ?? "", subtitle: detail, icon: nil, bundle: a.bundle,
+      WSRow(title: a.name ?? "", subtitle: appDetail(a), icon: nil, bundle: a.bundle,
         item: .app(bundle: a.bundle, name: a.name, excluded: a.excluded), enabled: true, pinned: false)
     }
   }

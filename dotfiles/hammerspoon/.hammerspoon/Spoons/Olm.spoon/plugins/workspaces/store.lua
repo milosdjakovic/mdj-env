@@ -41,8 +41,10 @@
 ---
 --- The table is read once and cached, every mutation lands on the cache, and the composition
 --- root flushes after each one, since every write here is a person's own act rather than a burst
---- of events worth coalescing. A hand edit to the file is not seen until the next reload, the
---- same trade the DisplayProfiles store documents.
+--- of events worth coalescing. The cache is read again whenever the file's modification time or
+--- size has moved since this store last read or wrote it, since Olm Settings renames and deletes
+--- layouts in the same file, and a list writing from a stale copy would undo what it did,
+--- docs/DESIGN-APP-WORKSPACES.md.
 ---
 --- Being outside the config tree, a write here never touches the pathwatcher, so nothing about
 --- the auto reload ignore list applies to this file.
@@ -67,7 +69,7 @@ local VERSION = model.VERSION
 function S.new(opts)
   opts = opts or {}
   return setmetatable({ storage = opts.storage, dirName = opts.dir, file = opts.file,
-                        dir = nil, path = nil, cache = nil, dirty = false, sealed = false }, S)
+                        dir = nil, path = nil, cache = nil, stamp = nil, dirty = false, sealed = false }, S)
 end
 
 -- The directory and the file, joined on first use rather than at configure. The storage lib
@@ -96,12 +98,21 @@ function S:_setAside(why, suffix)
   end
 end
 
--- The whole table, read from disk the first time and held after that. A missing file starts
--- from empty, which is what a first run looks like. The file is stat'd first, since hs.json.read
--- logs a noisy error on a missing file.
+-- What the file on disk is now, its modification time and size as one string, nil when it is not
+-- there, so a write from Olm Settings is seen whatever second it lands in.
+function S:_stampNow()
+  local a = self.path and hs.fs.attributes(self.path)
+  if not a then return nil end
+  return tostring(a.modification) .. "/" .. tostring(a.size)
+end
+
+-- The whole table, read from disk the first time and held after that, until the file moves under
+-- it. A missing file starts from empty, which is what a first run looks like. The file is stat'd
+-- first, since hs.json.read logs a noisy error on a missing file. Changes not flushed yet are never
+-- dropped for a read.
 function S:_all()
-  if self.cache then return self.cache end
   self:_resolve()
+  if self.cache and (self.dirty or self:_stampNow() == self.stamp) then return self.cache end
   local all = { version = VERSION, layouts = {} }
   if self.path and hs.fs.attributes(self.path) then
     local read = hs.json.read(self.path)
@@ -115,6 +126,7 @@ function S:_all()
     end
   end
   self.cache = all
+  self.stamp = self:_stampNow()
   return all
 end
 
@@ -133,7 +145,12 @@ function S:flush()
   -- has no olm root yet and a plugin that never stores anything should leave none behind.
   self.storage.ensure(self.dir)
   local ok = hs.json.write(self:_all(), self.path, true, true) == true
-  if ok then self.dirty = false else log.e("could not write " .. tostring(self.path)) end
+  if ok then
+    self.dirty = false
+    self.stamp = self:_stampNow()
+  else
+    log.e("could not write " .. tostring(self.path))
+  end
   return ok
 end
 

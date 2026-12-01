@@ -71,6 +71,15 @@ already answers to is noise. The plugin cannot ask whether the search found noth
 saves, clears the field through `stageSetQuery` and keeps the list open, so the new layout is listed
 with the rest. Milos's call of 2026-12-01, `decisions/olm-workspaces.md`.
 
+## Olm Settings renames and deletes in the same file
+
+Since 2026-12-01 the Workspaces plugin's page in Olm Settings lists the layouts, and each is renamed,
+deleted or looked at there, Olm.app writing `layouts.json` through `WSStore`. So the store no longer
+keeps its first read for the whole load. It reads the file again whenever its modification time or
+size has moved since it last read or wrote it, never over changes not flushed yet, since a list
+writing from a stale copy would undo a rename made in Settings. `test/cases/workspaces-store.lua`
+holds it.
+
 ## The typed word applies, the row manages
 
 `ws` and a space scopes the launcher to the layouts and choosing one applies it, the second rung

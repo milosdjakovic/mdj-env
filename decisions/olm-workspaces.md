@@ -220,3 +220,17 @@ matcher finds a layout of that name, and the intercept calls `stageSetQuery("")`
 Milos asked why the Save row had changed to a plus when the camera was fine. The 15:10 entry read
 his "use camera that's ok" as about New snapshot alone. Both rows take a snapshot, so Save as the
 typed name wears New snapshot's camera too, and the plus icon the manifest gained for it is gone.
+
+### 2026-12-01 17:20, the Settings page, built ahead of the app's list
+
+Milos asked to move to the Workspaces page in Olm Settings next, and narrowed it to renaming,
+deleting and seeing what a layout holds, its displays and apps. The switch per app, Update from
+open windows and Edit… in the list, all in the 6.4c the design wrote, are left out, and the list
+keeps Update, Apps, Rename and Delete, so nothing moved out of it. The page is the plugin's own
+under Plugins, reached by a gear on its switch, `app/Sources/OlmSettings/WorkspacesPage.swift`,
+and writes `layouts.json` through `WSStore`, the Swift half of the file 6.4b would have built,
+pulled forward. With two writers on one file, the Lua store's cache for the whole load became a
+way to lose a rename, so it now reads the file again when its time or size moved, as the design's
+Where layouts live already asked for 6.4b. Found while building: `@State` cannot be used in Olm
+Settings, since the command line tools have no SwiftUI macros, so the page's name field lives on
+its model, the way SettingsModel says.
