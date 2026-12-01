@@ -315,12 +315,21 @@ flipped()
 eq(luaRuns, 2, "a socket that went opens the Lua launcher")
 eq(#started, 0, "and starts no app, so a quit app stays quit")
 socketUp = true
+local appsBefore = hs.application
+hs.application = { applicationsForBundleID = function() return {} end }
 flipped()
-eq(luaRuns, 2, "a socket up does not open the Lua launcher")
-eq(started[1] and started[1].args[4], "olm://launcher?query=", "it opens the app's launcher")
+eq(luaRuns, 3, "a socket still up after the app quit opens the Lua launcher")
+eq(#started, 0, "and starts no app, so Quit is not undone by the next press")
+hs.application = { applicationsForBundleID = function() return { {} } end }
+posted = {}
+flipped()
+eq(luaRuns, 3, "a socket up does not open the Lua launcher")
+eq(#started, 0, "and starts nothing")
+eq(posted[#posted] and posted[#posted].object, "olm://launcher?query=", "it tells the running app to open its launcher")
+hs.application = appsBefore
 socketUp = false
 flipped()
-eq(luaRuns, 3, "asked again at the next press")
+eq(luaRuns, 4, "asked again at the next press")
 
 -- A tool's own key, step 3.8, presentInApp asked by the root's stagePresent before the Lua stage.
 local clip = { name = "clipboard" }

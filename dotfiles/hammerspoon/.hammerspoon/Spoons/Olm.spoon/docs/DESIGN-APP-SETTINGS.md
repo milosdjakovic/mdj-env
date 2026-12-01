@@ -480,6 +480,14 @@ page reads the file again when it shows and when the window comes forward. Milos
 renaming, deleting and seeing a layout. Taking, updating and excluding apps stay in the list.
 `WorkspacesPage.swift` has it.
 
+**Quitting Olm, asked first, 2026-12-01.** Milos asked to quit Olm.app from Olm Settings. A power
+button beside Export and import at the foot of the sidebar, and the Olm menu's Quit Olm… on Command
+Q, both ask in an alert on the window, Cancel the default, since every list the app shows goes back
+to Hammerspoon's own until it opens again. `QuitOlm` in `SettingsWindow.swift`. The launcher's
+Quit Olm App row runs without asking, as it always has. The window is not restorable, so macOS
+never reopens it when the app starts again. The search and the header are lined up with the close
+buttons before the window shows, so a cold start draws no frame on the defaults.
+
 **Export and import, 2026-11-23.** Milos's aim is one Olm config, exported and imported, that makes
 another Mac's Olm the same, with Hammerspoon still behind the bridge until its behaviour moves. The
 store is that config. Export writes its values under the kind `olm.config` to a file the person

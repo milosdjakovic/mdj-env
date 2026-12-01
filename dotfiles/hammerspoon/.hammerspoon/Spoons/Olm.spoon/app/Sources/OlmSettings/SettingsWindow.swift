@@ -265,6 +265,11 @@ public final class SettingsWindow: NSObject, NSWindowDelegate {
     let becoming = NSApp.activationPolicy() != .regular
     NSApp.setActivationPolicy(.regular)
     NSApp.mainMenu = Self.menu()
+    // Measured before the window is on screen as well as after, since on a cold start, Olm opened by
+    // olm://settings, the first frame drew the search and the header where the defaults put them and
+    // the next moved them to the buttons, a flash at the top left, found by Milos on 2026-12-01.
+    window?.layoutIfNeeded()
+    alignToButtons()
     window?.makeKeyAndOrderFront(nil)
     alignToButtons()
     // An app turned ordinary is activated once the change has taken, a turn of the run loop later.
@@ -369,6 +374,9 @@ public final class SettingsWindow: NSObject, NSWindowDelegate {
     }
     model.blocked = ExternalPlugins.blocked
     let w = NSWindow(contentViewController: SettingsSplit(model: model))
+    // Never put back by macOS on the app's next start. A quit with the window open had macOS reopen it
+    // the moment anything started the app again, a key's list among them, found by Milos on 2026-12-01.
+    w.isRestorable = false
     w.title = "Olm Settings"
     w.titleVisibility = .hidden
     w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
@@ -436,7 +444,9 @@ public final class SettingsWindow: NSObject, NSWindowDelegate {
       i.keyEquivalentModifierMask = mods
       return i
     }
-    add("Olm", [item("Hide Olm", "hide:", "h"), nil, item("Quit Olm", "terminate:", "q")])
+    let quit = item("Quit Olm…", "ask:", "q")
+    quit.target = QuitOlm.shared
+    add("Olm", [item("Hide Olm", "hide:", "h"), nil, quit])
     add("Edit", [item("Undo", "undo:", "z"), item("Redo", "redo:", "z", [.command, .shift]), nil,
       item("Cut", "cut:", "x"), item("Copy", "copy:", "c"), item("Paste", "paste:", "v"),
       item("Select All", "selectAll:", "a")])
@@ -671,6 +681,46 @@ struct AppIdentity: View {
       .menuStyle(.borderlessButton)
       .fixedSize()
       .help("Export or import Olm's config")
+      Button { QuitOlm.shared.ask(nil) } label: { Image(systemName: "power") }
+        .buttonStyle(.borderless)
+        .help("Quit Olm…")
+    }
+  }
+}
+
+/// Quitting Olm from its Settings window, the power button at the foot of the sidebar and the Olm
+/// menu's Quit, asked first, Cancel the default, asked for by Milos on 2026-12-01. Every list Olm.app
+/// shows goes back to Hammerspoon's own until it opens again, which the alert says.
+@MainActor
+final class QuitOlm: NSObject {
+  static let shared = QuitOlm()
+  private var asking = false
+
+  @objc func ask(_ sender: Any?) {
+    guard !asking else { return }
+    let alert = NSAlert()
+    alert.messageText = "Quit Olm?"
+    alert.informativeText = "Its lists go back to Hammerspoon's own until Olm opens again."
+    alert.addButton(withTitle: "Cancel")
+    let quit = alert.addButton(withTitle: "Quit")
+    quit.keyEquivalent = ""
+    // Terminate is asked once the sheet has gone, on the next turn of the run loop. Asked from the
+    // sheet's own completion, while it is still attached to the window, AppKit dropped it and the
+    // app kept running, found by Milos on 2026-12-01.
+    let answer: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+      self?.asking = false
+      guard response == .alertSecondButtonReturn else { return }
+      // The window goes at once, since the app's own close of the bridge on the way out may take
+      // half a second, which read as the window hanging after Quit.
+      for w in NSApp.windows where w.isVisible { w.orderOut(nil) }
+      NSLog("Olm: quitting, asked from Olm Settings")
+      DispatchQueue.main.async { NSApp.terminate(nil) }
+    }
+    asking = true
+    if let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible && $0.title == "Olm Settings" }) {
+      alert.beginSheetModal(for: window, completionHandler: answer)
+    } else {
+      answer(alert.runModal())
     }
   }
 }

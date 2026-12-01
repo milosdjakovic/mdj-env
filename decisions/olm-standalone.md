@@ -2270,3 +2270,25 @@ a gated row only for a gate it answers itself, which was `multipleDisplays` alon
 were hidden as unknown gates and logged once. The app answers them now, true, since its own
 launcher being open means it runs, and `olmAppLauncher` false, since App Launcher opens the same
 launcher. Choosing either still runs the Lua action over the bridge, as before.
+
+### 2026-12-01 18:00, quitting from Olm Settings, asked first
+
+Milos asked to quit Olm.app from Olm Settings with a confirmation. A power button at the foot of the
+sidebar and the Olm menu's Quit Olm… on Command Q both ask, Cancel the default. Two rounds of his
+trial found the quit itself. Terminate asked from the sheet's own completion did not quit, so it is
+asked on the next turn of the run loop, and the window is ordered out at once on Quit, since the
+app's close of the bridge on the way out may hold the window up for half a second, which read as
+the app hanging. A standard quit Apple Event quit it all along, which placed the fault in the button.
+
+A third round showed the app quit and came straight back with Olm Settings open and a flicker
+over it. A trace of every open Hammerspoon made and every URL the app took found two causes, neither
+in the button. Hyper and Space asked only whether the bridge's socket was up, which is heard a
+moment after a quit, so the press in that moment ran open on a quit app and started it again. It
+now asks whether the app runs too. And macOS put the Settings window back on that start, since it
+was open when the app quit, so the window is no longer restorable.
+
+A fourth report, ⌘, from a Hammerspoon list with the app quit, showed the window's top left jump
+as it opened. The search and the header line up with the close buttons, measured only after the
+window was ordered front, so a cold start drew one frame on the defaults. They are measured before
+the window shows as well. That the app then served the lists was by design, and led to the next
+entry.
