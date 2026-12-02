@@ -79,3 +79,18 @@ own side alone and laid over the shared keys. Three was not asked and stays with
 8.3a, 8.3b and 8.3c each land on their own with the dry suite, the units, `olm-fixtures` and
 `swift build --product Olm`, and change nothing a person sees. 8.3d is the flip, tried by Milos
 before its box is ticked, backed out by `appKeys` as today.
+
+## As built
+
+**8.3a, 2026-12-02.** `app/Sources/OlmKeys/KeymapReader.swift` ports `readConfig`, `forSide`,
+`parseChord`, `mods`, `modsText` and `keyName` over Foundation values, so the TOML the app parses
+and the JSON the fixtures record read alike, every problem and note word for word.
+`app/Sources/OlmKeys/KeyAllocation.swift` ports `lib/keyremap.lua`'s allow list and `allocate`.
+`olm-fixtures` gained a `calls` runner, which drives the Swift port with each recorded call and
+answers a recorded function, `allocate` or `standalone`, from its own recording. It replays the seven
+`readConfig` calls the root makes through the keymap fixtures, the 145 calls `test/keymap-person.lua`
+makes into the reader, recorded as `test/fixtures/keys/reader.json`, the 17 of
+`test/fixtures/keys/remap.json` and the four `modsText` cases, and each `readConfig` a second time
+with the app's own allocation, 1165 passing in all. A table the recorder writes as `$map`, a number
+key beside string ones, is read back as Lua keyed it. Nothing reads the port yet, which is 8.3c.
+

@@ -17,8 +17,10 @@ import MenuSearchPlugin
 import WorkspacesPlugin
 import OlmLauncher
 import OlmConfig
+import OlmKeys
 
 var failures = 0, passed = 0, skipped = 0
+var skippedKinds = Set<String>()
 
 func fail(_ file: String, _ name: String, _ why: String) {
   failures += 1
@@ -870,7 +872,142 @@ func runWindowSize(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+
+// MARK: Calls into lib/keymap.lua, step 8.3a
+
+// A value in one comparable spelling, keys sorted, an empty table as Lua records it, [], and a whole
+// number one way whether it came as an integer or a decimal.
+func canon(_ v: Any?) -> String {
+  switch KeymapReader.luaType(v) {
+  case "nil": return "null"
+  case "boolean": return (v as? Bool) == true ? "true" : "false"
+  case "number":
+    let d = (v as! NSNumber).doubleValue
+    return d == d.rounded() && abs(d) < 1e15 ? String(Int64(d)) : String(d)
+  case "string":
+    let data = try! JSONSerialization.data(withJSONObject: [v!], options: [.fragmentsAllowed])
+    return String(String(decoding: data, as: UTF8.self).dropFirst().dropLast())
+  default:
+    if let a = v as? [Any] { return "[" + a.map(canon).joined(separator: ",") + "]" }
+    let d = v as? [String: Any] ?? [:]
+    if d.isEmpty { return "[]" }
+    return "{" + d.keys.sorted().map { canon($0) + ":" + canon(d[$0]) }.joined(separator: ",") + "}"
+  }
+}
+
+// A function the recording saw called, answered from those calls by their arguments.
+func recordedFn(_ spec: Any?) -> ((Any?) -> Any?)? {
+  guard let fn = (spec as? [String: Any])?["$fn"] as? [String: Any] else { return nil }
+  let calls = fn["calls"] as? [[String: Any]] ?? []
+  return { arg in
+    let want = canon(arg)
+    for c in calls {
+      let args = (c["args"] as? [String: Any])?["values"] as? [Any] ?? []
+      if canon(args.first) == want { return ((c["returns"] as? [String: Any])?["values"] as? [Any])?.first }
+    }
+    return nil
+  }
+}
+
+// A Lua table the recorder could not write as an object or a list, its pairs under $map, read back
+// as a table keyed as Lua keyed it, so a number key stays a number.
+func luaTables(_ v: Any?) -> Any? {
+  if let d = v as? [String: Any] {
+    if let pairs = d["$map"] as? [[Any]], d.count == 1 {
+      var out: [AnyHashable: Any] = [:]
+      for p in pairs where p.count == 2 {
+        let key: AnyHashable = KeymapReader.luaType(p[0]) == "number" ? AnyHashable((p[0] as! NSNumber).intValue) : AnyHashable(p[0] as? String ?? "")
+        out[key] = luaTables(p[1])
+      }
+      return out
+    }
+    return d.mapValues { luaTables($0) as Any }
+  }
+  if let a = v as? [Any] { return a.map { luaTables($0) as Any } }
+  return v
+}
+
+func keycodesOf(_ spec: Any?) -> KeymapReader.Keycodes? {
+  guard let pairs = (spec as? [String: Any])?["$map"] as? [[Any]] else { return nil }
+  return KeymapReader.Keycodes(pairs: pairs)
+}
+
+func chordLeadersOf(_ spec: Any?) -> [String: KeymapReader.ChordLeader] {
+  var out: [String: KeymapReader.ChordLeader] = [:]
+  for (k, v) in spec as? [String: Any] ?? [:] {
+    if KeymapReader.isTrueValue(v) { out[k] = .held } else if let m = v as? [Any] { out[k] = .mods(m.compactMap { $0 as? String }) }
+  }
+  return out
+}
+
+func runCalls(_ file: String, _ doc: [String: Any]) {
+  let cases = doc["cases"] as? [[String: Any]] ?? []
+  for (i, c) in cases.enumerated() {
+    let module = c["module"] as? String ?? "", fn = c["fn"] as? String ?? ""
+    let args = (c["args"] as? [String: Any])?["values"] as? [Any] ?? []
+    let n = (c["args"] as? [String: Any])?["n"] as? Int ?? args.count
+    func arg(_ k: Int) -> Any? { k < args.count && !(args[k] is NSNull) ? args[k] : nil }
+    let want = (c["returns"] as? [String: Any])?["values"] as? [Any] ?? []
+    var got: [Any?]
+    switch (module, fn) {
+    case ("lib/keymap.lua", "readConfig"):
+      let o = arg(1) as? [String: Any] ?? [:]
+      var opts = KeymapReader.Options()
+      opts.leaders = luaTables(o["leaders"])
+      if let s = o["sources"] as? [String: Any] { opts.sources = Set(s.keys) }
+      opts.roleWords = (o["roleWords"] as? [Any] ?? []).compactMap { $0 as? String }
+      opts.keycodes = keycodesOf(o["keycodes"])
+      if let alloc = recordedFn(o["allocate"]) {
+        opts.allocate = { rows in alloc(rows) as? [String: Any] ?? [:] }
+      }
+      if let stand = recordedFn(o["standalone"]) {
+        opts.standalone = { key in (stand(key) as? Bool) ?? false }
+      }
+      got = [KeymapReader.readConfig(luaTables(arg(0)), opts).foundation]
+      // Again with the allocation ported here rather than the one recorded, wherever Lua's real one
+      // ran, so the reader and the allocation pass together.
+      if recordedFn(o["allocate"]) != nil, opts.sources == KeyAllocation.sources {
+        var own = opts
+        own.allocate = KeyAllocation.allocate
+        let mine = canon(KeymapReader.readConfig(luaTables(arg(0)), own).foundation)
+        if mine == canon(want.first) { passed += 1 } else { fail(file, "readConfig case \(i + 1) with the app's allocation", mine) }
+      }
+    case ("lib/keymap.lua", "forSide"):
+      let (config, problems) = KeymapReader.forSide(luaTables(arg(0)), arg(1) as? String ?? "")
+      got = [config, problems.map(\.foundation)]
+    case ("lib/keymap.lua", "parseChord"):
+      let stand = recordedFn(arg(4))
+      let (chord, why) = KeymapReader.parseChord(arg(0), chordLeadersOf(arg(1)), keycodesOf(arg(2)),
+        (arg(3) as? Bool) ?? false, stand.map { f in { key in (f(key) as? Bool) ?? false } })
+      if let chord {
+        var d: [String: Any] = ["key": chord.key]
+        if let l = chord.leader { d["leader"] = l }
+        if let m = chord.mods { d["mods"] = m }
+        got = [d]
+      } else {
+        got = [nil, why]
+      }
+    case ("lib/keyremap.lua", "allocate"):
+      got = [KeyAllocation.allocate((luaTables(arg(0)) as? [Any] ?? []).compactMap { $0 as? [String: Any] })]
+    case ("lib/keymap.lua", "modsText"):
+      got = [KeymapReader.modsText(arg(0) as? [Any] ?? (arg(0) == nil ? nil : []))]
+    default:
+      skipped += 1
+      skippedKinds.insert("calls " + module + " " + fn)
+      continue
+    }
+    _ = n
+    let a = got.map(canon), b = want.map { canon($0 is NSNull ? nil : $0) }
+    // A trailing nil is no value, as Lua returns it.
+    func trim(_ x: [String]) -> [String] { var x = x; while x.last == "null" { x.removeLast() }; return x }
+    if trim(a) == trim(b) { passed += 1 } else {
+      fail(file, "\(fn) case \(i + 1)", "answered " + trim(a).joined(separator: ", ") + "\n        wanted   " + trim(b).joined(separator: ", "))
+    }
+  }
+}
+
 let runners: [String: (String, [String: Any]) -> Void] = [
+  "calls": runCalls,
   "windowsize.rows": runWindowSize,
   "convert.parts": runConvertParts,
   "arithmetic.rows": runArithmetic,
@@ -901,7 +1038,6 @@ let files = (FileManager.default.enumerator(at: root, includingPropertiesForKeys
   .compactMap { $0 as? URL } ?? [])
   .filter { $0.pathExtension == "json" }
   .sorted { $0.path < $1.path }
-var skippedKinds = Set<String>()
 for url in files {
   let file = String(url.path.dropFirst(root.path.count + 1))
   guard let data = try? Data(contentsOf: url),

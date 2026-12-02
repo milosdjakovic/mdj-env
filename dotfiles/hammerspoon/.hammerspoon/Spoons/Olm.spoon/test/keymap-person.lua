@@ -107,7 +107,9 @@ do
   eq(has(why("nav+shift+T"), "already holds"), true, "a modifier the named leader holds is refused")
   eq(has(why("hyper+nosuch"), "no code"), true, "a key the keyboard has no code for is refused")
   eq(parse("hyper+nosuch", nil) == nil, true, "and is not read")
-  local stubbed = keymap.parseChord("hyper+nosuch", leaders, setmetatable({}, { __index = function() return {} end }))
+  -- A plain table answering a table for each key it is asked, as the stubbed run answers, so the
+  -- fixture recorder can write it down.
+  local stubbed = keymap.parseChord("hyper+nosuch", leaders, { a = {}, nosuch = {} })
   eq(stubbed and stubbed.key, "nosuch", "with no real keycode table a key is only lowercased")
 end
 
