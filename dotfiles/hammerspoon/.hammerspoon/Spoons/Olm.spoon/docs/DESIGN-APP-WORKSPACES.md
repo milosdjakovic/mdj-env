@@ -131,6 +131,21 @@ the fixtures and the hand trial are the check.
    Edit… in the list are left out, and the list keeps every verb it has. Built from 6.4b: `WSStore`,
    the Swift side of the layouts file, held by nine checks in `olm-fixtures`, and the Lua store's
    re-read when the file's time or size moves, held by `test/cases/workspaces-store.lua`.
+   **As built, 2026-12-02.** `app/Plugins/Workspaces/Workspaces.swift` is the list, every row from
+   `WSModel` keyed by what choosing it does, its levels each a list pushed over it, New snapshot and
+   Rename whose field is the name, Apps and one app's Include or Remove, each popping back once it
+   saved. Delete opens a confirm through the source's own choices, Cancel first, and the actions
+   pane's rows and their applies gate come from `workspaceskeys.json` as every list's do until 8.6.
+   `app/Plugins/Workspaces/Windows.swift` reads the displays and every regular app's standard,
+   unminimised, non full screen windows through Accessibility, a window's display the one it
+   overlaps most and its place a fraction of that display's visible frame, and places a window as
+   `WindowRun` does, size, position and size, then reads it back, on a queue of its own with each
+   call bounded to a second. An apply runs once the list has hidden, says one console line per app
+   and sends the report over the bridge's new `report`, which `host/bridge/serve.lua` hands to the
+   root's report toast with each app's icon. `Row.dimmed` is the shared part: drawn as an inert row,
+   chosen by nothing, its actions pane still opening. The list opens by `olm://workspaces` alone,
+   since joining `serves` is 6.4d. `olm-fixtures` holds the list over a scratch file, its rows,
+   dimmed, the confirm, Rename and Remove, 21 checks, and `test/bridgeserve.lua` the report.
 4. **6.4d, the flip.** `serves`, Milos's trial, the plan and the decision logs.
 5. **6.4e, opening closed apps.** On apply, an app the layout names that is not running is opened
    in the background, its windows waited for, a few seconds at most and every app at once, then

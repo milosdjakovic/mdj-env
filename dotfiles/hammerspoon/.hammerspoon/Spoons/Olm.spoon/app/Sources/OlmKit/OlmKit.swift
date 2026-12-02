@@ -51,6 +51,10 @@ public struct Row: Sendable, Equatable {
   /// A row that says something rather than being something, a status or a help line, the Lua row's
   /// enabled false. The stage draws it disabled and never chooses it, previews it or offers an action.
   public var inert: Bool
+  /// A row drawn as an inert one is and chosen by nothing, whose actions pane still opens, a
+  /// Workspaces layout that cannot apply on the displays attached now, step 6.4b,
+  /// docs/DESIGN-APP-WORKSPACES.md. A shared part, so any list may use it.
+  public var dimmed: Bool
   /// Words the row answers to without showing them, a secondary search field each, a comma ending a
   /// phrase inside one, the launcher's rows among them, step 2.3.
   public var keywords: [String]
@@ -62,7 +66,8 @@ public struct Row: Sendable, Equatable {
   public init(key: String, title: String, subtitle: String = "", icon: Icon? = nil,
               filterText: String? = nil, bonus: Double = 0, pinned: Bool = false, fromQuery: Bool = false,
               pathLead: String? = nil, inert: Bool = false, keywords: [String] = [], names: [String]? = nil,
-              tier: Double = 0, fallback: Bool = false) {
+              tier: Double = 0, fallback: Bool = false, dimmed: Bool = false) {
+    self.dimmed = dimmed
     self.fallback = fallback
     self.keywords = keywords
     self.names = names

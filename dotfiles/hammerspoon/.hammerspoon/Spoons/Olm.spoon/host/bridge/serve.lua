@@ -68,6 +68,9 @@ local SF, GLYPH = "sf", "emoji"
 ---                  links, docs/DESIGN-BROWSER-SWITCHER.md, optional, every link unhandled without it
 --- opts.notify      function(text), one routine line on Olm's message toast, what a plugin Olm.app
 ---                  runs says, docs/DESIGN-APP-PLUGINS.md, optional, notify refused without it
+--- opts.report      function(model), a titled list of rows on Olm's report toast, a list of the
+---                  app's own reporting, Workspaces' apply, step 6.4b, optional, report refused
+---                  without it
 --- opts.facade      host/bridge/facade.lua's, the stage words a hosted list's code calls during a
 ---                  request recorded as effects, optional
 function M.new(opts)
@@ -857,6 +860,23 @@ function M.new(opts)
     if type(params.text) ~= "string" then rpc.fail(rpc.PARAMS, "notify needs text") end
     if type(opts.notify) ~= "function" then rpc.fail(rpc.PARAMS, "no message surface") end
     opts.notify(params.text)
+    return {}
+  end }
+
+  -- A titled list a list of the app's own reports, each row an app's bundle, its name, one phrase
+  -- and whether it is dimmed, Workspaces' apply, drawn on the report toast every report uses, step
+  -- 6.4b, docs/DESIGN-APP-WORKSPACES.md.
+  methods.report = { run = function(params)
+    if type(params.title) ~= "string" or type(params.rows) ~= "table" then rpc.fail(rpc.PARAMS, "report needs a title and rows") end
+    if type(opts.report) ~= "function" then rpc.fail(rpc.PARAMS, "no report surface") end
+    local rows = {}
+    for _, r in ipairs(params.rows) do
+      if type(r) == "table" then
+        rows[#rows + 1] = { bundle = type(r.bundle) == "string" and r.bundle or nil, label = tostring(r.label or ""),
+          detail = tostring(r.detail or ""), dim = r.dim == true }
+      end
+    end
+    opts.report({ title = params.title, rows = rows })
     return {}
   end }
 

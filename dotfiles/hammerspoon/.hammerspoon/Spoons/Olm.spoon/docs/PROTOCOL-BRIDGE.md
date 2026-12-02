@@ -823,6 +823,14 @@ launcher's app rows, leaving out the rows of `replaces` that stand for an app, s
 press does with no reload. A launcher row's `appRun` still arrives, and the app runs it with the
 table's mode and place rather than what Lua sent.
 
+## A report the app's own list makes, step 6.4b
+
+A list of the app's own that reports what it did sends the request `report`,
+`{"title":"Dev, not placed","rows":[{"bundle":"com.apple.Safari","label":"Safari","detail":"not open","dim":true}]}`,
+answered `{}`. Hammerspoon draws it on its report toast, each row with its app's icon, Workspaces'
+apply being the first, since the app has no toast of its own until stage 8. A request with no title
+or rows, or a Hammerspoon with no report surface, is refused.
+
 ## How it is tested
 
 The plan's bridge transcripts are this protocol as recorded conversations under

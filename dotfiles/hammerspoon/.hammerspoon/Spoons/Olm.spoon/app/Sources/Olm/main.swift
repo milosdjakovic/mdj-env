@@ -29,6 +29,7 @@ import OlmConfig
 import OlmKeys
 import OlmLauncher
 import OlmCore
+import WorkspacesPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -385,8 +386,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       let claimed = await inUse.claimed
       await MainActor.run { CatalogCompare.shadow?.settled(query: query, keys: keys, status: answer.status, claimed: claimed) }
     }
+    // Workspaces, step 6.4b, docs/DESIGN-APP-WORKSPACES.md, opened by olm://workspaces alone until
+    // 6.4d puts it in serves. An apply's report goes to Hammerspoon's toast until stage 8.
+    let workspaces = Workspaces(report: { [bridge] shown in
+      let rows: [JSON] = shown.rows.map { r in
+        .object(["bundle": .string(r.bundle), "label": .string(r.label), "detail": .string(r.detail), "dim": .bool(r.dim)])
+      }
+      _ = try? await bridge.request("report", .object(["title": .string(shown.title), "rows": .array(rows)]))
+    })
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
-      shownLauncher.manifest.name: compared]
+      shownLauncher.manifest.name: compared, Workspaces.id: workspaces]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,

@@ -1181,6 +1181,76 @@ func runWorkspacesStore() {
 }
 runWorkspacesStore()
 
+// The app's Workspaces list over a scratch file, step 6.4b: its rows keyed by what choosing them
+// does, a layout that cannot apply here dimmed with its actions pane still open, Delete behind a
+// confirm with Cancel first, Rename and an app's Remove written through the store, each popping
+// back. A snapshot and an apply touch real windows and are the trial's.
+func runWorkspacesList() async {
+  let file = "workspaces list"
+  let dir = FileManager.default.temporaryDirectory.appendingPathComponent("olm-wslist-\(getpid())")
+  try? FileManager.default.removeItem(at: dir)
+  try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: dir) }
+  let url = dir.appendingPathComponent("layouts.json")
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let far: [String: Any] = ["title": "", "display": "external7", "unit": ["x": 0, "y": 0, "w": 0.5, "h": 1]]
+  let seeded: [String: Any] = ["version": 2, "layouts": [
+    ["id": "a", "name": "Desk", "taken": "2026-12-02 10:00", "topology": ["internal": true, "externals": 0],
+     "apps": [["bundle": "com.apple.Safari", "name": "Safari", "excluded": false, "windows": [[String: Any]]()]]],
+    ["id": "b", "name": "Wall", "taken": "2026-12-02 10:00", "topology": ["internal": false, "externals": 7],
+     "apps": [["bundle": "com.apple.Notes", "name": "Notes", "excluded": false, "windows": [far]]]]]]
+  try? JSONSerialization.data(withJSONObject: seeded).write(to: url)
+  let ws = Workspaces(store: WSStore(url: url), log: { _ in })
+  let top = (try? await ws.rows(Query(text: "", generation: 1)))?.rows ?? []
+  check("New snapshot leads, pinned", top.first?.key == "new" && top.first?.pinned == true, top.map(\.key).description)
+  let desk = top.first { $0.key == "layout:a" }, wall = top.first { $0.key == "layout:b" }
+  check("a layout that applies is a plain row", desk?.dimmed == false && desk?.inert == false)
+  check("one that cannot apply here is dimmed, not inert", wall?.dimmed == true && wall?.inert == false,
+    String(describing: wall))
+  check("Return on it does nothing", (await ws.choose(Pick(key: "layout:b", query: ""))).isEmpty)
+  check("its actions pane still opens", await ws.applies("isLayout", on: Pick(key: "layout:b", query: "")))
+  check("New snapshot offers no action", !(await ws.applies("isLayout", on: Pick(key: "new", query: ""))))
+  let used = (try? await ws.rows(Query(text: "Desk", generation: 2)))?.rows.first
+  check("a used name says so, inert", used?.title == "Name already used" && used?.inert == true)
+  let fresh = (try? await ws.rows(Query(text: "Fresh", generation: 3)))?.rows.first
+  check("a new name saves under it, a fallback row", fresh?.key == "create:Fresh" && fresh?.fallback == true)
+  check("New snapshot pushes its level", await ws.choose(Pick(key: "new", query: "")) == [.push("new")])
+  let confirm = await ws.choices("deleteLayout", on: Pick(key: "layout:a", query: ""))
+  check("Delete asks first, Cancel leading", confirm.first?.cancel == true && confirm.last?.title == "Delete this layout")
+  _ = await ws.run("deleteLayout", on: Pick(key: "layout:b", query: ""), choice: "cancel")
+  check("Cancel deletes nothing", (try? WSStore(url: url).read().get()).flatMap { WSModel.get($0, "b") } != nil)
+  if let rename = await ws.pushed("rename:a") {
+    let level = await rename.open(query: "")
+    check("Rename's field says what is renamed", level.placeholder == "New name for 'Desk'", level.placeholder)
+    let row = (try? await rename.rows(Query(text: "Couch", generation: 1)))?.rows.first
+    check("a typed name saves", row?.key == "rename:Couch")
+    check("saving pops back", await rename.choose(Pick(key: "rename:Couch", query: "Couch")) == [.pop])
+    check("and the layout is renamed", (try? WSStore(url: url).read().get()).flatMap { WSModel.get($0, "a") }?["name"].string == "Couch")
+  } else {
+    check("Rename pushes its level", false)
+  }
+  if let apps = await ws.pushed("apps:a") {
+    let rows = (try? await apps.rows(Query(text: "", generation: 1)))?.rows ?? []
+    check("Apps leads with Back, then each app with its own icon", rows.first?.key == "back"
+      && rows.last?.key == "app:com.apple.Safari" && rows.last?.icon == .app("com.apple.Safari"), rows.map(\.key).description)
+    check("an app pushes its level", await apps.choose(Pick(key: "app:com.apple.Safari", query: "")) == [.push("com.apple.Safari")])
+    if let one = await apps.pushed("com.apple.Safari") {
+      let r = (try? await one.rows(Query(text: "", generation: 1)))?.rows ?? []
+      check("an included app offers Remove", r.map(\.key) == ["back", "exclude"] && r.last?.title == "Remove 'Safari'")
+      check("Remove pops back", await one.choose(Pick(key: "exclude", query: "")) == [.pop])
+      let excluded = (try? WSStore(url: url).read().get()).flatMap { WSModel.get($0, "a") }?["apps"].array?.first?["excluded"]
+      check("and the app is excluded", excluded == .bool(true))
+    }
+  } else {
+    check("Apps pushes its level", false)
+  }
+  _ = await ws.run("deleteLayout", on: Pick(key: "layout:b", query: ""), choice: "delete")
+  check("Delete confirmed removes it", (try? WSStore(url: url).read().get()).flatMap { WSModel.get($0, "b") } == nil)
+}
+await runWorkspacesList()
+
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {
   let k = defaultKey(b.owner, b.action, b.key, b.role, b.description, b.repeats, b.when)

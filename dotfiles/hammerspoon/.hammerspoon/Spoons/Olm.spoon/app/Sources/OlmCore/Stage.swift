@@ -970,7 +970,7 @@ public final class Stage {
     var row = OlmChooser.Row()
     row.title = r.title
     row.subtitle = fitted(r)
-    row.enabled = !r.inert
+    row.enabled = !r.inert && !r.dimmed
     switch Optional(r.icon ?? (r.inert ? Icon.says : Icon.none)) {
     case .file(let path)?: row.image = icons.object(forKey: path as NSString)
     case .symbol?:
@@ -1086,6 +1086,11 @@ public final class Stage {
   private func act(on index: Int, action: String? = nil, choice: String? = nil, closingPanes: Bool = false,
     retype: Retype? = nil) {
     guard index >= 1, index <= rows.count, !rows[index - 1].inert, let source else {
+      if closingPanes { closeInfo(); closeActions() }
+      return
+    }
+    // A dimmed row is chosen by nothing, while an action from its actions pane still runs.
+    if action == nil, rows[index - 1].dimmed {
       if closingPanes { closeInfo(); closeActions() }
       return
     }

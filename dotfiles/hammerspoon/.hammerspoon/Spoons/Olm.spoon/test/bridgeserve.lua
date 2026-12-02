@@ -766,6 +766,24 @@ do
   ok(pcall(bare.methods.settingsDone.run, {}) == false, "and settingsDone")
 end
 
+-- A report a list of the app's own makes, Workspaces' apply, step 6.4b, handed to the root's
+-- report word with each row's fields, and refused with no title or no surface.
+do
+  local shown
+  local serving = serve.new({ rpc = rpc, clean = frame.clean,
+    launcher = { rows = function() return {} end, memoryKey = memoryKey }, icons = function() return nil end,
+    report = function(model) shown = model end })
+  serving.methods.report.run({ title = "Dev, not placed", rows = {
+    { bundle = "com.apple.Safari", label = "Safari", detail = "not open", dim = true },
+    { bundle = "com.mitchellh.ghostty", label = "Ghostty", detail = "1 of 2 windows placed" } } })
+  ok(shown and shown.title == "Dev, not placed", "report: the title reaches the root's report")
+  ok(shown and #shown.rows == 2 and shown.rows[1].bundle == "com.apple.Safari" and shown.rows[1].dim == true
+    and shown.rows[2].dim == false and shown.rows[2].detail == "1 of 2 windows placed", "report: with each row's fields")
+  ok(pcall(serving.methods.report.run, { rows = {} }) == false, "report: one with no title is refused")
+  local bare = serve.new({ rpc = rpc, clean = frame.clean, launcher = { rows = function() return {} end } })
+  ok(pcall(bare.methods.report.run, { title = "x", rows = {} }) == false, "report: refused with no report surface")
+end
+
 -- Whether the app may bring an application forward, step 6.2, held until the session goes.
 do
   local ready = serve.new({ rpc = rpc, clean = frame.clean, launcher = { rows = function() return {} end } })

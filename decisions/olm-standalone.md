@@ -2376,3 +2376,24 @@ refused, so an app built before 8.3d claims nothing and Hammerspoon keeps every 
 on this machine showed while the old build ran. One difference from before is deliberate: a toggler
 key on a chord the app's catalog does not use was claimed by the app and did nothing, and is now
 Hammerspoon's and runs its toggler, as two independent apps would have it.
+
+### 2026-12-02 17:20, two settings stores, and 8.4 after the tools
+
+Milos decided where settings live once 8.4 moves Olm Settings into the app. Two stores, one per
+product. Olm.app keeps its own at `~/.olm/settings.json`, directly in `~/.olm` with no
+subdirectory, filled once from today's `~/.olm/state/settings.json` and written by the app alone.
+Hammerspoon's Olm keeps its own at `~/.hammerspoon/olm/settings.json`, written only by its four
+settings lists, its config watcher skipping that folder, and it stops applying what Olm Settings
+saved. The plan as written, one store the app writes and Hammerspoon reads, was turned down, since
+it keeps Hammerspoon depending on the app. One store both write was turned down as the coupling the
+goal removes. The old file is left in place for Milos to remove, read by neither.
+
+Reading `lib/settings.lua` to build it showed that most of what Olm Settings shows belongs to Lua
+plugins: each plugin's switch, each manifest's own settings, the abilities, the window sizes and
+the Applications page's catalog. Their choices and defaults come from Lua manifests and files only
+Hammerspoon reads at load, so the app cannot own them until stages 6 and 7 move those plugins.
+Milos chose the agreed order of 2026-11-29 again, 6.4b next, the rest of stage 6 and stage 7, then
+8.4 to 8.7. Building the app's own store now for the settings already its own alone, every other
+setting sent over the bridge until its plugin moves, was turned down, since the split would be
+rewired as each plugin moved. 8.3 went early because the app already ran every action its keys
+reach, which 8.4's settings do not meet.

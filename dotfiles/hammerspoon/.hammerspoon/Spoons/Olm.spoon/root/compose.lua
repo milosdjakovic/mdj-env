@@ -3597,6 +3597,14 @@ function obj.run(olm, cfg)
         bridgeModule:serveLauncher({
           link = linkHandler,
           notify = notify,
+          -- A titled list a list of the app's own reports, Workspaces' apply, drawn on the report
+          -- toast with each app's icon, step 6.4b, since the app has no toast of its own yet.
+          report = function(model)
+            for _, r in ipairs(type(model) == "table" and type(model.rows) == "table" and model.rows or {}) do
+              if type(r.bundle) == "string" then r.icon = hs.image.imageFromAppBundle(r.bundle) end
+            end
+            report(model)
+          end,
           launcher = {
             rows = function(query) return launcher:bridgeRows(query) end,
             -- The typed rows alone, for the catalog the app builds itself, step 6.1.
