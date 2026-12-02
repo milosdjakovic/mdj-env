@@ -987,22 +987,26 @@ do
   heldMods = {}
 end
 
--- Olm.app holding a leader's modifiers, step 5.3. Released before it starts, every combination is
--- made and none enabled, reclaim enables them, a leader holding list keys hands their combinations
--- over and runs a press on one through its list pass, and the held half of a composite is never
--- touched.
+-- Olm.app holding a leader's modifiers, step 5.3, narrowed to the combinations it names in 8.3d.
+-- Released before it starts, a named combination is made and not enabled while every other one is,
+-- reclaim enables them all, a release naming none is refused, a leader holding list keys hands their
+-- combinations over and runs a press on one through its list pass, and the held half of a composite
+-- is never touched.
 do
   local modifier = assert(loadfile(lib .. "leader/triggers/modifier.lua"))()
   hotkeysBound = {}
   local m = newLeader({}, predicates, { trigger = modifier.new({ mods = { "shift", "ctrl", "alt" } }) })
   m:bind("a", function() end, nil, { repeats = true })
   m:bind("c", function() end)
-  local ok = m:releaseModifiers()
+  eq((m:releaseModifiers()), false, "release: a release naming no combination is refused")
+  local ok = m:releaseModifiers({ combos = { { code = hs.keycodes.map.a, mods = { "alt", "shift", "ctrl" } } } })
   eq(ok, true, "release: a leader of modifiers may be released")
+  eq(table.concat(m:releasedCombos(), ","), tostring(hs.keycodes.map.a) .. "|shift+ctrl+alt",
+    "release: the combination named, spelled in the trigger's order whatever order it came in")
   m:start()
-  eq(#hotkeysBound, 0, "release: released before it starts, no combination is enabled")
+  eq(#hotkeysBound, 1, "release: released before it starts, only the combination not named is enabled")
   m:reclaimModifiers()
-  eq(#hotkeysBound, 2, "release: reclaim enables every combination")
+  eq(#hotkeysBound, 2, "release: reclaim enables every combination, the one the app held too")
   -- A leader holding list keys and a row that waits for release may be released since Hyper's step,
   -- its list combinations handed to the app and a press on one run by the list pass.
   local ran = {}
@@ -1012,7 +1016,8 @@ do
   listed:bind("c", function() ran[#ran + 1] = "listCB" end, nil, { when = "ctxB", priority = 5 })
   listed:bind("b", function() ran[#ran + 1] = "listShiftB" end, { "cmd" }, { when = "ctxA" })
   listed:bind("a", function() ran[#ran + 1] = "global" end, nil, { afterRelease = true })
-  eq((listed:releaseModifiers()), true, "release: a leader holding list keys and a release wait may be released")
+  eq((listed:releaseModifiers({ combos = { { code = hs.keycodes.map.c, mods = { "shift", "ctrl", "alt", "cmd" } } } })), true,
+    "release: a leader holding list keys and a release wait may be released")
   local combos = listed:listCombos()
   eq(#combos, 1, "release: a list key asking for a base modifier is left to the held half, and one combination per key")
   eq(combos[1] and combos[1].code, hs.keycodes.map.c, "release: the list key's combination")
@@ -1033,7 +1038,8 @@ do
   live.ctxA, live.ctxB = false, false
   local plain = newLeader({}, predicates, { trigger = modifier.new({ mods = {} }) })
   eq((plain:releaseModifiers()), false, "release: the plain leader, an empty set, is refused unless named")
-  eq((plain:releaseModifiers({ plain = true })), true, "release: and released when the bridge names it plain")
+  eq((plain:releaseModifiers({ plain = true, combos = { { code = 50, mods = { "alt" } } } })), true,
+    "release: and released when the bridge names it plain")
 end
 
 print(string.format("leaders: %d checks, %d failed", checks, failures))

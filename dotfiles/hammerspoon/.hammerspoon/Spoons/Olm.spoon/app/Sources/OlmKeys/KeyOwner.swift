@@ -1,13 +1,13 @@
-// Olm.app owning a leader's modifier combinations, step 5.3 of docs/PLAN-STANDALONE.md,
-// docs/DESIGN-APP-KEYS.md. META first. Hammerspoon keeps the leader's held key and its sheet, and
-// lets the app claim the combinations of its modifier half when the app asks, releaseKeys, while
-// the socket is up. The app claims each through Carbon, resolves a press with the port of the Lua
-// leader's resolver, gates included, and runs the row in Hammerspoon by its id, runKey, repeating a
-// row that repeats on the chord engine's own schedule, KeyRepeat. A leader's list keys, Hyper's J and
-// K over a list among them, are claimed too, from the combinations Hammerspoon hands back with the
-// release, and a press on one goes to Hammerspoon's list pass first, listKey, which runs it while a
-// list is open there and answers no otherwise, the global row running then, as _resolve orders the
-// two. A combination it cannot claim hands
+// Olm.app owning modifier combinations, step 5.3 of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-KEYS.md,
+// narrowed in step 8.3d, docs/DESIGN-APP-KEYMAP.md. The keymap it is handed is the app's own, the rows
+// whose action the app runs itself. Hammerspoon keeps every leader's held key and its sheet and every
+// other combination, and lets the app claim the combinations it names of each leader, releaseKeys,
+// while the socket is up. The app claims each through Carbon, resolves a press with the port of the
+// Lua leader's resolver, gates included, and runs the row itself, repeating a row that repeats on the
+// chord engine's own schedule, KeyRepeat. A combination it claims that a list key of that leader also
+// sits on, Hyper and K over a list, goes to Hammerspoon's list pass first, listKey, which runs it
+// while a list is open there and answers no otherwise, the app's row running then, as _resolve orders
+// the two. Every other list key stays Hammerspoon's, step 8.6. A combination it cannot claim hands
 // that whole leader back, reclaimKeys, and a socket gone drops every claim, Hammerspoon taking its
 // keys back as it sees the socket go.
 //
@@ -18,15 +18,17 @@ import Foundation
 
 @MainActor
 public final class KeyOwner {
-  /// What the owner asks of Hammerspoon, each over the bridge.
+  /// What the owner asks of Hammerspoon, each over the bridge, and run, which runs a row the app
+  /// claimed by its id and depth, in the app.
   public struct Words: Sendable {
-    public var release: @Sendable ([String]) async -> Released
+    /// The leaders asked for, each with the combinations the app claims of it, the whole set.
+    public var release: @Sendable ([String], [String: [ListCombo]]) async -> Released
     public var reclaim: @Sendable ([String]) async -> Void
     public var run: @Sendable (String, Int) async -> Void
     /// A press on a list key's combination, the leader, the key, the modifiers beyond the base set
     /// and the depth, answering whether a list ran it and whether that binding repeats.
     public var list: @Sendable (String, Int, Set<Mod>, Int) async -> ListAnswer
-    public init(release: @escaping @Sendable ([String]) async -> Released, reclaim: @escaping @Sendable ([String]) async -> Void,
+    public init(release: @escaping @Sendable ([String], [String: [ListCombo]]) async -> Released, reclaim: @escaping @Sendable ([String]) async -> Void,
       run: @escaping @Sendable (String, Int) async -> Void,
       list: @escaping @Sendable (String, Int, Set<Mod>, Int) async -> ListAnswer = { _, _, _, _ in ListAnswer() }) {
       self.release = release
@@ -98,20 +100,25 @@ public final class KeyOwner {
   /// The leaders the app holds now.
   public var owned: [String] { Array(Set(claims.values.map(\.leader))).sorted() }
 
-  /// Asks for the leaders the keymap hands the app and claims what Hammerspoon released, every claim
-  /// before it dropped first, so a keymap read afresh after a load is what is claimed.
+  /// Asks for the combinations of the app's own rows on each leader the config hands the app and
+  /// claims what Hammerspoon released, every claim before it dropped first, so a keymap read afresh
+  /// after a load is what is claimed.
   public func take(_ keymap: Keymap) async {
     take += 1
     let mine = take
     drop()
     resolver = Resolver(keymap: keymap)
-    // A leader of modifiers in use, and the plain leader where some row has no leader.
-    let wanted = keymap.appKeys.filter { name in
-      if name == KeyLeader.plainName { return keymap.rows.contains { $0.leader == nil } }
-      return keymap.leaders.contains { $0.name == name && !($0.mods ?? []).isEmpty }
+    // Each leader of modifiers in use, and the plain leader, with the combinations its rows claim.
+    var chords: [String: [ListCombo]] = [:]
+    for name in keymap.appKeys {
+      let found = name == KeyLeader.plainName ? KeyLeader.plain : keymap.leaders.first(where: { $0.name == name })
+      guard let leader = found, let base = leader.mods, name == KeyLeader.plainName || !base.isEmpty else { continue }
+      let combos = Self.combinations(keymap, leader: leader, base: base)
+      if !combos.isEmpty { chords[name] = combos.map { ListCombo(code: $0.code, mods: $0.mods) } }
     }
-    guard !wanted.isEmpty else { return }
-    let released = await words.release(wanted)
+    let wanted = keymap.appKeys.filter { chords[$0] != nil }
+    guard !wanted.isEmpty else { tell(); return }
+    let released = await words.release(wanted, chords)
     guard mine == take else { return }
     var refused: [String] = []
     for name in released.leaders {
@@ -120,7 +127,7 @@ public final class KeyOwner {
       var made: [UInt32] = []
       var failed = false
       let lists = released.lists[name] ?? []
-      for combo in Self.combinations(keymap, leader: leader, base: base, lists: lists) {
+      for combo in Self.combinations(keymap, leader: leader, base: base) {
         if let id = keys.claim(code: combo.code, mods: combo.mods, exclusive: !keymap.systemKeys.contains(combo.code)) {
           claims[id] = Claim(leader: name, code: combo.code, mods: combo.mods, sub: combo.mods.subtracting(base),
             list: lists.contains { $0.code == combo.code && base.union($0.mods) == combo.mods })
@@ -208,7 +215,7 @@ public final class KeyOwner {
     }
   }
 
-  // The global row a press resolves to, run in Hammerspoon by its id, and repeated when it repeats.
+  // The row a press resolves to, run by its id, and repeated when it repeats.
   private func global(_ id: UInt32, _ claim: Claim) {
     guard case .runs(let row) = resolver.resolve(code: claim.code, mods: claim.mods, held: [], gate: gate) else { return }
     let words = self.words

@@ -368,8 +368,8 @@ function obj:appKeys()
 end
 
 --- obj:keyHost(leaders, rows) hands the bridge the leaders by the name a row spells each and the
---- rows the binder bound, so a press the app claimed runs the very row the binder would have run,
---- step 5.3. Called by the root as it binds.
+--- rows the binder bound, so a row the app ran itself, keyRan, takes its leader's sheet down, step
+--- 5.3. Called by the root as it binds.
 function obj:keyHost(leaders, rows)
   self._keyLeaders = leaders or {}
   local runs = {}
@@ -388,11 +388,12 @@ function obj:keysReady()
   if #(self._appKeys or {}) > 0 then self:notify("keysReady", {}) end
 end
 
--- The three words of step 5.3. releaseKeys hands the app the combinations of every leader it names
--- that the config lets it claim, answering which were released and why any was not. reclaimKeys
--- takes some back, for combinations the app could not claim. runKey, a request so a repeat is
--- chained on its answer, runs one bound row by its id with its depth and takes that row's leader's
--- sheet down, as a press of the key does.
+-- The words of step 5.3, narrowed in step 8.3d, docs/DESIGN-APP-KEYMAP.md. releaseKeys hands the
+-- app the combinations it names of each leader it names, chords, each { code, mods } with the whole
+-- set it claims, the ones whose action the app runs itself, every other combination of that leader
+-- staying here, and answers which leaders were released and why any was not. reclaimKeys takes
+-- some back, for combinations the app could not claim. runKey, which ran a row here for the app,
+-- retired with 8.3d, since the app claims only what it runs.
 function obj:_keyMethods(methods)
   methods.releaseKeys = { run = function(params)
     -- The second pass of a reclaim, a second after a socket went, stops here, since an app that came
@@ -404,6 +405,7 @@ function obj:_keyMethods(methods)
     end
     local allowed = {}
     for _, name in ipairs(self._appKeys or {}) do allowed[name] = true end
+    local chords = type(params.chords) == "table" and params.chords or {}
     local released, refused, lists = {}, {}, {}
     for _, name in ipairs(type(params.leaders) == "table" and params.leaders or {}) do
       local leader = (self._keyLeaders or {})[name]
@@ -413,7 +415,7 @@ function obj:_keyMethods(methods)
         refused[#refused + 1] = { leader = name, why = "it is not in use" }
       else
         -- The plain leader, the rows with no leader on their own modifiers, is released by name.
-        local ok, why = leader:releaseModifiers({ plain = name == "plain" })
+        local ok, why = leader:releaseModifiers({ plain = name == "plain", combos = chords[name] })
         if ok then
           released[#released + 1] = name
           lists[name] = type(leader.listCombos) == "function" and leader:listCombos() or {}
@@ -434,26 +436,6 @@ function obj:_keyMethods(methods)
         leader:reclaimModifiers()
         self._released[name] = nil
       end
-    end
-    return true
-  end }
-  methods.runKey = { run = function(params)
-    local entry = (self._keyRuns or {})[tostring(params.id)]
-    if not entry then return false end
-    local leader = entry.leader and (self._keyLeaders or {})[entry.leader]
-    if leader then leader:conceal() end
-    local depth = tonumber(params.depth) or 0
-    -- A row that waits for its leader's release, a capture, waits here as a press here would, on
-    -- isActive, which reads the live modifiers whoever holds the combinations.
-    if entry.afterRelease and leader then
-      leader:afterRelease(function() entry.run(depth) end)
-      return true
-    end
-    -- A row whose run answers a report hands it back, the window manager's read and plan for the
-    -- app's shadow, step 6.3b, docs/DESIGN-APP-WINDOWS.md.
-    local answer = entry.run(depth)
-    if type(answer) == "table" and type(answer.window) == "table" then
-      return { ran = true, window = answer.window }
     end
     return true
   end }

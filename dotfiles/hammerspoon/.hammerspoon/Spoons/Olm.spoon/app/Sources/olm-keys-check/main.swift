@@ -386,6 +386,27 @@ do {
     "keymap: a row only Hammerspoon binds is a difference, an app toggle is not compared")
   check(diff.filter { $0.side == "app" }.count == 18, "keymap: and every row only the app binds, \(diff.count)")
 
+  // The keymap the app binds, step 8.3d: the rows it runs and no other, on the leaders as read, and the
+  // chords it names of each leader, its base set with the row's own.
+  let windowsOnly = AppKeymap.keymap(made, keycodes: keycodes, runs: { $0.hasPrefix("windowmanager.") })
+  check(windowsOnly.rows.count == 16 && windowsOnly.rows.allSatisfy { $0.leader == "meta" },
+    "bind: only the rows the app runs, the window manager's sixteen on meta, \(windowsOnly.rows.count)")
+  check(windowsOnly.rows.contains { $0.id == "windowmanager.maximize" && $0.keyCode == 46 },
+    "bind: with the [app] side's move")
+  check(windowsOnly.rows.contains { $0.id == "windowmanager.moveLeft" && $0.repeats }
+    && windowsOnly.rows.contains { $0.id == "windowmanager.nextDisplay" && $0.gate == "multipleDisplays" },
+    "bind: a row's repeat and gate carried")
+  let metaLeader = windowsOnly.leaders.first { $0.name == "meta" }
+  check(metaLeader?.composite == true && metaLeader?.mods == [.shift, .ctrl, .alt], "bind: META as shipped, a held key and its three modifiers")
+  check(windowsOnly.leaders.first { $0.name == "hyper" }?.ranked == true, "bind: Hyper ranked as shipped")
+  if let metaLeader, let base = metaLeader.mods {
+    let chords = KeyOwner.combinations(windowsOnly, leader: metaLeader, base: base)
+    check(chords.count == 16 && chords.allSatisfy { $0.mods == base }, "bind: one chord per row, each META's three modifiers, \(chords.count)")
+  }
+  let opens = AppKeymap.keymap(made, keycodes: keycodes, runs: { $0 == "launcher.open" || $0 == "menuSearch.open" })
+  check(opens.rows.map(\.id).sorted() == ["launcher.open", "menuSearch.open"] && opens.rows.allSatisfy { $0.leader == "hyper" },
+    "bind: an open key the app runs, and the lock it does not left out")
+
   // The Leaders page's values, a key moved and a sheet turned off, laid over the shipped leaders.
   let leaned = AppKeymap.savedLeaders(["leaders": [String: Any]()],
     ["leader.meta.key": "rightCommand", "leader.meta.sends": "fkey", "leader.hyper.sheet": false]) as? [String: Any]

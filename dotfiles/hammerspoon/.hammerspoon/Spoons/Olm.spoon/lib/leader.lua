@@ -610,17 +610,26 @@ function obj:_reveal(code)
   self._revealed = true
 end
 
---- Leader:releaseModifiers() -> ok, why
+--- Leader:releaseModifiers(opts) -> ok, why
 --- Method
---- Lets Olm.app hold this leader's modifier combinations, step 5.3, docs/DESIGN-APP-KEYS.md, its
---- held key and its sheet staying here. Refused for a leader with no modifiers. A list key the app
---- claims comes back through runListKey and a row that waits for release through the bridge's
---- runKey, which waits on isActive as a press here does.
+--- Lets Olm.app hold the modifier combinations it names, opts.combos, each { code, mods } with the
+--- whole set it claims, step 8.3d of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-KEYMAP.md, every other
+--- combination, the held key and the sheet staying here. Refused for a leader with no modifiers and
+--- for a release naming no combination. A list key on a combination the app claims comes back
+--- through runListKey.
 --- opts.plain releases the plain leader, an empty base set, which is otherwise refused.
 function obj:releaseModifiers(opts)
+  opts = opts or {}
   if not (self._trigger and type(self._trigger.release) == "function") then return false, "it has no modifiers" end
-  if not self._trigger.release(opts and opts.plain == true) then return false, "it has no modifiers" end
+  if type(opts.combos) ~= "table" or #opts.combos == 0 then return false, "the app named no combination" end
+  if not self._trigger.release(opts.plain == true, opts.combos) then return false, "it has no modifiers" end
   return true
+end
+
+--- Leader:releasedCombos() -> the "code|mods" ids Olm.app holds of this leader now, sorted.
+function obj:releasedCombos()
+  if self._trigger and type(self._trigger.releasedCombos) == "function" then return self._trigger.releasedCombos() end
+  return {}
 end
 
 --- Leader:listCombos() -> list

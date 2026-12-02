@@ -230,17 +230,84 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// key, mode or place changed in Olm Settings is live before the window has drawn the change.
   nonisolated(unsafe) static var retakeKeys: (@Sendable () -> Void)?
 
-  /// Step 8.3c, docs/DESIGN-APP-KEYMAP.md. The app's own keymap, its defaults with keymap.toml's [app]
-  /// side, the machine's app keys and Olm Settings' keys and leaders laid over them, built each time
-  /// the keys are taken and compared with the rows Hammerspoon shares for the same actions. It binds
-  /// nothing yet, 8.3d, so a difference is only a shadow line.
-  @MainActor static func shadowKeymap(_ share: Keymap) {
-    func toml(_ name: String) -> [String: Any]? { (context.config.flatMap { try? TOML.read($0.appendingPathComponent(name)) })?.foundation }
+  /// A file of Olm's config read as Foundation values, nil when it is not there or does not parse.
+  nonisolated static func configTOML(_ name: String) -> [String: Any]? {
+    (context.config.flatMap { try? TOML.read($0.appendingPathComponent(name)) })?.foundation
+  }
+
+  /// The values Olm Settings saved, ~/.olm/state/settings.json.
+  nonisolated static func savedValues() -> [String: Any] {
     let store = olm.appendingPathComponent("state/settings.json")
-    let values = ((try? JSONSerialization.jsonObject(with: Data(contentsOf: store))) as? [String: Any])?["values"] as? [String: Any]
-    KeymapShadow.compare(keymap: AppKeymap.config(keymapFile: toml("keymap.toml"), machineApps: toml("machine/apps.toml")),
-      values: values ?? [:], share: share, keycodes: KeyCodeTable.live(), log: olm.appendingPathComponent("log"),
+    return ((try? JSONSerialization.jsonObject(with: Data(contentsOf: store))) as? [String: Any])?["values"] as? [String: Any] ?? [:]
+  }
+
+  /// Step 8.3c, docs/DESIGN-APP-KEYMAP.md. The app's own keymap compared with the rows Hammerspoon
+  /// shares for the same actions, each time the keys are taken while it still writes keymap.json, a
+  /// difference a shadow line.
+  @MainActor static func shadowKeymap(_ share: Keymap) {
+    KeymapShadow.compare(keymap: AppKeymap.config(keymapFile: configTOML("keymap.toml"), machineApps: configTOML("machine/apps.toml")),
+      values: savedValues(), share: share, keycodes: KeyCodeTable.live(), log: olm.appendingPathComponent("log"),
       say: { NSLog("%@", $0) })
+  }
+
+  /// The switches of the move into the app the keys follow, read by the app from migration.toml as
+  /// Hammerspoon reads them, step 8.3d, so taking the keys reads nothing Hammerspoon wrote.
+  struct KeySwitches {
+    var appKeys: [String] = []
+    var windowsInApp = false
+    var appCatalog = false
+    var launcherFlip = false
+    var serves: Set<String> = []
+  }
+
+  nonisolated static func keySwitches() -> KeySwitches {
+    let m = configTOML("migration.toml") ?? [:]
+    var out = KeySwitches()
+    out.appKeys = (m["appKeys"] as? [Any] ?? []).compactMap { ($0 as? String)?.lowercased() }
+    out.windowsInApp = m["windowsInApp"] as? Bool ?? false
+    out.appCatalog = m["appCatalog"] as? Bool ?? false
+    out.launcherFlip = m["launcherFlip"] as? Bool ?? false
+    out.serves = Set((m["serves"] as? [Any] ?? []).compactMap { ($0 as? String)?.lowercased() })
+    return out
+  }
+
+  /// Whether the app runs an action of its own keymap itself now, step 8.3d. A window key once the
+  /// windowsInApp switch is on and the app may act, a list's open key where the app shows that list,
+  /// the launcher's where Hyper and Space opens the app's launcher. Every other row, the launcher's
+  /// lock among them, stays Hammerspoon's key.
+  nonisolated static func runsItself(_ id: String, _ switches: KeySwitches) -> Bool {
+    if let action = WindowShadow.action(id) {
+      guard switches.windowsInApp, AppFocus.allowed, let settings = windowSettings() else { return false }
+      return WindowRun.runs(action, settings)
+    }
+    if id == "launcher.open" { return switches.launcherFlip }
+    if id.hasSuffix(".open") { return switches.serves.contains(String(id.dropLast(".open".count)).lowercased()) }
+    return false
+  }
+
+  /// The olm:// URL an open key of the app's own keymap opens, the one Hammerspoon's served key sent,
+  /// with Olm's placement choice read at the press, nil for any other row.
+  nonisolated static func openURL(_ id: String) -> URL? {
+    guard id.hasSuffix(".open") else { return nil }
+    let tool = String(id.dropLast(".open".count)).lowercased()
+    guard tool.range(of: "^[a-z][a-z0-9]*$", options: .regularExpression) != nil else { return nil }
+    let mode = (savedValues()["placement"] as? String)
+      ?? ((configTOML("settings.toml")?["overlayDisplay"] as? [String: Any])?["mode"] as? String)
+    let screen = mode.flatMap { $0.range(of: "^[A-Za-z]+$", options: .regularExpression) != nil ? "screen=\($0)&" : nil } ?? ""
+    return URL(string: "olm://\(tool)?\(screen)query=")
+  }
+
+  /// The keymap the app binds, step 8.3d: its own, built from its defaults, keymap.toml's [app] side,
+  /// the machine's app keys and Olm Settings' keys and leaders, keeping the rows it runs itself.
+  @MainActor static func ownKeymap(_ switches: KeySwitches) -> Keymap {
+    let keycodes = KeyCodeTable.live()
+    let made = AppKeymap.build(keymap: AppKeymap.config(keymapFile: configTOML("keymap.toml"),
+      machineApps: configTOML("machine/apps.toml")), values: savedValues(), keycodes: keycodes)
+    var keymap = AppKeymap.keymap(made, keycodes: keycodes, runs: { runsItself($0, switches) })
+    keymap.appKeys = switches.appKeys
+    keymap.windowsInApp = switches.windowsInApp
+    keymap.appCatalog = switches.appCatalog
+    return keymap
   }
 
   static func settingsService(_ bridge: Bridge) -> SettingsService {
@@ -413,11 +480,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       }
       // The keys the app claims, step 5.3. Asked each time a session opens and each time Hammerspoon
       // says its leaders started, the keymap read afresh, and every claim dropped as the session goes.
-      let windowShadow = self.windowShadow
       let windowRun = self.windowRun
       let owner = KeyOwner(words: KeyOwner.Words(
-        release: { names in
-          let answer = try? await bridgeForApps.request("releaseKeys", .object(["leaders": .array(names.map { .string($0) })]))
+        release: { names, chords in
+          var named: [String: JSON] = [:]
+          for (name, combos) in chords {
+            named[name] = .array(combos.map { c in
+              .object(["code": .number(Double(c.code)), "mods": .array(c.mods.map(\.rawValue).sorted().map { .string($0) })])
+            })
+          }
+          let answer = try? await bridgeForApps.request("releaseKeys", .object(["leaders": .array(names.map { .string($0) }),
+            "chords": .object(named)]))
           var lists: [String: [KeyOwner.ListCombo]] = [:]
           for (name, combos) in answer?["lists"].object ?? [:] {
             lists[name] = (combos.array ?? []).compactMap { c in
@@ -431,38 +504,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           _ = try? await bridgeForApps.request("reclaimKeys", .object(["leaders": .array(names.map { .string($0) })]))
         },
         run: { id, depth in
-          // An app's key the app keeps, step 6.2b, run here with the table's mode and place,
-          // Hammerspoon told only so Hyper's sheet goes down. Without Accessibility it goes to
-          // Hammerspoon's own action for the app where its catalog has one.
+          // A row of the app's own keymap, step 8.3d, run here, and Hammerspoon told only so the
+          // leader's sheet goes down. The owner holds only rows the app runs, so nothing goes back.
+          // An app's key the app keeps, step 6.2b, run with the table's mode and place.
           if id.hasPrefix(AppCatalog.prefix) {
             let bundle = String(id.dropFirst(AppCatalog.prefix.count))
-            if AppFocus.allowed {
-              appFocus.run(AppsHeld.shared.press(id, bundle: bundle))
-              let leader = AppsHeld.shared.leader(bundle).map { JSON.string($0) } ?? .null
-              await bridgeForApps.notify("keyRan", .object(["id": .string(id), "leader": leader]))
-            } else if let lua = AppsHeld.shared.luaAction(bundle) {
-              _ = try? await bridgeForApps.request("runKey", .object(["id": .string(lua), "depth": .number(0)]))
-            } else {
-              NSLog("Olm apps: %@'s key was pressed without Accessibility, so nothing ran", bundle)
-            }
+            appFocus.run(AppsHeld.shared.press(id, bundle: bundle))
+            let leader = AppsHeld.shared.leader(bundle).map { JSON.string($0) } ?? .null
+            await bridgeForApps.notify("keyRan", .object(["id": .string(id), "leader": leader]))
             return
           }
-          // A window key the app runs itself once the switch is on and it may act, Hammerspoon told
-          // only so META's sheet goes down. Any other row, or the switch off, goes to Hammerspoon.
-          if let action = WindowShadow.action(id), WindowsSwitch.on, AppFocus.allowed,
-            let settings = Self.windowSettings(), WindowRun.runs(action, settings) {
+          // A window key, step 6.3b.
+          if let action = WindowShadow.action(id), let settings = Self.windowSettings() {
             await windowRun.run(action, depth: depth, settings: settings)
             await bridgeForApps.notify("keyRan", .object(["id": .string(id)]))
             return
           }
-          // A window action is read before Hammerspoon moves the window, and its report compared.
-          let action = AppFocus.allowed ? WindowShadow.action(id) : nil
-          let before = action == nil ? nil : await WindowRead.snapshot()
-          let answer = try? await bridgeForApps.request("runKey", .object(["id": .string(id), "depth": .number(Double(depth))]))
-          if let action, let before {
-            windowShadow.compare(action: action, depth: depth, app: before, settings: Self.windowSettings(),
-              lua: answer?["window"].any)
+          // A list's open key, the list opened as Hammerspoon's served key opened it.
+          if let url = Self.openURL(id) {
+            await MainActor.run { (NSApp.delegate as? AppDelegate)?.application(NSApp, open: [url]) }
+            await bridgeForApps.notify("keyRan", .object(["id": .string(id)]))
+            return
           }
+          NSLog("Olm keys: %@ is not an action the app runs, so nothing ran", id)
         },
         list: { leader, code, mods, depth in
           let answer = try? await bridgeForApps.request("listKey", .object(["leader": .string(leader),
@@ -492,12 +556,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       }
       let keymapURL = context.run.appendingPathComponent("keymap.json")
       let service = Self.settingsService(bridgeForApps)
+      // The keys the app claims, step 8.3d, docs/DESIGN-APP-KEYMAP.md: the rows of its own keymap
+      // whose action it runs itself, and its app keys, read from Olm's config and never from what
+      // Hammerspoon shares. keymap.json is still read for the shadow of 8.3c while Hammerspoon writes it.
       let takeKeys: @Sendable () -> Void = {
         Task { @MainActor in
-          guard let keymap = try? Keymap.read(keymapURL) else { return }
-          WindowsSwitch.on = keymap.windowsInApp
-          Self.shadowKeymap(keymap)
-          guard keymap.appCatalog else {
+          if let share = try? Keymap.read(keymapURL) { Self.shadowKeymap(share) }
+          let switches = Self.keySwitches()
+          WindowsSwitch.on = switches.windowsInApp
+          let keymap = Self.ownKeymap(switches)
+          guard switches.appCatalog else {
             AppsHeld.shared.set(on: false, share: nil)
             return await owner.take(keymap)
           }
@@ -516,6 +584,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
           }
           AppsHeld.shared.set(on: true, share: share)
+          // The app runs an app's key only once it may act, so without Accessibility the app keys stay
+          // Hammerspoon's and its own toggler runs them.
+          guard AppFocus.allowed else {
+            NSLog("Olm apps: Accessibility is not allowed, so the app keys stay Hammerspoon's")
+            return await owner.take(keymap)
+          }
           let own = AppCatalog.keyed(AppCatalog.table(share))
           for bundle in own.clashes { NSLog("Olm apps: %@'s key is another app's, so it is left out", bundle) }
           let rows = own.apps.map { a -> KeyRow in
@@ -557,6 +631,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.appsAllowed = now
         grants.tell("accessibility", now)
         NSLog("Olm apps: Accessibility is %@", now ? "allowed" : "not allowed")
+        // Which keys the app runs itself follows it, step 8.3d, so the keys are taken again.
+        Self.retakeKeys?()
         Task { await bridgeForApps.notify("appsReady", .object(["ready": .bool(now)])) }
       }
     }

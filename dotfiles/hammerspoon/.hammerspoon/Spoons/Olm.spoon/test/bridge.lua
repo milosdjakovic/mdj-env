@@ -700,52 +700,51 @@ do
   eq(#notes, 2, "and with the switch off nothing goes to the app")
 end
 
--- The keys the app claims, step 5.3. releaseKeys hands over only a leader the config names and the
--- root runs, runKey runs the bound row by its id with its depth and takes its leader's sheet down,
--- and a socket gone takes every released leader back.
+-- The keys the app claims, step 5.3, narrowed in 8.3d. releaseKeys hands over only a leader the
+-- config names and the root runs, with the chords the app names for it, runKey is gone, keyRan takes
+-- a row's leader's sheet down, and a socket gone takes every released leader back.
 do
   local log = {}
-  local waits = {}
   local function leader(name, ok, why)
-    return { releaseModifiers = function() log[#log + 1] = "release " .. name; return ok, why end,
+    return { releaseModifiers = function(_, opts)
+        log[#log + 1] = "release " .. name .. " " .. tostring(opts and opts.combos and #opts.combos)
+        if not (opts and type(opts.combos) == "table" and #opts.combos > 0) then return false, "the app named no combination" end
+        return ok, why
+      end,
       reclaimModifiers = function() log[#log + 1] = "reclaim " .. name end,
       conceal = function() log[#log + 1] = "conceal " .. name end,
       listCombos = function() return { { code = 38, mods = {} } } end,
-      afterRelease = function(_, fn) waits[#waits + 1] = fn end,
       runListKey = function(_, code, flags, depth)
         log[#log + 1] = "list " .. name .. " " .. tostring(code) .. " " .. tostring(flags.cmd) .. " " .. tostring(depth)
         return code == 38, true
       end }
   end
   local kb = fresh({ pieces = { olmapp = "on" }, deps = deps, app = APP, appKeys = { "META", "hyper", "plain" } })
-  local ran = {}
   local plainAsked
   local plainLeader = leader("plain", true)
   local plainRelease = plainLeader.releaseModifiers
   plainLeader.releaseModifiers = function(self, opts) plainAsked = opts and opts.plain; return plainRelease(self, opts) end
   kb:keyHost({ meta = leader("meta", true), hyper = leader("hyper", false, "it holds a list key"), plain = plainLeader },
-    { { owner = "windowmanager", action = "moveLeft", leader = "meta", run = function(d) ran[#ran + 1] = d end },
-      { owner = "capture", action = "captureArea", leader = "meta", afterRelease = true,
-        run = function() ran[#ran + 1] = "capture" end } })
+    { { owner = "windowmanager", action = "moveLeft", leader = "meta", run = function() end } })
   local methods = {}
   kb:_keyMethods(methods)
-  local plainAnswer = methods.releaseKeys.run({ leaders = { "plain" } })
+  eq(methods.runKey, nil, "runKey is retired, the app claiming only what it runs")
+  local plainAnswer = methods.releaseKeys.run({ leaders = { "plain" }, chords = { plain = { { code = 50, mods = { "alt" } } } } })
   eq(plainAnswer.released[1], "plain", "release: the plain leader is released by name")
   eq(plainAsked, true, "release: and told it is the plain one")
-  local answer = methods.releaseKeys.run({ leaders = { "meta", "hyper", "super" } })
+  local bare = methods.releaseKeys.run({ leaders = { "meta" } })
+  eq(#bare.released, 0, "release: a leader the app names no chord of is not released")
+  eq(bare.refused[1] and bare.refused[1].why, "the app named no combination", "release: and says why")
+  local answer = methods.releaseKeys.run({ leaders = { "meta", "hyper", "super" },
+    chords = { meta = { { code = 0, mods = { "shift", "ctrl", "alt" } }, { code = 2, mods = { "shift", "ctrl", "alt" } } },
+      hyper = { { code = 49, mods = { "shift", "ctrl", "alt", "cmd" } } } } })
   eq(#answer.released, 1, "release: one leader released")
   eq(answer.released[1], "meta", "release: the one the config names and that agreed")
+  eq(log[#log - 1], "release meta 2", "release: handed the chords the app named for it")
   eq(#answer.refused, 2, "release: the others refused")
-  eq(methods.runKey.run({ id = "windowmanager.moveLeft", depth = 3 }), true, "runKey: a bound row runs")
-  eq(ran[1], 3, "runKey: with its depth")
-  eq(log[#log], "conceal meta", "runKey: and its leader's sheet is taken down")
-  eq(methods.runKey.run({ id = "nobody.nothing" }), false, "runKey: an unknown id runs nothing")
   eq(answer.lists and answer.lists.meta and answer.lists.meta[1].code, 38, "release: each released leader's list combinations")
-  methods.runKey.run({ id = "capture.captureArea" })
-  eq(#waits, 1, "runKey: a row that waits for release waits on its leader")
-  eq(ran[2], nil, "runKey: and has not run yet")
-  waits[1]()
-  eq(ran[2], "capture", "runKey: and runs once released")
+  methods.keyRan.run({ id = "windowmanager.moveLeft" })
+  eq(log[#log], "conceal meta", "keyRan: a row the app ran takes its leader's sheet down")
   local la = methods.listKey.run({ leader = "meta", code = 38, mods = { "cmd" }, depth = 2 })
   eq(la.ran and la.repeats, true, "listKey: a list key the list pass ran, and repeats")
   eq(log[#log - 1], "list meta 38 true 2", "listKey: with the key, the modifiers beyond the base and the depth")

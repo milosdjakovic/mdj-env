@@ -768,13 +768,19 @@ keys send nothing.
 
 ## The keys the app owns, step 5.3
 
-The share `keymap.json` carries `appKeys`, the leaders whose modifier combinations the app may claim.
-The app asks for them with the request `releaseKeys`, `{"leaders":["meta"]}`, answered
-`{"released":["meta"],"refused":[{"leader":"hyper","why":"..."}]}`, each time a session opens and
-when Hammerspoon sends the notification `keysReady` once its leaders started. `reclaimKeys`, the
-same shape, hands leaders back, and Hammerspoon takes every one back itself when the socket goes. A
-press runs its row with the request `runKey`, `{"id":"windowmanager.moveLeft","depth":0}`, answered
-`true`, or `false` for an id no row has, a repeat sent once the previous one is answered.
+`appKeys` in `migration.toml` names the leaders whose modifier combinations the app may claim. Since
+step 8.3d the app claims only the combinations of its own keymap whose action it runs itself,
+docs/DESIGN-APP-KEYMAP.md, and asks for them with the request `releaseKeys`,
+`{"leaders":["meta"],"chords":{"meta":[{"code":0,"mods":["alt","ctrl","shift"]}]}}`, each chord's
+`mods` the whole set it claims, answered
+`{"released":["meta"],"refused":[{"leader":"hyper","why":"..."}],"lists":{"meta":[{"code":38,"mods":[]}]}}`,
+each time a session opens and when Hammerspoon sends the notification `keysReady` once its leaders
+started. Every other combination stays Hammerspoon's, and a leader the app names no chord of is
+refused. `reclaimKeys`, the same shape without chords, hands leaders back, and Hammerspoon takes
+every one back itself when the socket goes. The app runs a press itself and sends the notification
+`keyRan`, `{"id":"windowmanager.moveLeft"}`, so the leader's sheet goes down. A claimed combination
+a list key of that leader also sits on asks the request `listKey` first. `runKey`, which ran a row in
+Hammerspoon for the app, retired with 8.3d.
 
 ## The cheat sheets, step 5.2
 

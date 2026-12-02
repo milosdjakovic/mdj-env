@@ -217,6 +217,33 @@ public enum AppKeymap {
     return Result(built: built, config: config, problems: problems, notes: notes)
   }
 
+  /// The keymap the app binds, step 8.3d: the leaders as the reader settled them, and the bound rows of
+  /// its own plugins whose action runs answers true, each the row keymap.json shared for it, so the
+  /// owner claims and resolves exactly what Hammerspoon bound for the same action. A row with no key
+  /// code on this layout is left out, since no key presses it.
+  public static func keymap(_ made: Result, keycodes: KeymapReader.Keycodes, runs: (String) -> Bool) -> Keymap {
+    let leaders = made.config.leaders.map { l -> KeyLeader in
+      KeyLeader(name: l.name.lowercased(), held: !R.isNil(l.key), keyCode: nil,
+        mods: l.mods.map { Set($0.compactMap(Mod.init(rawValue:))) }, ranked: KeymapBuild.truthy(l.policy["ranked"]))
+    }
+    var rows: [KeyRow] = []
+    for case let row as [String: Any] in made.built["bound"] as? [Any] ?? [] {
+      guard let owner = row["owner"] as? String, AppKeyDefaults.owners.contains(owner),
+        KeymapBuild.truthy(row["run"]) else { continue }
+      let id = owner + "." + R.tostring(row["action"])
+      let key = R.tostring(row["key"])
+      guard runs(id), let code = keycodes.byName[key.lowercased()] else { continue }
+      let leader = row["leader"] as? String
+      var mods: Set<Mod>? = R.isTrueValue(row["anyMods"]) ? nil
+        : Set((row["mods"] as? [Any] ?? []).compactMap { Mod(rawValue: R.tostring($0)) })
+      if leader == nil && mods == nil { mods = [] }
+      rows.append(KeyRow(id: id, leader: leader, key: key, keyCode: code, mods: mods, gate: row["when"] as? String,
+        priority: (row["priority"] as? NSNumber)?.doubleValue ?? 0, repeats: KeymapBuild.truthy(row["repeats"]),
+        afterRelease: KeymapBuild.truthy(row["afterRelease"])))
+    }
+    return Keymap(leaders: leaders, rows: rows)
+  }
+
   /// One bound row as lib/keyshare.lua shares it, spelled for comparing: id, leader, modifiers, key
   /// code, gate, repeat and release wait.
   static func spelled(id: String, leader: String?, mods: [String]?, keyCode: Int, gate: String?, repeats: Bool,

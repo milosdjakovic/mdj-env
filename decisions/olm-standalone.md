@@ -2359,3 +2359,20 @@ passed because it hands `forSide` a table rather than a file. Found while buildi
 8.3c. `lib/config.lua` carries both sections now, as written, and `test/config-sides.lua`, run by
 `test/config.sh` inside the goldens, reads a real `keymap.toml` through it and fails without the fix.
 Nothing had used a side section yet, so no key moved.
+
+### 2026-12-02 16:50, the flip of the keymap, the app claiming only what it runs
+
+8.3d built, to be tried by Milos before its box is ticked. The app takes its keys from its own
+keymap, 8.3c's build over its defaults, `keymap.toml`'s `[app]` side, the machine's app keys and Olm
+Settings' keys and leaders, plus its app catalog, and reads its switches from `migration.toml` itself
+rather than from `keymap.json`. It claims only the chords whose action it runs: the window keys while
+`windowsInApp` is on and it may act, its app keys while it may act, the launcher's open key while
+`launcherFlip` is on, and the open key of each list `serves` names. `releaseKeys` carries those chords
+and Hammerspoon lets go of those combinations alone, so every other chord of Hyper, META and plain,
+the launcher's lock, capture, the clipboard, emoji and the rest, stays bound and runs in Hammerspoon
+whether or not the app runs. `runKey` is gone from both sides, and with it the app's comparison of a
+window key it handed to Hammerspoon, 6.3b's shadow, since it hands none. A release naming no chord is
+refused, so an app built before 8.3d claims nothing and Hammerspoon keeps every key, which the reload
+on this machine showed while the old build ran. One difference from before is deliberate: a toggler
+key on a chord the app's catalog does not use was claimed by the app and did nothing, and is now
+Hammerspoon's and runs its toggler, as two independent apps would have it.

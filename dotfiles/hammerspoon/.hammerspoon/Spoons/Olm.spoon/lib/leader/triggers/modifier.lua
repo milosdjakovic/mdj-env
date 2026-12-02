@@ -64,10 +64,13 @@ function obj.new(spec)
   -- adds no second hotkey competing for it.
   local hotkeys, claimed = {}, {}
   local started = false
-  -- Whether Olm.app holds this set's combinations, step 5.3, docs/DESIGN-APP-KEYS.md. While it does
-  -- every hotkey here is made and kept disabled, so the app can claim the same combinations, and
-  -- reclaim enables them again.
+  -- Whether Olm.app holds this set's combinations, step 5.3, docs/DESIGN-APP-KEYS.md, false for
+  -- none, or since step 8.3d a set of the combinations it named, by "code|mods". While it does each
+  -- of them is made and kept disabled here, so the app can claim it, and reclaim enables them again.
   local released = false
+  local function held(id)
+    return released == true or (type(released) == "table" and released[id] == true)
+  end
   -- Declared before the claims, since a claimed combo hands this trigger to the adapter with every
   -- press, which is how the adapter knows which trigger fired, see _onKey in lib/leader.lua.
   local trigger = {}
@@ -149,7 +152,7 @@ function obj.new(spec)
     if type(key) ~= "string" or hs.keycodes.map[key:lower()] == nil then key = code end
     -- Bound as it always was, and only made, disabled, while the app holds this set, so a combination
     -- the app claimed is never contended. bind is new and enable.
-    local make = released and hs.hotkey.new or hs.hotkey.bind
+    local make = held(id) and hs.hotkey.new or hs.hotkey.bind
     if repeats then
       return make(combo, key, press, nil, function()
         local fn, rep = host:_onKey(code, flags)
@@ -307,16 +310,40 @@ function obj.new(spec)
     return true
   end
 
-  --- trigger.release(plain) lets Olm.app hold this set's combinations, every hotkey disabled and
-  --- every one made later made disabled, step 5.3. Answers false for an empty base set unless plain
-  --- says this is the plain leader, whose combinations are each row's own modifiers.
-  function trigger.release(plain)
+  --- trigger.release(plain, combos) lets Olm.app hold the combinations it names, step 8.3d, each a
+  --- { code, mods } with the whole set the app claims, base and the row's own, every hotkey on one of
+  --- them disabled and one made later on one of them made disabled, so every other combination stays
+  --- here. Answers false for an empty base set unless plain says this is the plain leader, whose
+  --- combinations are each row's own modifiers, and false with no combination named.
+  function trigger.release(plain, combos)
     if #baseMods == 0 and not plain then return false end
-    released = true
-    for _, held in pairs(claimed) do
-      if held.hotkey then pcall(held.hotkey.disable, held.hotkey) end
+    if type(combos) ~= "table" or #combos == 0 then return false end
+    local named = {}
+    for _, c in ipairs(combos) do
+      local has = {}
+      for _, m in ipairs(type(c.mods) == "table" and c.mods or {}) do has[m] = true end
+      local mods = {}
+      for _, m in ipairs(REAL_MODS) do
+        if has[m] then mods[#mods + 1] = m end
+      end
+      if tonumber(c.code) then named[tostring(math.tointeger(tonumber(c.code)) or c.code) .. "|" .. table.concat(mods, "+")] = true end
+    end
+    released = named
+    for id, h in pairs(claimed) do
+      if named[id] and h.hotkey then pcall(h.hotkey.disable, h.hotkey) end
     end
     return true
+  end
+
+  --- trigger.releasedCombos() -> the "code|mods" ids the app holds now, sorted, for the bridge's
+  --- answer and the tests.
+  function trigger.releasedCombos()
+    local out = {}
+    if type(released) == "table" then
+      for id in pairs(released) do out[#out + 1] = id end
+    end
+    table.sort(out)
+    return out
   end
 
   --- trigger.reclaim() takes them back, each disabled and enabled again, so one the app still held a
@@ -332,7 +359,7 @@ function obj.new(spec)
     return true
   end
 
-  function trigger.isReleased() return released end
+  function trigger.isReleased() return released ~= false end
 
   -- The base set, read by the leader's listCombos, step 5.3.
   trigger.baseMods = baseMods

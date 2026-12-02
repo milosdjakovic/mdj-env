@@ -129,3 +129,23 @@ Building it found that `lib/config.lua` built `cfg.keymap` from the five shared 
 `[hammerspoon]` and `[app]` sections of the first piece never reached `forSide` on a real load, while
 `test/keymap-person.lua`, which hands `forSide` a table, passed. `lib/config.lua` carries both now, and
 `test/config-sides.lua`, run by `test/config.sh`, reads a real file through it and fails without the fix.
+
+**8.3d, 2026-12-02, tried by Milos the same day, every key working with the app quit and opened again.** The app binds from its own keymap. `AppKeymap.keymap`
+turns the 8.3c build into the `Keymap` the owner claims, the leaders as the reader settled them and
+the bound rows of the app's own plugins whose action it runs now, and the app catalog's keys are laid
+over it as before. Which actions it runs is `runsItself` in `Sources/Olm/main.swift`: a window key
+while `windowsInApp` is on, it may act and `WindowRun` has the action, the launcher's open key while
+`launcherFlip` is on, a list's open key while `serves` names the list, and an app key while it may
+act. The launcher's lock is not among them and stays Hammerspoon's. The switches are read from
+`migration.toml` by the app, and `keymap.json` only by the 8.3c shadow while Hammerspoon writes it.
+`KeyOwner.take` names each leader's chords, its base set with each row's own modifiers, in
+`releaseKeys`, and `lib/leader/triggers/modifier.lua`'s `release` disables those combinations alone,
+the rest of the leader, its held key and its sheet staying Hammerspoon's, `test/leaders.lua` and
+`test/bridge.lua`. A claimed chord a list key also sits on still asks `listKey` first, and every
+other list key stays Hammerspoon's until 8.6. The app runs every press it claims, a window key on
+`WindowRun`, an app key on `AppFocus`, an open key by opening the list as the URL Hammerspoon's served
+key sent, with Olm's placement read at the press, and sends `keyRan` so the sheet goes down. `runKey`
+retired on both sides. Accessibility given or taken takes the keys again, since which keys the app
+runs follows it. `olm-keys-check` holds the bound keymap, only the rows run, the `[app]` move, the
+repeat and gate carried, META and Hyper as shipped, and one chord per row on META's three modifiers.
+Backed out by `appKeys = []`, Hammerspoon then keeping every key.

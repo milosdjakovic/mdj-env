@@ -65,12 +65,19 @@ function obj.new(spec)
 
   -- Olm.app holding a set of modifiers, step 5.3, is the modifier half's, so both words go to every
   -- half that answers them, the held key staying where it is.
-  function trigger.release()
+  function trigger.release(plain, combos)
     local any = false
     for _, half in ipairs(halves) do
-      if type(half.release) == "function" and half.release() then any = true end
+      if type(half.release) == "function" and half.release(plain, combos) then any = true end
     end
     return any
+  end
+
+  function trigger.releasedCombos()
+    for _, half in ipairs(halves) do
+      if type(half.releasedCombos) == "function" then return half.releasedCombos() end
+    end
+    return {}
   end
 
   function trigger.reclaim()
