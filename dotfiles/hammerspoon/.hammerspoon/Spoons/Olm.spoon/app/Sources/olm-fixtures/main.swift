@@ -927,6 +927,36 @@ func luaTables(_ v: Any?) -> Any? {
   return v
 }
 
+// A function the recording saw called with several arguments, answered from those calls.
+func recordedFnN(_ spec: Any?) -> (([Any?]) throws -> Any?)? {
+  guard let fn = (spec as? [String: Any])?["$fn"] as? [String: Any] else { return nil }
+  let calls = fn["calls"] as? [[String: Any]] ?? []
+  func trimmed(_ a: [Any?]) -> String {
+    var x = a.map { canon($0 is NSNull ? nil : $0) }
+    while x.last == "null" { x.removeLast() }
+    return x.joined(separator: ",")
+  }
+  return { args in
+    let want = trimmed(args)
+    for c in calls where trimmed((c["args"] as? [String: Any])?["values"] as? [Any] ?? []) == want {
+      if let raised = c["raises"] as? String { throw KeymapBuild.Raised(raised) }
+      return ((c["returns"] as? [String: Any])?["values"] as? [Any])?.first
+    }
+    return nil
+  }
+}
+
+// Every recorded function in a value made the opaque value the recorder writes for one it answers.
+func opaqueFns(_ v: Any?) -> Any? {
+  if let d = v as? [String: Any] {
+    if d["$fn"] != nil { return ["$fn": "opaque"] }
+    return d.mapValues { opaqueFns($0) as Any }
+  }
+  if let d = v as? [AnyHashable: Any] { return d.mapValues { opaqueFns($0) as Any } }
+  if let a = v as? [Any] { return a.map { opaqueFns($0) as Any } }
+  return v
+}
+
 func keycodesOf(_ spec: Any?) -> KeymapReader.Keycodes? {
   guard let pairs = (spec as? [String: Any])?["$map"] as? [[Any]] else { return nil }
   return KeymapReader.Keycodes(pairs: pairs)
@@ -992,6 +1022,11 @@ func runCalls(_ file: String, _ doc: [String: Any]) {
       if let stand = recordedFn(o["standalone"]) {
         opts.standalone = { key in (stand(key) as? Bool) ?? false }
       }
+      // The leaders the root ships, which the app keeps a copy of, step 8.3c.
+      if file.contains("keymap-fixture") {
+        let theirs = canon(luaTables(o["leaders"])), mine = canon(AppKeymap.shippedLeaders)
+        if theirs == mine { passed += 1 } else { fail(file, "readConfig case \(i + 1) shipped leaders", "the root ships " + theirs + "\n        AppKeymap holds " + mine) }
+      }
       got = [KeymapReader.readConfig(luaTables(arg(0)), opts).foundation]
       // Again with the allocation ported here rather than the one recorded, wherever Lua's real one
       // ran, so the reader and the allocation pass together.
@@ -1016,6 +1051,29 @@ func runCalls(_ file: String, _ doc: [String: Any]) {
       } else {
         got = [nil, why]
       }
+    case ("lib/keymap.lua", "build"):
+      let raw = arg(0) as? [String: Any] ?? [:]
+      var inputs = KeymapBuild.Inputs()
+      inputs.plan = opaqueFns(luaTables(raw["plan"]))
+      inputs.roles = luaTables(raw["roles"])
+      inputs.keycodes = keycodesOf(raw["keycodes"])
+      inputs.shortcuts = opaqueFns(luaTables(raw["shortcuts"]))
+      inputs.actions = opaqueFns(luaTables(raw["actions"]))
+      inputs.refusedActions = luaTables(raw["refusedActions"])
+      inputs.personKeys = luaTables(raw["personKeys"])
+      inputs.modifierLeaders = KeymapBuild.leaderSets(raw["modifierLeaders"])
+      inputs.compositeLeaders = KeymapBuild.leaderSets(raw["compositeLeaders"])
+      inputs.listLeader = raw["listLeader"] as? String
+      if let h = recordedFnN(raw["hostRun"]) { inputs.hostRun = { try h([$0]) } }
+      if let c = recordedFnN(raw["cycleRun"]) { inputs.cycleRun = { try c([$0, $1]) } }
+      if let s = recordedFnN(raw["standalone"]) { inputs.standalone = { (try s([$0]) as? Bool) ?? false } }
+      if let k = recordedFnN(raw["known"]) { inputs.known = { (try k([$0]) as? Bool) ?? false } }
+      do { got = [try KeymapBuild.build(inputs)] } catch { got = [nil, String(describing: error)] }
+    case ("lib/keymap.lua", "leadersInUse"):
+      got = [KeymapBuild.leadersInUse(opaqueFns(luaTables(arg(0))))]
+    case ("lib/keymap.lua", "refusePluginKeys"):
+      let (entries, problems) = KeymapBuild.refusePluginKeys(luaTables(arg(0)))
+      got = [entries, problems]
     case ("lib/keyremap.lua", "allocate"):
       got = [KeyAllocation.allocate((luaTables(arg(0)) as? [Any] ?? []).compactMap { $0 as? [String: Any] })]
     case ("lib/keymap.lua", "modsText"):

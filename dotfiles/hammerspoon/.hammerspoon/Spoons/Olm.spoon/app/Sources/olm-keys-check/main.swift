@@ -8,6 +8,7 @@
 //                             reaches it, ~/.olm/run/keymap.json as this machine's Hammerspoon wrote it
 
 import Foundation
+import OlmConfig
 import OlmKeys
 
 var failures = 0
@@ -205,6 +206,15 @@ if let i = CommandLine.arguments.firstIndex(of: "--live"), i + 1 < CommandLine.a
     }
     checks += 1
     print("live: \(reached) of \(keymap.rows.count) rows reached by their own press, on \(keymap.leaders.map(\.name).joined(separator: ", "))")
+    // The app's own keymap over this machine's files, compared with the share, step 8.3c. Nothing is
+    // written, the lines are printed.
+    let config = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".config/olm")
+    func toml(_ name: String) -> [String: Any]? { (try? TOML.read(config.appendingPathComponent(name)))?.foundation }
+    let store = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".olm/state/settings.json")
+    let values = ((try? JSONSerialization.jsonObject(with: Data(contentsOf: store))) as? [String: Any])?["values"] as? [String: Any]
+    let outcome = KeymapShadow.compare(keymap: AppKeymap.config(keymapFile: toml("keymap.toml"), machineApps: toml("machine/apps.toml")),
+      values: values ?? [:], share: keymap, keycodes: KeyCodeTable.live(), log: nil, say: { print("live: " + $0) })
+    check(outcome.differences == 0, "live: the app's own keymap binds what Hammerspoon binds")
   } else {
     check(false, "live: no keymap share at \(url.path)")
   }
@@ -298,6 +308,100 @@ do {
   check(parsed?.appCatalog == true, "catalog: the share says the app keeps the catalog")
   check((try? Keymap.parse(Data(#"{"version":1,"leaders":[],"rows":[]}"#.utf8)))?.appCatalog == false,
     "catalog: and by default it does not")
+}
+
+// The app's own key table and keymap, step 8.3c, docs/DESIGN-APP-KEYMAP.md.
+do {
+  // test/fixtures/keys/keycodes.lua, Hammerspoon's table read on an ABC layout, each line m[name] = code
+  // or m[code] = "name", the name a Lua string.
+  let spoon = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../..").standardized
+  let text = (try? String(contentsOf: spoon.appendingPathComponent("test/fixtures/keys/keycodes.lua"), encoding: .utf8)) ?? ""
+  func unquote(_ s: Substring) -> String {
+    var out = "", it = s.makeIterator()
+    while let c = it.next() {
+      guard c == "\\" else { out.append(c); continue }
+      var digits = ""
+      while let d = it.next() {
+        if d.isNumber { digits.append(d); if digits.count == 3 { break } } else {
+          if digits.isEmpty { out.append(d) } else { out.append(Character(UnicodeScalar(UInt8(digits)!))); out.append(d) }
+          digits = "-"; break
+        }
+      }
+      if digits != "-" && !digits.isEmpty { out.append(Character(UnicodeScalar(UInt8(digits)!))) }
+    }
+    return out
+  }
+  var byName: [String: Int] = [:], byCode: [Int: String] = [:]
+  for line in text.split(separator: "\n") where line.hasPrefix("m[") {
+    guard let close = line.range(of: "] = ") else { continue }
+    let key = line[line.index(line.startIndex, offsetBy: 2)..<close.lowerBound], value = line[close.upperBound...]
+    if key.hasPrefix("\"") {
+      byName[unquote(key.dropFirst().dropLast())] = Int(value)
+    } else if let code = Int(key) {
+      byCode[code] = unquote(value.dropFirst().dropLast())
+    }
+  }
+  check(byName.count > 100 && byCode.count > 100, "keycodes: the recorded table is read")
+  // On the layout it was recorded with, the table the app makes is Hammerspoon's, both ways.
+  let layout = KeyCodeTable.layoutID() ?? "?"
+  if ["com.apple.keylayout.ABC", "com.apple.keylayout.US"].contains(layout) {
+    let live = KeyCodeTable.live()
+    for (name, code) in byName where live.byName[name] != code { check(false, "keycodes: \(name) is \(code) in Hammerspoon's table, \(live.byName[name].map(String.init) ?? "none") here") }
+    for (code, name) in byCode where live.byCode[code] != name { check(false, "keycodes: \(code) is \(name) in Hammerspoon's table, \(live.byCode[code] ?? "none") here") }
+    check(live.byName.count == byName.count && live.byCode.count == byCode.count,
+      "keycodes: the table holds no name Hammerspoon's does not, \(live.byName.count) and \(live.byCode.count) here")
+  } else {
+    print("  the keycode table is compared on an ABC or US layout, and this one is \(layout)")
+  }
+  check(KeyCodeTable.standalone("Globe") && KeyCodeTable.standalone(179 as NSNumber) && !KeyCodeTable.standalone("a"),
+    "keycodes: the Globe key is standalone, by name or code, and a letter is not")
+
+  // A keymap built over a recorded-shape table: the defaults alone, a [app] key moving one, a shared
+  // false freeing one and an app key in apps.toml displacing one, against a share saying the same.
+  let keycodes = KeymapReader.Keycodes(byName: byName, byCode: byCode)
+  let config = AppKeymap.config(keymapFile: [
+    "keys": ["hyper+k": false],
+    "app": ["keys": ["meta+m": "windowmanager.maximize"]],
+    "hammerspoon": ["keys": ["hyper+e": false]],
+  ], machineApps: ["keys": ["hyper+;": "apptoggler.Notes"]])
+  let made = AppKeymap.build(keymap: config, values: [:], keycodes: keycodes)
+  let own = AppKeymap.ownRows(made.built, keycodes: keycodes)
+  check(own.count == 19, "keymap: the app binds 19 of its 21 defaults here, maximize moved, \(own.count)")
+  check(own.contains("windowmanager.maximize meta any 46 - - -"), "keymap: [app] moves maximize to meta+m")
+  check(!own.contains { $0.hasPrefix("windowmanager.maximize meta any 36 ") }, "keymap: and its default goes")
+  check(!own.contains { $0.hasPrefix("caffeinate.open ") }, "keymap: a shared false frees keep awake's key")
+  check(!own.contains { $0.hasPrefix("fileSearch.open ") }, "keymap: an app key in apps.toml displaces file search's")
+  check(own.contains("menuSearch.open hyper any 14 - - -"), "keymap: [hammerspoon] is not read by the app")
+  check(own.contains("windowmanager.moveLeft meta any 0 - repeats -")
+    && own.contains("windowmanager.nextDisplay meta any 47 multipleDisplays - -"), "keymap: repeats and gates come from the defaults")
+  check(made.notes.contains { $0.contains("frees the chord, so caffeinate.open") }, "keymap: the freed chord is a note")
+  check(made.problems.isEmpty, "keymap: no problem, \(made.problems)")
+  let share = Keymap(leaders: [], rows: [
+    KeyRow(id: "caffeinate.open", leader: "hyper", key: "k", keyCode: 40, mods: nil),
+    KeyRow(id: "windowmanager.moveLeft", leader: "meta", key: "a", keyCode: 0, mods: nil, repeats: true),
+    KeyRow(id: "apptoggler.Notes", leader: "hyper", key: ";", keyCode: 41, mods: nil),
+  ])
+  let diff = AppKeymap.differences(own: own, shared: AppKeymap.sharedRows(share))
+  check(diff.filter { $0.side == "hammerspoon" }.map(\.row) == ["caffeinate.open hyper any 40 - - -"],
+    "keymap: a row only Hammerspoon binds is a difference, an app toggle is not compared")
+  check(diff.filter { $0.side == "app" }.count == 18, "keymap: and every row only the app binds, \(diff.count)")
+
+  // The Leaders page's values, a key moved and a sheet turned off, laid over the shipped leaders.
+  let leaned = AppKeymap.savedLeaders(["leaders": [String: Any]()],
+    ["leader.meta.key": "rightCommand", "leader.meta.sends": "fkey", "leader.hyper.sheet": false]) as? [String: Any]
+  let leaders = leaned?["leaders"] as? [String: Any]
+  check((leaders?["meta"] as? [String: Any])?["key"] as? String == "rightCommand", "leaders: a saved key and send become the entry")
+  check((leaders?["hyper"] as? [String: Any])?["sheet"] as? Bool == false, "leaders: a saved sheet becomes the entry")
+  check(leaders?["super"] == nil, "leaders: a leader saved as shipped is left alone")
+  let kept = AppKeymap.savedLeaders(["leaders": ["meta": ["key": "f13"]]], ["leader.meta.key": "rightCommand"]) as? [String: Any]
+  check(((kept?["leaders"] as? [String: Any])?["meta"] as? [String: Any])?["key"] as? String == "f13",
+    "leaders: a leader keymap.toml names keeps the file's")
+  let saved = AppKeymap.savedKeys(["keys": ["hyper+k": "caffeinate.open", "hyper+e": "menuSearch.open"]],
+    ["keys": ["caffeinate.open": "hyper+j", "launcher.lock": "hyper+E"]])
+  let savedKeys = (saved.0 as? [String: Any])?["keys"] as? [String: Any]
+  check(savedKeys?["hyper+j"] as? String == "caffeinate.open" && savedKeys?["hyper+k"] == nil,
+    "saved keys: a key set in Olm Settings replaces the file's")
+  check(savedKeys?["hyper+E"] == nil && saved.1.count == 1, "saved keys: one another action holds in the file is left out with a line")
 }
 
 print("olm-keys-check, \(checks) checks, \(failures) failed")

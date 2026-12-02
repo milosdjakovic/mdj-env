@@ -1,0 +1,317 @@
+// Olm.app's own keymap, step 8.3c of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-KEYMAP.md. The app's
+// default keys, AppKeyDefaults, with keymap.toml read from the app's side laid over them, its [app]
+// section over the shared keys, the keys and leaders saved in Olm Settings over that, and the
+// machine's apps.toml keys under the file's, built by KeymapBuild exactly as lib/keymap.lua builds
+// Hammerspoon's. Until 8.3d it binds nothing: each load compares its rows with the ones Hammerspoon
+// shares in ~/.olm/run/keymap.json for the same actions, and every difference is a shadow line.
+//
+// Pure, the files read by the caller, so a check builds it over values of its own.
+
+import Foundation
+
+public enum AppKeymap {
+  typealias R = KeymapReader
+
+  /// root/compose.lua's SHIPPED_LEADERS, which olm-fixtures holds to the leaders every recorded
+  /// readConfig of the keymap fixtures was handed.
+  public static var shippedLeaders: [String: Any] { [
+    "hyper": [
+      "triggers": [["key": "capsLock"], ["mods": ["shift", "ctrl", "alt", "cmd"]]],
+      "ranked": true, "sheet": true,
+      "sheetLayout": ["columns": 4, "colWidth": 215, "iconSize": 32, "gap": 10, "groupGap": 20],
+    ],
+    "meta": [
+      "triggers": [["key": "rightOption"], ["mods": ["shift", "ctrl", "alt"]]],
+      "drivenRepeat": true, "sheet": true,
+      "sheetLayout": ["columns": 2, "colWidth": 250, "badgeWidth": 44, "gap": 12],
+    ],
+    "super": [
+      "triggers": [["key": "rightCommand"], ["mods": ["ctrl", "alt", "cmd"]]],
+      "drivenRepeat": true, "sheet": true,
+      "sheetLayout": ["columns": 2, "colWidth": 250, "badgeWidth": 44, "gap": 12],
+    ],
+  ] }
+
+  /// The list role, lib/keymap.lua's LIST_ROLE.
+  public static let listRole = "list"
+
+  /// lib/config.lua's keymap, keymap.toml's sections with the machine's app keys laid under the
+  /// file's own, a chord the file writes winning.
+  public static func config(keymapFile: [String: Any]?, machineApps: [String: Any]?) -> [String: Any] {
+    let file = keymapFile ?? [:]
+    func table(_ k: String) -> [String: Any] { file[k] as? [String: Any] ?? [:] }
+    var keys = table("keys")
+    for (chord, action) in machineApps?["keys"] as? [String: Any] ?? [:] where keys[chord] == nil {
+      keys[chord] = action
+    }
+    var out: [String: Any] = ["keys": keys, "leaders": table("leaders"), "roles": table("roles"),
+      "aliases": table("aliases"), "lists": table("lists")]
+    for side in ["hammerspoon", "app"] { if let v = file[side] { out[side] = v } }
+    return out
+  }
+
+  /// The root's savedKeys, the keys saved in Olm Settings, an action id to its chord or false, laid
+  /// over the keymap's. Answers the keymap and a line for each saved key the file gives another action.
+  public static func savedKeys(_ keymap: Any?, _ values: [String: Any]) -> (Any?, [String]) {
+    guard var out = keymap as? [String: Any], let saved = values["keys"] as? [String: Any], !saved.isEmpty else {
+      return (keymap, [])
+    }
+    var lines: [String] = []
+    var keys: [String: Any] = [:], held: [String: String] = [:]
+    for (chord, action) in out["keys"] as? [String: Any] ?? [:] {
+      guard let name = action as? String, saved[name] == nil else { continue }
+      keys[chord] = action
+      held[chord.lowercased()] = name
+    }
+    for action in saved.keys.sorted(by: R.byteLess) {
+      guard let chord = saved[action] as? String else { continue }
+      if let other = held[chord.lowercased()], other != action {
+        lines.append("the key \(chord) saved for \(action) is \(other)'s in the keymap, so it is left out")
+      } else {
+        keys[chord] = action
+        held[chord.lowercased()] = action
+      }
+    }
+    out["keys"] = keys
+    return (out, lines)
+  }
+
+  /// lib/keymap.lua's savedLeaders, the Leaders page's values laid over the leaders section, a
+  /// leader the file names keeping the file's.
+  public static func savedLeaders(_ keymap: Any?, _ values: [String: Any]) -> Any? {
+    guard var out = keymap as? [String: Any] else { return keymap }
+    let config = out["leaders"] as? [String: Any] ?? [:]
+    var leaders = config
+    var changed = false
+    for name in ["hyper", "meta", "super"] {
+      let entry = shippedLeaders[name] as? [String: Any] ?? [:]
+      var key = entry["key"] as? String, mods = entry["mods"] as? [String]
+      for t in entry["triggers"] as? [[String: Any]] ?? [] {
+        if let k = t["key"] as? String { key = k }
+        if let m = t["mods"] as? [String] { mods = m }
+      }
+      let sends = (key != nil && mods != nil) ? "both" : (mods != nil ? "mods" : "fkey")
+      let shippedSheet = R.isTrueValue(entry["sheet"])
+      if config.keys.contains(where: { $0.lowercased() == name }) { continue }
+      let id = "leader." + name
+      let k = values[id + ".key"] ?? (key ?? "none")
+      let how = values[id + ".sends"] ?? sends
+      let sheet = values[id + ".sheet"] ?? shippedSheet
+      var fields: [String: Any] = [:]
+      func differs(_ v: Any, _ s: String) -> Bool { R.luaType(v) != "string" || R.tostring(v) != s }
+      if differs(k, key ?? "none") || differs(how, sends) {
+        if R.tostring(k) == "none" || R.tostring(how) == "mods" {
+          if let mods { fields["mods"] = mods }
+        } else if R.tostring(how) == "fkey" || mods == nil {
+          fields["key"] = k
+        } else {
+          fields["triggers"] = [["key": k], ["mods": mods!]]
+        }
+      }
+      if !(R.luaType(sheet) == "boolean" && R.isTrueValue(sheet) == shippedSheet) { fields["sheet"] = sheet }
+      if !fields.isEmpty {
+        leaders[name] = fields
+        changed = true
+      }
+    }
+    if !changed { return keymap }
+    out["leaders"] = leaders
+    return out
+  }
+
+  public struct Result {
+    /// What KeymapBuild.build answered.
+    public var built: [String: Any]
+    /// What readConfig read.
+    public var config: KeymapReader.Config
+    /// Every problem, the side's, the reader's and the build's, in that order.
+    public var problems: [[String: Any]]
+    /// Every routine line.
+    public var notes: [String]
+  }
+
+  /// The app's keymap over lib/config.lua's keymap, the settings store's values and a key table.
+  public static func build(keymap: Any?, values: [String: Any], keycodes: KeymapReader.Keycodes) -> Result {
+    let (side, sideProblems) = R.forSide(keymap, "app")
+    let (saved, savedLines) = savedKeys(side, values)
+    var opts = KeymapReader.Options()
+    opts.leaders = shippedLeaders
+    opts.sources = KeyAllocation.sources
+    opts.allocate = KeyAllocation.allocate
+    opts.roleWords = ["app", "window", listRole]
+    opts.keycodes = keycodes
+    opts.standalone = { KeyCodeTable.standalone($0) }
+    let config = R.readConfig(savedLeaders(saved, values), opts)
+
+    var roles: [String: Any] = ["app": "HYPER", "window": "META"]
+    var listCatalog = "HYPER"
+    for (role, name) in config.roles {
+      if role == listRole { listCatalog = name } else { roles[role] = name }
+    }
+    var modifierSets: [String: [String]] = [:], compositeSets: [String: [String]] = [:]
+    for leader in config.leaders {
+      let held = !R.isNil(leader.key)
+      if !held, let mods = leader.mods { modifierSets[leader.name] = mods }
+      if held, let mods = leader.mods { compositeSets[leader.name] = mods }
+    }
+
+    // The app's plugins, each binding naming its role and each action a descriptor whose run is its
+    // id. An open key is a tool's, the launcher's a host's.
+    var effective: [String: Any] = [:], actions: [String: Any] = [:], shortcuts: [Any] = []
+    let owners = AppKeyDefaults.all.map(\.owner).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+    for owner in owners {
+      var bindings: [Any] = [], descriptors: [String: Any] = [:]
+      var description: String?
+      for b in AppKeyDefaults.all where b.owner == owner {
+        bindings.append(["action": b.action, "key": b.key, "leader": b.role])
+        if b.action == "open" {
+          description = b.description
+        } else {
+          var d: [String: Any] = ["run": b.id, "description": b.description]
+          if b.repeats { d["repeats"] = true }
+          if let when = b.when { d["when"] = when }
+          descriptors[b.action] = d
+        }
+      }
+      var eff: [String: Any] = ["bindings": bindings]
+      if let description { eff["description"] = description }
+      effective[owner] = eff
+      actions[owner] = descriptors
+      if owner != "launcher" && description != nil {
+        shortcuts.append(["name": owner, "kind": "leader", "fn": owner + ".open"])
+      }
+    }
+    // An action of a plugin the app does not have yet, which a keymap entry or an app key names, is
+    // laid out too, so its chord displaces a default as it does in Hammerspoon. Only the app's own
+    // rows are compared, and from 8.3d only they are bound.
+    for entry in config.keys where !entry.free {
+      guard let owner = entry.owner, let action = entry.action, !owners.contains(owner) else { continue }
+      if effective[owner] == nil { effective[owner] = ["bindings": [Any]()] }
+      var descriptors = actions[owner] as? [String: Any] ?? [:]
+      descriptors[action] = ["run": owner + "." + action]
+      actions[owner] = descriptors
+    }
+
+    var inputs = KeymapBuild.Inputs()
+    inputs.plan = ["effective": effective, "contexts": [String: Any](), "identity": [String: Any](),
+      "order": effective.keys.sorted(by: R.byteLess)]
+    inputs.roles = roles
+    inputs.keycodes = keycodes
+    inputs.shortcuts = shortcuts
+    inputs.actions = actions
+    inputs.refusedActions = [String: Any]()
+    inputs.hostRun = { $0 == "launcher" ? "launcher.open" : nil }
+    inputs.standalone = { KeyCodeTable.standalone($0) }
+    inputs.personKeys = config.keys.map(\.foundation)
+    inputs.modifierLeaders = modifierSets
+    inputs.compositeLeaders = compositeSets
+    inputs.listLeader = listCatalog.lowercased()
+    inputs.known = { _ in true }
+    let built = (try? KeymapBuild.build(inputs)) ?? ["rows": [Any](), "bound": [Any](), "problems": [Any](), "notes": [Any]()]
+
+    var problems = sideProblems.map(\.foundation)
+    problems += config.problems.map(\.foundation)
+    problems += built["problems"] as? [[String: Any]] ?? []
+    var notes = savedLines + config.notes
+    notes += built["notes"] as? [String] ?? []
+    return Result(built: built, config: config, problems: problems, notes: notes)
+  }
+
+  /// One bound row as lib/keyshare.lua shares it, spelled for comparing: id, leader, modifiers, key
+  /// code, gate, repeat and release wait.
+  static func spelled(id: String, leader: String?, mods: [String]?, keyCode: Int, gate: String?, repeats: Bool,
+    afterRelease: Bool) -> String {
+    let m = mods.map { $0.sorted().joined(separator: "+") } ?? "any"
+    return [id, leader ?? "-", m, String(keyCode), gate ?? "-", repeats ? "repeats" : "-",
+      afterRelease ? "afterRelease" : "-"].joined(separator: " ")
+  }
+
+  /// The app's bound rows of its own plugins, spelled.
+  public static func ownRows(_ built: [String: Any], keycodes: KeymapReader.Keycodes) -> [String] {
+    var out: [String] = []
+    for case let row as [String: Any] in built["bound"] as? [Any] ?? [] {
+      guard let owner = row["owner"] as? String, AppKeyDefaults.owners.contains(owner),
+        KeymapBuild.truthy(row["run"]) else { continue }
+      let key = R.tostring(row["key"])
+      guard let code = keycodes.byName[key.lowercased()] else { continue }
+      let leader = row["leader"] as? String
+      var mods: [String]? = R.isTrueValue(row["anyMods"]) ? nil : (row["mods"] as? [Any] ?? []).map { R.tostring($0) }
+      if leader == nil && mods == nil { mods = [] }
+      out.append(spelled(id: owner + "." + R.tostring(row["action"]), leader: leader, mods: mods, keyCode: code,
+        gate: row["when"] as? String, repeats: KeymapBuild.truthy(row["repeats"]),
+        afterRelease: KeymapBuild.truthy(row["afterRelease"])))
+    }
+    return out.sorted()
+  }
+
+  /// Hammerspoon's shared rows of the app's plugins, spelled.
+  public static func sharedRows(_ share: Keymap) -> [String] {
+    share.rows.compactMap { row -> String? in
+      guard let owner = row.id.split(separator: ".").first, AppKeyDefaults.owners.contains(String(owner)) else { return nil }
+      return spelled(id: row.id, leader: row.leader, mods: row.mods.map { $0.map(\.rawValue) }, keyCode: row.keyCode,
+        gate: row.gate, repeats: row.repeats, afterRelease: row.afterRelease)
+    }.sorted()
+  }
+
+  /// Every row one side binds and the other does not, each once, the app's first.
+  public static func differences(own: [String], shared: [String]) -> [(side: String, row: String)] {
+    var left = own, right = shared
+    for row in own { if let i = right.firstIndex(of: row) { right.remove(at: i); left.remove(at: left.firstIndex(of: row)!) } }
+    return left.map { ("app", $0) } + right.map { ("hammerspoon", $0) }
+  }
+}
+
+/// The comparison at every load, ~/.olm/log/shadow-keymap.jsonl a line per row one side binds and the
+/// other does not, and shadow-keymap-count.json the loads compared, the rows each held and how many
+/// differed, so an empty log is read beside the loads it covered. Every problem and note the app's
+/// build had goes to the console, prefixed Olm keymap, as Hammerspoon's do.
+public enum KeymapShadow {
+  public struct Outcome: Sendable {
+    public var compared: Int
+    public var differences: Int
+  }
+
+  @discardableResult
+  public static func compare(keymap: Any?, values: [String: Any], share: Keymap, keycodes: KeymapReader.Keycodes,
+    log: URL?, say: (String) -> Void) -> Outcome {
+    let made = AppKeymap.build(keymap: keymap, values: values, keycodes: keycodes)
+    for p in made.problems { say("Olm keymap, the app's, " + KeymapReader.tostring(p["where"]) + " " + KeymapReader.tostring(p["why"])) }
+    for n in made.notes { say("Olm keymap, the app's, " + n) }
+    let own = AppKeymap.ownRows(made.built, keycodes: keycodes)
+    let diff = AppKeymap.differences(own: own, shared: AppKeymap.sharedRows(share))
+    let at = ISO8601DateFormatter().string(from: Date())
+    if let log {
+      try? FileManager.default.createDirectory(at: log, withIntermediateDirectories: true)
+      let url = log.appendingPathComponent("shadow-keymap.jsonl")
+      var text = ""
+      for d in diff {
+        let doc: [String: Any] = ["at": at, "only": d.side, "row": d.row]
+        if let data = try? JSONSerialization.data(withJSONObject: doc, options: [.sortedKeys]) {
+          text += String(decoding: data, as: UTF8.self) + "\n"
+        }
+      }
+      if !text.isEmpty {
+        if let handle = try? FileHandle(forWritingTo: url) {
+          handle.seekToEndOfFile()
+          handle.write(Data(text.utf8))
+          try? handle.close()
+        } else {
+          try? Data(text.utf8).write(to: url)
+        }
+      }
+      let countURL = log.appendingPathComponent("shadow-keymap-count.json")
+      var counts = (try? JSONSerialization.jsonObject(with: Data(contentsOf: countURL))) as? [String: Any] ?? [:]
+      counts["loads"] = ((counts["loads"] as? Int) ?? 0) + 1
+      counts["rows"] = ((counts["rows"] as? Int) ?? 0) + own.count
+      counts["differences"] = ((counts["differences"] as? Int) ?? 0) + diff.count
+      counts["updated"] = at
+      if let data = try? JSONSerialization.data(withJSONObject: counts, options: [.sortedKeys]) {
+        try? data.write(to: countURL, options: .atomic)
+      }
+    }
+    say(diff.isEmpty
+      ? "Olm keymap, the app's own keymap binds what Hammerspoon binds for its \(own.count) keys"
+      : "Olm keymap, the app's own keymap differs from Hammerspoon's in \(diff.count) row(s), ~/.olm/log/shadow-keymap.jsonl")
+    return Outcome(compared: own.count, differences: diff.count)
+  }
+}

@@ -2349,3 +2349,13 @@ Olm.app carrying a protocol only Hammerspoon's Olm speaks. The person's keys sta
 `keymap.toml`, with an `[app]` section read by Olm.app alone and a `[hammerspoon]` section read by
 Hammerspoon's Olm alone, each laid over the shared keys. Two files were turned down, since they split
 what a person sets in two.
+
+### 2026-12-02 15:30, the keymap's side sections never reached the root
+
+Believed at 11:20, when the `[hammerspoon]` and `[app]` sections were built, that Hammerspoon read
+its own. It did not. `lib/config.lua` builds `cfg.keymap` from the five shared sections by name and
+left both side sections out, so `forSide` never saw them on a real load, and `test/keymap-person.lua`
+passed because it hands `forSide` a table rather than a file. Found while building the app's side of
+8.3c. `lib/config.lua` carries both sections now, as written, and `test/config-sides.lua`, run by
+`test/config.sh` inside the goldens, reads a real `keymap.toml` through it and fails without the fix.
+Nothing had used a side section yet, so no key moved.

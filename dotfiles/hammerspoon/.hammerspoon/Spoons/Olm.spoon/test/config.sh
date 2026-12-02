@@ -39,4 +39,5 @@ for way in toml toml-lua init; do
     status=1
   fi
 done
+"$OLM_LUA" "$here/config-sides.lua" || status=1
 exit $status

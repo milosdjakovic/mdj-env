@@ -104,3 +104,28 @@ and every entry of the list is one some recorded build shipped, so a key changed
 fails, which a deliberate change of one key showed. An app key has no default, each a line in the
 machine's `apps.toml`, which 8.3c reads.
 
+**8.3c, 2026-12-02.** `app/Sources/OlmKeys/KeymapBuild.swift` ports `build`, `slotOf`, `chordText`,
+`collisions`, `leadersInUse` and `refusePluginKeys` over the same Foundation values, a function a row
+runs carried through as an opaque value. Each source is read on its own as Lua's `pcall` reads it, so
+an injected function that throws drops that source's rows with the same problem line. `olm-fixtures`
+replays all 28 recorded `build` calls, the 21 of `test/fixtures/keys/rules.json` and the seven keymap
+fixtures', answering a recorded function from its recording, and two deliberate changes, one note's
+wording and the composite check, failed three of them. `app/Sources/OlmKeys/KeyCodeTable.swift` builds
+the table `hs.keycodes.map` holds, the keys that type a character named through `UCKeyTranslate` on the
+layout in use and the rest by fixed names, with the Globe key, and `olm-keys-check` holds it both ways
+to `test/fixtures/keys/keycodes.lua` on an ABC or US layout. `app/Sources/OlmKeys/AppKeymap.swift` is
+the app's keymap: `lib/config.lua`'s keymap, the machine's app keys under the file's, read from the
+`[app]` side, the root's `savedKeys` and `savedLeaders` laid over it from the settings store, read with
+a copy of `SHIPPED_LEADERS` that `olm-fixtures` holds to the one every keymap fixture's `readConfig`
+was handed, and built over the defaults of 8.3b. A keymap entry naming an action of a plugin the app
+does not have yet is laid out as a row too, so its chord displaces a default as it does in
+Hammerspoon. Each time the app takes the keys it compares its bound rows of its own plugins with the
+rows `keymap.json` holds for them, id, leader, modifiers, key code, gate, repeat and release wait, and
+a row on one side only is a line in `~/.olm/log/shadow-keymap.jsonl`, counted in
+`shadow-keymap-count.json`. `olm-keys-check --live` runs the same comparison over this machine's files
+and writes nothing; on 2026-12-02 the 21 keys matched. The list keys stay Hammerspoon's, 8.6.
+
+Building it found that `lib/config.lua` built `cfg.keymap` from the five shared sections alone, so the
+`[hammerspoon]` and `[app]` sections of the first piece never reached `forSide` on a real load, while
+`test/keymap-person.lua`, which hands `forSide` a table, passed. `lib/config.lua` carries both now, and
+`test/config-sides.lua`, run by `test/config.sh`, reads a real file through it and fails without the fix.

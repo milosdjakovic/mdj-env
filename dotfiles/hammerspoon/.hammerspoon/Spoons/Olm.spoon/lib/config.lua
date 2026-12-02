@@ -113,6 +113,10 @@ function M.load(opts)
     roles = tableOr(keymapFile.roles),
     aliases = tableOr(keymapFile.aliases),
     lists = tableOr(keymapFile.lists),
+    -- Each side's own section, read by that side alone through lib/keymap.lua's forSide, kept as
+    -- written so a section that is not a table is a problem line there, docs/DESIGN-APP-KEYMAP.md.
+    hammerspoon = keymapFile.hammerspoon,
+    app = keymapFile.app,
   }
   for chord, action in pairs(tableOr(machine.apps.keys)) do
     if keymap.keys[chord] == nil then keymap.keys[chord] = action end

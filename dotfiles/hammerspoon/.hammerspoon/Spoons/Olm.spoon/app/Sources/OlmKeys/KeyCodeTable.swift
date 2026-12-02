@@ -1,0 +1,89 @@
+// The key names the app reads a keymap with, step 8.3c of docs/PLAN-STANDALONE.md. Hammerspoon's
+// keymap reads every key against hs.keycodes.map, the keys that type a character named by what the
+// current layout types for them and the rest by fixed names, with the Globe key added by
+// lib/keycodes.lua. This builds the same table in the app, so a key is spelled the same on both
+// sides without Hammerspoon. test/fixtures/keys/keycodes.lua is that table read on an ABC layout,
+// and olm-keys-check holds this one to it on such a layout.
+
+import Carbon
+import Foundation
+
+public enum KeyCodeTable {
+  /// The keys named by the character the layout types for them, in the order they are named: the
+  /// ANSI character keys, the ISO section key and the JIS kana key.
+  public static let relocatable: [Int] = Array(0...35) + Array(37...47) + [50, 104]
+
+  /// The keys with fixed names, each named after every layout key, so a fixed name wins its code.
+  public static let fixed: [(String, Int)] = [
+    ("f1", 122), ("f2", 120), ("f3", 99), ("f4", 118), ("f5", 96), ("f6", 97), ("f7", 98), ("f8", 100),
+    ("f9", 101), ("f10", 109), ("f11", 103), ("f12", 111), ("f13", 105), ("f14", 107), ("f15", 113),
+    ("f16", 106), ("f17", 64), ("f18", 79), ("f19", 80), ("f20", 90),
+    ("pad.", 65), ("pad*", 67), ("pad+", 69), ("pad/", 75), ("pad-", 78), ("pad=", 81),
+    ("pad0", 82), ("pad1", 83), ("pad2", 84), ("pad3", 85), ("pad4", 86), ("pad5", 87), ("pad6", 88),
+    ("pad7", 89), ("pad8", 91), ("pad9", 92), ("padclear", 71), ("padenter", 76),
+    ("return", 36), ("tab", 48), ("space", 49), ("delete", 51), ("escape", 53), ("help", 114),
+    ("home", 115), ("pageup", 116), ("forwarddelete", 117), ("end", 119), ("pagedown", 121),
+    ("left", 123), ("right", 124), ("down", 125), ("up", 126),
+    ("shift", 56), ("rightshift", 60), ("cmd", 55), ("rightcmd", 54), ("alt", 58), ("rightalt", 61),
+    ("ctrl", 59), ("rightctrl", 62), ("capslock", 57), ("fn", 63),
+    ("yen", 93), ("underscore", 94), ("pad,", 95), ("eisu", 102), ("kana", 104),
+  ]
+
+  /// The keys Hammerspoon does not name, lib/keycodes.lua's EXTRA, each also standalone.
+  public static let extra: [String: Int] = ["globe": 179]
+
+  /// The table over a translation of a key code to what the layout types for it.
+  public static func make(translate: (Int) -> String?) -> KeymapReader.Keycodes {
+    var byName: [String: Int] = [:], byCode: [Int: String] = [:]
+    for code in relocatable {
+      guard let typed = translate(code), !typed.isEmpty else { continue }
+      byName[typed] = code
+      byCode[code] = typed
+    }
+    for (name, code) in fixed {
+      byName[name] = code
+      byCode[code] = name
+    }
+    for (name, code) in extra {
+      byName[name] = code
+      byCode[code] = name
+    }
+    return KeymapReader.Keycodes(byName: byName, byCode: byCode)
+  }
+
+  /// lib/keycodes.lua's standalone, a key by name or code no app reads as typing.
+  public static func standalone(_ key: Any?) -> Bool {
+    if let name = key as? String { return extra[name.lowercased()] != nil }
+    if let code = (key as? NSNumber)?.intValue { return extra.values.contains(code) }
+    return false
+  }
+
+  /// The id of the layout in use, com.apple.keylayout.ABC.
+  public static func layoutID() -> String? {
+    guard let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue(),
+      let ptr = TISGetInputSourceProperty(source, kTISPropertyInputSourceID) else { return nil }
+    return Unmanaged<CFString>.fromOpaque(ptr).takeUnretainedValue() as String
+  }
+
+  /// The table for the layout in use, what each key types with no modifier held.
+  public static func live() -> KeymapReader.Keycodes {
+    let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue()
+      ?? TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue()
+    guard let source, let ptr = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else {
+      return make { _ in nil }
+    }
+    let data = Unmanaged<CFData>.fromOpaque(ptr).takeUnretainedValue() as Data
+    return data.withUnsafeBytes { raw -> KeymapReader.Keycodes in
+      guard let layout = raw.bindMemory(to: UCKeyboardLayout.self).baseAddress else { return make { _ in nil } }
+      return make { code in
+        var dead: UInt32 = 0
+        var length = 0
+        var chars = [UniChar](repeating: 0, count: 4)
+        let status = UCKeyTranslate(layout, UInt16(code), UInt16(kUCKeyActionDown), 0, UInt32(LMGetKbdType()),
+          OptionBits(kUCKeyTranslateNoDeadKeysBit), &dead, chars.count, &length, &chars)
+        guard status == noErr, length > 0 else { return nil }
+        return String(utf16CodeUnits: chars, count: length)
+      }
+    }
+  }
+}

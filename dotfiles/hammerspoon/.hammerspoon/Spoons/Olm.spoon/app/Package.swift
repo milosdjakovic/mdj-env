@@ -73,7 +73,7 @@ let package = Package(
     .target(name: "WorkspacesPlugin", dependencies: ["OlmKit"], path: "Plugins/Workspaces"),
     .executableTarget(
       name: "Olm",
-      dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins",
+      dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
         "FileSearchPlugin", "BrowserSwitcherPlugin", "KeepAwakePlugin", "MenuSearchPlugin"],
       path: "Sources/Olm"
     ),
@@ -87,7 +87,7 @@ let package = Package(
     .executableTarget(name: "olm-launcher-check", dependencies: ["OlmKit", "OlmBridge", "OlmLauncher"],
       path: "Sources/olm-launcher-check", swiftSettings: v5),
     // The keys' resolver checked against the Lua leader's rules, step 5.1.
-    .executableTarget(name: "olm-keys-check", dependencies: ["OlmKeys"], path: "Sources/olm-keys-check", swiftSettings: v5),
+    .executableTarget(name: "olm-keys-check", dependencies: ["OlmKeys", "OlmConfig"], path: "Sources/olm-keys-check", swiftSettings: v5),
     // Bringing an app forward checked against the toggler's rules and geometry, step 6.2.
     .executableTarget(name: "olm-apps-check", dependencies: ["OlmApps", "OlmSettings", "OlmPlugins"], path: "Sources/olm-apps-check", swiftSettings: v5),
     // The runner checked against a plugin that misbehaves on purpose, step 4.1.

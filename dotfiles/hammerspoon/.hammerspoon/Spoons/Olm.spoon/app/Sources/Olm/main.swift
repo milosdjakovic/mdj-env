@@ -25,6 +25,7 @@ import KeepAwakePlugin
 import MenuSearchPlugin
 import OlmApps
 import OlmBridge
+import OlmConfig
 import OlmKeys
 import OlmLauncher
 import OlmCore
@@ -228,6 +229,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// Set once the keys are first taken, the keys taken again with the keymap read afresh, so an app's
   /// key, mode or place changed in Olm Settings is live before the window has drawn the change.
   nonisolated(unsafe) static var retakeKeys: (@Sendable () -> Void)?
+
+  /// Step 8.3c, docs/DESIGN-APP-KEYMAP.md. The app's own keymap, its defaults with keymap.toml's [app]
+  /// side, the machine's app keys and Olm Settings' keys and leaders laid over them, built each time
+  /// the keys are taken and compared with the rows Hammerspoon shares for the same actions. It binds
+  /// nothing yet, 8.3d, so a difference is only a shadow line.
+  @MainActor static func shadowKeymap(_ share: Keymap) {
+    func toml(_ name: String) -> [String: Any]? { (context.config.flatMap { try? TOML.read($0.appendingPathComponent(name)) })?.foundation }
+    let store = olm.appendingPathComponent("state/settings.json")
+    let values = ((try? JSONSerialization.jsonObject(with: Data(contentsOf: store))) as? [String: Any])?["values"] as? [String: Any]
+    KeymapShadow.compare(keymap: AppKeymap.config(keymapFile: toml("keymap.toml"), machineApps: toml("machine/apps.toml")),
+      values: values ?? [:], share: share, keycodes: KeyCodeTable.live(), log: olm.appendingPathComponent("log"),
+      say: { NSLog("%@", $0) })
+  }
 
   static func settingsService(_ bridge: Bridge) -> SettingsService {
     SettingsService(change: { id, value, reset in
@@ -482,6 +496,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
           guard let keymap = try? Keymap.read(keymapURL) else { return }
           WindowsSwitch.on = keymap.windowsInApp
+          Self.shadowKeymap(keymap)
           guard keymap.appCatalog else {
             AppsHeld.shared.set(on: false, share: nil)
             return await owner.take(keymap)
