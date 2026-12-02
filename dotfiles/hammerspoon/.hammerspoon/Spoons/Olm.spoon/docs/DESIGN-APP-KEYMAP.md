@@ -94,3 +94,13 @@ makes into the reader, recorded as `test/fixtures/keys/reader.json`, the 17 of
 with the app's own allocation, 1165 passing in all. A table the recorder writes as `$map`, a number
 key beside string ones, is read back as Lua keyed it. Nothing reads the port yet, which is 8.3c.
 
+**8.3b, 2026-12-02.** `app/Sources/OlmKeys/AppKeyDefaults.swift` lists the 21 default keys of the
+plugins the app has, the launcher's open and lock, the open keys of file search, menu search and keep
+awake, and the window manager's sixteen, each with its role, repeat, gate and description. No Swift
+manifest of a core plugin carried keys before, so the list is its own file rather than a field of
+one. `olm-fixtures` holds it both ways to the rows `lib/keymap.lua`'s `build` recorded in every
+`test/fixtures/keys/keymap-fixture*.json`: every default Lua shipped for those owners is in the list,
+and every entry of the list is one some recorded build shipped, so a key changed on either side
+fails, which a deliberate change of one key showed. An app key has no default, each a line in the
+machine's `apps.toml`, which 8.3c reads.
+

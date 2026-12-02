@@ -940,10 +940,39 @@ func chordLeadersOf(_ spec: Any?) -> [String: KeymapReader.ChordLeader] {
   return out
 }
 
+// Every default key of the app's own plugins some recorded build answered, for the check after the
+// last file that the Swift list holds nothing the Lua never ships.
+var defaultsSeen = Set<String>()
+
+func defaultKey(_ owner: String, _ action: String, _ key: String, _ role: String, _ description: String,
+  _ repeats: Bool, _ when: String?) -> String {
+  [owner, action, key, role, description, repeats ? "repeats" : "", when ?? ""].joined(separator: "|")
+}
+
+// The default keys a recorded build answered for the app's own plugins, each held to AppKeyDefaults,
+// step 8.3b.
+func checkAppDefaults(_ file: String, _ index: Int, _ answer: Any?) {
+  let rows = (answer as? [String: Any])?["rows"] as? [[String: Any]] ?? []
+  let mine = Set(AppKeyDefaults.all.map { defaultKey($0.owner, $0.action, $0.key, $0.role, $0.description, $0.repeats, $0.when) })
+  for r in rows where r["layer"] as? String == "global" && r["origin"] as? String == "default" {
+    guard let owner = r["owner"] as? String, AppKeyDefaults.owners.contains(owner) else { continue }
+    let k = defaultKey(owner, r["action"] as? String ?? "", r["key"] as? String ?? "", r["role"] as? String ?? "",
+      r["description"] as? String ?? "", (r["repeats"] as? Bool) == true, r["when"] as? String)
+    defaultsSeen.insert(k)
+    if mine.contains(k) && (r["mods"] as? [Any] ?? []).isEmpty { passed += 1 } else {
+      fail(file, "build case \(index) default \(owner).\(r["action"] as? String ?? "?")",
+        "Lua ships " + k + ", which AppKeyDefaults does not hold")
+    }
+  }
+}
+
 func runCalls(_ file: String, _ doc: [String: Any]) {
   let cases = doc["cases"] as? [[String: Any]] ?? []
   for (i, c) in cases.enumerated() {
     let module = c["module"] as? String ?? "", fn = c["fn"] as? String ?? ""
+    if module == "lib/keymap.lua", fn == "build", file.contains("keymap-fixture") {
+      checkAppDefaults(file, i + 1, ((c["returns"] as? [String: Any])?["values"] as? [Any])?.first)
+    }
     let args = (c["args"] as? [String: Any])?["values"] as? [Any] ?? []
     let n = (c["args"] as? [String: Any])?["n"] as? Int ?? args.count
     func arg(_ k: Int) -> Any? { k < args.count && !(args[k] is NSNull) ? args[k] : nil }
@@ -1093,6 +1122,12 @@ func runWorkspacesStore() {
   }
 }
 runWorkspacesStore()
+
+// Every default the app holds is one some recorded build shipped.
+for b in AppKeyDefaults.all {
+  let k = defaultKey(b.owner, b.action, b.key, b.role, b.description, b.repeats, b.when)
+  if defaultsSeen.contains(k) { passed += 1 } else { fail("AppKeyDefaults", b.id, "no recorded build ships " + k) }
+}
 
 print("olm-fixtures, \(passed) passed, \(failures) failed, \(skipped) not ported yet (\(skippedKinds.sorted().joined(separator: ", ")))")
 exit(failures == 0 ? 0 : 1)
