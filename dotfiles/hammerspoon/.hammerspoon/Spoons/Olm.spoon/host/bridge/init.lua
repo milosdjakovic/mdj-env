@@ -767,8 +767,10 @@ function obj:placeWith(fn)
   if type(fn) == "function" then self._screenMode = fn end
 end
 
---- obj:serves(identity) -> function or nil
---- The function the identity's open key runs while Olm.app serves it here, or nil.
+--- obj:serves(identity, fallback) -> function or nil
+--- The function the identity's open key runs while Olm.app serves it here, or nil. It opens the
+--- app's list while the app runs and runs fallback, the key's own Lua run, while it does not, since
+--- Hammerspoon never starts Olm.app, Milos's rule of 2026-12-01.
 --- obj:listsInApp(identity) -> boolean
 --- Whether the app shows its own list for this tool, the presentation check a hand over makes,
 --- with no side effect, for the launcher share, step 6.10d of docs/PLAN-STANDALONE.md.
@@ -776,34 +778,34 @@ function obj:listsInApp(identity)
   return type(identity) == "string" and self._serves[identity] == true
 end
 
-function obj:serves(identity)
+function obj:serves(identity, fallback)
   -- The piece first and the identity after, so what is asked does not depend on a tool's name.
-  local open, app = self:_ready()
-  if not open then return nil end
+  if not self:_ready() then return nil end
   if type(identity) ~= "string" or not self._serves[identity] then return nil end
-  sayOnce(self, identity .. "'s open key opens Olm.app, the olmapp piece is on")
+  sayOnce(self, identity .. "'s open key opens Olm.app while it runs, the olmapp piece is on")
   self:_listen()
-  return self:_opener(identity, open, app)
+  return self:_opener(identity, fallback)
 end
 
--- The function that opens the app's list for an identity, olm://<identity lowercased>.
-function obj:_opener(identity, open, app)
-  return function()
+-- The function that opens the app's list for an identity, olm://<identity lowercased>, while the
+-- app runs, and runs fallback, or nothing, while it does not. Olm.app and Hammerspoon's Olm are
+-- independent, either may take a key from the other but neither ever starts the other, Milos's
+-- rule of 2026-12-01, so this never runs open on a quit app.
+function obj:_opener(identity, fallback)
+  return function(...)
+    if not self:_running() then
+      if type(fallback) == "function" then return fallback(...) end
+      return
+    end
     self:_opened(identity:lower())
     local mode = nil
     if self._screenMode then
       local ok, answer = pcall(self._screenMode)
       if ok then mode = answer end
     end
-    local url = urlFor(identity, mode)
-    -- A running app is told by a notification, which reaches it some fifty milliseconds sooner
-    -- than open does, measured in the 1.4a trial on 2026-11-08, and an app not running is
-    -- started by open, which hands it the URL as it launches.
-    if self:_running() then
-      self:_post(self.OPEN_NOTE, url)
-    else
-      self:_open(open, app, url)
-    end
+    -- The running app is told by a notification, which reaches it some fifty milliseconds sooner
+    -- than open does, measured in the 1.4a trial on 2026-11-08.
+    self:_post(self.OPEN_NOTE, urlFor(identity, mode))
   end
 end
 
@@ -816,27 +818,30 @@ function obj:actions()
   return {
     { name = "launcher", description = "App Launcher", icon = "launcher", when = "olmAppLauncher",
       run = function() self:_openLauncher() end },
-    -- Quits Olm.app, so every list it shows goes back to Hammerspoon's own until it starts again,
-    -- the back out of the plan's stage 3 as a row, asked for by Milos on 2026-11-17.
-    { name = "quit", description = "Quit Olm App", icon = "quit", when = "olmAppRunning",
+    -- Quits Olm.app, asked for by Milos on 2026-11-17. Listed only in the app's own launcher, gated
+    -- on inOlmApp, which Hammerspoon answers false and the app true, since Hammerspoon's Olm never
+    -- reaches into the app, Milos's rule of 2026-12-02.
+    { name = "quit", description = "Quit Olm App", icon = "quit", when = "inOlmApp",
       keywords = "olm.app, stop, exit", run = function() self:_quitApp() end },
-    -- Olm Settings, the app's own window, docs/DESIGN-APP-SETTINGS.md, olm://settings. A row where
-    -- the app is built, starting it when it is not running, since only the app draws the window.
-    { name = "settings", description = "Olm Settings", icon = "settings", when = "olmAppReady",
+    -- Olm Settings, the app's own window, docs/DESIGN-APP-SETTINGS.md, olm://settings. Listed only in
+    -- the app's own launcher, gated on inOlmApp like Quit, since Hammerspoon's Olm has no settings
+    -- window and changes its settings through its own four lists, Milos's rule of 2026-12-02.
+    { name = "settings", description = "Olm Settings", icon = "settings", when = "inOlmApp",
       keywords = "preferences, options, configure, theme, placement, chooser, plugins",
       run = function() self:openSettings() end },
   }
 end
 
---- obj:openSettings() -> true when Olm.app was asked to show its Olm Settings window, olm://settings.
---- Always handed over by open in the foreground, running or not, never by the notification, since
+--- obj:openSettings() -> true when Olm.app was asked to show its Olm Settings window, olm://settings,
+--- false while it is not running, since Hammerspoon never starts it, Milos's rule of 2026-12-01.
+--- Handed over by open in the foreground, never by the notification, since
 --- macOS 14's activation is cooperative and an app told by a notification may only ask to come
 --- forward, which the app in front declines. LaunchServices opening a URL brings its app forward,
 --- found in the S.2 trial on 2026-11-20 when the window opened behind.
 function obj:openSettings()
   local open, app = self:_ready()
-  if not open then return false end
-  self:_open(open, app, "olm://settings", true)
+  if not open or not self:_running() then return false end
+  self:_open(open, app, "olm://settings")
   return true
 end
 
@@ -858,10 +863,9 @@ function obj:_launcherReady()
 end
 
 function obj:_openLauncher()
-  local open, app = self:_launcherReady()
-  if not open then return end
+  if not self:_launcherReady() then return end
   self:_listen()
-  self:_opener("launcher", open, app)()
+  self:_opener("launcher")()
 end
 
 --- obj:launcherOpen(fallback) -> function or nil, the run of the launcher's open key, step 3.5 of
@@ -949,9 +953,12 @@ function obj:_retype(code, mods)
 end
 
 obj.predicates = {
-  olmAppLauncher = function() return obj:_launcherReady() ~= nil end,
+  olmAppLauncher = function() return obj:_launcherReady() ~= nil and obj:_runningNow() == true end,
   olmAppRunning = function() return obj:_ready() ~= nil and obj:_runningNow() == true end,
   olmAppReady = function() return obj:_ready() ~= nil end,
+  -- Whether the list asking is Olm.app's own. Never in Hammerspoon, so a row gated on it shows only
+  -- in the app's launcher, which answers it true itself.
+  inOlmApp = function() return false end,
 }
 
 -- The app's bundle id, app/build.sh's, and the name of the notification a served key opens it by.
@@ -972,15 +979,14 @@ function obj:_post(name, object)
   return pcall(notes.post, name, object)
 end
 
--- Hands one URL to the app in the background, as a task whose handle is kept until it ends, or
--- with no URL starts the app hidden and in the background. front hands the URL in the foreground,
--- bringing the app forward, for a window of its own.
-function obj:_open(open, app, url, front)
+-- Hands one URL to the running app in the foreground, bringing it forward for a window of its own,
+-- as a task whose handle is kept until it ends. Only ever called once the app is known to run.
+function obj:_open(open, app, url)
   local task
-  local args = url and (front and { "-a", app, url } or { "-g", "-a", app, url }) or { "-g", "-j", "-a", app }
+  local args = { "-a", app, url }
   task = hs.task.new(open, function(code, _, err)
     self._tasks[task] = nil
-    if code ~= 0 then log.w("Olm.app did not take " .. tostring(url or "a start") .. ", " .. tostring(err)) end
+    if code ~= 0 then log.w("Olm.app did not take " .. tostring(url) .. ", " .. tostring(err)) end
   end, args)
   if task then
     self._tasks[task] = true
@@ -1175,13 +1181,9 @@ end
 function obj:shadowWith(identity, source)
   if type(identity) ~= "string" or not identity:match("^%a%w*$") then return end
   if type(source) ~= "table" or type(source.watch) ~= "function" or type(source.answer) ~= "function" then return end
-  -- The app is started once here, while no list is open, since each settled answer only tells a
-  -- running app, see _tell.
-  local open, app = self:_ready()
-  if open and not self._shadowLaunched then
-    self._shadowLaunched = true
-    self:_open(open, app, nil)
-  end
+  -- Compared only while the app happens to run, since each settled answer only tells a running
+  -- app, see _tell. It started the app once per load until 2026-12-01, retired by Milos's rule
+  -- that Hammerspoon never starts Olm.app.
   source.watch(function()
     if self._shadowTimers[identity] then self._shadowTimers[identity]:stop() end
     self._shadowTimers[identity] = hs.timer.doAfter(self.SHADOW_SETTLE, function()

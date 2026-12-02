@@ -2292,3 +2292,47 @@ as it opened. The search and the header line up with the close buttons, measured
 window was ordered front, so a cold start drew one frame on the defaults. They are measured before
 the window shows as well. That the app then served the lists was by design, and led to the next
 entry.
+
+### 2026-12-01 23:58, two independent Olms, neither starting the other
+
+Opening Olm Settings with ⌘, from a Hammerspoon list started Olm.app, which then took every list,
+and Milos found that confusing. Asked where the route ends, he set it. Olm.app and Hammerspoon's Olm
+are independent products. Olm.app works with no Hammerspoon, Hammerspoon's Olm works with no Olm.app,
+and a machine may run either or both. Either may take a key or a list from the other, as any two apps
+wanting one shortcut do, but neither ever starts, quits or opens a window in the other.
+
+That replaces the stage 9 this plan had, Hammerspoon switched off on every machine with the app, so
+9.2 is now Olm.app needing nothing from Hammerspoon, with Hammerspoon's Olm kept and owing a way to
+change its own settings. Olm.app never started Hammerspoon. Hammerspoon started Olm.app in three
+places, and none does now. The shadow started it hidden once per load, so a reload brought back an
+app just quit, which it no longer does, comparing only while the app happens to run. A served tool's
+open key ran open on a quit app, and now runs its own Lua list, the root handing the key's run to
+`serves` as the fallback, the trial row doing nothing. ⌘, and the Olm Settings row opened the window
+of a quit app, and now act only while it runs, the row gated on `olmAppRunning`. Pinned by
+`test/bridge.lua`. Both Olms reading `~/.config/olm` is kept, a shared file rather than one starting
+the other.
+
+### 2026-12-02 10:45, Hammerspoon's Olm as before the project, its four settings lists back, and Olm.app to a repository of its own
+
+Corrects the entry above in two places. Its line that Hammerspoon's Olm owed a way to change its own
+settings was wrong, and ⌘, and the Olm Settings row acting while the app runs still reached into the
+app from Hammerspoon.
+
+With the app quit, ⌘, in a Hammerspoon list closed the list and opened nothing, since the seam closed
+the list before asking the bridge, which now refused a quit app. Milos then set the end state.
+Hammerspoon's Olm gets no settings window like Olm.app's. It stays a Hammerspoon plugin, managed
+through its files, and works the way it did before the Olm.app project began. Olm.app is built out of
+the spoon while the spoon stays working, and once everything is extracted Olm.app moves to a
+repository of its own and the spoon stays here as a standalone, self sufficient package. That answers
+open question 1 and step 9.4.
+
+So the four settings lists deleted on 2026-11-30 are restored, Olm Chooser, Olm Placement, Olm Theme
+and Olm Plugins, with the root words only they read and the staged plugin switch, and with the
+launcher rows taken from them on 2026-11-20. They write the same settings store Olm.app's window
+does. ⌘, does nothing over a list Hammerspoon draws and the list stays open, and its bottom bar and
+info pane leave it out, through `omitShared` on `lib/hints.lua`'s `bottomBarModel`. The keymap still
+holds the shared verb and the keys the bridge writes for a list Olm.app draws keep it, since the app
+reads its list keys from that file today and would otherwise lose ⌘,. Quit Olm App and Olm Settings
+are gated on `inOlmApp`, false in Hammerspoon and true in the app's own launcher, so they show only
+there. Both of those dependencies of the app on Hammerspoon move into the app at 9.2. Restoring the
+switch helpers took `obj.run` past Lua 5.4's two hundred locals, so they are one `switches` table.

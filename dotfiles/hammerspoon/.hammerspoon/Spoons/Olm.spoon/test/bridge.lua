@@ -82,45 +82,43 @@ present[APP] = true
 eq(fresh({ pieces = { olmapp = "on" }, deps = { path = function() return nil end }, app = APP }):serves("fileSearch"),
   nil, "no open serves nothing")
 
--- On, built and resolved, file search is served and nothing else is.
+-- On, built and resolved, file search is served and nothing else is. Its key opens the app's list
+-- while the app runs and its own Lua run while it does not, never starting the app, Milos's rule of
+-- 2026-12-01.
 b = fresh({ pieces = { olmapp = "on" }, deps = deps, app = APP })
-local run = b:serves("fileSearch")
+local luaOpens = 0
+local run = b:serves("fileSearch", function() luaOpens = luaOpens + 1 end)
 eq(type(run), "function", "file search is served")
 eq(b:serves("clipboard"), nil, "a tool the config does not list is left alone")
-run()
-eq(#started, 1, "the key starts one task")
-local t = started[1] or { args = {} }
-eq(t.path, "/usr/bin/open", "the task runs open")
-eq(table.concat(t.args, " "), "-g -a " .. APP .. " olm://filesearch?query=", "open hands the URL to the app in the background")
-b:placeWith(function() return "cursor" end)
-run()
-eq(started[2] and started[2].args[4], "olm://filesearch?screen=cursor&query=", "the placement choice is asked at the press")
-b:placeWith(function() return "not a word!" end)
-run()
-eq(started[3] and started[3].args[4], "olm://filesearch?query=", "a choice that is not a word is left out")
-b:placeWith(function() error("boom") end)
-run()
-eq(started[4] and started[4].args[4], "olm://filesearch?query=", "a choice that raises is left out")
-eq(b._tasks[t], true, "the task's handle is kept while it runs")
--- A running app is told by a notification rather than started by open.
 local running = false
 hs.application = { applicationsForBundleID = function(id)
   return (running and id == "local.olm.Olm") and { {} } or {}
 end }
-running, posted = true, {}
-local before = #started
+posted = {}
+run()
+eq(#started, 0, "an app not running is never started")
+eq(luaOpens, 1, "its key opens the Lua list instead")
+eq(#posted, 0, "and the app is told nothing")
+running = true
+run()
+eq(luaOpens, 1, "a running app's list opens in place of the Lua one")
+eq(#started, 0, "a running app starts no open")
+eq(posted[1] and posted[1].name, "local.olm.Olm.open", "a running app is told by a notification")
+eq(posted[1] and posted[1].object, "olm://filesearch?query=", "naming the URL")
 b:placeWith(function() return "cursor" end)
 run()
-eq(#started, before, "a running app starts no open")
-eq(posted[1] and posted[1].name, "local.olm.Olm.open", "a running app is told by a notification")
-eq(posted[1] and posted[1].object, "olm://filesearch?screen=cursor&query=", "naming the URL")
-running, posted = false, {}
+eq(posted[2] and posted[2].object, "olm://filesearch?screen=cursor&query=", "the placement choice is asked at the press")
+b:placeWith(function() return "not a word!" end)
 run()
-eq(#started, before + 1, "an app not running is started by open")
-eq(#posted, 0, "and told nothing")
+eq(posted[3] and posted[3].object, "olm://filesearch?query=", "a choice that is not a word is left out")
+b:placeWith(function() error("boom") end)
+run()
+eq(posted[4] and posted[4].object, "olm://filesearch?query=", "a choice that raises is left out")
+local bare = b:serves("fileSearch")
+running, posted = false, {}
+bare()
+eq(#started + #posted, 0, "with no Lua run to fall back on, a quit app's key does nothing")
 hs.application = nil
-t.done(0, "", "")
-eq(b._tasks[t], nil, "and let go when it ends")
 
 -- The shares the app reads are written only where the piece is on.
 local run = os.tmpname() .. ".d"
@@ -275,16 +273,24 @@ local tried = fresh({ pieces = { olmapp = "on" }, deps = deps, app = APP, run = 
 local actions = tried:actions()
 eq(#actions == 3 and actions[1].name, "launcher", "the bridge declares three actions, launcher first")
 eq(actions[1].when, "olmAppLauncher", "gated on its own predicate")
-eq(tried.predicates.olmAppLauncher(), true, "on where the piece, the app and the socket are")
+eq(tried.predicates.olmAppLauncher(), false, "off while the app is not running")
+hs.application = { applicationsForBundleID = function() return { {} } end }
+tried._runningAt = nil
+eq(tried.predicates.olmAppLauncher(), true, "on where the piece, the app, the socket are and the app runs")
 eq(fresh({ pieces = { olmapp = "on" }, deps = deps, app = APP, run = run, socket = false }).predicates.olmAppLauncher(),
   false, "off with the socket setting off")
 eq(fresh({ pieces = { olmapp = "off" }, deps = deps, app = APP, run = run, socket = true }).predicates.olmAppLauncher(),
   false, "off with the piece off")
 tried = fresh({ pieces = { olmapp = "on" }, deps = deps, app = APP, run = run, socket = true })
-started = {}
+started, posted = {}, {}
 tried:placeWith(function() return "cursor" end)
 tried:actions()[1].run()
-eq(started[1] and started[1].args[4], "olm://launcher?screen=cursor&query=", "running it opens olm://launcher on the placement's screen")
+eq(posted[#posted] and posted[#posted].object, "olm://launcher?screen=cursor&query=", "running it tells the app olm://launcher on the placement's screen")
+eq(#started, 0, "and runs no open")
+hs.application = nil
+started, posted = {}, {}
+tried:actions()[1].run()
+eq(#started + #posted, 0, "and does nothing while the app is not running")
 started = {}
 fresh({ pieces = { olmapp = "on" }, deps = deps, app = APP, run = run, socket = false }):actions()[1].run()
 eq(#started, 0, "and does nothing with the socket off")
@@ -403,39 +409,36 @@ eq(keyed2[1] and keyed2[1].code, 0, "retype: the key is posted after the delay")
 eq(keyed2[1] and keyed2[1].mods[1], "shift", "retype: with its modifiers")
 eq(keyed2[1] and keyed2[1].down, true, "retype: as a key down")
 
--- Quit Olm App, a row while the app runs, asking each running copy to quit.
+-- Quit Olm App, a row of the app's own launcher alone, gated on inOlmApp, which Hammerspoon answers
+-- false, asking each running copy to quit.
 local quitter = fresh({ pieces = { olmapp = "on" }, deps = deps, app = APP, run = run, socket = true })
 local quit = quitter:actions()[2]
 eq(quit.name, "quit", "the second action is quit")
-eq(quit.when, "olmAppRunning", "gated on the app running")
+eq(quit.when, "inOlmApp", "listed only in the app's own launcher")
+eq(quitter.predicates.inOlmApp(), false, "Hammerspoon never lists it")
 local killed, appRunning = 0, false
 hs.application = { applicationsForBundleID = function(id)
   if appRunning and id == "local.olm.Olm" then return { { kill = function() killed = killed + 1 end } } end
   return {}
 end }
--- Olm Settings, a row where the app is built, olm://settings always opened in the foreground, running
--- or not, so the window comes forward.
+-- Olm Settings, a row of the app's own launcher alone, olm://settings opened in the foreground so the window comes
+-- forward, and never while it is not running, since Hammerspoon never starts it.
 local settingsRow = quitter:actions()[3]
 eq(settingsRow and settingsRow.name, "settings", "the third action is Olm Settings")
 eq(settingsRow and settingsRow.description, "Olm Settings", "named Olm Settings")
-eq(settingsRow and settingsRow.when, "olmAppReady", "gated on the app being built")
-eq(quitter.predicates.olmAppReady(), true, "a row where the piece is on and the app built")
-eq(fresh({ pieces = { olmapp = "off" }, deps = deps, app = APP, run = run, socket = true }).predicates.olmAppReady(),
-  false, "no row where the piece is off")
+eq(settingsRow and settingsRow.when, "inOlmApp", "listed only in the app's own launcher")
 do
   local posted, opened = {}, {}
   local savedPost, savedOpen = quitter._post, quitter._open
   quitter._post = function(_, name, object) posted[#posted + 1] = { name = name, object = object } return true end
-  quitter._open = function(_, _, _, url, front) opened[#opened + 1] = { url = url, front = front } end
-  eq(quitter:openSettings(), true, "settings: asked")
-  eq(#opened, 1, "settings: a stopped app is opened")
-  eq(opened[1] and opened[1].url, "olm://settings", "settings: with its URL")
-  eq(opened[1] and opened[1].front, true, "settings: in the foreground")
+  quitter._open = function(_, _, _, url) opened[#opened + 1] = { url = url } end
+  eq(quitter:openSettings(), false, "settings: not asked of a stopped app")
+  eq(#opened, 0, "settings: a stopped app is never started")
   appRunning = true
   quitter._runningAt = nil
   eq(quitter:openSettings(), true, "settings: asked of a running app")
-  eq(#opened, 2, "settings: a running app is opened too, not told")
-  eq(opened[2] and opened[2].front, true, "settings: a running app brought forward")
+  eq(#opened, 1, "settings: a running app is opened, which brings it forward")
+  eq(opened[1] and opened[1].url, "olm://settings", "settings: with its URL")
   eq(#posted, 0, "settings: no notification, which cannot bring the app forward")
   appRunning = false
   quitter._runningAt = nil
@@ -464,9 +467,7 @@ timers = {}
 local launched = #started
 b:shadowWith("fileSearch", { watch = function(fn) changed = fn end, answer = function() return answer end })
 eq(type(changed), "function", "the shadow watches the tool's list")
-eq(#started, launched + 1, "the app is started once as the shadow is wired")
-eq(started[#started].args[2], "-j", "hidden and in the background, with no URL")
-eq(started[#started].args[4], APP, "and names the app")
+eq(#started, launched, "wiring the shadow never starts the app")
 changed()
 changed()
 eq(#timers, 2, "each change waits for the list to settle")

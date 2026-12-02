@@ -161,8 +161,9 @@ launcher whenever the app cannot answer. It is the first step a person relies on
    - App quit, mid session or never started: the Lua launcher, at once, with no wait.
    - App started but not connected yet, the moment after a launch or a reload: the Lua launcher.
 3. **A quit app stays quit.** The fallback never starts the app, so quitting it is the back out
-   the plan names and holds until the next Hammerspoon load, which starts the app once as it does
-   today for the shadow.
+   the plan names. It held only until the next Hammerspoon load, which started the app once for the
+   shadow, until Milos's rule of 2026-12-01 that Hammerspoon never starts Olm.app, so it now holds
+   until the app is opened by hand.
 4. **Closing on Hyper and Space.** The launcher's own close key is its open key. While the app's
    launcher is up, `showing("launcher")` is already true and the launcher's list keys reach it
    since 3.3c, so the same chord closes it. That is checked live, not assumed.
@@ -225,7 +226,8 @@ launcher answers `unserved`.
 
 A Quit Olm App row came with it, Milos's ask, a second action of the bridge host gated on
 `olmAppRunning`, the piece on and the app running. Choosing it asks the app to quit, the plan's
-back out as a row.
+back out as a row. Since 2026-12-02 it and the Olm Settings row are gated on `inOlmApp`, which
+Hammerspoon answers false and the app true, so both show only in the app's own launcher.
 
 # Step 6.1, the launcher's catalog in the app
 

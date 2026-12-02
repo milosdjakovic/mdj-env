@@ -61,8 +61,13 @@ whether it applies at once, a theme or a row limit, or needs a reload, the choos
 switched off. A reload is not run under the window on every click. The window says "applies on
 reload" beside such a setting and reloads once when it closes, or on a button.
 
-**With the app quit,** Settings needs the app. ⌘, and the Olm Settings row start it and open the
-window. Every list keeps working from Hammerspoon as before.
+**Hammerspoon's Olm has no Settings window.** The window is Olm.app's alone. ⌘, in a list
+Hammerspoon draws does nothing and leaves the list open, its bar and info pane do not list it, and
+the Olm Settings and Quit Olm App rows show only in Olm.app's own launcher, gated on `inOlmApp`.
+Hammerspoon's Olm changes the same choices through its own four lists in its launcher, Olm Chooser,
+Olm Placement, Olm Theme and Olm Plugins, which write the same settings store, and through its files,
+Milos's rule of 2026-12-02. Until 2026-12-01 ⌘, there started the app and opened the window, and on
+2026-12-01 it did so only while the app ran.
 
 ## The window
 
@@ -79,8 +84,8 @@ window. Every list keeps working from Hammerspoon as before.
   Olm draws over other apps. This is an ordinary app window, and the controls are AppKit's own.
 
 **⌘, from any Olm window.** In Olm.app the panel claims ⌘, while a list is up, closes the list and
-opens the window. In Hammerspoon's fallback list the field key ⌘, does the same through
-`olm://settings`. It is reserved: the keymap refuses ⌘, in the `lists` section and in a manifest
+opens the window. In Hammerspoon's own lists it does nothing since 2026-12-02, see above. It is
+reserved: the keymap refuses ⌘, in the `lists` section and in a manifest
 with a problem line naming Olm Settings, so no list can take it. Outside Olm, ⌘, stays every app's
 own settings.
 

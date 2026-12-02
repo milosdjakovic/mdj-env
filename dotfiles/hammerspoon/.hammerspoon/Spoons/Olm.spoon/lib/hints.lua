@@ -241,6 +241,10 @@ end
 --- deps.actionsPaneHasRows(contextName), optional, answers whether the actions pane would list a
 --- verb for the highlighted row, and Actions is left off the bar when it answers false.
 ---
+--- deps.omitShared, optional, a set of shared verbs left out of the model, so a list drawn where
+--- the verb does nothing never lists it. Hammerspoon's own lists leave out openSettings, since
+--- Olm Settings is Olm.app's window and Hammerspoon never opens it, Milos's rule of 2026-12-02.
+---
 --- keysChord is the key button's chord, shown beside it, nil when showInfo has no key, and
 --- infoIcon the button's own icon, a key and the manifest owner it is read against.
 ---
@@ -273,7 +277,7 @@ function obj.bottomBarModel(contextName, plan, deps)
   local sharedSeen = {}
   for _, b in ipairs(ctx and ctx.bindings or {}) do
     if b.shared == "primary" and not primary then primary = b end
-    if bindingActive(b, deps) then
+    if bindingActive(b, deps) and not (b.shared and deps.omitShared and deps.omitShared[b.shared]) then
       if b.key == "delete" and (b.mods == nil or #b.mods == 0) then ownBack = true end
       if b.shared == "secondary" then secondary = secondary or b end
       if b.shared == "openActionsPane" then panel = panel or b end

@@ -3,7 +3,8 @@
 The Lua side of Olm.app, the native app `docs/PLAN-STANDALONE.md` moves Olm into. Today it does one
 thing, step 1.2. Where this machine's `olmapp` piece is on and the app is built, file search's open
 key opens the app's file search through `olm://filesearch` rather than the Lua one, told to a running
-app by the distributed notification `local.olm.Olm.open` and handed to one not running by `open`.
+app by the distributed notification `local.olm.Olm.open`, and the Lua one opens while the app is not
+running, since Hammerspoon never starts Olm.app, Milos's rule of 2026-12-01.
 
 It shows nothing and binds nothing itself. The root asks it which tools the app serves, after the
 keymap is built, and hands each such tool's open key its function. The keymap is unchanged, so the
@@ -42,13 +43,15 @@ the socket at every press and runs the Lua launcher while the socket is down, an
 connected yet, and never starts the app, so quitting it hands the key back. The trial key Hyper and
 0 was removed then. The flip was held off the same day behind `launcherFlip` in
 `plugins.toml`, since a launcher row leading to a tool the app does not show did nothing, and
-Hyper and 0 came back. A second action, `bridge.quit`, Quit Olm App, quits the app while it runs.
+Hyper and 0 came back. Two more actions, `bridge.quit`, Quit Olm App, and `bridge.settings`, Olm
+Settings, are gated on `inOlmApp`, false here and true in the app, so they show only in Olm.app's own
+launcher, since Hammerspoon's Olm never reaches into the app, Milos's rule of 2026-12-02.
 
 It runs the shadow of step 1.3e for each tool `plugins.toml` lists under `shadows`, file
 search today, where the piece is on. The Lua list stays the daily one, so `serves` is empty while
 the shadow runs. Each answer the list settles on, after it has stayed put for `SHADOW_SETTLE`, is
 ranked as the stage ranks it, without the bonus a person's use adds, and written to
-`~/.olm/run/filesearchshadow.json`. Then a distributed notification, `local.olm.Olm.shadow` with the object `filesearch:N`, asks the app, started once hidden when the shadow is wired, to answer the same query with
+`~/.olm/run/filesearchshadow.json`. Then a distributed notification, `local.olm.Olm.shadow` with the object `filesearch:N`, asks the app, while it happens to run, to answer the same query with
 its own engine, and the app appends what it found to `~/.olm/log/shadow-filesearch.jsonl`, one line
 per query, `same` true or what differs. The root wires it through `shadowWith`, from the tool's
 `watch` and `held` and its presentation's `searchText` and `rowLimit`, and names no tool.

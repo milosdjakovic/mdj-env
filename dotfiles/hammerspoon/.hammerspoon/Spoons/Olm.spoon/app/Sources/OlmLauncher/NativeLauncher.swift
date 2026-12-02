@@ -147,8 +147,9 @@ public actor NativeLauncher: ListSource {
       return count > 1
     // host/bridge's own rows. This launcher is the app's, so the app is running and ready, and
     // Quit Olm App and Olm Settings show, which hiding them as unknown gates had lost, found by
-    // Milos on 2026-12-01. App Launcher opens this same launcher, so it stays out.
-    case "olmAppRunning", "olmAppReady": return true
+    // Milos on 2026-12-01. inOlmApp is the gate those two wear since 2026-12-02, false in
+    // Hammerspoon, so they show here alone. App Launcher opens this same launcher, so it stays out.
+    case "olmAppRunning", "olmAppReady", "inOlmApp": return true
     case "olmAppLauncher": return false
     default: return nil
     }

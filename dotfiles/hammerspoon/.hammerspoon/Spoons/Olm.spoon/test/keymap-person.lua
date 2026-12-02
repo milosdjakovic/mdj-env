@@ -1515,7 +1515,15 @@ do
 
   -- Actions shows only where the pane has a verb for the highlighted row, and the verbs stay out
   -- of the info pane there too, Milos's rule of 2026-12-01.
-  local idleDeps = setmetatable({ actionsPaneHasRows = function() return false end }, { __index = deps })
+  -- Plain copies rather than a metatable over deps, since the fixture recorder sees only a table's
+  -- own fields and a replay would miss what the metatable answered.
+  local function depsWith(extra)
+    local out = {}
+    for k, v in pairs(deps) do out[k] = v end
+    for k, v in pairs(extra) do out[k] = v end
+    return out
+  end
+  local idleDeps = depsWith({ actionsPaneHasRows = function() return false end })
   local idle = hints.bottomBarModel("bar", plan, idleDeps)
   local idleRight = {}
   for _, r in ipairs(idle.right) do idleRight[#idleRight + 1] = tostring(r.action) end
@@ -1523,7 +1531,17 @@ do
   local idleVerb = false
   for _, k in ipairs(idle.keys) do if k.action == "deleteSelected" then idleVerb = true end end
   eq(idleVerb, false, "bottomBar: and its verbs stay out of the info pane")
-  local busyDeps = setmetatable({ actionsPaneHasRows = function() return true end }, { __index = deps })
+  local busyDeps = depsWith({ actionsPaneHasRows = function() return true end })
+  -- Hammerspoon's own lists leave Command and comma out, Olm Settings being Olm.app's window,
+  -- Milos's rule of 2026-12-02, while the keys written for the app keep it.
+  local ownKeys = {}
+  for _, k in ipairs(hints.bottomBarModel("bar", plan, depsWith({ omitShared = { openSettings = true } })).keys) do
+    ownKeys[#ownKeys + 1] = tostring(k.action)
+  end
+  eq(table.concat(ownKeys, ","):find("openSettings", 1, true), nil, "bottomBar: an omitted shared verb is not listed")
+  local appKeys = {}
+  for _, k in ipairs(hints.bottomBarModel("bar", plan, deps).keys) do appKeys[#appKeys + 1] = tostring(k.action) end
+  eq(table.concat(appKeys, ","):find("openSettings", 1, true) ~= nil, true, "bottomBar: and is listed where nothing omits it")
   eq(#hints.bottomBarModel("bar", plan, busyDeps).right, 3, "bottomBar: and Actions where it has one")
 
   local bare = barList({ primary = { action = "open" } })

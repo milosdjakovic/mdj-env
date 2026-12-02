@@ -8,6 +8,20 @@ Olm.app is built first and runs beside Hammerspoon, kanata and the Karabiner dri
 moves one responsibility across. The decision record is `decisions/olm-standalone.md` at the
 repository root.
 
+The end is two independent products, stated by Milos on 2026-12-01. Olm.app works with no
+Hammerspoon, and Hammerspoon's Olm keeps working on its own, on a machine running either or both.
+Either may take a key or a list from the other, as any two apps that want the same shortcut do, but
+neither ever starts, quits or opens a window in the other. Hammerspoon stopped starting Olm.app the
+same day.
+
+Olm.app is built out of the spoon, and the spoon stays fully working all the way through and after,
+stated by Milos on 2026-12-02. Once everything is extracted, Olm.app moves to a repository of its
+own, and the spoon stays here as a standalone, self sufficient package that needs nothing from the
+app and carries nothing for it. Hammerspoon's Olm works as it did before this project began. It is
+managed through its files and has no settings window. Its four settings lists, Olm Chooser, Olm
+Placement, Olm Theme and Olm Plugins, are back in its launcher since 2026-12-02, ⌘, does nothing in
+its lists, and the Quit Olm App and Olm Settings rows show only in Olm.app's own launcher.
+
 The route has a resting point, the end of stage 3, where Olm.app is its own thing. It owns every
 list a person opens, the typing, the search and the navigation, on threads of its own, and it
 reaches Hammerspoon as a dependency for keys, app switching, window management and every plugin
@@ -195,9 +209,9 @@ Stage 8, Olm's own config and settings, added on 2026-11-28, asked by Milos
 
 Stage 9, Olm alone, stage 8 until 2026-11-28
 - [ ] 9.1 The first run through the permissions
-- [ ] 9.2 Hammerspoon switched off on a machine, the bridge serving nothing, every flip switch and shadow retired
+- [ ] 9.2 Olm.app needing nothing from Hammerspoon, the bridge serving nothing, every flip switch and shadow retired, Hammerspoon's Olm kept as a product of its own, managed through its files and its four settings lists
 - [ ] 9.3 Signing and notarization, when Olm goes to another person
-- [ ] 9.4 Where Olm lives, this repository or one of its own, asked again
+- [ ] 9.4 Olm.app moved to a repository of its own, decided by Milos on 2026-12-02, the spoon staying here self sufficient
 
 Open questions
 - [x] 1 Where Olm.app lives, in this repository until Olm is decoupled, 2026-11-07
@@ -1135,7 +1149,7 @@ whose `olmapp` piece is on.
    management and every plugin not yet native, all reached through the bridge.
 4. kanata and the Karabiner driver run as they do today.
 5. On a machine whose `olmapp` piece is off, the Lua Olm runs in full, and quitting the app on a
-   machine where it is on hands every list back to the Lua Olm.
+   machine where it is on hands every list back to the Lua Olm, which never starts the app again.
 
 What it does not yet give is worth saying, so the resting point is not mistaken for the end. A
 bridged plugin still computes its rows on Hammerspoon's thread, so a slow plugin can still hold a
@@ -1296,23 +1310,35 @@ Stage 8 until 2026-11-28, renumbered when Olm's own config and settings became s
 **9.1 The first run.** A first run that walks through what macOS asks of Olm, Accessibility, Input
 Monitoring, and the driver and the daemon where they are used.
 
-**9.2 Hammerspoon switched off.** When the bridge serves nothing on a machine, its `hammerspoon`
-piece is switched off, and removing Hammerspoon is the separate act rule 4 of the repository's
-machine rules describes, done with the person's go ahead. Every flip switch, `launcherCatalog`,
-`appKeys`, `sheetsInApp`, `appToggler` and the rest, and every shadow log is retired with it, and
-the bridge with them, since nothing is left to cross it.
+**9.2 Olm.app needing nothing from Hammerspoon.** When the bridge serves nothing, every flip
+switch, `launcherCatalog`, `appKeys`, `sheetsInApp`, `appToggler` and the rest, and every shadow log
+is retired, and the bridge with them, since nothing is left to cross it. Hammerspoon's Olm stays a
+product of its own, the two independent as the goal above says, so a machine may still run it, and
+switching a machine's `hammerspoon` piece off is the person's choice, never a step. Hammerspoon's
+Olm gets no settings window. It is managed through its files and its four settings lists in the
+launcher, as before this project, Milos's call on 2026-12-02, which retired this step's earlier
+line that it owed a way to change its own settings. Until 2026-12-01 this step switched Hammerspoon
+off, revised by Milos's call that the two stay independent. Today Olm.app still reads its list keys
+from Hammerspoon through `~/.olm/run/<tool>keys.json`, and its Quit Olm App and Olm Settings
+launcher rows are the bridge's, so both move into the app here.
 
 **9.3 Signing and notarization,** with a Developer ID, when Olm goes to another person.
 
-**9.4 Where Olm lives.** Open question 1 comes back, this repository or one of its own, asked
-before Hammerspoon is switched off.
+**9.4 Where Olm lives.** Decided by Milos on 2026-12-02, Olm.app moves to a repository of its own
+once everything is extracted, and the spoon stays in this repository as a standalone, self
+sufficient package. What leaves with the app is `app/`, `host/bridge`, the `olmapp` piece and
+`src/setup-olmapp.sh`. The swift chooser under `lib/chooser/providers/swift/native` is Hammerspoon's
+own and stays. `~/.config/olm`, `~/.olm/state/settings.json` and the fixtures the app's Swift ports
+are checked against each need an owner the other side only reads, or a copy on each side, settled
+when this step is planned.
 
 ## Open questions
 
 1. Where Olm.app lives. A repository of its own was recommended, since it is a product rather than
    dotfiles, with this repository installing it as a piece. Decided 2026-11-07 by Milos, it lives
    in this repository until Olm is decoupled, the resting point, and the question of a repository
-   of its own comes back after that. The folder is chosen at 1.1.
+   of its own comes back after that. The folder is chosen at 1.1. Answered by Milos on 2026-12-02,
+   a repository of its own once everything is extracted, see 9.4.
 2. Unix socket or local HTTP for the bridge. Decided by 2.1 on 2026-11-13 with Milos, a Unix socket
    at `~/.olm/run/bridge.sock` that the app listens on and the Lua side connects to, each message
    its length on a line and then the JSON, `docs/PROTOCOL-BRIDGE.md` revised to it.
