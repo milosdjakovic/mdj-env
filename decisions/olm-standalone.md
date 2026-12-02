@@ -2397,3 +2397,18 @@ Milos chose the agreed order of 2026-11-29 again, 6.4b next, the rest of stage 6
 setting sent over the bridge until its plugin moves, was turned down, since the split would be
 rewired as each plugin moved. 8.3 went early because the app already ran every action its keys
 reach, which 8.4's settings do not meet.
+
+### 2026-12-02 19:10, Workspaces served by the app, 6.4d
+
+Workspaces joined `serves` and the app's own lists, and Milos tried it: the launcher row, ws and
+layout open the app's list, and snapshot, apply, rename, Apps and delete work there. Return on the
+launcher row did nothing at first. Hammerspoon answered the row as the app's own list and the app's
+code read right, and a traced build showed every step passing once Olm.app was restarted, so the
+Olm.app that was running was older than the build. Restart Olm.app after every install before a
+trial.
+
+On a layout's page in Olm Settings, Milos asked for Delete near the top, a rename that saves only
+when confirmed, and a way to drop apps. A switch per app, the list's leave alone and include again,
+was built first and turned down the same hour: Milos wanted the app gone from the layout. Remove now
+takes the app and its windows out after a confirm, a new snapshot being the only way back, and the
+list's Remove stays the leave alone switch it was.

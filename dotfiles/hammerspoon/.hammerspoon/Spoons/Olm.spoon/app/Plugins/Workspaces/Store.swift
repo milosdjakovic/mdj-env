@@ -69,6 +69,11 @@ public struct WSStore: Sendable {
     change { WSModel.remove(&$0, id: id) }
   }
 
+  /// An app and its windows taken out of a layout for good.
+  public func removeApp(id: String, bundle: String) -> Result<Void, Failure> {
+    change { WSModel.removeApp(&$0, id: id, bundle: bundle) }
+  }
+
   private func parse() -> WSValue? {
     guard let data = try? Data(contentsOf: url),
       let any = try? JSONSerialization.jsonObject(with: data) else { return nil }

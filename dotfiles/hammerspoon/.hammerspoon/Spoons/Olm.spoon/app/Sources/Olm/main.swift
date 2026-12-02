@@ -363,8 +363,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Menu Search, its key, its typed words and its list here once plugins.toml's serves names
     // menuSearch, docs/DESIGN-APP-MENU-SEARCH.md.
     let menuSearch = MenuSearch(context: context)
+    // Workspaces, step 6.4b, docs/DESIGN-APP-WORKSPACES.md, its launcher row and its typed words
+    // ws and layout opening it here once migration.toml's serves names workspaces, step 6.4d. An
+    // apply's report goes to Hammerspoon's toast until stage 8.
+    let workspaces = Workspaces(report: { [bridge] shown in
+      let rows: [JSON] = shown.rows.map { r in
+        .object(["bundle": .string(r.bundle), "label": .string(r.label), "detail": .string(r.detail), "dim": .bool(r.dim)])
+      }
+      _ = try? await bridge.request("report", .object(["title": .string(shown.title), "rows": .array(rows)]))
+    })
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
-      menuSearch.manifest.name: menuSearch]
+      menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
@@ -386,14 +395,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       let claimed = await inUse.claimed
       await MainActor.run { CatalogCompare.shadow?.settled(query: query, keys: keys, status: answer.status, claimed: claimed) }
     }
-    // Workspaces, step 6.4b, docs/DESIGN-APP-WORKSPACES.md, opened by olm://workspaces alone until
-    // 6.4d puts it in serves. An apply's report goes to Hammerspoon's toast until stage 8.
-    let workspaces = Workspaces(report: { [bridge] shown in
-      let rows: [JSON] = shown.rows.map { r in
-        .object(["bundle": .string(r.bundle), "label": .string(r.label), "detail": .string(r.detail), "dim": .bool(r.dim)])
-      }
-      _ = try? await bridge.request("report", .object(["title": .string(shown.title), "rows": .array(rows)]))
-    })
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces]
     // The shadow answers on a source of its own, so a list a person has open is never touched.

@@ -84,6 +84,7 @@ start.plugins.bridge.data.pieces.olmapp = "on"
 start.plugins.bridge.data.serves[1] = "fileSearch"
 start.plugins.bridge.data.serves[2] = "caffeinate"
 start.plugins.bridge.data.serves[3] = "menuSearch"
+start.plugins.bridge.data.serves[4] = "workspaces"
 start.plugins.bridge.data.shadows[1] = "fileSearch"
 start.plugins.bridge.data.shadows[2] = "launcher"
 start.plugins.bridge.data.shares.filesearch.limits.debounceMs = 70

@@ -146,7 +146,17 @@ the fixtures and the hand trial are the check.
    chosen by nothing, its actions pane still opening. The list opens by `olm://workspaces` alone,
    since joining `serves` is 6.4d. `olm-fixtures` holds the list over a scratch file, its rows,
    dimmed, the confirm, Rename and Remove, 21 checks, and `test/bridgeserve.lua` the report.
-4. **6.4d, the flip.** `serves`, Milos's trial, the plan and the decision logs.
+4. **6.4d, the flip.** `serves`, Milos's trial, the plan and the decision logs. As built
+   2026-12-02, tried by Milos the same day: `workspaces` joined `serves` in `migration.toml` and
+   the `natives` of `Sources/Olm/main.swift`, so the launcher row and the typed words ws and
+   layout open the app's list, Hammerspoon's bridge answering the row as the app's own. Return on
+   the row first did nothing, which an Olm.app older than the build explained, every step tracing
+   through once it was restarted. On Milos's asks during the trial, a layout's page in Olm Settings
+   has Delete under its name, a rename saved only by Return or the Rename button, the old name back
+   when the field is left unconfirmed, and Remove on each app, asked first, which takes the app and
+   its windows out of the layout for good, `WSModel.removeApp`, the app's alone and held by
+   `olm-fixtures`. A switch per app, the list's Remove and Include on the page, was built first and
+   replaced the same hour, Milos wanting a real removal there.
 5. **6.4e, opening closed apps.** On apply, an app the layout names that is not running is opened
    in the background, its windows waited for, a few seconds at most and every app at once, then
    placed as usual. The report says "opened, 1 of 3 windows placed" or "opened, no window yet".

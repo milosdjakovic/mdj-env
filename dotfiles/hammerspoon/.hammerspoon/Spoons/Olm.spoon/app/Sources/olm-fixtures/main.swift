@@ -1248,6 +1248,13 @@ func runWorkspacesList() async {
   }
   _ = await ws.run("deleteLayout", on: Pick(key: "layout:b", query: ""), choice: "delete")
   check("Delete confirmed removes it", (try? WSStore(url: url).read().get()).flatMap { WSModel.get($0, "b") } == nil)
+  // Olm Settings' Remove on a layout's page takes the app and its windows out for good.
+  let removed = WSStore(url: url).removeApp(id: "a", bundle: "com.apple.Safari")
+  let left = (try? WSStore(url: url).read().get()).flatMap { WSModel.get($0, "a") }?["apps"].array ?? []
+  check("Remove on the page takes the app out of the layout", (try? removed.get()) != nil
+    && !left.contains { $0["bundle"].string == "com.apple.Safari" }, left.description)
+  check("removing an app not in the layout is refused",
+    (try? WSStore(url: url).removeApp(id: "a", bundle: "com.apple.Safari").get()) == nil)
 }
 await runWorkspacesList()
 

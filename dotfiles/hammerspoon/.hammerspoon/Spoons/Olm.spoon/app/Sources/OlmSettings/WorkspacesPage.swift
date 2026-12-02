@@ -2,8 +2,10 @@
 // The Workspaces plugin's page under Plugins lists every layout, and each opens a page of its own
 // with Back: its name, renamed in place with undo, the displays it needs and whether each is
 // connected now, its apps and where their windows sit, and Delete behind a confirm. Asked by Milos on
-// 2026-12-01 to keep to renaming, deleting and seeing what a layout holds, so taking, updating and
-// excluding apps stay in the list.
+// 2026-12-01 to keep to renaming, deleting and seeing what a layout holds, so taking and updating stay
+// in the list. On 2026-12-02 Milos asked for Delete near the top, a rename saved only when confirmed,
+// with Return or the Rename button, and Remove on each app, taking it and its windows out of the
+// layout for good after a confirm.
 //
 // Every change is WSModel's on the layouts file, through WSStore, the one file the list reads, read
 // again whenever a page shows or the window comes forward, so a layout taken from the list is here at
@@ -55,6 +57,18 @@ final class WorkspacesModel: ObservableObject {
   @discardableResult
   func rename(_ id: String, to name: String) -> Bool {
     let result = store.rename(id: id, to: name)
+    reload()
+    if case .failure(let f) = result {
+      problem = f.description
+      return false
+    }
+    return true
+  }
+
+  /// Takes an app and its windows out of a layout.
+  @discardableResult
+  func removeApp(_ id: String, bundle: String) -> Bool {
+    let result = store.removeApp(id: id, bundle: bundle)
     reload()
     if case .failure(let f) = result {
       problem = f.description
@@ -182,10 +196,18 @@ struct WorkspaceLayoutPage: View {
                 .frame(width: Space.field)
                 .focused($naming)
                 .onSubmit { commit(name) }
-                .onChange(of: naming) { if !naming { commit(name) } }
+                // Leaving the field unconfirmed puts the kept name back. A click on Rename takes no focus, so it
+                // still reads the typed name.
+                .onChange(of: naming) { if !naming { workspaces.typedName = name } }
+              Button("Rename") { commit(name) }
+                .disabled(WSModel.trim(workspaces.typedName).isEmpty || WSModel.trim(workspaces.typedName) == name)
             }
             .cardRow()
             .glassCard()
+            HStack {
+              Button("Delete Layout…", role: .destructive) { askDelete(name) }
+              Spacer()
+            }
           }
           CardSection("Displays") {
             CardList(displays(layout)) { d in
@@ -222,14 +244,14 @@ struct WorkspaceLayoutPage: View {
                     Text(WSModel.appDetail(line.app)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                   }
                   .frame(maxWidth: .infinity, alignment: .leading)
+                  .opacity(line.app.excluded ? 0.5 : 1)
+                  if let bundle = line.app.bundle {
+                    Button("Remove…") { askRemove(line.app.name ?? bundle, bundle: bundle, from: name) }
+                      .help("Take \(line.app.name ?? bundle) and its windows out of this layout")
+                  }
                 }
-                .opacity(line.app.excluded ? 0.5 : 1)
               }
             }
-          }
-          HStack {
-            Button("Delete Layout…", role: .destructive) { askDelete(name) }
-            Spacer()
           }
         }
       }
@@ -286,6 +308,22 @@ struct WorkspaceLayoutPage: View {
     NSApp.keyWindow?.makeFirstResponder(nil)
     workspaces.problem = nil
     model.workspace = nil
+  }
+
+  /// Remove, asked first with Keep as the default, the app then gone from the page.
+  private func askRemove(_ app: String, bundle: String, from layout: String) {
+    guard let window = NSApp.keyWindow else { return }
+    let alert = NSAlert()
+    alert.messageText = "Remove \(app) from \(layout)?"
+    alert.informativeText = "Where its windows go is forgotten. Taking a new snapshot records it again."
+    alert.addButton(withTitle: "Keep")
+    let remove = alert.addButton(withTitle: "Remove")
+    remove.hasDestructiveAction = true
+    let workspaces = workspaces, id = id
+    alert.beginSheetModal(for: window) { answer in
+      guard answer == .alertSecondButtonReturn else { return }
+      Task { @MainActor in workspaces.removeApp(id, bundle: bundle) }
+    }
   }
 
   /// Delete, asked first with Keep as the default, then back to the list.

@@ -15,7 +15,10 @@
 # Menu Search is the app's since 2026-11-29, a core list in Swift with a streamed read,
 # docs/DESIGN-APP-MENU-SEARCH.md, its saved copies its own in ~/.olm/cache/menusearch-app. Taking it
 # out is the way back, the Lua plugin then serving with its own cache.
-serves = ["fileSearch", "caffeinate", "menuSearch"]
+# Workspaces is the app's since step 6.4d on 2026-12-02, a core list in Swift over the same layouts
+# file, docs/DESIGN-APP-WORKSPACES.md, its launcher row and its typed words ws and layout opening it
+# here. Taking it out is the way back, the Lua plugin then serving the same file.
+serves = ["fileSearch", "caffeinate", "menuSearch", "workspaces"]
 
 # Whether the bridge connects to the app's socket, ~/.olm/run/bridge.sock, and serves the launcher
 # read only, step 2.2. On since step 2.3, and turning it off again is the way back.
