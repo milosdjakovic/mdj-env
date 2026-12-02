@@ -2336,3 +2336,16 @@ reads its list keys from that file today and would otherwise lose ⌘,. Quit Olm
 are gated on `inOlmApp`, false in Hammerspoon and true in the app's own launcher, so they show only
 there. Both of those dependencies of the app on Hammerspoon move into the app at 9.2. Restoring the
 switch helpers took `obj.run` past Lua 5.4's two hundred locals, so they are one `switches` table.
+
+### 2026-12-02 11:20, the keymap in the app, each side binding its own keys
+
+Reading the app for 8.3 showed that with Hammerspoon quit Olm.app has no keys at all. It reads the
+keymap Hammerspoon compiles, borrows whole leaders from it with `releaseKeys`, and hands 20 of the 54
+rows back as `runKey`. Milos chose the end for that, `docs/DESIGN-APP-KEYMAP.md`. Each side binds what
+its own config says and nothing tells the other, a chord both want being turned off on one side, as
+between any two apps. The handshake stays until the bridge goes, narrowed to the chords the app runs
+itself. Keeping the handshake for good was turned down, since it ends with the bridge and would leave
+Olm.app carrying a protocol only Hammerspoon's Olm speaks. The person's keys stay in one
+`keymap.toml`, with an `[app]` section read by Olm.app alone and a `[hammerspoon]` section read by
+Hammerspoon's Olm alone, each laid over the shared keys. Two files were turned down, since they split
+what a person sets in two.

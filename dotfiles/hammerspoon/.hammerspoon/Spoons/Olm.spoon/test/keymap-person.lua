@@ -1864,6 +1864,42 @@ do
   eq(byName(r).super.key, "rightCommand", "saved leaders: and SUPER keeps what it ships")
 end
 
+-- Each side's section of keymap.toml, docs/DESIGN-APP-KEYMAP.md, Milos's call of 2026-12-02.
+do
+  local file = {
+    keys = { ["hyper+v"] = "vpn.open", ["hyper+e"] = "emoji.open" },
+    lists = { all = { ["hyper+j"] = "selectNext" }, launcher = { ["hyper+n"] = "selectNext" } },
+    hammerspoon = { keys = { ["hyper+v"] = false, ["hyper+t"] = "tmuxSessions.open" },
+      lists = { launcher = { ["hyper+m"] = "selectPrev" } } },
+    app = { keys = { ["hyper+e"] = false } },
+  }
+  local hs, problems = keymap.forSide(file, "hammerspoon")
+  eq(#problems, 0, "side: a well formed file has no problem")
+  eq(hs.keys["hyper+v"], false, "side: its own section frees a shared chord")
+  eq(hs.keys["hyper+t"], "tmuxSessions.open", "side: and adds one of its own")
+  eq(hs.keys["hyper+e"], "emoji.open", "side: the other side's false does not reach it")
+  eq(hs.lists.launcher["hyper+n"], "selectNext", "side: a list keeps the shared chords")
+  eq(hs.lists.launcher["hyper+m"], "selectPrev", "side: beside its own")
+  eq(hs.lists.all["hyper+j"], "selectNext", "side: and a list it does not name is kept")
+  eq(hs.hammerspoon == nil and hs.app == nil, true, "side: neither section reaches the reader")
+  eq(file.keys["hyper+v"], "vpn.open", "side: the file read is left as it was")
+  local app = keymap.forSide(file, "app")
+  eq(app.keys["hyper+e"], false, "side: the app's section frees its chord there")
+  eq(app.keys["hyper+v"], "vpn.open", "side: and the other side's false does not reach it")
+  local plain = { keys = { ["hyper+v"] = "vpn.open" } }
+  eq(keymap.forSide(plain, "hammerspoon"), plain, "side: a file with no side section is answered as it is")
+  local _, bad = keymap.forSide({ hammerspoon = "x" }, "hammerspoon")
+  eq(bad[1] and bad[1].where, "keymap.toml hammerspoon", "side: a side that is no table is a problem")
+  _, bad = keymap.forSide({ hammerspoon = { keyz = {} } }, "hammerspoon")
+  eq(bad[1] and bad[1].where, "keymap.toml hammerspoon keyz", "side: a section it does not know is a problem")
+  local read = keymap.readConfig((keymap.forSide(file, "hammerspoon")), { leaders = SHIPPED, sources = SOURCES,
+    roleWords = { "app", "window", "list" } })
+  local free = nil
+  for _, k in ipairs(read.keys) do if k.text == "hyper+v" then free = k.free end end
+  eq(free, true, "side: readConfig reads the side's false as a freed chord")
+  eq(has(whys(read.problems), "hammerspoon"), false, "side: and names no side section as unknown")
+end
+
 if failures > 0 then
   print(string.format("keymap person, %d check(s), %d failure(s)", checks, failures))
   os.exit(1)

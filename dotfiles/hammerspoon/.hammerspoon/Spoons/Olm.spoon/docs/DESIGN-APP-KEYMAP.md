@@ -1,0 +1,81 @@
+# Step 8.3, the keymap in the app
+
+Written 2026-12-02 for Milos to read before anything is built. `docs/PLAN-STANDALONE.md` 8.3 is the
+step, and the goal paragraph there is the rule it serves: two independent Olms, neither starting,
+quitting or opening a window in the other, either free to take a key from the other.
+
+## Where the keys are today
+
+Olm.app holds every Hyper, META and plain chord while it runs, `appKeys = ["meta", "hyper", "plain"]`
+in `migration.toml`, and none of it is the app's own.
+
+1. **Hammerspoon compiles the keymap.** `lib/keymap.lua` reads `keymap.toml`, the machine's
+   `apps.toml` and every plugin's `defaults.bindings`, and `lib/keyshare.lua` writes the result to
+   `~/.olm/run/keymap.json`, 54 rows on this machine. The app reads that file, `OlmKeys/Keymap.swift`.
+2. **Hammerspoon lends the keys.** When a session opens the app asks `releaseKeys` for whole leaders,
+   Hammerspoon lets go of their combinations, and takes them back the moment the socket goes.
+3. **Hammerspoon runs most of them.** The app runs an app toggle and a window key itself, 34 of the
+   54 rows. The other 20, capture, the clipboard, emoji, VPN, the colour picker, input sources, System
+   Settings panes and the open keys of the lists Hammerspoon still runs, go back as `runKey`.
+4. **The list keys come back too.** A Hyper list key pressed over an app list is answered by
+   Hammerspoon's list pass, `listKey`, and the bar and field keys of each app list are read from
+   `~/.olm/run/<tool>keys.json`, which is 8.6.
+
+So with Hammerspoon quit, Olm.app has no keys at all, and with the app quit Hammerspoon has all of
+them back. That is the dependency this step removes from the app's side.
+
+## What 8.3 builds
+
+**8.3a The reader in Swift.** `keymap.toml`, the `leaders`, `roles` and `lists` sections and
+`machine/apps.toml` read by the app, with the same problem lines. Held to `test/fixtures/keys/rules.json`
+and the keymap fixtures `olm-fixtures` already replays, so the port and the Lua cannot disagree.
+
+**8.3b The app's own defaults.** Each plugin the app runs declares its default bindings in its Swift
+manifest, the values its Lua manifest holds today. While both exist, a dry gate check compares the
+two, so a default changed on one side and not the other is a finding, not a drift.
+
+**8.3c The build in Swift.** The app's rows built from 8.3a over 8.3b, with the collision checks
+and the leaders' policy, and compared with `keymap.json` at every load while Hammerspoon still
+writes it, each difference one log line, as every shadow before it. Nothing changes for a person
+here.
+
+**8.3d The flip.** The app binds from its own rows and stops reading `keymap.json`. It binds only
+the chords whose action it runs itself. A chord whose action is still Hammerspoon's is not bound by
+the app at all, so `runKey` retires, and Hammerspoon keeps that key whether or not the app runs.
+As more plugins move into the app, stages 6 and 7, their keys move with them.
+
+## Decisions for Milos
+
+1. **How the two meet on one chord.** Today Hammerspoon lets go of a leader when the app asks.
+   That is the app overriding Hammerspoon, which the goal allows, but it is still a handshake over
+   the bridge, and it goes when the bridge goes, so the end state needs an answer without one.
+   - **A, recommended.** Each side binds what its own config says and nothing tells the other. A
+     chord both want is settled the way it is between any two apps, by turning it off on one side,
+     a `false` in that side's keymap. Until the bridge goes, the handshake stays as it is, narrowed
+     to the chords the app runs, so nothing changes for a person during 8.3.
+   - **B.** Keep the handshake for good. It ends with the bridge, so Olm.app in its own repository
+     would carry a protocol only Hammerspoon's Olm speaks.
+2. **One keymap file or two.** Both read `~/.config/olm/keymap.toml` today, so under A a `false`
+   written there turns the chord off on both sides.
+   - **Recommended,** a section of the same file naming its side, `[app]` read by Olm.app alone and
+     `[hammerspoon]` by Hammerspoon's Olm alone, each laid over the shared keys, so one file still
+     holds every key a person sets and either side can be turned off per chord.
+   - Or two files, which suits two repositories but splits what a person sets in two.
+3. **The leader keys on a machine without kanata.** Hyper as Caps Lock is a `hidutil` remap that
+   Hammerspoon applies and clears on quit. This machine runs kanata, which sends the real modifiers
+   both sides already hear, so nothing is needed here. On a machine without kanata the app would
+   need its own remap, which is `lib/keyremap.lua` ported, and is left to 5.4 unless you want it in
+   this step.
+
+## Decided
+
+Milos answered on 2026-12-02. One, A: each side binds what its own config says and a chord both want
+is turned off on one side, the handshake kept until the bridge goes, narrowed to the chords the app
+runs. Two, one file with two sections, `[app]` and `[hammerspoon]` in `keymap.toml`, each read by its
+own side alone and laid over the shared keys. Three was not asked and stays with 5.4.
+
+## Order and gates
+
+8.3a, 8.3b and 8.3c each land on their own with the dry suite, the units, `olm-fixtures` and
+`swift build --product Olm`, and change nothing a person sees. 8.3d is the flip, tried by Milos
+before its box is ticked, backed out by `appKeys` as today.

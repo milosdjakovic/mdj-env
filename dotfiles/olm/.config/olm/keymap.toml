@@ -136,6 +136,16 @@
 #     [lists.clipboard]
 #     "meta+e" = "deleteSelected"
 #     "hyper+o" = false
+#
+# hammerspoon and app are each one side's own keys, read by that side alone and laid over the
+# sections above entry by entry, a list's table chord by chord. Olm.app and Hammerspoon's Olm are
+# two independent apps reading this one file, so a chord both want is settled the way it is between
+# any two apps, by turning it off on one side. [hammerspoon] is read by Hammerspoon's Olm and [app]
+# by Olm.app, each holding any of the five sections.
+#     [hammerspoon.keys]
+#     "hyper+v" = false
+#     [app.lists.launcher]
+#     "hyper+n" = "selectNext"
 
 [keys]
 # "meta+E" = "vpn.open"

@@ -800,7 +800,14 @@ function obj.run(olm, cfg)
   -- adapter, so a key Hammerspoon does not name is spelled the same way everywhere.
   local keyTable = keycodesLib.new(hs.keycodes.map)
   atoms.leader.keycodes = keyTable
-  local keymapConfig = keymapLib.readConfig(keymapLib.savedLeaders(savedKeys(cfg.keymap, olmSettings), olmSettings,
+  -- Hammerspoon's side of keymap.toml, its [hammerspoon] section laid over the shared keys and [app]
+  -- left to Olm.app, docs/DESIGN-APP-KEYMAP.md.
+  local keymapConfig
+  local keymapProblems = {}
+  do
+    local sideKeymap, sideProblems = keymapLib.forSide(cfg.keymap, "hammerspoon")
+    for _, problem in ipairs(sideProblems) do keymapProblems[#keymapProblems + 1] = problem end
+    keymapConfig = keymapLib.readConfig(keymapLib.savedLeaders(savedKeys(sideKeymap, olmSettings), olmSettings,
     SHIPPED_LEADERS), {
     leaders = SHIPPED_LEADERS,
     sources = keyRemapAtom.sources(),
@@ -809,7 +816,7 @@ function obj.run(olm, cfg)
     keycodes = keyTable,
     standalone = keycodesLib.standalone,
   })
-  local keymapProblems = {}
+  end
   for _, problem in ipairs(keymapConfig.problems) do keymapProblems[#keymapProblems + 1] = problem end
   -- The routine lines the keymap reader has, said as notes rather than problems.
   for _, note in ipairs(keymapConfig.notes) do log.i("Olm keymap, " .. note) end

@@ -443,6 +443,60 @@ function obj.savedLeaders(keymap, settings, shipped)
   return out
 end
 
+-- The two sides that read keymap.toml, each with a section of its own, docs/DESIGN-APP-KEYMAP.md.
+local SIDES = { app = true, hammerspoon = true }
+
+--- obj.forSide(config, side) -> config, problems
+--- keymap.toml as one side reads it, Milos's call of 2026-12-02. [app] is read by Olm.app alone and
+--- [hammerspoon] by Hammerspoon's Olm alone, each holding the same five sections as the file, laid
+--- over the shared ones entry by entry, a list's table chord by chord, so a chord both sides want is
+--- turned off on one side with a false there. The other side's section is dropped unread, and the
+--- answer holds neither, so readConfig sees the five sections alone. problems lists, in readConfig's
+--- shape, a side section or one of its sections that cannot be read, each left out.
+function obj.forSide(config, side)
+  local problems = {}
+  if type(config) ~= "table" then return config, problems end
+  local own = config[side]
+  local hasSide = false
+  for name in pairs(SIDES) do if config[name] ~= nil then hasSide = true end end
+  if not hasSide then return config, problems end
+  local out = {}
+  for k, v in pairs(config) do
+    if not SIDES[k] then out[k] = v end
+  end
+  if own == nil then return out, problems end
+  if type(own) ~= "table" then
+    problems[#problems + 1] = { where = "keymap.toml " .. side,
+      why = "is a " .. type(own) .. " rather than a table of sections, so it is ignored" }
+    return out, problems
+  end
+  for _, name in ipairs(sortedKeys(own)) do
+    local layer = own[name]
+    if not SECTION[name] then
+      problems[#problems + 1] = { where = "keymap.toml " .. side .. " " .. tostring(name),
+        why = "is not a section Olm reads, which are " .. table.concat(SECTIONS, ", ") .. ", so it is ignored" }
+    elseif type(layer) ~= "table" then
+      problems[#problems + 1] = { where = "keymap.toml " .. side .. " " .. tostring(name),
+        why = "is a " .. type(layer) .. " rather than a table, so the section is ignored" }
+    else
+      local merged = {}
+      if type(out[name]) == "table" then for k, v in pairs(out[name]) do merged[k] = v end end
+      for k, v in pairs(layer) do
+        if name == "lists" and type(v) == "table" and type(merged[k]) == "table" then
+          local both = {}
+          for c, a in pairs(merged[k]) do both[c] = a end
+          for c, a in pairs(v) do both[c] = a end
+          merged[k] = both
+        else
+          merged[k] = v
+        end
+      end
+      out[name] = merged
+    end
+  end
+  return out, problems
+end
+
 --- obj.readConfig(config, opts) -> { keys, leaders, roles, aliases, lists, allocation, problems, notes }
 --- keymap.toml as one shape, every entry checked here so the rest of Olm reads clean data.
 ---   opts.leaders    the leaders Olm ships, lowercase name to an entry in the shape of the leaders
