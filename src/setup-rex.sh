@@ -136,7 +136,7 @@ elif ! command -v rex >/dev/null 2>&1; then
     mdj_note "Rex's themes were not imported, since the rex CLI is on PATH only inside a Rex terminal. Run src/setup-rex.sh from one."
 elif ! rex do client.theme.import path="$THEMES/mdj-light" >/dev/null 2>&1 \
     || ! rex do client.theme.import path="$THEMES/mdj-dark" >/dev/null 2>&1; then
-    mdj_note "Rex's themes were not imported, since Rex did not take the import. Open Rex, turn on Remote Control in Settings under Rex Server, and run src/setup-rex.sh again."
+    mdj_note "Rex's themes were not imported, since Rex did not take the import. Open Rex, turn on Remote Control in Settings under General, Client Info, and run src/setup-rex.sh again."
 else
     light="$(theme_id mdj-light)"
     dark="$(theme_id mdj-dark)"

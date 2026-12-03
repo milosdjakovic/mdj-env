@@ -95,7 +95,7 @@ Rex reads its settings when it launches. A value written while it runs shows onl
 and reopening, and `Cmd+=` or `Cmd+-` before that restart saves the old in memory size over the
 new one. The Rex server runs apart from the app, so a restart keeps every session.
 
-An import needs the app running with Remote Control on, in Settings under Rex Server, and the
+An import needs the app running with Remote Control on, in Settings under General, Client Info, and the
 `rex` CLI, which Rex puts on PATH only in its own terminals. So run the step from a Rex terminal.
 Without either the step leaves a closing note and still writes the settings.
 

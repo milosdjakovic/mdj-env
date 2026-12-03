@@ -172,3 +172,6 @@ The settings in `SETTINGS` are not tied to this machine and apply wherever the p
   float running `rex focus` on the middle pane just before it exited left the middle pane focused
   with the float gone. `tools/keep-zoom` became `tools/return-to-caller`, which focuses the calling
   pane before it zooms it, under the same rule that skips both once focus has left the float.
+- 2026-12-04 00:45, setting Rex up on Jelenas-MacBook-Pro showed that Remote Control now sits in
+  Settings under General, Client Info, not under Rex Server as the module said. The module's
+  AGENTS.md and the step's closing note were corrected to the new place.
