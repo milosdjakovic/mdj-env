@@ -10,6 +10,8 @@
 # the two theme slots, which the step points at the imported Ghostty pair itself, and Remote
 # Control, which lets local programs drive the app and is the person's call on each machine.
 
+Shortcuts.newSessionSwapPrompt                   | string | pending
+Shortcuts.tabMoveArrowsPrompt                    | string | pending
 Workspace.activePaneBorderColor                  | string | blue
 Workspace.activePaneBorderTransition             | string | fade
 Workspace.activityGrouping                       | string | priority
@@ -20,6 +22,7 @@ Workspace.experiments.usesNewQuickSwitcher       | bool   | true
 Workspace.focusFollowsMouse                      | bool   | false
 Workspace.inactivePaneFadeMode                   | string | both
 Workspace.interfaceStyle                         | string | blendTheme
+Workspace.launchKeyboardLayoutID                 | string | com.apple.keylayout.ABC
 Workspace.paneDensity                            | string | comfortable
 Workspace.paneHeaderVisibility                   | string | always
 Workspace.shellIconTheme                         | string | default
