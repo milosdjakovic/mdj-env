@@ -2500,3 +2500,19 @@ atomic write always leaves a new one, and it moves a bad file or one of another 
 it used to start empty and write over it on the next copy, which would have lost the whole history
 to one bad read. `olm-fixtures` holds the Swift side over a scratch folder and a copy of the real
 history written back unchanged, and `test/cases/clipboard-store.lua` the Lua side.
+
+**2026-12-04 11:17, 6.5c, the clipboard's readers and monitor in shadow.** Milos said to proceed.
+`CBReaders` reads a pasteboard with the very calls `hs.pasteboard` makes, so a difference the
+shadow finds is a reader's and not a second way of asking, and `CBMonitor` polls the change count as
+the Lua monitor does. While Hammerspoon serves the clipboard the app reads every copy beside it,
+stores nothing, and matches each against Hammerspoon's history a few seconds later, one line in
+`~/.olm/log/shadow-clipboard.jsonl` per copy. The comparison lives in the app, as the apps and
+windows shadows do, rather than in a script run over two logs afterwards, since the app holds both
+sides at the moment that matters. The history is read through `CBStore.peek`, which never writes,
+drops a duplicate or moves a bad file, because until the flip the file is Hammerspoon's and a shadow
+that could change it would no longer be one. The copied text itself never reaches the log: the key
+is written as a short hash and the title, which the history already holds, is the most of a copy
+the log carries. Rejected: logging the key itself, which would copy every clipboard body into a
+second file; and carrying the paste guards into 6.5c, since they belong to the insertion engine
+that arrives in 6.5d, so until then Hammerspoon's own pastes and restores show as `stale` lines,
+counted apart from a real difference.

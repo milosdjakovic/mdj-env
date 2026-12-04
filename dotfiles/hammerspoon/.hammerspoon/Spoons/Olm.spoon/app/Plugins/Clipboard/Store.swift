@@ -56,6 +56,13 @@ public struct CBStore: Sendable {
     file().map(\.items)
   }
 
+  /// The history as the file holds it, read and nothing more: no duplicate dropped, nothing written
+  /// and a bad file left where it is, nil then. The shadow reads Hammerspoon's file with it.
+  public func peek() -> [CBEntry]? {
+    guard FileManager.default.fileExists(atPath: url.path) else { return [] }
+    return parse()?.items
+  }
+
   struct File {
     var top: [String: Any]
     var items: [CBEntry]

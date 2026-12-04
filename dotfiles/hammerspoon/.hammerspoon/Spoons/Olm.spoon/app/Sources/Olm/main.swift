@@ -30,6 +30,7 @@ import OlmKeys
 import OlmLauncher
 import OlmCore
 import WorkspacesPlugin
+import ClipboardPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -89,6 +90,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   // The window manager in shadow, step 6.3b, docs/DESIGN-APP-WINDOWS.md: each META window key read
   // here before Hammerspoon runs it, and compared with what Hammerspoon read and planned.
   private let windowShadow = WindowShadow(log: olm.appendingPathComponent("log"))
+  // The clipboard's monitor in shadow, step 6.5c, docs/DESIGN-APP-CLIPBOARD.md, held for the app's
+  // life while Hammerspoon serves the clipboard.
+  private var clipboardMonitor: CBMonitor?
   // The window manager run here once windowsInApp is on, step 6.3b, its refusals in the same log.
   private lazy var windowRun = WindowRun(shadow: windowShadow)
   /// The window manager's settings as Olm's settings share holds them, by each setting's key.
@@ -453,6 +457,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let keyShadow = KeyShadow(run: context.run, log: olm.appendingPathComponent("log"))
     self.keyShadow = keyShadow
     keyShadow.start()
+    // The clipboard in shadow, step 6.5c, docs/DESIGN-APP-CLIPBOARD.md. While clipboard is not in
+    // migration.toml's serves, Hammerspoon's monitor captures, and the app's reads each copy beside it,
+    // stores nothing and logs how it compares with what Hammerspoon stored. Read once at launch, so a
+    // change to serves takes effect when the app restarts.
+    if !Self.keySwitches().serves.contains("clipboard") {
+      let shadow = CBShadow(log: olm.appendingPathComponent("log"))
+      let monitor = CBMonitor(withImage: false) { capture, source, count in
+        shadow.copied(capture, sourceApp: source, count: count)
+      }
+      clipboardMonitor = monitor
+      monitor.start()
+    }
     if !KeyTap.allowed { KeyTap.ask() }
     // Whether macOS lets the app hear the keyboard, written for the setup's grants-probe, which can
     // only ask the app, ~/.olm/state/app/grants.json.

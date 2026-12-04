@@ -170,6 +170,23 @@ the way back: Hammerspoon's monitor starts on the next reload and reads the same
    with the paste. JSONL and SQLite were considered and turned down, `decisions/olm-standalone.md`.
 3. **6.5c, the monitor and the readers, in shadow.** The app's monitor logging what it would
    store, and the comparison. Runs a day on the side, never waited on.
+   **As built, 2026-12-04.** `CBReaders` in `Readers.swift` reads a pasteboard handed to it with the
+   calls `hs.pasteboard` makes, `readObjects(forClasses:)` and `canReadObject(forClasses:)`, so the
+   shadow compares readers and not two ways of reading, and refuses a concealed, transient or
+   generated copy before reading anything. A Finder reference url takes the path at the same place
+   in `NSFilenamesPboardType`, with Foundation's `filePathURL` only where that list has none. An
+   image's PNG bytes are read only when asked, and the shadow does not ask. `CBMonitor` in
+   `Monitor.swift` polls the change count every 0.5 s on the main run loop and stamps the app in
+   front, with an `ignore` hook for the insertion engine's own writes, which 6.5d fills. `CBShadow`
+   in `Shadow.swift` matches each copy against Hammerspoon's history 3 s later, and again at 10 s
+   when nothing matched, read through `CBStore.peek`, which parses and never writes, drops or moves
+   the file. It compares the kind, title, preview, image size, character count and, for text and a
+   url, the byte size, and logs one line per copy, `same`, `differs` with each field's two values,
+   `stale` for an entry with that key not refreshed by the copy, which is what Hammerspoon's own
+   paste and clipboard restore look like until the app shares its paste guards in 6.5d, `missing`,
+   `skipped` or `nothing`. The key is logged as a 16 hex character hash, so the log holds no more
+   of a copy than the history's own title. The app starts it at launch while `clipboard` is not in
+   `serves`. `olm-fixtures` reads a named pasteboard of its own, never the general one.
 4. **6.5d, the list, the preview pane and the insertion engine.** Opened by `olm://clipboard`
    alone, against the real file, read-only until the flip except for Delete and Manage History,
    which Hammerspoon's store picks up through its reload on change.

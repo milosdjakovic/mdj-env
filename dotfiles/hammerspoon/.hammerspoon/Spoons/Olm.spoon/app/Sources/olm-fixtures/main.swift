@@ -5,6 +5,7 @@
 //
 //   olm-fixtures DIR    every fixture file under DIR, test/fixtures in the spoon
 
+import AppKit
 import Foundation
 import ImageIO
 import CoreGraphics
@@ -1423,6 +1424,204 @@ await runWorkspacesList()
 // aside, the media stored where the Lua layer stores them with native previews, the count and the
 // frozen bytes trimmed, nothing outside the store ever deleted, and a copy of the real history
 // written back changing nothing. A video's frame is the trial's, since no video ships with macOS.
+// The readers, the monitor and the shadow's match, step 6.5c, over a pasteboard of the check's own,
+// never the one a person copies to.
+@MainActor func runClipboardReaders() {
+  let file = "clipboard readers"
+  let fm = FileManager.default
+  let dir = fm.temporaryDirectory.appendingPathComponent("olm-cbread-\(getpid())")
+  try? fm.removeItem(at: dir)
+  try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+  let pb = NSPasteboard(name: NSPasteboard.Name("local.olm.fixtures.clipboard.\(getpid())"))
+  defer {
+    pb.releaseGlobally()
+    try? fm.removeItem(at: dir)
+  }
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  func entry(_ c: CBCapture) -> CBEntry? {
+    if case .entry(let e, _) = c { return e }
+    return nil
+  }
+  func describe(_ c: CBCapture) -> String {
+    switch c {
+    case .skipped(let m): return "skipped \(m)"
+    case .nothing(let k): return "nothing \(k ?? "-")"
+    case .entry(let e, let img): return "\(e.kind) \(e.title ?? "") \(e.paths ?? []) image \(img?.count ?? 0)"
+    }
+  }
+  func png(_ w: Int, _ h: Int) -> Data {
+    let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    // look-exempt, the pixels of a test picture, never drawn on screen
+    ctx.setFillColor(CGColor(red: 0.8, green: 0.4, blue: 0.2, alpha: 1))
+    ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    let out = NSMutableData()
+    let d = CGImageDestinationCreateWithData(out, "public.png" as CFString, 1, nil)!
+    CGImageDestinationAddImage(d, ctx.makeImage()!, nil)
+    CGImageDestinationFinalize(d)
+    return out as Data
+  }
+  func read(_ canOpen: @escaping (String) -> Bool = CBReaders.openable) -> CBCapture {
+    CBReaders.read(pb, now: 500, canOpen: canOpen)
+  }
+
+  // Text, and an address copied as text.
+  pb.clearContents()
+  pb.setString("hello  world", forType: .string)
+  var c = read()
+  check("text is a text entry", entry(c)?.kind == "text" && entry(c)?.text == "hello  world" && entry(c)?.ts == 500, describe(c))
+  pb.clearContents()
+  pb.setString("  https://example.com/a?b=1 \n", forType: .string)
+  c = read()
+  check("a bare address copied as text is a url", entry(c)?.kind == "url" && entry(c)?.text == "https://example.com/a?b=1", describe(c))
+  pb.clearContents()
+  pb.setString(" \n\t", forType: .string)
+  c = read()
+  if case .nothing("text") = c { passed += 1 } else { fail(file, "only whitespace is nothing", describe(c)) }
+
+  // A url object.
+  pb.clearContents()
+  pb.writeObjects([URL(string: "https://example.org/x")! as NSURL])
+  c = read()
+  check("a url on the pasteboard is a url entry", entry(c)?.kind == "url" && entry(c)?.text == "https://example.org/x", describe(c))
+
+  // Files, a folder, and several at once in their order.
+  let a = dir.appendingPathComponent("a note.txt"), b = dir.appendingPathComponent("b.txt")
+  let folder = dir.appendingPathComponent("folder")
+  try? "a".write(to: a, atomically: true, encoding: .utf8)
+  try? "b".write(to: b, atomically: true, encoding: .utf8)
+  try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
+  pb.clearContents()
+  pb.writeObjects([a as NSURL, b as NSURL])
+  c = read()
+  check("a copy of two files is one file entry naming both", entry(c)?.kind == "file" && entry(c)?.paths == [a.path, b.path]
+    && entry(c)?.title == "a note.txt  +1" && entry(c)?.preview == "2 files", describe(c))
+  pb.clearContents()
+  pb.writeObjects([URL(fileURLWithPath: folder.path, isDirectory: true) as NSURL])
+  c = read()
+  check("a folder is a file entry with no trailing slash", entry(c)?.paths == [folder.path], describe(c))
+
+  // An image, with its bytes only when asked.
+  pb.clearContents()
+  pb.setData(png(6, 4), forType: .png)
+  c = read()
+  if case .entry(let e, let img) = c {
+    check("an image is an image entry of its size", e.kind == "image" && e.w == 6 && e.h == 4 && e.title == "Image 6x4", describe(c))
+    check("with its png bytes", img.flatMap { NSImage(data: $0) }?.size == NSSize(width: 6, height: 4))
+  } else {
+    fail(file, "an image is an image entry", describe(c))
+  }
+  if case .entry(_, let img) = CBReaders.read(pb, now: 500, withImage: false) {
+    check("and none when not asked", img == nil)
+  } else {
+    fail(file, "an image read without its bytes", "no entry")
+  }
+
+  // A Universal Clipboard copy, a spool file this process may not open beside the image.
+  let spool = dir.appendingPathComponent("IMG_0042.HEIC")
+  try? png(3, 3).write(to: spool)
+  pb.clearContents()
+  pb.writeObjects([spool as NSURL])
+  pb.addTypes([.png], owner: nil)
+  pb.setData(png(3, 3), forType: .png)
+  c = read { _ in false }
+  check("a spool file that will not open steps aside for the image, keeping its name",
+    entry(c)?.kind == "image" && entry(c)?.title == "IMG_0042.HEIC", describe(c))
+  c = read()
+  check("a file that opens stays a file beside an image", entry(c)?.kind == "file" && entry(c)?.paths == [spool.path], describe(c))
+
+  // A concealed copy is refused before anything is read.
+  for mark in CBReaders.skipTypes {
+    pb.clearContents()
+    pb.declareTypes([.string, NSPasteboard.PasteboardType(mark)], owner: nil)
+    pb.setString("secret", forType: .string)
+    c = read()
+    if case .skipped(mark) = c { passed += 1 } else { fail(file, "\(mark) is skipped", describe(c)) }
+  }
+  pb.clearContents()
+  c = read()
+  if case .nothing(nil) = c { passed += 1 } else { fail(file, "an empty pasteboard is nothing", describe(c)) }
+
+  // The monitor reads only a moved count, and not one it is told to leave.
+  var heard: [(String, Int)] = []
+  let monitor = CBMonitor(pasteboard: pb, withImage: false) { capture, _, count in
+    heard.append((entry(capture)?.text ?? describe(capture), count))
+  }
+  monitor.start()
+  monitor.poll()
+  check("the monitor leaves what was there before it started", heard.isEmpty)
+  pb.clearContents()
+  pb.setString("copied", forType: .string)
+  monitor.poll()
+  monitor.poll()
+  check("a change is read once, with its count", heard.count == 1 && heard.first?.0 == "copied" && heard.first?.1 == pb.changeCount,
+    "\(heard)")
+  monitor.ignore = { _ in true }
+  pb.clearContents()
+  pb.setString("ours", forType: .string)
+  monitor.poll()
+  check("a change it is told to ignore is not read", heard.count == 1)
+  monitor.stop()
+  check("stop stops", !monitor.running)
+
+  // The shadow's match.
+  func stored(_ e: CBEntry, ts: Int) -> CBEntry {
+    var h = e
+    h.ts = ts
+    h.key = CBModel.key(e)
+    return h
+  }
+  let t = CBModel.textEntry("copied text", now: 1000)
+  let other = stored(CBModel.textEntry("else", now: 990), ts: 990)
+  check("the entry stored by the copy is the same", CBShadow.match(t, in: [stored(t, ts: 1000), other]) == .same)
+  check("one a second late is the same", CBShadow.match(t, in: [stored(t, ts: 1001)]) == .same)
+  check("one not refreshed is stale", CBShadow.match(t, in: [other, stored(t, ts: 900)]) == .stale(900))
+  check("none is missing", CBShadow.match(t, in: [other]) == .missing)
+  var retitled = stored(t, ts: 1000)
+  retitled.title = "other"
+  check("a differing field is named with both values",
+    CBShadow.match(t, in: [retitled]) == .differs(["title": ["copied text", "other"]]))
+  let img = CBModel.imageEntry(w: 10, h: 20, name: nil, now: 1000)
+  var storedImg = img
+  storedImg.size = 4096
+  storedImg.full = "/x/img-1.png"
+  check("an image is matched by time and size, its stored bytes not compared", CBShadow.match(img, in: [storedImg]) == .same)
+  var oldImg = storedImg
+  oldImg.ts = 900
+  check("an image from long before is missing", CBShadow.match(img, in: [oldImg]) == .missing)
+  var files = stored(CBModel.fileEntry([a.path], now: 1000)!, ts: 1000)
+  files.paths = nil
+  files.files = [CBFile(path: a.path, size: 1)]
+  check("a stored file entry is matched by the paths in its files", CBShadow.match(CBModel.fileEntry([a.path], now: 1000)!, in: [files]) == .same)
+  let h = CBShadow.keyHash(t)
+  check("the key is logged as a short hash", h?.count == 16 && h == CBShadow.keyHash(t) && h != CBShadow.keyHash(other) && CBShadow.keyHash(img) == nil)
+
+  // The shadow reads the history and never moves it.
+  let bad = CBStore(dir: dir.appendingPathComponent("bad"))
+  try? fm.createDirectory(at: bad.dir, withIntermediateDirectories: true)
+  try? Data("{ not json".utf8).write(to: bad.url)
+  check("peek answers nil for a bad file and leaves it where it is", bad.peek() == nil && fm.fileExists(atPath: bad.url.path))
+  check("and an empty history where there is no file", CBStore(dir: dir.appendingPathComponent("none")).peek()?.isEmpty == true)
+
+  // The counts, the history read after a wait.
+  let home = CBStore(dir: dir.appendingPathComponent("shadow"))
+  try? fm.createDirectory(at: home.dir, withIntermediateDirectories: true)
+  let doc: [String: Any] = ["schema": 2, "items": [stored(t, ts: 1000).json]]
+  try? JSONSerialization.data(withJSONObject: doc).write(to: home.url)
+  let shadow = CBShadow(log: nil, store: home, delays: [0, 0.05])
+  shadow.copied(.entry(t, image: nil), sourceApp: "com.example", count: 7)
+  shadow.copied(.entry(CBModel.textEntry("never stored", now: 1000), image: nil), sourceApp: nil, count: 8)
+  shadow.copied(.skipped(CBReaders.skipTypes[0]), sourceApp: nil, count: 9)
+  shadow.copied(.nothing("text"), sourceApp: nil, count: 10)
+  let until = Date().addingTimeInterval(2)
+  while Date() < until, shadow.current.same + shadow.current.missing < 2 { usleep(10_000) }
+  let n = shadow.current
+  check("the counts say what each copy came to", n.copies == 2 && n.same == 1 && n.differs == 0 && n.stale == 0 && n.missing == 1
+    && n.skipped == 1 && n.nothing == 1, "\(n)")
+}
+
 func runClipboardStore() async {
   let file = "clipboard store"
   let fm = FileManager.default
@@ -1611,6 +1810,7 @@ func runClipboardStore() async {
   }
 }
 await runClipboardStore()
+await runClipboardReaders()
 
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {
