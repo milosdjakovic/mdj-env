@@ -2696,3 +2696,15 @@ is routed to the app's own list for a served tool. Rejected for now: the app bin
 which waits for the keys work to hand plain keys over. The trial: one Globe press, Previous from
 its launcher row with the toast, and `kb ` handed over, the layout and the order put back. The
 first captures missed the toast and read as a gap until a series of captures showed it.
+
+**2026-12-04 23:41, 6.9 designed and 6.9a built, text case.** Milos said to commit 6.8 one commit a
+step and go ahead with 6.9. `docs/DESIGN-APP-TEXT-CASE.md`: the app ports the twelve cases byte for
+byte, ASCII as Lua's patterns are, rather than recasing more than Hammerspoon does, so a case
+answers the same on both sides of the flip. The selection is read through the covered app's own
+accessibility element as `lib/paste.lua` does, and by Command C only where the panel is not yet up,
+the launcher scope previewing the sample phrase as the Lua scope does. The order takes the file
+store input sources opened. Rejected: Unicode recasing in the port, which would split behaviour at
+the flip, and a second copy of the recency twin, `ISRecency` and `ISOrderFile` moving into OlmKit
+in 6.9b instead. One change to the Lua in 6.9a: the preview cut 80 bytes wherever they fell, which
+could split a character, and a Swift string built from such bytes shows a replacement character, so
+both sides now move the cut back to the character's start.

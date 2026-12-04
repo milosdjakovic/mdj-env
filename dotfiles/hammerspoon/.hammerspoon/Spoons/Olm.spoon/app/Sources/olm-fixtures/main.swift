@@ -21,6 +21,7 @@ import WorkspacesPlugin
 import ClipboardPlugin
 import EmojiPlugin
 import InputSourcesPlugin
+import TextCasePlugin
 import OlmLauncher
 import OlmConfig
 import OlmKeys
@@ -1363,6 +1364,55 @@ func runInputSources(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+/// The Text Case list's pure half, docs/DESIGN-APP-TEXT-CASE.md. Answers are compared by their JSON
+/// bytes, since Swift's == on strings is canonical equivalence and a case must answer the same bytes.
+func runTextCase(_ file: String, _ doc: [String: Any]) {
+  func ordered(_ ids: Any?) -> [TCTransform] {
+    guard let ids = ids as? [String] else { return TCModel.transforms }
+    return ids.compactMap { id in TCModel.transforms.first { $0.id == id } }
+  }
+  func rowAny(_ r: TCRow) -> [String: Any] {
+    var d: [String: Any] = ["title": r.title, "subTitle": r.subtitle, "icon": r.icon]
+    if !r.enabled { d["enabled"] = false }
+    if r.pinned { d["pinned"] = true }
+    if let id = r.id {
+      var item: [String: Any] = ["id": id]
+      if let t = r.text { item["text"] = t }
+      d["item"] = item
+    }
+    return d
+  }
+  func bytes(_ v: Any?) -> Data? {
+    guard let v else { return nil }
+    return try? JSONSerialization.data(withJSONObject: ["v": v], options: [.sortedKeys, .fragmentsAllowed])
+  }
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? (c["text"] as? String).map { show($0) } ?? "?")
+    var got: Any?
+    let text = c["text"] as? String ?? ""
+    switch kind {
+    case "transforms":
+      var d: [String: Any] = [:]
+      for t in TCModel.transforms { d[t.id] = t.apply(text) }
+      got = d
+    case "preview": got = TCModel.preview(text)
+    case "rows": got = TCModel.rows(text, ordered(c["order"])).map(rowAny)
+    case "sample": got = TCModel.sampleRows(ordered(c["order"])).map(rowAny)
+    case "catalog": got = TCModel.transforms.map { ["id": $0.id, "name": $0.name] }
+    case "constants":
+      got = ["sample": TCModel.sample, "detail": TCModel.detail, "detailNoSelection": TCModel.detailNoSelection,
+        "previewMax": TCModel.previewMax] as [String: Any]
+    default:
+      skippedKinds.insert("textcase " + kind)
+      continue
+    }
+    if let g = bytes(got), g == bytes(c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(got))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
 let runners: [String: (String, [String: Any]) -> Void] = [
   "calls": runCalls,
   "windowsize.rows": runWindowSize,
@@ -1375,6 +1425,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "clipboard.model": runClipboard,
   "emoji.model": runEmoji,
   "inputsources.model": runInputSources,
+  "textcase.model": runTextCase,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,

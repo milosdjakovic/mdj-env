@@ -1,0 +1,64 @@
+# Text Case in Olm.app
+
+Step 6.9 of `docs/PLAN-STANDALONE.md`, the port of `plugins/textcase` into Olm.app as a core plugin.
+Taken up by Claude on 2026-12-04 after 6.8, on Milos's word to go ahead with 6.9. Today the app's
+launcher shows its row from the catalog Hammerspoon shares, with the subtitle Hammerspoon worked out
+when it last wrote the share, and `tc ` and `case ` open the Lua scope through the bridge. After the
+flip the list, its scope and its row's subtitle are the app's own, and Hammerspoon's list stays as it
+is for a machine without Olm.app.
+
+## What it keeps from the Lua plugin
+
+Nothing is dropped, the plan's rule that no flip loses a feature.
+
+- Twelve cases, in the catalog's order: UPPER, lower, Title, Sentence, Capitalize, tOGGLE, camel,
+  Pascal, snake, CONSTANT, kebab and dot. Each row's title is written in its own case, its subtitle
+  is the selection in that case, whitespace folded and cut to 80 bytes, and its icon is the case's
+  own symbol. The cases applied before lead, most recent first.
+- The transforms are ASCII, as Lua's patterns are: an accented letter separates words in the
+  reshaping cases and is left alone by upper and lower. The port keeps that, byte for byte, rather
+  than quietly recasing more than Hammerspoon does.
+- Return pastes the chosen case over the selection, the clipboard put back, and remembers it.
+  Command and Return copies it instead, a copy the history records, and remembers it too.
+- With nothing selected, one inert row says so. Where the app in front cannot report its selection
+  through accessibility, the rows preview a sample phrase and the selection is read by a Command C
+  put back once the list has gone, then recased and pasted.
+- The launcher row's subtitle says whether there is a selection to recase in the app the launcher
+  opened over, read at the open, and `tc ` and `case ` hand the launcher over to the list.
+
+## Reading the selection
+
+The app reads the selection of the app in front, the one Olm's panel sits over, through that app's
+own accessibility element, `lib/paste.lua`'s `selectedTextOf`, so the read works while the panel
+holds the keyboard. Asking the system wide focused element would ask the panel itself. An empty
+answer is no selection, no answer is unknown. When unknown and the list is opened by its own URL,
+the panel not yet up, the selection is read by `Paster.copySelection` before the list shows, the Lua
+`enter`. From the launcher, where the panel is up and a Command C would reach it, the rows preview the
+sample and the read waits for the choice, the Lua scope.
+
+## The order
+
+The same file store as input sources, `needs.lib.recency.file = true`, so the order moves into
+`~/.olm/data/textCase/recency.json` and both sides share it. `ISRecency` and `ISOrderFile` move into
+OlmKit as the app's one twin of `lib/recency`, rather than a second copy.
+
+## Build order
+
+1. **6.9a, the pure half.** The preview and the row building move into `plugins/textcase/model.lua`,
+   beside `transforms.lua`. `test/textcase-record.lua` records every transform over a spread of
+   texts, ASCII, identifiers, prose, whitespace and non ASCII, the preview's folding and cut, and the
+   rows with and without a selection, into `test/fixtures/textcase/model.json`, replayed by the dry
+   gate and passed by `app/Plugins/TextCase/Model.swift` under `olm-fixtures`.
+   **As built, 2026-12-04.** `plugins/textcase/model.lua` holds `preview`, `rows`, `sampleRows`, the
+   sample phrase and the two launcher subtitles, and `init.lua` keeps the reads, the recency order and
+   the paste. One change to the Lua: the preview's cut moves back to the start of a character, so a
+   long non ASCII selection no longer ends in half of one. 93 cases, all twelve transforms over 41
+   texts, the preview over the same texts, six row sets, the reordered catalog and the sample rows.
+   `TCModel` works on bytes with the character classes Lua's patterns use in the C locale, and the
+   runner compares answers by their JSON bytes, since Swift's string equality is canonical
+   equivalence.
+2. **6.9b, the order in a file.** The manifest opts in, and the recency twin moves into OlmKit.
+3. **6.9c, the list in the app.** `TextCase.swift` under `olm://textCase`, its reads, its paste and
+   its copy, and a live subtitle for its launcher row.
+4. **6.9d, the flip.** `textCase` joins `serves` and the app's natives. Taking it out of `serves` is
+   the way back.

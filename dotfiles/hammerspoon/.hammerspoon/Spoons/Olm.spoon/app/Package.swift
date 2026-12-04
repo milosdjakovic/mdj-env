@@ -82,6 +82,8 @@ let package = Package(
     // and lib/recency's order, step 6.8a, and the list over Text Input Sources, step 6.8c.
     .target(name: "InputSourcesPlugin", dependencies: ["OlmKit"], path: "Plugins/InputSources",
       linkerSettings: [.linkedFramework("Carbon")]),
+    // Text Case, the port of plugins/textcase, docs/DESIGN-APP-TEXT-CASE.md. Its pure half, step 6.9a.
+    .target(name: "TextCasePlugin", dependencies: ["OlmKit"], path: "Plugins/TextCase"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
@@ -90,7 +92,7 @@ let package = Package(
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",
-      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "OlmLauncher", "OlmConfig", "OlmKeys"],
+      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "TextCasePlugin", "OlmLauncher", "OlmConfig", "OlmKeys"],
       path: "Sources/olm-fixtures", swiftSettings: v5),
     // The bridge checked over a socket of its own, a fake Hammerspoon answering it.
     .executableTarget(name: "olm-bridge-check", dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings"],

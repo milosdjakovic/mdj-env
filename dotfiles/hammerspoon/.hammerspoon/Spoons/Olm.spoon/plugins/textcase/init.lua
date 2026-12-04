@@ -102,7 +102,9 @@ obj._scopeRows = nil
 
 -- How long a preview subtitle may be before it is elided. The preview is display only;
 -- the pasted result is always the full untruncated transform.
-local PREVIEW_MAX = 80
+-- The pure half, the preview and the rows, shared with Olm.app's port, step 6.9a of
+-- docs/PLAN-STANDALONE.md, docs/DESIGN-APP-TEXT-CASE.md.
+local model = loadSibling("model.lua")
 
 -- The longest the selection read is ever allowed to run before this presentation shows
 -- itself regardless, contract v2's own requirement that a member declaring enter arranges
@@ -117,22 +119,11 @@ local ENTER_TIMEOUT = 3
 -- selection exists or nothing can tell, and the guidance only on an affirmative absence, so
 -- the row never tells a person to select text they already selected in an app whose views
 -- keep their selection to themselves.
-local DETAIL = "recase the selection in place"
-local DETAIL_NO_SELECTION = "no text selected, select some first"
+local DETAIL = model.DETAIL
+local DETAIL_NO_SELECTION = model.DETAIL_NO_SELECTION
 
 -- What the scope previews when the covered app does not expose its selection through
--- accessibility. The pick still recases the real selection, read at that moment.
-local SAMPLE = "the quick brown fox"
-
--- Collapse whitespace to single spaces and elide, so a multi-line or long selection
--- still reads as one tidy row. Bytes, not codepoints, so an elided multibyte tail is
--- possible on non-ASCII text; the preview is cosmetic and the pasted text is unaffected.
-local function preview(s)
-  s = s:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
-  if s == "" then return "(empty)" end
-  if #s > PREVIEW_MAX then s = s:sub(1, PREVIEW_MAX - 1) .. "…" end
-  return s
-end
+-- accessibility is model.SAMPLE. The pick still recases the real selection, read at that moment.
 
 --- TextCase:init()
 --- Method
@@ -149,10 +140,6 @@ end
 -- subtitle previewing the selection through that transform, the result carried on the row
 -- so a pick pastes it with no re-read.
 function obj:_buildRows(text)
-  if not text or text:match("^%s*$") then
-    return { { title = "No text selected", subTitle = "Select some text, then open Text Case",
-              icon = "none", enabled = false, pinned = true } }
-  end
   -- The catalog order is the resting order, and the cases applied before lead in the order
   -- they were last applied, the shared lift to front service deciding which is which. The
   -- reorder happens here, at build time for one open, never under an open list, so the
@@ -162,18 +149,7 @@ function obj:_buildRows(text)
   if self._recency then
     transforms = self._recency.order(transforms, function(t) return t.id end)
   end
-  local rows = {}
-  for _, t in ipairs(transforms) do
-    local result = t.fn(text)
-    rows[#rows + 1] = {
-      title = t.name,
-      subTitle = preview(result),
-      -- The manifest declares one icon per transform id, so a case's icon is its id.
-      icon = t.id,
-      item = { text = result, id = t.id },
-    }
-  end
-  return rows
+  return model.rows(text, transforms)
 end
 
 --- TextCase:configure(opts)
@@ -267,16 +243,7 @@ function obj:_sampleRows()
   if self._recency then
     transforms = self._recency.order(transforms, function(t) return t.id end)
   end
-  local rows = {}
-  for _, t in ipairs(transforms) do
-    rows[#rows + 1] = {
-      title = t.name,
-      subTitle = preview(t.fn(SAMPLE)),
-      icon = t.id,
-      item = { id = t.id },
-    }
-  end
-  return rows
+  return model.sampleRows(transforms)
 end
 
 --- TextCase:scopeRows() -> list

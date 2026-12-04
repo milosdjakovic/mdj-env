@@ -731,6 +731,39 @@ local function runInputSources(case)
   return {}
 end
 
+-- textcase.model, the Text Case list's pure half and every case's transform, recorded by
+-- test/textcase-record.lua, docs/DESIGN-APP-TEXT-CASE.md, replayed against the same files.
+local tcTransforms = assert(loadfile(spoon .. "plugins/textcase/transforms.lua"))()
+local tcModel = assert(loadfile(spoon .. "plugins/textcase/model.lua"))()
+local function tcOrdered(order)
+  if not order then return tcTransforms end
+  local byId, out = {}, {}
+  for _, t in ipairs(tcTransforms) do byId[t.id] = t end
+  for i, id in ipairs(order) do out[i] = byId[id] end
+  return out
+end
+local function runTextCase(case)
+  local c = plain(case)
+  local got
+  if c.kind == "transforms" then
+    got = {}
+    for _, t in ipairs(tcTransforms) do got[t.id] = t.fn(c.text) end
+  elseif c.kind == "preview" then got = tcModel.preview(c.text)
+  elseif c.kind == "rows" then got = tcModel.rows(c.text, tcOrdered(c.order))
+  elseif c.kind == "sample" then got = tcModel.sampleRows(tcOrdered(c.order))
+  elseif c.kind == "catalog" then
+    got = {}
+    for i, t in ipairs(tcTransforms) do got[i] = { id = t.id, name = t.name } end
+  elseif c.kind == "constants" then
+    got = { sample = tcModel.SAMPLE, detail = tcModel.DETAIL, detailNoSelection = tcModel.DETAIL_NO_SELECTION,
+      previewMax = tcModel.PREVIEW_MAX }
+  else return { "unknown kind " .. tostring(c.kind) } end
+  if not near(got, c.expect) then
+    return { c.kind .. " " .. tostring(c.name or c.text) .. ", wanted " .. show(case.expect) .. ", got " .. show(got) }
+  end
+  return {}
+end
+
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
 local typedSources = assert(loadfile(here .. "typedrows-sources.lua"))()
@@ -810,6 +843,7 @@ local KINDS = {
   ["clipboard.model"] = runClipboard,
   ["emoji.model"] = runEmoji,
   ["inputsources.model"] = runInputSources,
+  ["textcase.model"] = runTextCase,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,

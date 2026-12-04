@@ -114,8 +114,14 @@ also the route File Search's scoped reveal and copy path take.
 
 Each row subtitle collapses whitespace and elides a long selection so a multi-line or long
 selection still reads as one tidy row, but the pasted result is always the full untruncated
-transform carried on the row. The elision is byte based, so a non-ASCII preview could clip a
-multibyte tail, which is cosmetic and never affects what is pasted.
+transform carried on the row. The elision counts bytes and moves its cut back to the start of a
+character, so a non-ASCII preview never ends in half a character, a fix made in 6.9a of the
+Olm.app migration so the app's port, which builds strings from bytes, answers the same.
+
+The preview and the rows live in `model.lua`, plain values in and out, which Olm.app's port in
+`app/Plugins/TextCase` answers byte for byte, held to `test/fixtures/textcase/model.json` by
+`test/textcase-record.lua` together with every transform in `transforms.lua`. Rerun the recorder
+after changing either on purpose.
 
 ## Picker integration
 
@@ -155,5 +161,5 @@ since the launcher reads the detail on every keystroke.
 ## What it does not do
 
 It recases one selection per open, it does not follow multiple carets or transform without a
-selection. It does not offer a copy-to-clipboard alternative to the in-place paste, the
-whole point being to recase the selection where it sits; the clipboard stays untouched.
+selection. Copy, the secondary, puts the chosen case on the clipboard instead of pasting it, and
+the in-place paste leaves the clipboard as it found it.
