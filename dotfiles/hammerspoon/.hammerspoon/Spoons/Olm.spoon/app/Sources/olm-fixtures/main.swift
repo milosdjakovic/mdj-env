@@ -6,6 +6,8 @@
 //   olm-fixtures DIR    every fixture file under DIR, test/fixtures in the spoon
 
 import Foundation
+import ImageIO
+import CoreGraphics
 import OlmApps
 import OlmCore
 import OlmKit
@@ -1415,6 +1417,200 @@ func runWorkspacesList() async {
   check("and the switch is kept on the layout", after.map(WSModel.opensClosed) == false)
 }
 await runWorkspacesList()
+
+// The clipboard's store and media over a scratch folder, step 6.5b: the history file read and
+// written as the Lua store writes it, every field this side does not know kept, a bad file moved
+// aside, the media stored where the Lua layer stores them with native previews, the count and the
+// frozen bytes trimmed, nothing outside the store ever deleted, and a copy of the real history
+// written back changing nothing. A video's frame is the trial's, since no video ships with macOS.
+func runClipboardStore() async {
+  let file = "clipboard store"
+  let fm = FileManager.default
+  let dir = fm.temporaryDirectory.appendingPathComponent("olm-cbstore-\(getpid())")
+  try? fm.removeItem(at: dir)
+  try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+  defer { try? fm.removeItem(at: dir) }
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  func json(_ url: URL) -> [String: Any]? {
+    (try? Data(contentsOf: url)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+  }
+  func texts(_ store: CBStore) -> String {
+    ((try? store.read().get()) ?? []).map { $0.text ?? $0.kind }.joined(separator: ",")
+  }
+  func pixels(_ path: String?) -> Int {
+    guard let path, let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+      let p = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] else { return 0 }
+    return max((p[kCGImagePropertyPixelWidth] as? Int) ?? 0, (p[kCGImagePropertyPixelHeight] as? Int) ?? 0)
+  }
+  func png(_ w: Int, _ h: Int) -> Data {
+    let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+    // look-exempt, the pixels of a test picture, never drawn on screen
+    ctx.setFillColor(CGColor(red: 0.2, green: 0.4, blue: 0.8, alpha: 1))
+    ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    let out = NSMutableData()
+    let d = CGImageDestinationCreateWithData(out, "public.png" as CFString, 1, nil)!
+    CGImageDestinationAddImage(d, ctx.makeImage()!, nil)
+    CGImageDestinationFinalize(d)
+    return out as Data
+  }
+
+  // The file itself.
+  let home = dir.appendingPathComponent("history")
+  let store = CBStore(dir: home)
+  check("no file reads as an empty history", (try? store.read().get())?.isEmpty == true)
+  _ = await store.add(CBModel.textEntry("one", now: 100), now: 100)
+  _ = await store.add(CBModel.textEntry("two", now: 101), now: 101)
+  let again = try? await store.add(CBModel.textEntry("one", now: 102), now: 102).get()
+  check("a copy already there moves to the front", texts(store) == "one,two", texts(store))
+  check("with the new time", again?.ts == 102 && (try? store.read().get())?.first?.ts == 102)
+  let top = json(store.url)
+  check("the file is schema 2 with its items", (top?["schema"] as? Int) == 2 && (top?["items"] as? [Any])?.count == 2)
+  check("each entry keeps its key", ((top?["items"] as? [[String: Any]])?.first?["_key"] as? String) == "text\u{1F}one")
+
+  var seeded = json(store.url) ?? [:]
+  seeded["mine"] = "kept"
+  var items = seeded["items"] as? [[String: Any]] ?? []
+  items[0]["custom"] = 7
+  items.append(["kind": "file", "ts": 50, "title": "a.txt", "files": [["path": "/nowhere/a.txt", "size": 3, "later": true]]])
+  seeded["items"] = items
+  try? JSONSerialization.data(withJSONObject: seeded).write(to: store.url)
+  _ = await store.add(CBModel.textEntry("three", now: 103), now: 103)
+  let kept = json(store.url)
+  let keptItems = kept?["items"] as? [[String: Any]] ?? []
+  check("a field this side does not know is kept", kept?["mine"] as? String == "kept"
+    && keptItems.first(where: { $0["text"] as? String == "one" })?["custom"] as? Int == 7)
+  check("a file's field this side does not know is kept",
+    ((keptItems.last?["files"] as? [[String: Any]])?.first?["later"] as? Bool) == true, "\(keptItems.last ?? [:])")
+
+  seeded = json(store.url) ?? [:]
+  items = seeded["items"] as? [[String: Any]] ?? []
+  items.append(["kind": "text", "text": "three", "ts": 1, "_key": "stale"])
+  seeded["items"] = items
+  try? JSONSerialization.data(withJSONObject: seeded).write(to: store.url)
+  check("a read drops the older copy sharing a key", texts(store) == "three,one,two,file", texts(store))
+  check("and writes the file without it", (json(store.url)?["items"] as? [Any])?.count == 4)
+
+  // An entry as the list holds it, its key on it.
+  func held(_ text: String) -> CBEntry {
+    var e = CBModel.textEntry(text, now: 0)
+    e.key = CBModel.key(e)
+    return e
+  }
+  _ = store.replaceText(held("two"), with: CBModel.textEntry("one", now: 104))
+  check("text grown into another entry's drops that one", texts(store) == "three,one,file", texts(store))
+  _ = store.remove(held("three"))
+  check("Delete takes one entry", texts(store) == "one,file", texts(store))
+  check("Manage History takes a slice in one write", (try? store.removeWhere { e, _ in e.kind == "file" }.get()) == 1
+    && texts(store) == "one")
+
+  try? Data("{ not json".utf8).write(to: store.url)
+  if case .failure(.unreadable(let movedTo)) = store.read(), let movedTo {
+    check("a file that will not read is moved aside", !fm.fileExists(atPath: store.url.path)
+      && fm.fileExists(atPath: movedTo) && movedTo.contains(".corrupt."), movedTo)
+    try? fm.removeItem(atPath: movedTo)
+  } else {
+    check("a file that will not read is moved aside", false, "it was not")
+  }
+  try? JSONSerialization.data(withJSONObject: ["schema": 1, "items": []]).write(to: store.url)
+  if case .failure(.unreadable(let movedTo)) = store.read(), let movedTo {
+    check("a file of another schema is moved aside too", (json(URL(fileURLWithPath: movedTo))?["schema"] as? Int) == 1)
+    try? fm.removeItem(atPath: movedTo)
+  } else {
+    check("a file of another schema is moved aside too", false, "it was not")
+  }
+  check("and the next change starts a fresh file", (try? await store.add(CBModel.textEntry("fresh", now: 105), now: 105).get()) != nil
+    && texts(store) == "fresh")
+
+  // Media.
+  let img = try? await store.add(CBModel.imageEntry(w: 800, h: 600, name: nil, now: 106), image: png(800, 600), now: 106).get()
+  check("an image is kept as a png beside the history", img?.full.map { $0.hasPrefix(home.path + "/img-106-") && $0.hasSuffix(".png") } == true
+    && pixels(img?.full) == 800, img?.full ?? "none")
+  check("its thumbnail is 64 on its longer side, under thumbs", pixels(img?.thumb) == 64 && img?.thumb?.contains("/thumbs/thumb-106-") == true)
+  check("its preview is 500 on its longer side", pixels(img?.prev) == 500 && img?.prev?.contains("/prev-106-") == true)
+  check("its size is the full copy's", img?.size == (try? fm.attributesOfItem(atPath: img?.full ?? ""))?[.size] as? Int)
+
+  let src = dir.appendingPathComponent("src")
+  try? fm.createDirectory(at: src.appendingPathComponent("folder"), withIntermediateDirectories: true)
+  try? Data("hello".utf8).write(to: src.appendingPathComponent("note.txt"))
+  try? png(1200, 300).write(to: src.appendingPathComponent("shot.png"))
+  let pdf = src.appendingPathComponent("doc.pdf")
+  var box = CGRect(x: 0, y: 0, width: 612, height: 792)
+  if let ctx = CGContext(pdf as CFURL, mediaBox: &box, nil) {
+    ctx.beginPDFPage(nil)
+    ctx.fill(CGRect(x: 100, y: 100, width: 200, height: 200))
+    ctx.endPDFPage()
+    ctx.closePDF()
+  }
+  let paths = ["note.txt", "shot.png", "doc.pdf", "folder"].map { src.appendingPathComponent($0).path }
+  let filesEntry = try? await store.add(CBModel.fileEntry(paths, now: 107)!, now: 107).get()
+  let els = filesEntry?.files ?? []
+  check("a small file is frozen into a folder of its own, its name kept", els.first?.stored.map {
+    $0.hasPrefix(home.path + "/files/107-") && $0.hasSuffix("/note.txt") && (try? String(contentsOfFile: $0, encoding: .utf8)) == "hello"
+  } == true, els.first?.stored ?? "none")
+  check("a text file gets no preview", els.first?.prev == nil && els.first?.size == 5)
+  check("a picture's preview is drawn natively", pixels(els.count > 1 ? els[1].prev : nil) == 500
+    && (els.count > 1 ? els[1].prev : nil)?.contains("/files/prev-107-") == true)
+  check("a pdf's first page is drawn", pixels(els.count > 2 ? els[2].prev : nil) == 500)
+  check("a folder is linked", els.count > 3 && els[3].isDir == true && els[3].stored == nil)
+  check("the entry's size is its files'", filesEntry?.size == els.reduce(0) { $0 + ($1.size ?? 0) })
+  check("a second copy of the same files stores nothing new",
+    (try? await store.add(CBModel.fileEntry(paths, now: 108)!, now: 108).get())?.files?.first?.stored == els.first?.stored
+    && ((try? fm.contentsOfDirectory(atPath: home.appendingPathComponent("files").path)) ?? []).filter { $0.hasPrefix("108-") }.isEmpty)
+
+  var small = CBLimits()
+  small.maxFileSnapshot = 4
+  let linked = await CBMedia(dataDir: home, limits: small).ingest(CBModel.fileEntry(paths, now: 109)!, now: 109)
+  check("a file over the limit is linked", linked.files?.first?.stored == nil && linked.files?.first?.size == 5)
+
+  // Trimming.
+  var three = CBLimits()
+  three.maxEntries = 3
+  let counted = CBStore(dir: dir.appendingPathComponent("counted"), limits: three)
+  for i in 1...5 { _ = await counted.add(CBModel.textEntry("t\(i)", now: i), now: i) }
+  check("the count keeps the newest", texts(counted) == "t5,t4,t3", texts(counted))
+
+  var tight = CBLimits()
+  tight.maxSnapshotBytes = 1
+  let budget = CBStore(dir: dir.appendingPathComponent("budget"))
+  let oldImage = try? await budget.add(CBModel.imageEntry(w: 10, h: 10, name: nil, now: 1), image: png(10, 10), now: 1).get()
+  let oldFile = try? await budget.add(CBModel.fileEntry([paths[0]], now: 2)!, now: 2).get()
+  let squeezed = CBStore(dir: budget.dir, limits: tight)
+  _ = await squeezed.add(CBModel.textEntry("new", now: 3), now: 3)
+  let after = (try? squeezed.read().get()) ?? []
+  check("over the byte budget an image leaves whole", !after.contains { $0.kind == "image" }
+    && !fm.fileExists(atPath: oldImage?.full ?? "/") && !fm.fileExists(atPath: oldImage?.thumb ?? "/"))
+  let demoted = after.first { $0.kind == "file" }?.files?.first
+  check("and a file demotes to a link, keeping its row", demoted?.stored == nil && demoted?.path == paths[0]
+    && !fm.fileExists(atPath: oldFile?.files?.first?.stored ?? "/")
+    && !fm.fileExists(atPath: URL(fileURLWithPath: oldFile?.files?.first?.stored ?? "/").deletingLastPathComponent().path))
+
+  // Nothing outside the store is deleted.
+  let outside = dir.appendingPathComponent("mine.png")
+  try? png(4, 4).write(to: outside)
+  var foreign = CBModel.imageEntry(w: 4, h: 4, name: nil, now: 9)
+  foreign.full = outside.path
+  CBMedia(dataDir: home).release(foreign)
+  check("a path outside the store is never deleted", fm.fileExists(atPath: outside.path))
+  check("Clear takes everything with its media", (try? store.clear().get()) ?? 0 > 0 && texts(store) == ""
+    && !fm.fileExists(atPath: img?.full ?? "/") && !fm.fileExists(atPath: els.first?.stored ?? "/"))
+  check("and leaves a person's own files where they were", fm.fileExists(atPath: paths[0]))
+
+  // A copy of the real history, read and written back, changes nothing in it.
+  let real = CBStore.defaultDir.appendingPathComponent("history.json")
+  if let original = json(real) {
+    let copy = CBStore(dir: dir.appendingPathComponent("real"))
+    try? fm.createDirectory(at: copy.dir, withIntermediateDirectories: true)
+    try? fm.copyItem(at: real, to: copy.url)
+    let n = (try? copy.read().get())?.count ?? -1
+    _ = copy.change { _ in [] }
+    check("a copy of the real history, \(n) entries, written back changes nothing",
+      (json(copy.url) as NSDictionary?)?.isEqual(to: original) == true)
+  }
+}
+await runClipboardStore()
 
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {

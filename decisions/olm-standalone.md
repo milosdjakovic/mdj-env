@@ -2479,3 +2479,24 @@ none and the key always opens Olm's own list. 6.5a moved every pure answer of th
 by `olm-fixtures`. Two answers changed, both for the better. A title cut at its byte limit no longer
 splits a character in half, and a colour literal reads its numbers by one written rule on both
 sides, so a percentage that is no number, `rgb(1.5.2%, 2, 3)`, is refused rather than raising.
+
+**2026-12-04 10:55, 6.5b, the clipboard's store and media in Swift.** Asked whether the history
+should move to JSONL or SQLite first, the answer was neither, and Milos went ahead on it. The file
+is 1.1 MB at its cap of 1000 entries and a whole write takes milliseconds, the 489 MB beside it are
+image and file copies that stay files in any design, search runs over the list in memory through
+the shared engine, and both sides must read one format so a flip back loses nothing. Rejected:
+SQLite now, since it solves size, row writes and several writers, none of which this file has, and
+would mean rewriting the working Lua store mid move; JSONL, since a move to the front, a delete, the
+count and Manage History all rewrite the file anyway. SQLite is worth it once the cap is lifted for
+good or once Hammerspoon no longer reads the history, as a one time import. `CBStore` in
+`app/Plugins/Clipboard/Store.swift` reads the file fresh for every change and writes it whole and
+atomically, every field it does not know kept, a bad file or one of another schema moved aside under
+a stamped name. `CBMedia` in `Media.swift` stores images and files where the Lua layer does and
+draws previews with ImageIO, Core Graphics for a pdf's first page, which needs no Quick Look, and
+AVFoundation for a video, its frame boxed to the edge where ffmpeg capped only the width. It never
+deletes a path outside the store, whatever an entry says. The Lua store changed in two ways. It
+reads the file again when its modification time, size or inode moved, the inode because the app's
+atomic write always leaves a new one, and it moves a bad file or one of another schema aside, where
+it used to start empty and write over it on the next copy, which would have lost the whole history
+to one bad read. `olm-fixtures` holds the Swift side over a scratch folder and a copy of the real
+history written back unchanged, and `test/cases/clipboard-store.lua` the Lua side.

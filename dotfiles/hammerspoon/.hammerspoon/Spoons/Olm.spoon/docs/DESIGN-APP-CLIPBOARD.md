@@ -40,7 +40,7 @@ The history stays in the same files, so the flip moves nothing and a flip back l
 - **Images:** `img-<ts>-<n>.png` beside it.
 - **Downscaled previews:** `prev-<ts>-<n>.png` beside it.
 - **Row thumbnails:** `thumbs/thumb-<ts>-<n>.png`.
-- **Frozen copies of files:** `files/<id>/<basename>`.
+- **Frozen copies of files:** `files/<id>/<basename>`, and a copied file's preview `files/prev-<id>.png`.
 - **Files staged for a paste into a folder:** `stage/`.
 
 The app writes every field the Lua store writes and keeps any field it does not know:
@@ -79,7 +79,7 @@ Olm's own list. The app carries only that list. The provider files stay in the L
 | `manager/readers.lua` | `Readers.swift` | `NSPasteboard` directly. File over image over url over text, the Universal Clipboard spool rule, a bare http(s) url promoted from text |
 | `manager/monitor.lua` | `Monitor.swift` | `changeCount` every 0.5 s on a timer; concealed types skipped before any read; the frontmost app's bundle id stamped. The Command and V watch becomes a listen-only `CGEventTap` |
 | `manager/store.lua`, `retention.lua` | `Store.swift` | Same order, dedupe, count and bytes policies, and the same `removeWhere` |
-| `manager/media.lua`, `preview.lua` | `Media.swift` | ImageIO for thumbnails and raster previews, Quick Look thumbnails for a pdf or an icns, and AVFoundation for a video frame and its length, so the app needs neither ffmpeg, ffprobe nor sips. Frozen versus linked, the byte budget and the file badges stay as they are |
+| `manager/media.lua`, `preview.lua` | `Media.swift` | ImageIO for thumbnails, raster previews and an icns, Core Graphics for a pdf's first page, and AVFoundation for a video frame and its length, so the app needs neither ffmpeg, ffprobe nor sips. Frozen versus linked, the byte budget and the file badges stay as they are |
 | `manager/prune.lua` | `Model.swift` | Pure, held to fixtures |
 | `manager/ui.lua` rows, `pane.lua` | `Clipboard.swift`, `Pane.swift` | Rows from the model; the preview pane drawn with the file search pane's parts |
 | `manager/session.lua` | `Session.swift` | Append Copy and Paste Next, with their four endings |
@@ -158,6 +158,16 @@ the way back: Hammerspoon's monitor starts on the next reload and reads the same
 2. **6.5b, the store and the media in Swift.** The history file read and written compatibly,
    thumbnails and previews native. Held by `olm-fixtures` over a scratch folder, which includes a
    round trip of a copy of the real file that changes nothing in it.
+   **As built, 2026-12-04.** `CBStore` in `Store.swift` reads the file fresh for every change and
+   writes it whole and atomically, sorted and pretty printed, an add following the Lua order:
+   a duplicate moves at no copy cost, a new entry has its media stored outside the read and write,
+   then the count and the frozen bytes are trimmed. `CBMedia` in `Media.swift` names every file as
+   the Lua layer does, draws a pdf's first page with Core Graphics rather than Quick Look, boxes a
+   video's frame to the edge where ffmpeg capped its width, and never deletes a path outside the
+   store. The Lua store now reads the file again when its modification time, size or inode moved,
+   and moves a bad file, or one of another schema, aside rather than starting empty and writing
+   over it, `test/cases/clipboard-store.lua`. Staging a file for a paste into a folder is 6.5d's,
+   with the paste. JSONL and SQLite were considered and turned down, `decisions/olm-standalone.md`.
 3. **6.5c, the monitor and the readers, in shadow.** The app's monitor logging what it would
    store, and the comparison. Runs a day on the side, never waited on.
 4. **6.5d, the list, the preview pane and the insertion engine.** Opened by `olm://clipboard`

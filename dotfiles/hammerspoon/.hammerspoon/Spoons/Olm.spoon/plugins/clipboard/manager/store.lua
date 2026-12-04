@@ -15,8 +15,19 @@
 --- removeEntry, taking the caller's own rule for what goes, so a slice of history is one pass
 --- and one write rather than one of each per entry. replaceText is the one way an entry's content changes
 --- after capture, so the key recompute that keeps dedupe honest lives in a single place.
+---
+--- The file has a second writer, Olm.app, which reads and writes the same history.json once it
+--- serves the clipboard and, before that, when Delete or Manage History is used in its own list,
+--- docs/DESIGN-APP-CLIPBOARD.md. So the list is read again whenever the file's modification time,
+--- size or inode has moved since this store last read or wrote it, the rule the Workspaces store
+--- follows, the inode added because the app writes atomically and so always leaves a new one. Every
+--- change here is written at once, so there is never an unwritten change for a read to drop. A file
+--- that is there and will not parse, or holds another schema, is moved aside under a stamped name
+--- rather than written over, since it is the only copy of everything copied.
 
 local S = {}
+
+local log = hs.logger.new("ClipboardStore", "info")
 
 local SCHEMA = 2 -- bump to reset an incompatible on-disk store rather than migrate
 
@@ -25,6 +36,9 @@ local accepts = nil  -- set of allowed kinds, the accept gate
 local retention = {} -- ordered list of policies run after each add, an or
 local media = nil    -- optional media layer, nil for a text only store
 local history = {}   -- newest first
+local stamp = nil    -- the file as this store last read or wrote it, see stampNow
+local loaded = false -- whether load has run, so nothing is read again before the first load
+local sealed = false -- a bad file that could not be moved aside, so nothing is written over it
 
 --------------------------------------------------------------------------------
 -- Persistence
@@ -38,11 +52,39 @@ local function ensureDirs()
   end
 end
 
+-- What the file on disk is now, its modification time, size and inode as one string, nil when it
+-- is not there.
+local function stampNow()
+  local a = cfg and cfg.storePath and hs.fs.attributes(cfg.storePath)
+  if not a then return nil end
+  return tostring(a.modification) .. "/" .. tostring(a.size) .. "/" .. tostring(a.ino)
+end
+
 --- S.save() - write the history to disk under a schema envelope, pretty printed and
 --- replacing the existing file. Public so the media layer can re-persist after a late
 --- async render mutates an entry.
 function S.save()
+  if sealed then return end
   hs.json.write({ schema = SCHEMA, items = history }, cfg.storePath, true, true)
+  stamp = stampNow()
+end
+
+-- Move the file aside under a stamped name and say where it went, so the next save starts a fresh
+-- one beside it rather than over it.
+local function setAside(why)
+  local base = cfg.storePath .. ".corrupt." .. os.date("%Y%m%d%H%M%S")
+  local aside, n = base, 1
+  while hs.fs.attributes(aside) do
+    n = n + 1
+    aside = base .. "-" .. n
+  end
+  if os.rename(cfg.storePath, aside) then
+    log.w(why .. ", so " .. cfg.storePath .. " was moved to " .. aside)
+  else
+    sealed = true
+    log.e(why .. ", and " .. cfg.storePath .. " could not be moved aside, so nothing is written over it "
+      .. "and this session's copies are lost on reload")
+  end
 end
 
 --------------------------------------------------------------------------------
@@ -74,6 +116,11 @@ local function reap()
   end
 end
 
+-- Read the file again when another writer moved it since this store last read or wrote it.
+local function refresh()
+  if loaded and stampNow() ~= stamp then S.load() end
+end
+
 --------------------------------------------------------------------------------
 -- History
 --------------------------------------------------------------------------------
@@ -86,6 +133,7 @@ function S.add(entry)
   if not accepts[entry.kind] then
     return nil
   end
+  refresh()
   -- The list's own change is the pure model's, plugins/clipboard/model.lua. A duplicate moves
   -- the entry already there to the front with the new time and keeps where it first came from.
   local model = cfg.util.model
@@ -123,6 +171,7 @@ end
 --- Accepts a foreign copy of the entry, matched by stable field, see indexOf, so a paste
 --- coming back through the chooser callback still moves.
 function S.moveToFront(entry)
+  refresh()
   if cfg.util.model.moveToFront(history, entry, os.time()) then
     S.save()
   end
@@ -145,18 +194,27 @@ end
 --- collides is dropped and the edited one kept. No media is released, because a text key can
 --- only ever collide with another text row and those carry none.
 function S.replaceText(entry, fresh)
+  refresh()
   local h = cfg.util.model.replaceText(history, entry, fresh)
   if not h then return nil end
   S.save()
   return h
 end
 
---- S.removeEntry(entry) - delete one entry and its media.
+--- S.removeEntry(entry) - delete one entry and its media. The entry may be one read before the file
+--- was read again, so it is found by its stable field when it is no longer the same table.
 function S.removeEntry(entry)
+  refresh()
+  local found = false
   for i = #history, 1, -1 do
     if history[i] == entry then
       table.remove(history, i)
+      found = true
     end
+  end
+  if not found then
+    local i = cfg.util.model.indexOf(history, entry)
+    if i then table.remove(history, i) end
   end
   if media then media.release(entry) end
   S.save()
@@ -177,6 +235,7 @@ end
 --- which is what lets an age slice, and anything else later, be policy sitting outside this
 --- file rather than another branch inside it.
 function S.removeWhere(pred)
+  refresh()
   local removed = cfg.util.model.removeWhere(history, pred)
   if media then
     for _, e in ipairs(removed) do media.release(e) end
@@ -187,6 +246,7 @@ end
 
 --- S.clear() - wipe history and all media.
 function S.clear()
+  refresh()
   if media then
     for _, e in ipairs(history) do
       media.release(e)
@@ -196,19 +256,28 @@ function S.clear()
   S.save()
 end
 
---- S.all() - the live history list, newest first.
+--- S.all() - the live history list, newest first, read again first when the file moved.
 function S.all()
+  refresh()
   return history
 end
 
---- S.load() - read history from disk, resetting on a schema mismatch.
+--- S.load() - read history from disk. No file starts empty, and a file that will not parse or holds
+--- another schema is moved aside and the history starts empty beside it.
 function S.load()
-  local data = hs.json.read(cfg.storePath)
-  if type(data) == "table" and data.schema == SCHEMA and type(data.items) == "table" then
-    history = data.items
-  else
-    history = {}
+  loaded = true
+  history = {}
+  if hs.fs.attributes(cfg.storePath) then
+    local data = hs.json.read(cfg.storePath)
+    if type(data) == "table" and data.schema == SCHEMA and type(data.items) == "table" then
+      history = data.items
+    elseif type(data) == "table" and data.schema ~= nil and data.schema ~= SCHEMA then
+      setAside("the history file holds schema " .. tostring(data.schema))
+    else
+      setAside("the history file could not be read")
+    end
   end
+  stamp = stampNow()
 
   -- Recompute every key from the entry's own content rather than trusting the value on
   -- disk, so dedupe is immune to any serialization quirk, see model.key. Then collapse
