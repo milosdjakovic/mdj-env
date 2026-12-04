@@ -1251,17 +1251,19 @@ func emMemory(_ v: Any?) -> EMMemory {
   var mem = EMMemory(n: (d["n"] as? NSNumber)?.intValue ?? 0)
   for (g, p) in d["g"] as? [String: Any] ?? [:] {
     let r = p as? [String: Any] ?? [:]
-    mem.g[g] = EMMemory.Pick(v: (r["v"] as? NSNumber)?.doubleValue, k: (r["k"] as? NSNumber)?.intValue)
+    mem.g[EMGlyph(g)] = EMMemory.Pick(v: (r["v"] as? NSNumber)?.doubleValue, k: (r["k"] as? NSNumber)?.intValue)
   }
   return mem
 }
 func emMemoryAny(_ m: EMMemory) -> [String: Any] {
-  ["n": m.n, "g": m.g.mapValues { p -> [String: Any] in
+  var g: [String: Any] = [:]
+  for (glyph, p) in m.g {
     var d: [String: Any] = [:]
     d["v"] = p.v
     d["k"] = p.k
-    return d
-  }]
+    g[glyph.string] = d
+  }
+  return ["n": m.n, "g": g]
 }
 func runEmoji(_ file: String, _ doc: [String: Any]) {
   for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
@@ -2226,6 +2228,75 @@ await runClipboardStore()
 await runClipboardReaders()
 await runClipboardList()
 await runClipboardSession()
+
+// The app's Emoji list, step 6.6c, docs/DESIGN-APP-EMOJI.md, over the spoon's own data.lua and a
+// scratch pick memory: every glyph a row in the dataset's order, the recents leading, Return pasting
+// and remembering, Copy a plain write remembering nothing, the memory read in the shapes the Lua side
+// writes, an empty g as [] among them, and a file that will not read moved aside. The real memory is
+// only read.
+func runEmojiList() async {
+  let file = "emoji list"
+  let fm = FileManager.default
+  let dir = fm.temporaryDirectory.appendingPathComponent("olm-emoji-\(getpid())")
+  try? fm.removeItem(at: dir)
+  try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+  defer { try? fm.removeItem(at: dir) }
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let data = root.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("plugins/emoji/data.lua")
+  let entries = EMData.load(data)?.entries ?? []
+  let mem = dir.appendingPathComponent("emoji/recency.json")
+  let list = Emoji(dataset: data, memory: EMMemoryFile(url: mem))
+  let level = await list.open(query: "")
+  check("the level", level.placeholder == "Search by name or keyword" && level.rowLimit == 100)
+  var rows = (try? await list.rows(Query(text: "", generation: 1)))?.rows ?? []
+  check("every glyph a row, in the dataset's order", rows.count == entries.count && rows.map(\.key) == entries.map(\.e),
+    "\(rows.count) of \(entries.count)")
+  if let first = rows.first, let e = entries.first {
+    let r = EMModel.row(e)
+    check("a row is the model's", first.title == r.title && first.subtitle == (r.subtitle ?? "") && first.icon == .emoji(e.e)
+      && first.tier == Double(r.tier) && first.keywords == (r.keywords.isEmpty ? [] : [r.keywords]), first.title)
+  }
+  check("no memory writes no file", !fm.fileExists(atPath: mem.path))
+  let pizza = "\u{1F355}", star = "\u{2B50}"
+  check("Return hides, pastes and remembers", await list.choose(Pick(key: pizza, query: "")) == [.hide, .pasteText(pizza)]
+    && EMMemoryFile.parse((try? Data(contentsOf: mem)) ?? Data())?.g[EMGlyph(pizza)] != nil)
+  _ = await list.choose(Pick(key: star, query: ""))
+  _ = await list.choose(Pick(key: star, query: ""))
+  rows = (try? await list.rows(Query(text: "", generation: 2)))?.rows ?? []
+  check("the recents lead, the most used first", rows.prefix(2).map(\.key) == [star, pizza], rows.prefix(3).map(\.key).description)
+  check("a recent glyph is listed once", rows.filter { $0.key == star }.count == 1 && rows.count == entries.count)
+  let before = try? Data(contentsOf: mem)
+  check("Copy hides and writes plainly", await list.run("copySelected", on: Pick(key: pizza, query: "")) == [.hide, .copyText(pizza)])
+  check("and remembers nothing", (try? Data(contentsOf: mem)) == before)
+  check("a glyph the dataset lacks does nothing", await list.choose(Pick(key: "nope", query: "")) == [])
+  // The other side writes, atomically, an empty g as hs.json writes it.
+  try? Data(#"{"n":9,"g":[]}"#.utf8).write(to: mem, options: .atomic)
+  rows = (try? await list.rows(Query(text: "", generation: 3)))?.rows ?? []
+  check("a write by the other side is seen, [] read as none", rows.first?.key == entries.first?.e)
+  _ = await list.choose(Pick(key: pizza, query: ""))
+  let after = EMMemoryFile.parse((try? Data(contentsOf: mem)) ?? Data())
+  check("a pick lands on top of it", after?.n == 10 && after?.g.count == 1, String(describing: after))
+  // Å the letter and Å the Ångström sign, two picks the Lua side keeps apart, kept apart here.
+  let pair = EMMemoryFile.parse(Data("{\"n\":3,\"g\":{\"\u{00C5}\":{\"v\":1,\"k\":1},\"\u{212B}\":{\"v\":1,\"k\":2}}}".utf8))
+  var stepped = pair ?? EMMemory()
+  EMModel.promote(&stepped, "\u{212B}")
+  check("canonically equal glyphs stay two picks", pair?.g.count == 2 && stepped.g.count == 2
+    && stepped.g[EMGlyph("\u{00C5}")]?.k == 1 && stepped.g[EMGlyph("\u{212B}")]?.k == 4, String(describing: stepped))
+  let back = EMMemoryFile.encode(stepped).flatMap(EMMemoryFile.parse)
+  check("and are written back as two", back?.g.count == 2 && back == stepped, String(describing: back))
+  check("a pick missing its fields is kept so", EMMemoryFile.parse(Data(#"{"n":2,"g":{"x":{}}}"#.utf8))?.g["x"] == EMMemory.Pick(v: nil, k: nil))
+  check("a wrong shape is refused", EMMemoryFile.parse(Data(#"{"n":"2"}"#.utf8)) == nil && EMMemoryFile.parse(Data(#"{"g":{"x":1}}"#.utf8)) == nil)
+  try? Data("{ not json".utf8).write(to: mem)
+  rows = (try? await list.rows(Query(text: "", generation: 4)))?.rows ?? []
+  let aside = ((try? fm.contentsOfDirectory(atPath: mem.deletingLastPathComponent().path)) ?? []).filter { $0.contains(".corrupt.") }
+  check("a file that will not read is moved aside", aside.count == 1 && !fm.fileExists(atPath: mem.path) && rows.first?.key == entries.first?.e)
+  if let real = try? Data(contentsOf: EMMemoryFile.defaultURL) {
+    check("the real memory reads", EMMemoryFile.parse(real) != nil)
+  }
+}
+await runEmojiList()
 
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {

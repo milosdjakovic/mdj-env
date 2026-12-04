@@ -41,6 +41,17 @@ public struct EMRow: Equatable, Sendable {
   public var glyph: String
 }
 
+/// A glyph as a key of the pick memory, equal only to the same bytes, as a Lua table key is. Swift
+/// calls two canonically equivalent strings equal, Å the letter and Å the Ångström sign, and a memory
+/// keyed by String would fold their picks into one and write one back where the Lua side kept two.
+public struct EMGlyph: Hashable, Sendable, ExpressibleByStringLiteral {
+  public let string: String
+  public init(_ string: String) { self.string = string }
+  public init(stringLiteral value: String) { self.string = value }
+  public static func == (a: EMGlyph, b: EMGlyph) -> Bool { a.string.utf8.elementsEqual(b.string.utf8) }
+  public func hash(into h: inout Hasher) { for b in string.utf8 { h.combine(b) } }
+}
+
 /// The pick memory, { n = tick, g = { glyph = { v = score, k = tick } } }.
 public struct EMMemory: Equatable, Sendable {
   /// A glyph's score and the tick it was last picked at, either absent as a written file may leave
@@ -54,8 +65,8 @@ public struct EMMemory: Equatable, Sendable {
     }
   }
   public var n: Int
-  public var g: [String: Pick]
-  public init(n: Int = 0, g: [String: Pick] = [:]) {
+  public var g: [EMGlyph: Pick]
+  public init(n: Int = 0, g: [EMGlyph: Pick] = [:]) {
     self.n = n
     self.g = g
   }
@@ -114,7 +125,7 @@ public enum EMModel {
   /// The glyphs that lead the empty field, the highest decayed score first, the later pick breaking a
   /// tie, at most twelve, a glyph has does not know skipped.
   public static func recent(_ mem: EMMemory, has: (String) -> Bool) -> [String] {
-    let ranked = mem.g.filter { has($0.key) }.map { (glyph: $0.key, eff: decayed($0.value, mem.n), k: $0.value.k ?? 0) }
+    let ranked = mem.g.filter { has($0.key.string) }.map { (glyph: $0.key.string, eff: decayed($0.value, mem.n), k: $0.value.k ?? 0) }
       .sorted { x, y in
         if x.eff != y.eff { return x.eff > y.eff }
         if x.k != y.k { return x.k > y.k }
@@ -129,9 +140,10 @@ public enum EMModel {
     guard !glyph.isEmpty else { return }
     mem.n += 1
     let n = mem.n
-    let v = mem.g[glyph].map { decayed($0, n) + 1 } ?? 1
-    mem.g[glyph] = EMMemory.Pick(v: v, k: n)
-    for (g, p) in mem.g where g != glyph && decayed(p, n) < pruneFloor { mem.g[g] = nil }
+    let key = EMGlyph(glyph)
+    let v = mem.g[key].map { decayed($0, n) + 1 } ?? 1
+    mem.g[key] = EMMemory.Pick(v: v, k: n)
+    for (g, p) in mem.g where g != key && decayed(p, n) < pruneFloor { mem.g[g] = nil }
   }
 
   /// The resting order, the recents first and the dataset after with them removed, as glyphs.

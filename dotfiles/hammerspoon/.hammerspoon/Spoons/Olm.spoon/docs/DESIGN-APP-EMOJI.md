@@ -102,5 +102,29 @@ answer, since a synthesized keystroke mangles a glyph outside the basic plane in
    two glyphs at tick 2 and the file holds the same.
 3. **6.6c, the list in the app.** `Emoji.swift`, opened by `olm://emoji` alone, its insert, its copy
    and its memory, the dataset in the bundle.
+   **As built, 2026-12-04.** `app/Plugins/Emoji/Emoji.swift` is the list, registered under `emoji`
+   among the app's sources, so `olm://emoji` opens it, and kept out of the launcher's natives until
+   6.6d. `app/build.sh` copies `data.lua` into `Resources/emoji/`, read once on the first open. Return
+   pastes through `Paster` and remembers the pick, Copy is the `copyText` effect, the plain write the
+   clipboard history records, and remembers nothing, both as the Lua plugin does. Command and Return
+   reaches Copy through the keys Hammerspoon already writes for the list, `emojikeys.json`.
+   `Memory.swift` is `memory.lua`'s twin, read again when the file moves, written atomically, a file
+   that will not read moved aside. One thing the Lua never had to think about: Swift calls two
+   canonically equivalent strings equal, and the dataset holds six such pairs, Å the letter and Å the
+   Ångström sign among them. So the rows are keyed by their bytes, all 5648 listed as Lua lists them,
+   and the memory's glyphs are `EMGlyph`, equal only to the same bytes, read and written through
+   `NSDictionary`, whose keys compare literally, so a pick of each is kept as two on both sides.
+   `olm-fixtures`' `runEmojiList` drives the list over the real `data.lua` and a scratch memory.
+   The trial found that Return first used the `paste` effect, the clipboard list's batch paste, which
+   leaves what it pasted on the clipboard by design, where the Lua plugin's `pasteText` puts the
+   clipboard back. Return is the `pasteText` effect now, `Paster`'s one paste with a snapshot taken
+   before the write and restored once the paste settles.
 4. **6.6d, the flip.** `emoji` leaves `hosts` and joins `serves` and the app's `natives`, so Hyper and
    J, the launcher row and `e ` open the app's list. Taking it out of `serves` is the way back.
+   **As built, 2026-12-04.** `emoji` joined `serves` in `migration.toml` and the launcher's natives in
+   `main.swift`. It stays in `hosts`, as clipboard and workspaces do, since a list the app holds as
+   its own is answered before a hosted one and the hosted entry is the way back's other half. The
+   app's keymap runs `emoji.open` itself once `serves` names emoji, `runsItself`, and Hammerspoon's
+   bridge sends its key to `olm://emoji` while the app runs, so nothing here named emoji. The config
+   golden carries the new entry, and refreshing the goldens also recorded the clipboard's `inApp`
+   flags from 6.5f into seven key fixtures, which had not been recorded again then.

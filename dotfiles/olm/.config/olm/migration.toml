@@ -22,7 +22,10 @@
 # its launcher rows, Append Copy, Paste Next and Manage History, and the capture, Hammerspoon's
 # monitor standing aside while the app runs and taking over when it quits, over the same
 # history.json. Taking it out and restarting the app is the way back.
-serves = ["fileSearch", "caffeinate", "menuSearch", "workspaces", "clipboard"]
+# The Emoji & Symbol Picker is the app's since step 6.6d on 2026-12-04, docs/DESIGN-APP-EMOJI.md, its
+# key, its launcher row and e, em and emoji, over the same data.lua and the same pick memory as
+# Hammerspoon's list. Taking it out and restarting the app is the way back.
+serves = ["fileSearch", "caffeinate", "menuSearch", "workspaces", "clipboard", "emoji"]
 
 # Whether the bridge connects to the app's socket, ~/.olm/run/bridge.sock, and serves the launcher
 # read only, step 2.2. On since step 2.3, and turning it off again is the way back.

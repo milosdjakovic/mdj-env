@@ -256,6 +256,9 @@ public enum Effect: Sendable, Equatable {
   /// Pastes each into the app in front, in turn, once the list has hidden, through OlmCore's Paster,
   /// lib/paste.lua's paste and pasteBatch, step 6.5d.
   case paste([Pasted])
+  /// Pastes the text into the app in front once the list has hidden and puts the clipboard back
+  /// once the paste settles, lib/paste.lua's pasteText, the emoji picker's insert, step 6.6c.
+  case pasteText(String)
   /// Puts it on the clipboard and pastes nothing, lib/paste.lua's writeClipboard.
   case copy(Pasted)
 }

@@ -2628,3 +2628,49 @@ where no storage is handed in. A file that will not read is moved aside, the wor
 clipboard stores' rule. Rejected: writing the file on every load whether or not it moved, which
 would race the app's writes; and dropping the setting after the move, which would make the way back
 before 6.6b lose the memory. On this machine two glyphs at tick 2 moved and match.
+
+**2026-12-04 17:00, 6.6c, the emoji list in the app.** Milos said go ahead. `Emoji.swift` under
+`olm://emoji`, the dataset copied into the bundle, Return pasting through `Paster` with the clipboard
+put back, Copy the plain `copyText` write the history records, both as the Lua plugin does. Found on
+the way: Swift's `String` equality is canonical equivalence, and `data.lua` holds six canonically
+equal pairs, Å the letter and Å the Ångström sign among them, so a glyph dictionary keyed by String
+listed 5642 rows where Lua lists 5648, and a memory keyed so would fold two picks into one and write
+one back over the Lua side's two. Rows are keyed by bytes and the memory by `EMGlyph`, equal only to
+the same bytes, read and written through `NSDictionary`. Rejected: dropping the pairs from the
+dataset, which would lose a symbol Hammerspoon's list shows.
+
+**2026-12-04 17:13, the 6.6c trial, first round.** Run by Claude with Milos's go-ahead, in a TextEdit
+file in the scratchpad. The list opened with the two remembered glyphs first and the bar reading
+Insert and Copy. Opened by a plain `open olm://emoji` the app came to the front and kept it after
+hiding, so the paste landed nowhere; Hammerspoon opens these URLs in the background, and opened so
+the glyph landed and the pick was remembered. Found: Return used the `paste` effect, the clipboard
+list's batch paste, which leaves its entry on the clipboard by design, so the glyph stayed there,
+marked, where the Lua plugin's `pasteText` puts the clipboard back. Fixed with a `pasteText` effect,
+`Paster`'s single paste with a snapshot restored once it settles. Two genuine copies Milos made
+meanwhile are in the history and were left there, the clipboard put back to the latest of them,
+marked, and the pick memory to its state before the trial.
+
+**2026-12-04 17:21, the 6.6c trial, second round.** Run by Claude with Milos's go-ahead, the list opened
+in the background as Hammerspoon opens it. Return on pizza pasted 🍕 into TextEdit, the clipboard was
+back to Milos's text once the paste settled, the history unchanged, and the pick remembered. Command and
+Return on star put ⭐ on the clipboard unmarked, recorded by the history with TextEdit as its source,
+the memory unchanged, and focus back on TextEdit. The guard stopped one attempt before its first key
+when Milos was in another app. The ⭐ entry was taken out of the history, the clipboard put back marked
+and the pick memory restored to its state before the trial.
+
+**2026-12-04 17:27, 6.6d, emoji served by Olm.app.** Milos said proceed. `emoji` joined
+`migration.toml`'s serves and the app's natives, kept in hosts as clipboard and workspaces are, the
+generic key path, `runsItself` and the bridge's served key, needing no emoji of its own. Taking it
+out of serves and restarting the app is the way back. Refreshing the goldens also recorded 6.5f's
+clipboard `inApp` flags into seven key fixtures, left unrecorded by that commit, which the dry
+gate's replay had tolerated.
+
+**2026-12-04 17:43, 6.6d tried by Claude.** Milos asked Claude to run it, in the scratchpad's TextEdit
+file. Hyper and J, posted as the four modifiers kanata sends, opened Olm.app's list with TextEdit
+still in front. Return on heart pasted ❤️ with the clipboard back and marked, the history unchanged
+and the pick remembered. Command and Return on check put ✔️ on the clipboard unmarked, recorded from
+TextEdit, the memory unchanged. In the launcher `e smile` handed over in place to the app's list,
+the share's handOvers naming emoji for e, em and emoji, and choosing the Emoji & Symbol Picker row
+opened it in place with ❤️ leading. One slip of the driver's own: Return on "symbol" chose SF Symbols,
+ranked first, and launched it, quit again at once. The ✔️ entry, the clipboard and the pick memory
+were put back.

@@ -63,6 +63,10 @@ cp "$here/Olm.icns" "$stage/Contents/Resources/Olm.icns"
 # Not in MacOS, whose Olm differs from olm only in case and this file system ignores case.
 mkdir -p "$stage/Contents/Resources/bin"
 cp "$scratch/release/olm-cli" "$stage/Contents/Resources/bin/olm"
+# The emoji picker's dataset, the spoon's own data.lua, read by the app's reader of its fixed shape,
+# so the app never reaches into the spoon at runtime, docs/DESIGN-APP-EMOJI.md.
+mkdir -p "$stage/Contents/Resources/emoji"
+cp "$here/../plugins/emoji/data.lua" "$stage/Contents/Resources/emoji/data.lua"
 # OlmPluginKit's source, compiled into every external plugin the app builds, docs/DESIGN-APP-PLUGINS.md.
 cp "$here/PluginKit/OlmPluginKit.swift" "$stage/Contents/Resources/OlmPluginKit.swift"
 # Olm's core plugins, built into the app, each declaring its page in Olm Settings in an olm-plugin.json

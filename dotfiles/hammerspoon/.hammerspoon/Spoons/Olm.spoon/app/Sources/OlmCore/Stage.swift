@@ -1199,6 +1199,7 @@ public final class Stage {
         apply(status: status)
       // Pasted once the list has hidden, the hide above applied first, step 6.5d.
       case .paste(let items): Paster.shared.paste(items)
+      case .pasteText(let text): Paster.shared.paste(.text(text), restoreTo: Paster.shared.snapshot())
       case .copy(let item): Paster.shared.write(item)
       }
     }

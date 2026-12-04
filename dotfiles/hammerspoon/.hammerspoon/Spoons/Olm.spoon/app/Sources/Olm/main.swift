@@ -31,6 +31,7 @@ import OlmLauncher
 import OlmCore
 import WorkspacesPlugin
 import ClipboardPlugin
+import EmojiPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -388,8 +389,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let clipboard = Clipboard(cache: context.cache, notify: { [bridge] text in
       _ = try? await bridge.request("notify", .object(["text": .string(text)]))
     }, accumulator: { await MainActor.run { session.accumulator() } })
+    // The Emoji & Symbol Picker, step 6.6c, docs/DESIGN-APP-EMOJI.md, the dataset the bundle carries
+    // and the pick memory Hammerspoon's list shares, its key, its launcher row and e, em and emoji
+    // opening it here once migration.toml's serves names emoji, step 6.6d.
+    let emoji = Emoji(dataset: context.resources.appendingPathComponent("emoji/data.lua"))
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
-      menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard]
+      menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
@@ -412,7 +417,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       await MainActor.run { CatalogCompare.shadow?.settled(query: query, keys: keys, status: answer.status, claimed: claimed) }
     }
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
-      shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard]
+      shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,
