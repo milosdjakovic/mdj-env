@@ -53,22 +53,9 @@ obj._rowOf = nil             -- glyph string -> its row, built once per load, se
 local providerPath = debug.getinfo(1, "S").source:sub(2):match("(.*/)")
 local dataPath = providerPath .. "../data.lua"
 
--- How many of your most-used glyphs lead the empty browse view, ranked by the decaying
--- score below. Kept small so the recents sit at the top without pushing the browse list
--- far down, and small enough that rendering their icons is trivial next to the presentation's
--- rowLimit.
-local RECENTS_MAX = 12
-
--- The recency memory is a decaying score, not a raw count, so a stale favorite can be
--- dethroned by a fresh one within reasonable use rather than never. On each pick the
--- glyph's score becomes score * DECAY ^ (picks since it was last touched) + 1, so a glyph
--- picked constantly converges to the geometric limit 1 / (1 - DECAY), which is the natural
--- ceiling. DECAY 0.9 sets that ceiling at 10, and a glyph left unused loses about a tenth
--- of its standing per pick of anything else. An entry whose decayed score falls below
--- PRUNE_FLOOR is dropped, so the memory stays tiny. The score is computed lazily from the
--- global pick tick, so a pick is one multiply and one add and never rewrites other rows.
-local DECAY = 0.9
-local PRUNE_FLOOR = 0.05
+-- The pure half, the row build and the pick memory's arithmetic, shared with Olm.app's port,
+-- step 6.6a of docs/PLAN-STANDALONE.md. RECENTS_MAX, DECAY and PRUNE_FLOOR live there.
+local model = assert(loadfile(providerPath .. "../model.lua"))()
 
 -- The hs.settings key holding the pick memory, persisted like the launcher's timeline so a
 -- favorite survives a reload and a reboot.
@@ -122,21 +109,8 @@ end
 --- current tick on read, so no write is needed to rank them, and a glyph absent from the
 --- current dataset is skipped so the list is always renderable.
 function obj:_recentGlyphs()
-  local n = self._recency.n or 0
-  local ranked = {}
-  for glyph, rec in pairs(self._recency.g) do
-    if self._byGlyph[glyph] then
-      local eff = (rec.v or 0) * (DECAY ^ (n - (rec.k or 0)))
-      ranked[#ranked + 1] = { glyph = glyph, eff = eff, k = rec.k or 0 }
-    end
-  end
-  table.sort(ranked, function(x, y)
-    if x.eff ~= y.eff then return x.eff > y.eff end
-    return x.k > y.k
-  end)
-  local out = {}
-  for i = 1, math.min(RECENTS_MAX, #ranked) do out[#out + 1] = ranked[i].glyph end
-  return out
+  local byGlyph = self._byGlyph
+  return model.recent(self._recency, function(glyph) return byGlyph[glyph] ~= nil end)
 end
 
 --- Emoji.hammerspoon:_promote(glyph)
@@ -148,71 +122,8 @@ end
 --- entry whose decayed score has fallen below PRUNE_FLOOR is dropped so the table stays tiny.
 function obj:_promote(glyph)
   if not glyph or glyph == "" then return end
-  local mem = self._recency
-  local n = (mem.n or 0) + 1
-  mem.n = n
-  local rec = mem.g[glyph]
-  if rec then
-    rec.v = (rec.v or 0) * (DECAY ^ (n - (rec.k or 0))) + 1
-  else
-    rec = { v = 1, k = n }
-    mem.g[glyph] = rec
-  end
-  rec.k = n
-  for g, r in pairs(mem.g) do
-    if g ~= glyph and (r.v or 0) * (DECAY ^ (n - (r.k or 0))) < PRUNE_FLOOR then
-      mem.g[g] = nil
-    end
-  end
-  hs.settings.set(RECENCY_KEY, mem)
-end
-
--- An emoji's shortcode aliases, each a further name of the row, since a shortcode is what a
--- person types as the emoji's name, grin for the beaming face. They are matched at the name's
--- own levels, so an exact alias leads a glyph whose name only starts with it. A symbol has no
--- shortcodes, its a field is a synonym line or its category, which stay keywords.
-local function aliasesOf(entry)
-  local out = {}
-  if entry.t ~= "e" then return out end
-  for alias in (entry.a or ""):gmatch("%S+") do out[#out + 1] = alias end
-  return out
-end
-
--- The words the generator folded into k after the name and, for an emoji, after its aliases,
--- which are names rather than keywords, so tags and category for an emoji, and the category word
--- and hand added synonyms for a symbol, as comma separated phrases. data.lua keeps them only
--- inside k, lowered, with the name and the aliases in front, so they are read back from there
--- rather than regenerated. Each word is its own phrase, except that an ampersand joins its
--- neighbours into one, so a category like smileys & emotion stays one phrase and its words can be
--- typed run together. A word repeated is kept once.
-local function keywordsOf(entry)
-  local k = entry.k or ""
-  local name = (entry.n or ""):lower() .. " "
-  if k:sub(1, #name) == name then k = k:sub(#name + 1) end
-  if entry.t == "e" and entry.a and entry.a ~= "" then
-    local aliases = entry.a:lower() .. " "
-    if k:sub(1, #aliases) == aliases then k = k:sub(#aliases + 1) end
-  end
-  local phrases, join = {}, false
-  for w in k:gmatch("%S+") do
-    if w == "&" and #phrases > 0 then
-      phrases[#phrases] = phrases[#phrases] .. " &"
-      join = true
-    elseif join then
-      phrases[#phrases] = phrases[#phrases] .. " " .. w
-      join = false
-    else
-      phrases[#phrases + 1] = w
-    end
-  end
-  local out, seen = {}, {}
-  for _, ph in ipairs(phrases) do
-    if not seen[ph] then
-      seen[ph] = true
-      out[#out + 1] = ph
-    end
-  end
-  return table.concat(out, ", ")
+  model.promote(self._recency, glyph)
+  hs.settings.set(RECENCY_KEY, self._recency)
 end
 
 -- One entry to a chooser row, built once per load and kept, since the supplier hands every
@@ -229,15 +140,7 @@ end
 function obj:_rowFor(entry)
   local row = self._rowOf[entry.e]
   if row then return row end
-  row = {
-    title = entry.n,
-    subTitle = entry.a,
-    names = aliasesOf(entry),
-    keywords = keywordsOf(entry),
-    tier = entry.t == "e" and 0 or 1,
-    icon = { emoji = entry.e },
-    item = entry.e,
-  }
+  row = model.row(entry)
   self._rowOf[entry.e] = row
   return row
 end

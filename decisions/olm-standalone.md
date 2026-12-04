@@ -2604,3 +2604,17 @@ share's. That is the question the actions pane already asked, so `ClipboardPrune
 reaches the bar too, and it is asked of the level rather than a row because the Lua live label is
 the context's. Rejected: a `returnLabel` field on `Level`, a second answer to a question the
 source already answered. Seen in the app, Delete on the page and Paste on the list.
+
+**2026-12-04 16:15, 6.6 designed and 6.6a built, emoji.** Milos said go ahead with 6.6.
+`docs/DESIGN-APP-EMOJI.md`. Three calls. The app reads the same `data.lua`, copied into the bundle,
+with a reader of the generator's fixed line shape, held to Lua's own loader by a count and an FNV-1a
+digest over every entry. Rejected: a JSON copy written beside it by `regenerate.sh`, two artifacts
+of one dataset that drift, and reading the spoon's file at runtime, which ties Olm.app to where
+Hammerspoon's files live. The pick memory moves from `hs.settings`' `emojiRecency` into
+`~/.olm/data/emoji/recency.json`, read and written by both sides, as the clipboard's history is, so
+a favourite survives the flip and the way back. Rejected: a memory per side, which splits one
+person's habits at the flip. The facade's macos and custom backends are not carried, since the root
+wires none and the key has only ever opened Olm's list, left for Milos's review with the clipboard's
+reveal providers. 6.6a moved the pure half into `plugins/emoji/model.lua`, 287 recorded cases that
+the dry gate replays and `EMModel` and `EMData` pass. `recent` now breaks a tie of score and tick by
+the glyph's bytes on both sides, where the Lua left it to the sort.

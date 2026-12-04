@@ -75,6 +75,9 @@ let package = Package(
     // step 6.5a, the store and the media, 6.5b, the readers and the monitor in shadow, 6.5c, and the
     // list, its preview pane and the paste, 6.5d.
     .target(name: "ClipboardPlugin", dependencies: ["OlmKit"], path: "Plugins/Clipboard"),
+    // Emoji, the port of plugins/emoji, docs/DESIGN-APP-EMOJI.md. Its pure half and the reader of
+    // data.lua, step 6.6a.
+    .target(name: "EmojiPlugin", path: "Plugins/Emoji"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
@@ -82,7 +85,7 @@ let package = Package(
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",
-      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "OlmLauncher", "OlmConfig", "OlmKeys"],
+      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "OlmLauncher", "OlmConfig", "OlmKeys"],
       path: "Sources/olm-fixtures", swiftSettings: v5),
     // The bridge checked over a socket of its own, a fake Hammerspoon answering it.
     .executableTarget(name: "olm-bridge-check", dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings"],

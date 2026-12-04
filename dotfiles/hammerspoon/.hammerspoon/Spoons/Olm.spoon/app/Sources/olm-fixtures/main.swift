@@ -19,6 +19,7 @@ import KeepAwakePlugin
 import MenuSearchPlugin
 import WorkspacesPlugin
 import ClipboardPlugin
+import EmojiPlugin
 import OlmLauncher
 import OlmConfig
 import OlmKeys
@@ -1231,6 +1232,86 @@ func runClipboard(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+// emoji.model, the Emoji picker's pure half and the reader of data.lua, EMModel and EMData against
+// what plugins/emoji/model.lua and Lua's own loader answered when test/emoji-record.lua recorded it,
+// docs/DESIGN-APP-EMOJI.md. The dataset case reads the spoon's data.lua with the app's reader.
+func emEntry(_ v: Any?) -> EMEntry {
+  let d = v as? [String: Any] ?? [:]
+  return EMEntry(e: d["e"] as? String ?? "", n: d["n"] as? String ?? "", a: d["a"] as? String, k: d["k"] as? String,
+    t: d["t"] as? String ?? "")
+}
+func emEntryAny(_ e: EMEntry) -> [String: Any] {
+  var d: [String: Any] = ["e": e.e, "n": e.n, "t": e.t]
+  d["a"] = e.a
+  d["k"] = e.k
+  return d
+}
+func emMemory(_ v: Any?) -> EMMemory {
+  let d = v as? [String: Any] ?? [:]
+  var mem = EMMemory(n: (d["n"] as? NSNumber)?.intValue ?? 0)
+  for (g, p) in d["g"] as? [String: Any] ?? [:] {
+    let r = p as? [String: Any] ?? [:]
+    mem.g[g] = EMMemory.Pick(v: (r["v"] as? NSNumber)?.doubleValue, k: (r["k"] as? NSNumber)?.intValue)
+  }
+  return mem
+}
+func emMemoryAny(_ m: EMMemory) -> [String: Any] {
+  ["n": m.n, "g": m.g.mapValues { p -> [String: Any] in
+    var d: [String: Any] = [:]
+    d["v"] = p.v
+    d["k"] = p.k
+    return d
+  }]
+}
+func runEmoji(_ file: String, _ doc: [String: Any]) {
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    var got: Any?
+    switch kind {
+    case "row":
+      let r = EMModel.row(emEntry(c["entry"]))
+      var d: [String: Any] = ["title": r.title, "names": r.names, "keywords": r.keywords, "tier": r.tier,
+        "icon": ["emoji": r.glyph], "item": r.glyph]
+      d["subTitle"] = r.subtitle
+      got = d
+    case "keywords":
+      let e = emEntry(c["entry"])
+      got = ["keywords": EMModel.keywords(e), "names": EMModel.aliases(e)] as [String: Any]
+    case "memory":
+      var mem = emMemory(c["start"])
+      let known = Set(c["known"] as? [String] ?? [])
+      var steps: [Any] = []
+      for g in c["picks"] as? [String] ?? [] {
+        EMModel.promote(&mem, g)
+        steps.append(["mem": emMemoryAny(mem), "recent": EMModel.recent(mem) { known.contains($0) }] as [String: Any])
+      }
+      got = steps
+    case "order":
+      got = EMModel.order((c["data"] as? [Any] ?? []).map(emEntry), emMemory(c["mem"]))
+    case "dataset":
+      let spoon = root.deletingLastPathComponent().deletingLastPathComponent()
+      guard let read = EMData.load(spoon.appendingPathComponent(c["path"] as? String ?? "")) else {
+        fail(file, name, "the dataset will not read"); continue
+      }
+      if read.skipped != 0 { fail(file, name, "\(read.skipped) line(s) skipped"); continue }
+      got = ["count": read.entries.count, "digest": EMModel.digest(read.entries),
+        "first": read.entries.first.map(emEntryAny) as Any, "last": read.entries.last.map(emEntryAny) as Any] as [String: Any]
+    case "reader":
+      let read = EMData.parse(c["text"] as? String ?? "")
+      let skipped = (c["skipped"] as? NSNumber)?.intValue ?? 0
+      if read.skipped != skipped { fail(file, name, "skipped \(read.skipped), wanted \(skipped)"); continue }
+      got = read.entries.map(emEntryAny)
+    default:
+      skippedKinds.insert("emoji " + kind)
+      continue
+    }
+    if wsSame(got, c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(got))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
 let runners: [String: (String, [String: Any]) -> Void] = [
   "calls": runCalls,
   "windowsize.rows": runWindowSize,
@@ -1241,6 +1322,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "menusearch.rows": runMenuSearch,
   "workspaces.model": runWorkspaces,
   "clipboard.model": runClipboard,
+  "emoji.model": runEmoji,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,

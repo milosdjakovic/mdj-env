@@ -661,6 +661,45 @@ local function runClipboard(case)
   return {}
 end
 
+-- emoji.model, the Emoji picker's pure half, replayed against plugins/emoji/model.lua as
+-- test/emoji-record.lua recorded it, docs/DESIGN-APP-EMOJI.md.
+local emModel = assert(loadfile(spoon .. "plugins/emoji/model.lua"))()
+local function runEmoji(case)
+  local c = plain(case)
+  local got
+  if c.kind == "row" then got = emModel.row(c.entry)
+  elseif c.kind == "keywords" then got = { keywords = emModel.keywords(c.entry), names = emModel.aliases(c.entry) }
+  elseif c.kind == "memory" then
+    local mem, set, steps = c.start, {}, {}
+    for _, g in ipairs(c.known) do set[g] = true end
+    for _, g in ipairs(c.picks) do
+      emModel.promote(mem, g)
+      steps[#steps + 1] = { mem = plain(mem), recent = emModel.recent(mem, function(x) return set[x] == true end) }
+    end
+    got = steps
+  elseif c.kind == "order" then got = emModel.order(c.data, c.mem)
+  elseif c.kind == "dataset" then
+    local data = assert(loadfile(spoon .. c.path))()
+    got = { count = #data, digest = emModel.digest(data), first = data[1], last = data[#data] }
+  elseif c.kind == "reader" then
+    local ok, read = pcall(function() return assert(load(c.text))() end)
+    if not ok then
+      local kept = {}
+      for line in c.text:gmatch("[^\n]+") do
+        local f = load("return " .. line:gsub(",$", ""))
+        local okLine, entry = pcall(function() return f and f() end)
+        if okLine and type(entry) == "table" then kept[#kept + 1] = entry end
+      end
+      read = kept
+    end
+    got = read
+  else return { "unknown kind " .. tostring(c.kind) } end
+  if not near(got, c.expect) then
+    return { c.kind .. " " .. tostring(c.name) .. ", wanted " .. show(case.expect) .. ", got " .. show(got) }
+  end
+  return {}
+end
+
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
 local typedSources = assert(loadfile(here .. "typedrows-sources.lua"))()
@@ -738,6 +777,7 @@ local KINDS = {
   ["menusearch.rows"] = runMenuSearch,
   ["workspaces.model"] = runWorkspaces,
   ["clipboard.model"] = runClipboard,
+  ["emoji.model"] = runEmoji,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,
