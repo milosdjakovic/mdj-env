@@ -2284,6 +2284,104 @@ await runClipboardSession()
 // and remembering, Copy a plain write remembering nothing, the memory read in the shapes the Lua side
 // writes, an empty g as [] among them, and a file that will not read moved aside. The real memory is
 // only read.
+// The Input Sources list in the app, step 6.8c, docs/DESIGN-APP-INPUT-SOURCES.md, driven over a
+// stand-in for Text Input Sources and a scratch order file: the rows and their order, the ring on the
+// source in use, Return switching and remembering, Previous Input Source, and the order file read
+// again when Hammerspoon's side replaced it, an unreadable one moved aside.
+actor ISFakeSystem: ISSystem {
+  var layouts: (ids: [String], names: [String])
+  var methods: (ids: [String], names: [String])
+  var current: String?
+  var refused: Set<String> = []
+  var selected: [String] = []
+  init(layouts: (ids: [String], names: [String]), methods: (ids: [String], names: [String]), current: String?) {
+    self.layouts = layouts
+    self.methods = methods
+    self.current = current
+  }
+  func enabled() async -> (layouts: (ids: [String], names: [String]), methods: (ids: [String], names: [String]), current: String?) {
+    (layouts, methods, current)
+  }
+  func select(_ id: String) async -> Bool {
+    guard !refused.contains(id) else { return false }
+    selected.append(id)
+    current = id
+    return true
+  }
+  func refuse(_ id: String) { refused.insert(id) }
+  func clear() {
+    layouts = ([], [])
+    methods = ([], [])
+    current = nil
+  }
+}
+actor ISSaid {
+  var lines: [String] = []
+  func add(_ s: String) { lines.append(s) }
+}
+
+func runInputSourcesList() async {
+  let file = "input sources list"
+  let fm = FileManager.default
+  let dir = fm.temporaryDirectory.appendingPathComponent("olm-inputsources-\(getpid())")
+  try? fm.removeItem(at: dir)
+  try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+  defer { try? fm.removeItem(at: dir) }
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let url = dir.appendingPathComponent("inputsources/recency.json")
+  func onDisk() -> [String]? { (try? Data(contentsOf: url)).flatMap(ISOrderFile.parse) }
+  let sys = ISFakeSystem(layouts: (["abc", "sr-latn", "sr"], ["ABC", "Serbian - Latin", "Serbian"]),
+    methods: (["pinyin"], ["Pinyin - Simplified"]), current: "sr")
+  let said = ISSaid()
+  let list = InputSources(system: sys, order: ISOrderFile(url: url), notify: { await said.add($0) })
+  let level = await list.open(query: "")
+  check("the level", level.placeholder == "Search input sources" && level.fit)
+  var rows = (try? await list.rows(Query(text: "", generation: 1)))?.rows ?? []
+  check("the source in use first, the rest as enabled", rows.map(\.key) == ["sr", "abc", "sr-latn", "pinyin"], "\(rows.map(\.key))")
+  check("the source in use wears the ring and says In use", rows.first?.icon == .symbol("circle.inset.filled")
+    && rows.first?.subtitle == "In use")
+  check("a layout and a method wear their own symbols", rows[1].icon == .symbol("character.textbox")
+    && rows[1].subtitle == "Keyboard layout" && rows[3].icon == .symbol("character.bubble") && rows[3].subtitle == "Input method")
+  check("opening touched the source in use into the file", onDisk() == ["sr"], "\(String(describing: onDisk()))")
+  check("Return switches and hides", await list.choose(Pick(key: "pinyin", query: "")) == [.hide])
+  check("and remembers", onDisk() == ["pinyin", "sr"], "\(String(describing: onDisk()))")
+  _ = await list.open(query: "")
+  rows = (try? await list.rows(Query(text: "", generation: 2)))?.rows ?? []
+  check("the order follows use", rows.map(\.key) == ["pinyin", "sr", "abc", "sr-latn"], "\(rows.map(\.key))")
+  check("a key no row has does nothing", await list.choose(Pick(key: "elsewhere", query: "")) == [])
+  await sys.refuse("abc")
+  _ = await list.choose(Pick(key: "abc", query: ""))
+  check("a switch the system refused is not remembered", onDisk()?.first == "pinyin")
+  check("Previous Input Source switches to the one before", await list.previous())
+  let lines = await said.lines
+  check("and says its name", lines == ["Serbian"] && onDisk()?.prefix(2) == ["sr", "pinyin"], "\(lines)")
+  // Hammerspoon's side replacing the file, atomically, a new inode.
+  let other = dir.appendingPathComponent("other.json")
+  try? JSONSerialization.data(withJSONObject: ["sr-latn", "abc"]).write(to: other)
+  _ = try? fm.replaceItemAt(url, withItemAt: other)
+  await sys.clear()
+  let sys2 = ISFakeSystem(layouts: (["abc", "sr-latn", "sr"], ["ABC", "Serbian - Latin", "Serbian"]), methods: ([], []), current: nil)
+  let list2 = InputSources(system: sys2, order: ISOrderFile(url: url))
+  _ = await list2.open(query: "")
+  rows = (try? await list2.rows(Query(text: "", generation: 3)))?.rows ?? []
+  check("the other side's order is read", rows.map(\.key) == ["sr-latn", "abc", "sr"], "\(rows.map(\.key))")
+  check("with none in use none wears the ring", !rows.contains { $0.icon == .symbol("circle.inset.filled") })
+  check("Previous with none in use goes to the second", await list2.previous() && onDisk()?.first == "abc")
+  _ = await list.open(query: "")
+  rows = (try? await list.rows(Query(text: "", generation: 4)))?.rows ?? []
+  check("none enabled is one inert row", rows.count == 1 && rows[0].inert && rows[0].title == "No input sources")
+  check("and Previous does nothing", !(await list.previous()))
+  try? Data("{ not json".utf8).write(to: url)
+  check("an unreadable file is an empty order", ISOrderFile(url: url).read() == [])
+  let aside = ((try? fm.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)) ?? [])
+    .filter { $0.hasPrefix("recency.json.corrupt.") }
+  check("and is moved aside", aside.count == 1 && !fm.fileExists(atPath: url.path), "\(aside)")
+  check("an empty object or list is an empty order", ISOrderFile.parse(Data("{}".utf8)) == []
+    && ISOrderFile.parse(Data("[]".utf8)) == [] && ISOrderFile.parse(Data("[1]".utf8)) == nil)
+}
+
 func runEmojiList() async {
   let file = "emoji list"
   let fm = FileManager.default
@@ -2347,6 +2445,7 @@ func runEmojiList() async {
   }
 }
 await runEmojiList()
+await runInputSourcesList()
 
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {

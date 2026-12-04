@@ -32,6 +32,7 @@ import OlmCore
 import WorkspacesPlugin
 import ClipboardPlugin
 import EmojiPlugin
+import InputSourcesPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -96,6 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var clipboardMonitor: CBMonitor?
   // Append Copy and Paste Next, step 6.5e, opened by olm://clipboard?do= until the flip.
   private var clipboardSession: CBSession?
+  private var inputSources: InputSources?
   // The window manager run here once windowsInApp is on, step 6.3b, its refusals in the same log.
   private lazy var windowRun = WindowRun(shadow: windowShadow)
   /// The window manager's settings as Olm's settings share holds them, by each setting's key.
@@ -393,6 +395,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // and the pick memory Hammerspoon's list shares, its key, its launcher row and e, em and emoji
     // opening it here once migration.toml's serves names emoji, step 6.6d.
     let emoji = Emoji(dataset: context.resources.appendingPathComponent("emoji/data.lua"))
+    // Input Sources, step 6.8c, docs/DESIGN-APP-INPUT-SOURCES.md, Text Input Sources and the order
+    // Hammerspoon's list shares, Previous Input Source's name said on Hammerspoon's toast until stage 8.
+    let inputSources = InputSources(notify: { [bridge] text in
+      do {
+        _ = try await bridge.request("notify", .object(["text": .string(text)]))
+      } catch {
+        NSLog("Olm input sources: %@ was not said on the toast, %@", text, String(describing: error))
+      }
+    })
+    self.inputSources = inputSources
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
@@ -417,7 +429,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       await MainActor.run { CatalogCompare.shadow?.settled(query: query, keys: keys, status: answer.status, claimed: claimed) }
     }
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
-      shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji]
+      shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
+      InputSources.id: inputSources]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,
@@ -837,6 +850,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case "manageHistory":
           if let source = sources[Clipboard.id] { stage.open(source, query: "", screen: item("screen"), push: "prune") }
         default: NSLog("Olm clipboard: no action %@", act)
+        }
+      } else if url.host == InputSources.id, item("do") == "previous" {
+        // Previous Input Source, step 6.8c, its launcher row run here.
+        let sources = inputSources
+        Task { await sources?.previous() }
+      } else if let host = url.host, let source = sources[host], item("cycle") == "1" {
+        // A cycle key of a list the app holds as its own, step 6.8c, the list shown bare as a hosted
+        // one is, and a further press while it is up stepping it.
+        if stage.cycling(host) {
+          stage.verb(host, "cycleStep")
+        } else {
+          let idle = (Self.savedValues()["cycleIdle"] as? NSNumber)?.doubleValue ?? 0.8
+          stage.expectCycle(host)
+          stage.open(source, query: "", screen: item("screen"), cycle: idle)
         }
       } else if url.host == "tool", let name = item("name") {
         // A tool's own key, step 3.8, its hosted list asked of the Lua side first and then opened.

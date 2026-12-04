@@ -74,6 +74,17 @@ Hammerspoon.
    Input Sources, Return switching and touching the order, Previous Input Source under
    `olm://inputsources?do=previous`, and the generic `olm://<tool>` path taking `cycle=1`, so a list
    of the app's own cycles as a hosted one does.
+   **As built, 2026-12-04.** `app/Plugins/InputSources/InputSources.swift` reads through `ISSystem`,
+   `ISTextInput` on a live Mac, the enabled keyboard sources a person can select split by type as
+   `hs.keycodes` splits them, and `Order.swift`'s `ISOrderFile` is the file store's twin, written
+   atomically, a file that will not read moved aside, a missing one an empty order since only the
+   Lua side seeds it. The sources are read on each open, the one in use touched first, as the Lua
+   read does. The ring is the actions pane's `circle.inset.filled`, the other rows the manifest's
+   `character.textbox` and `character.bubble`. Previous says the name through Hammerspoon's toast
+   until stage 8, as clipboard does, and a toast that fails is logged rather than dropped.
+   `Stage.cycling` answers whether a tool's cycle is up, so a further press steps it. Twenty
+   checks in `olm-fixtures`' `runInputSourcesList` over a stand-in system, among them a switch the
+   system refused not being remembered and the other side's file read again.
 4. **6.8d, the flip.** `inputsources` joins `serves` and the app's natives, the app running its cycle
    key and Previous Input Source itself while it serves, as it runs a served tool's open key, and
    Hammerspoon's bridge sending both to the app while it runs. Taking it out of `serves` is the way

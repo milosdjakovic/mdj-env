@@ -1561,6 +1561,12 @@ public final class Stage {
   // MARK: The cycle, step 3.9
 
   /// Told before a cycle key's list is opened, so a further press heard while it opens is owed to it.
+  /// Whether the tool's list is up in a cycle, so a further press of its cycle key steps it rather
+  /// than opening it again, asked by the app for a list of its own, step 6.8c.
+  public func cycling(_ tool: String) -> Bool {
+    cycleIdle != nil && shown == tool.lowercased()
+  }
+
   public func expectCycle(_ tool: String) {
     expectedCycle = tool.lowercased()
     cycleSteps = 1

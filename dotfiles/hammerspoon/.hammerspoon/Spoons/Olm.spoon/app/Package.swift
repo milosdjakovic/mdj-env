@@ -79,12 +79,14 @@ let package = Package(
     // data.lua, step 6.6a, and its list, its pick memory and its paste, step 6.6c.
     .target(name: "EmojiPlugin", dependencies: ["OlmKit"], path: "Plugins/Emoji"),
     // Input Sources, the port of plugins/inputsources, docs/DESIGN-APP-INPUT-SOURCES.md. Its pure half
-    // and lib/recency's order, step 6.8a.
-    .target(name: "InputSourcesPlugin", dependencies: ["OlmKit"], path: "Plugins/InputSources"),
+    // and lib/recency's order, step 6.8a, and the list over Text Input Sources, step 6.8c.
+    .target(name: "InputSourcesPlugin", dependencies: ["OlmKit"], path: "Plugins/InputSources",
+      linkerSettings: [.linkedFramework("Carbon")]),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
-        "FileSearchPlugin", "BrowserSwitcherPlugin", "KeepAwakePlugin", "MenuSearchPlugin", "ClipboardPlugin", "EmojiPlugin"],
+        "FileSearchPlugin", "BrowserSwitcherPlugin", "KeepAwakePlugin", "MenuSearchPlugin", "ClipboardPlugin", "EmojiPlugin",
+        "InputSourcesPlugin"],
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",
