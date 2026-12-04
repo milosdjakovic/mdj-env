@@ -120,6 +120,41 @@ bare()
 eq(#started + #posted, 0, "with no Lua run to fall back on, a quit app's key does nothing")
 hs.application = nil
 
+-- An action a served tool's descriptor says inApp, step 6.5f, sent to the running app as
+-- olm://<tool>?do=<action> and run here while it is not, and a tool's capture standing aside only
+-- while the app serves it and runs.
+do
+  local c = fresh({ pieces = { olmapp = "on" }, deps = deps, app = APP, serves = { "fileSearch", "clipboard" } })
+  local up = false
+  hs.application = { applicationsForBundleID = function(id) return (up and id == "local.olm.Olm") and { {} } or {} end }
+  local ran = 0
+  local send = c:servesAction("clipboard", "pasteNext", function() ran = ran + 1 end)
+  eq(type(send), "function", "an inApp action of a served tool is handed over")
+  eq(c:servesAction("vpn", "connect", function() end), nil, "an action of a tool not served is left alone")
+  eq(c:servesAction("clipboard", "not a word!", function() end), nil, "an action name that is not a word is left alone")
+  posted = {}
+  send()
+  eq(ran, 1, "a quit app's action runs here")
+  eq(#posted + #started, 0, "and the app is neither told nor started")
+  up = true
+  send()
+  eq(ran, 1, "a running app's action does not run here")
+  eq(posted[1] and posted[1].object, "olm://clipboard?do=pasteNext", "it is sent to the app")
+  c:placeWith(function() return "cursor" end)
+  send()
+  eq(posted[2] and posted[2].object, "olm://clipboard?do=pasteNext&screen=cursor", "with the placement choice")
+  c._runningAt = nil
+  eq(c:servesNow("clipboard"), true, "a served tool is served now while the app runs")
+  eq(c:servesNow("vpn"), false, "a tool not served is not")
+  up = false
+  c._runningAt = nil
+  eq(c:servesNow("clipboard"), false, "nor once the app has quit")
+  local off = fresh({ pieces = { olmapp = "off" }, deps = deps, app = APP, serves = { "clipboard" } })
+  eq(off:servesAction("clipboard", "pasteNext", function() end), nil, "olmapp off hands no action over")
+  eq(off:servesNow("clipboard"), false, "and serves nothing now")
+  hs.application = nil
+end
+
 -- The shares the app reads are written only where the piece is on.
 local run = os.tmpname() .. ".d"
 os.execute("mkdir -p '" .. run .. "'")

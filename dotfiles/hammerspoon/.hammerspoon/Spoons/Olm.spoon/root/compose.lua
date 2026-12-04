@@ -2246,6 +2246,14 @@ function obj.run(olm, cfg)
     -- This machine's identity, for anything keyed per host.
     host = localHostName,
 
+    -- Whether Olm.app serves a tool at this moment, host/bridge's servesNow, so a tool with a watch
+    -- of its own, the clipboard's capture, stands aside while the app does it, step 6.5f. Asked at
+    -- each call, since the bridge is configured after this table is built.
+    appServes = function(identity)
+      local bridge = modules[plan.identity.bridge or "bridge"]
+      return bridge ~= nil and type(bridge.servesNow) == "function" and bridge:servesNow(identity) == true
+    end,
+
     -- A scope closure used to sit here, the attached displays as one sorted string of screen
     -- UUIDs, published under the field name scope for whichever plugin remembered state per
     -- arrangement. Its two consumers, DisplayMemory and WindowMemory, are both gone, and the
@@ -3190,6 +3198,17 @@ function obj.run(olm, cfg)
       local answered, refused, problems, order = registrarLib.validateActions(identity, manifest, module, actionOpts)
       pluginActions[directory], refusedActions[directory], actionOrder[directory] = answered, refused, order
       for _, problem in ipairs(problems) do w.problem("actions", problem.where, problem.why) end
+      -- An action whose descriptor says inApp, Olm.app running it itself while it serves the tool,
+      -- the clipboard's Append Copy, Paste Next and Manage History, step 6.5f, sent to the app while
+      -- it runs and run here while it does not. Swapped on the descriptor, so its key and its
+      -- launcher row both follow, and nothing else.
+      local bridgeForActions = modules[plan.identity.bridge or "bridge"]
+      if bridgeForActions and type(bridgeForActions.servesAction) == "function" then
+        for name, descriptor in pairs(answered or {}) do
+          local sent = descriptor.inApp == true and bridgeForActions:servesAction(identity, name, descriptor.run)
+          if type(sent) == "function" then descriptor.run = sent end
+        end
+      end
     end
   end
 

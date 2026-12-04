@@ -769,6 +769,40 @@ function obj:serves(identity, fallback)
   return self:_opener(identity, fallback)
 end
 
+--- obj:servesNow(identity) -> whether Olm.app serves identity at this moment, the piece on, the tool
+--- in serves and the app running, step 6.5f. A tool with a capture of its own, the clipboard's
+--- monitor, stands aside while this answers true, so one side watches the pasteboard at a time, and
+--- takes over again the moment the app quits. The running check is the cached one, so a poll may
+--- ask it twice a second.
+function obj:servesNow(identity)
+  if type(identity) ~= "string" or not self._serves[identity] then return false end
+  if self._pieces.olmapp ~= "on" then return false end
+  return self:_runningNow() == true
+end
+
+--- obj:servesAction(identity, action, fallback) -> the function the key and the launcher row of an
+--- action whose descriptor says inApp run while Olm.app serves identity, sending the action to the
+--- app as olm://<identity>?do=<action> while it runs and running fallback while it does not, or nil
+--- to leave the action alone. Neither side ever starts the other, Milos's rule of 2026-12-01.
+function obj:servesAction(identity, action, fallback)
+  if not self:_ready() then return nil end
+  if type(identity) ~= "string" or not self._serves[identity] then return nil end
+  if type(action) ~= "string" or not action:match("^%a%w*$") then return nil end
+  return function(...)
+    if not self:_running() then
+      if type(fallback) == "function" then return fallback(...) end
+      return
+    end
+    local mode = nil
+    if self._screenMode then
+      local ok, answer = pcall(self._screenMode)
+      if ok then mode = answer end
+    end
+    local screen = (type(mode) == "string" and mode:match("^%a+$")) and ("&screen=" .. mode) or ""
+    self:_post(self.OPEN_NOTE, "olm://" .. identity:lower() .. "?do=" .. action .. screen)
+  end
+end
+
 -- The function that opens the app's list for an identity, olm://<identity lowercased>, while the
 -- app runs, and runs fallback, or nothing, while it does not. Olm.app and Hammerspoon's Olm are
 -- independent, either may take a key from the other but neither ever starts the other, Milos's

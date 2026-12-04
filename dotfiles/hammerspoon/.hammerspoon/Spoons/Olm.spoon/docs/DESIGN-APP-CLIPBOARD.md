@@ -225,3 +225,22 @@ the way back: Hammerspoon's monitor starts on the next reload and reads the same
    selection. It is met only where the focused element does not answer `AXSelectedText`.
 6. **6.5f, the flip.** `serves`, the keys, Hammerspoon's monitor stopping, Milos's trial, the plan
    and the decision logs.
+   **As built, 2026-12-04.** `clipboard` joined `serves` and the app's `natives`, so the open key,
+   the launcher row and the hosted list open the app's list. Two things were built otherwise than
+   written above, both for the rule that neither Olm starts the other and Hammerspoon alone works as
+   before. Hammerspoon's monitor is started as always and stands aside, counting each change and
+   reading none, only while `host/bridge`'s `servesNow` says the app serves the clipboard and runs,
+   handed to the plugin as the root word `appServes`, so quitting the app hands capture back with
+   the next copy and nothing is reloaded. And the keys stay bound by Hammerspoon, the way a served
+   open key is: Append Copy, Paste Next and Manage History say `inApp` on their descriptors, a new
+   field, and the root swaps their run for `servesAction`, which sends `olm://clipboard?do=<action>`
+   to the running app and runs the Lua action while it is not, the key and the launcher row alike.
+   `AppKeyDefaults` holds only leader keys with no modifiers of their own, so claiming Control and
+   Option there would have needed a new kind of default for two keys the bridge already carries.
+   The app captures through `CBSession.captured`, `CBStore.add` with the image, ignoring the engine's
+   selection read, its own writes being marked. `do=manageHistory` opens the list with its Manage
+   History level pushed, `Stage.open(push:)`. The shadow's one real difference, a Universal Clipboard
+   copy recorded by the app as a file in the spool the app may open and Hammerspoon may not, is
+   settled by both readers treating the spool as unreadable, so both store such a copy as its image.
+   The gap 6.5e left, Hammerspoon recording the Command and C fallback's copy, closes with the flip,
+   since Hammerspoon reads no change while the app serves.

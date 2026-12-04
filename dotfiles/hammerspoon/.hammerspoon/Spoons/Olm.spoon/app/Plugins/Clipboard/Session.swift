@@ -224,6 +224,21 @@ import OlmKit
 
   // MARK: Told
 
+  /// A genuine copy the app's monitor read while it serves the clipboard, step 6.5f, stored at the
+  /// front as monitor.lua's capture stores it, then noted.
+  public func captured(_ read: CBEntry, image: Data?, sourceApp: String?) {
+    // Handed to the store and touched nowhere else, though its unknown fields keep it from being Sendable.
+    nonisolated(unsafe) var entry = read
+    entry.sourceApp = sourceApp
+    Task { @MainActor in
+      guard case .success(let stored) = await self.store.add(entry, image: image, now: self.now()) else {
+        NSLog("Olm clipboard: a copy was not stored")
+        return
+      }
+      self.noteCapture(stored.key ?? CBModel.key(stored))
+    }
+  }
+
   /// A genuine copy, its key, which becomes the append's target and ends a walk.
   public func noteCapture(_ key: String?) {
     target = key

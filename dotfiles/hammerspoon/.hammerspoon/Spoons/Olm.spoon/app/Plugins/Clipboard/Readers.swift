@@ -45,10 +45,12 @@ public enum CBReaders {
     // A copy from another device over Universal Clipboard arrives as a file url into the system's own
     // spool, which may be stat'ed and never opened, beside the image's real bytes. Recorded as a file
     // it could never be frozen or previewed, so when no linked file opens and an image is there the
-    // file reader steps aside for the image one, and the image keeps the first file's name.
+    // file reader steps aside for the image one, and the image keeps the first file's name. A file in
+    // the spool counts as unopened whatever this process may do, since Olm.app opens there where
+    // Hammerspoon cannot, and the spool is cleared soon after, found by the shadow on 2026-12-04.
     if types.contains("public.file-url") {
       let paths = filePaths(pb)
-      if hasImage, !paths.isEmpty, !paths.contains(where: canOpen) {
+      if hasImage, !paths.isEmpty, !paths.contains(where: { !inSpool($0) && canOpen($0) }) {
         imageName = CBModel.basename(paths[0])
       } else {
         guard let e = CBModel.fileEntry(paths, now: now) else { return .nothing("file") }
@@ -105,6 +107,11 @@ public enum CBReaders {
       }
     }
     return paths
+  }
+
+  /// Whether a path is in Universal Clipboard's spool, readers.lua's inSpool.
+  public static func inSpool(_ path: String) -> Bool {
+    path.contains("/group.com.apple.coreservices.useractivityd/shared-pasteboard/")
   }
 
   /// Whether this process can open the path for reading. A stat is not enough, since a file in

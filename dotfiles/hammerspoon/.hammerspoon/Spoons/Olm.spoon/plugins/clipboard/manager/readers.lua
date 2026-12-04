@@ -94,7 +94,13 @@ end
 
 -- Whether this process can open the file for reading. A stat is not enough, since a file
 -- in another app's container answers attributes and then refuses to be opened.
+-- A file in Universal Clipboard's spool counts as unreadable whatever this process may do, since
+-- Olm.app opens there where Hammerspoon cannot and the spool is cleared soon after, so both sides
+-- record such a copy as its image. Found by the app's shadow on 2026-12-04.
+local SPOOL = "/group.com.apple.coreservices.useractivityd/shared-pasteboard/"
+
 local function readable(path)
+  if path:find(SPOOL, 1, true) then return false end
   local f = io.open(path, "rb")
   if not f then return false end
   f:close()

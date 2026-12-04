@@ -11,6 +11,12 @@ and paste next on Ctrl and Option and V walks backward through history one press
 at a time. Both, and manage history, are action descriptors the plugin answers,
 so Olm binds their keys and lists each as a launcher row beside Clipboard history.
 
+Where the olmapp piece is on, Olm.app serves it since 2026-12-04, `app/Plugins/Clipboard`, over the
+same `history.json`. While the app runs it captures and this plugin's monitor stands aside, and the
+three actions, marked `inApp`, are sent to it. Once the app quits this plugin captures and runs them
+again with the next copy, and taking `clipboard` out of `serves` in `migration.toml` is the way back,
+`docs/DESIGN-APP-CLIPBOARD.md`.
+
 Typing searches the history by each entry's first line, its whole text and the names of
 copied files, the best matches first and the newer first among equally good ones. A leading
 img, url, file or txt keeps only that kind, so file report lists the copied files named report. A copied file answers only to its

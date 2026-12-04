@@ -71,6 +71,10 @@ public final class Stage {
   // The bar under the list and whether its info pane is open, Bars.swift, read on every open.
   private var bars = Bars()
   private var bar: BottomBar? { bars.bar }
+  // What the open level calls Return, asked of its source as the bar is read, Delete on the
+  // clipboard's Manage History, the Lua bar's live label; nil keeps the share's word.
+  private var returnWord: String?
+  private var barsGeneration = 0
   private var infoOpen = false
   // The bar as the open info pane draws it, its lines in the words the source gives them over the
   // highlighted row, Copy Folder over a folder, and the count of info pane opens, so words landing
@@ -236,7 +240,10 @@ public final class Stage {
 
   /// Opens a source's list with the query in the input field, on the screen the placement choice
   /// names, lib/overlaydisplay.lua's mode.
-  public func open(_ next: any ListSource, query: String, screen mode: String? = nil, cycle idle: Double? = nil) {
+  /// Opens a list, and with push names a level of it to push at once, as choosing a row that pushes
+  /// it would, the clipboard's Manage History opened from its launcher row, step 6.5f.
+  public func open(_ next: any ListSource, query: String, screen mode: String? = nil, cycle idle: Double? = nil,
+    push token: String? = nil) {
     wakeDown()
     cycleTimer?.cancel()
     cycleIdle = idle
@@ -254,7 +261,7 @@ public final class Stage {
     generation += 1
     task?.cancel()
     look = Look.read()
-    bars = Bars.read(next.manifest.name)
+    readBars(next)
     infoOpen = false
     infoGeneration += 1
     actionsPane = nil
@@ -317,6 +324,7 @@ public final class Stage {
       // Laid out hidden at the count it closed at, so a reveal before the rows lands at it.
       if level.fit, let last = self.fitLast[next.manifest.name] { self.fit(last) }
       self.search(self.text)
+      if let token { self.push(token, from: next) }
     }
   }
 
@@ -484,7 +492,7 @@ public final class Stage {
       self.resetPane()
       self.describeFirst = true
       self.placeAgain(for: child)
-      self.bars = Bars.read(child.manifest.name)
+      self.readBars(child)
       if self.servesKeys(child.manifest.name) { self.tell(child.manifest.name) }
       self.prefix = handOver?.prefix ?? ""
       self.text = handOver?.query ?? ""
@@ -533,7 +541,7 @@ public final class Stage {
       let placed = placedRects, list = parent.source
       Task { await list.positioned(frame: placed.frame, pane: placed.pane) }
     }
-    bars = Bars.read(parent.source.manifest.name)
+    readBars(parent.source)
     tell(parent.shown)
     prefix = parent.prefix
     text = field.map { String($0.dropFirst(prefix.count)) } ?? parent.text
@@ -904,6 +912,21 @@ public final class Stage {
     }
   }
 
+  // The bar for a level about to show, and the word its source gives Return over the whole level,
+  // since the Lua bar's live label is the context's and not a row's.
+  private func readBars(_ source: any ListSource) {
+    bars = Bars.read(source.manifest.name)
+    returnWord = nil
+    barsGeneration += 1
+    let mine = barsGeneration
+    Task {
+      let word = await source.label("insertSelected", on: Pick(key: "", query: ""))
+      guard mine == self.barsGeneration, word != nil else { return }
+      self.returnWord = word
+      self.apply(status: self.status)
+    }
+  }
+
   // The spinner turns for a preview on its way that cannot say how far it has come, since one
   // that can draws its own meter, asked for in the 1.4i trial on 2026-11-11.
   private static func spins(_ preview: OlmKit.Preview) -> Bool { preview.pending && preview.progress == nil }
@@ -915,6 +938,11 @@ public final class Stage {
     self.status = status
     var state = ViewState()
     state.bottomBar = infoOpen ? (infoBar ?? bar) : bar
+    if let word = returnWord, var relabelled = state.bottomBar,
+      let at = relabelled.right.firstIndex(where: { $0.action == "insertSelected" }) {
+      relabelled.right[at].label = word
+      state.bottomBar = relabelled
+    }
     askActions()
     if actionsEmpty, var resting = state.bottomBar {
       resting.right.removeAll { $0.action == "openActionsPane" }

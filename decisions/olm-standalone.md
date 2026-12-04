@@ -2562,3 +2562,45 @@ one write the app cannot mark: until 6.5f a Hammerspoon poll landing in its few 
 the restore records the selection. Rejected: telling Hammerspoon's monitor over the bridge to look
 away during a read, a Lua change and a second channel for a gap the flip closes, and one met only
 where the focused element does not answer `AXSelectedText`.
+
+### 2026-12-04 13:06, the clipboard served by the app, 6.5f
+
+`clipboard` joined `serves`. Decided against the design's own wording in two places. Hammerspoon's
+monitor is not stopped, it stands aside while the app serves the clipboard and runs, asked of the
+bridge at each poll, so a quit app hands capture back with the next copy, Milos's rule that
+Hammerspoon alone works as before. And the Control and Option keys are not claimed by the app:
+their descriptors say `inApp` and the bridge sends each press to the running app, as a served open
+key is sent. Rejected: claiming them through `AppKeyDefaults`, which holds leader keys with no
+modifiers of their own and would need a new kind of default for two keys the bridge already
+carries; and a list of the app's actions in `host/bridge`, which the dry gate refuses since a host
+may not name a plugin, so the plugin says it on its descriptors.
+
+The shadow ran from 10:35 to 12:02, 88 copies: 64 same, 15 missing, 4 skipped, 4 nothing, 1
+differs. Every missing one was a Universal Clipboard copy, a file in
+`group.com.apple.coreservices.useractivityd/shared-pasteboard` the app may open and Hammerspoon
+may not, so the app would have kept a file the spool soon deletes where Hammerspoon kept the image.
+Both readers now count the spool unreadable and keep the image. The skipped ones were the app's own
+marked writes in the 6.5e trial and the differs one that trial's restored screenshot. Of the
+nothing lines three were changes Hammerspoon stored nothing for either, and one, at 10:55:07, an
+image Hammerspoon stored as Image 858x178 that the app read as nothing, two changes landing in one
+poll. Left to watch rather than chased, since it is one case in 88.
+
+**2026-12-04 15:12, 6.5f tried by Claude.** Milos asked Claude to run the trial. A copy in
+TextEdit went in once under the app, a screenshot as its image, Ctrl+Opt C pressed through
+Hammerspoon started and grew an entry, Ctrl+Opt V walked the history with the clipboard kept,
+Manage History opened on the slice page, and with Olm.app quit Hammerspoon recorded the next copy
+and Hyper X opened the Lua list, with no reload. Two findings. A press after an image in a walk
+lands at the start of a TextEdit document or not at all, because TextEdit turns an autosaved rtf
+into rtfd when a picture arrives and puts the caret back at zero; the Lua engine does the same, so
+it is TextEdit's and not a loss. And the app's Manage History bar says Paste on Return, where the
+Lua page's live label says Delete, a gap left by 6.5d and not yet closed. The iPhone copy needs a
+phone and stays with the fixture. The history was written back from a copy taken first and the
+clipboard restored marked.
+
+**2026-12-04 15:24, the Manage History bar closed.** Milos asked for the fix with the commit. The
+stage now asks a level's source what Return is called, `label("insertSelected")` over an empty
+pick, each time it reads that level's bar, on open, push and pop, and lays the word over the
+share's. That is the question the actions pane already asked, so `ClipboardPrune`'s Delete now
+reaches the bar too, and it is asked of the level rather than a row because the Lua live label is
+the context's. Rejected: a `returnLabel` field on `Level`, a second answer to a question the
+source already answered. Seen in the app, Delete on the page and Paste on the list.

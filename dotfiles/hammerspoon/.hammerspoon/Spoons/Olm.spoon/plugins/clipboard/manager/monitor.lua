@@ -52,6 +52,7 @@ local util = nil
 local skipTypes = nil
 local onCapture = nil -- optional observer, called with each genuinely copied entry
 local onUserPaste = nil -- optional observer, called when a plain Cmd+V lands that was not ours
+local standAside = nil -- optional, true while Olm.app captures in this monitor's place, step 6.5f
 local paste = nil -- the injected insertion engine, Olm.spoon/lib/paste.lua
 local pollInterval = 0.5
 
@@ -126,6 +127,11 @@ local function poll()
   if not paste.accountChange(c) then
     return
   end
+  -- Olm.app captures while it serves the clipboard and runs, step 6.5f, so this change is counted
+  -- and left, and capturing resumes with the next one once the app has quit.
+  if standAside and standAside() then
+    return
+  end
   capture(c)
 end
 
@@ -197,6 +203,7 @@ function M.configure(opts)
   skipTypes = opts.skipTypes
   onCapture = opts.onCapture
   onUserPaste = opts.onUserPaste
+  standAside = opts.standAside
   paste = opts.paste
   pollInterval = opts.pollInterval or pollInterval
   return M

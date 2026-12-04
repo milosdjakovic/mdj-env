@@ -378,8 +378,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       }
       _ = try? await bridge.request("report", .object(["title": .string(shown.title), "rows": .array(rows)]))
     })
+    // Clipboard History, step 6.5d, docs/DESIGN-APP-CLIPBOARD.md, its key, its launcher rows, Append
+    // Copy, Paste Next and its capture the app's once migration.toml's serves names clipboard, step
+    // 6.5f. A message goes to Hammerspoon's toast until stage 8.
+    let session = CBSession(engine: Paster.shared, notify: { [bridge] text in
+      Task { _ = try? await bridge.request("notify", .object(["text": .string(text)])) }
+    }, frontmost: { NSWorkspace.shared.frontmostApplication?.bundleIdentifier }, folder: { CBPasting.finderFolder() })
+    clipboardSession = session
+    let clipboard = Clipboard(cache: context.cache, notify: { [bridge] text in
+      _ = try? await bridge.request("notify", .object(["text": .string(text)]))
+    }, accumulator: { await MainActor.run { session.accumulator() } })
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
-      menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces]
+      menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
@@ -401,16 +411,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       let claimed = await inUse.claimed
       await MainActor.run { CatalogCompare.shadow?.settled(query: query, keys: keys, status: answer.status, claimed: claimed) }
     }
-    // Clipboard History, step 6.5d, docs/DESIGN-APP-CLIPBOARD.md, opened by olm://clipboard alone
-    // until its flip, its key, its launcher row and its capture Hammerspoon's. A message goes to
-    // Hammerspoon's toast until stage 8.
-    let session = CBSession(engine: Paster.shared, notify: { [bridge] text in
-      Task { _ = try? await bridge.request("notify", .object(["text": .string(text)])) }
-    }, frontmost: { NSWorkspace.shared.frontmostApplication?.bundleIdentifier }, folder: { CBPasting.finderFolder() })
-    clipboardSession = session
-    let clipboard = Clipboard(cache: context.cache, notify: { [bridge] text in
-      _ = try? await bridge.request("notify", .object(["text": .string(text)]))
-    }, accumulator: { await MainActor.run { session.accumulator() } })
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
@@ -469,15 +469,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let keyShadow = KeyShadow(run: context.run, log: olm.appendingPathComponent("log"))
     self.keyShadow = keyShadow
     keyShadow.start()
-    // The clipboard in shadow, step 6.5c, docs/DESIGN-APP-CLIPBOARD.md. While clipboard is not in
-    // migration.toml's serves, Hammerspoon's monitor captures, and the app's reads each copy beside it,
-    // stores nothing and logs how it compares with what Hammerspoon stored. Read once at launch, so a
-    // change to serves takes effect when the app restarts.
-    if !Self.keySwitches().serves.contains("clipboard") {
+    // The clipboard's capture, step 6.5f, docs/DESIGN-APP-CLIPBOARD.md. Where migration.toml's serves
+    // names clipboard the app's monitor captures into history.json, and Hammerspoon's stands aside
+    // while the app runs, host/bridge's servesNow. Otherwise it is the shadow of step 6.5c, reading
+    // each copy beside Hammerspoon's, storing nothing and logging how the two compare. Read once at
+    // launch, so a change to serves takes effect when the app restarts. Either way a genuine copy is
+    // the append's new target and ends a walk, session.lua's noteCapture.
+    if Self.keySwitches().serves.contains("clipboard") {
+      let monitor = CBMonitor(withImage: true) { [weak self] capture, source, _ in
+        guard case .entry(let read, let image) = capture else { return }
+        self?.clipboardSession?.captured(read, image: image, sourceApp: source)
+      }
+      // A selection the insertion engine reads writes the pasteboard twice, and neither is a copy.
+      monitor.ignore = { _ in Paster.shared.isReading }
+      clipboardMonitor = monitor
+      monitor.start()
+    } else {
       let shadow = CBShadow(log: olm.appendingPathComponent("log"))
       let monitor = CBMonitor(withImage: false) { [weak self] capture, source, count in
         shadow.copied(capture, sourceApp: source, count: count)
-        // A genuine copy, the append's new target and the end of a walk, session.lua's noteCapture.
         if case .entry(let e, _) = capture { self?.clipboardSession?.noteCapture(e.key ?? CBModel.key(e)) }
       }
       clipboardMonitor = monitor
@@ -813,10 +823,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       } else if url.host == "settings" {
         settingsWindow.show()
       } else if url.host == "clipboard", let act = item("do") {
-        // Append Copy and Paste Next, step 6.5e, until the flip reached only this way.
+        // Append Copy, Paste Next and Manage History, steps 6.5e and 6.5f, sent by Hammerspoon's keys and rows
+        // while the app serves clipboard, host/bridge's servesAction.
         switch act {
         case "appendCopy": clipboardSession?.appendCopy()
         case "pasteNext": clipboardSession?.pasteNext()
+        // Its launcher row, the list opened on its Manage History level.
+        case "manageHistory":
+          if let source = sources[Clipboard.id] { stage.open(source, query: "", screen: item("screen"), push: "prune") }
         default: NSLog("Olm clipboard: no action %@", act)
         }
       } else if url.host == "tool", let name = item("name") {

@@ -634,10 +634,14 @@ a launcher row. A caller that is neither may hand its own argument, the window m
 `exactSize` taking the size Window Size parsed, so an action that reads its argument says what it
 expects. Every other field is optional and checked by type where present, `description`,
 `subtitle`, `kind` and `app` strings, `icon` a string or a table, `keywords` a string or a list
-of strings, `repeats`, `afterRelease` and `listed` booleans, `when` a predicate name, and `group`
+of strings, `repeats`, `afterRelease`, `inApp` and `listed` booleans, `when` a predicate name, and `group`
 a string, a table with a `title` string and an optional `faded` boolean, or a function. `afterRelease = true` says the action posts a keystroke a held leader
 would stand in front of, so a key runs it only once the leader that fired it is released and its
-launcher row only once no held leader is down, which is capture's case. A field outside that list, or one of the wrong type, refuses that one action with a
+launcher row only once no held leader is down, which is capture's case. `inApp = true` says Olm.app
+runs the action itself while it serves the plugin's tool, so while the app runs its key and its
+launcher row send it `olm://<tool>?do=<name>` and run the descriptor's own `run` only while the app
+does not, which is the clipboard's Append Copy, Paste Next and Manage History, step 6.5f of
+`docs/PLAN-STANDALONE.md`. A field outside that list, or one of the wrong type, refuses that one action with a
 problem line naming the plugin, the action and the field, and the rest of the plugin is still
 wired. A descriptor with no name is refused by its place in the list, a second one taking a name
 already taken is refused while the first keeps it, and a table keyed by name rather than a list,

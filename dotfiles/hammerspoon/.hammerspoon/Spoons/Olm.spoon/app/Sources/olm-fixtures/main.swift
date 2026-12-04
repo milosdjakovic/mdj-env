@@ -1852,6 +1852,16 @@ await runWorkspacesList()
     entry(c)?.kind == "image" && entry(c)?.title == "IMG_0042.HEIC", describe(c))
   c = read()
   check("a file that opens stays a file beside an image", entry(c)?.kind == "file" && entry(c)?.paths == [spool.path], describe(c))
+  let shared = dir.appendingPathComponent("Group Containers/group.com.apple.coreservices.useractivityd/shared-pasteboard/items/A/Shot.png")
+  try? FileManager.default.createDirectory(at: shared.deletingLastPathComponent(), withIntermediateDirectories: true)
+  try? png(3, 3).write(to: shared)
+  pb.clearContents()
+  pb.writeObjects([shared as NSURL])
+  pb.addTypes([.png], owner: nil)
+  pb.setData(png(3, 3), forType: .png)
+  c = read()
+  check("a file in Universal Clipboard's spool is its image even where this process opens it, as Hammerspoon records it",
+    entry(c)?.kind == "image" && entry(c)?.title == "Shot.png", describe(c))
 
   // A concealed copy is refused before anything is read.
   for mark in CBReaders.skipTypes {
