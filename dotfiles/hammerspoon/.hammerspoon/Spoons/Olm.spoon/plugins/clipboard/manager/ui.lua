@@ -55,21 +55,13 @@ local page = nil
 -- What the field says it wants, one label per page. Named here rather than written at each of
 -- the three places that set it, since the field is the only thing telling a person that the
 -- same box now takes a duration instead of a search.
-local PLACEHOLDER = {
-  history = "Search clipboard",
-  prune = "Duration or count, 4d12h or 100",
-}
+-- The pure half, plugins/clipboard/model.lua, which Olm.app's port is held to. The words a row
+-- says, the kind words, what a row is found by and the colour literals are all its.
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "../model.lua"))()
 
--- Display labels and the type-filter query prefixes, both ui policy.
-local KIND_LABEL = { text = "Text", url = "URL", file = "File", image = "Image" }
-local KIND_PREFIX = {
-  img = "image", image = "image",
-  url = "url", link = "url",
-  file = "file", files = "file",
-  txt = "text", text = "text",
-}
+local PLACEHOLDER = model.PLACEHOLDER
+local KIND_LABEL = model.KIND_LABEL
 
--- State
 local previewPane = nil -- the shared preview pane, made in configure from the root's grant
 local renderToken = 0 -- bumped each render; async results check it to avoid stale writes
 local thumbCache = {} -- path -> hs.image (or false), for row thumbnails
@@ -189,57 +181,14 @@ local function fileBadge(e)
   return media.fileBadge(e, pathExists)
 end
 
-local function subTextFor(e)
-  local parts = { KIND_LABEL[e.kind] or e.kind, util.relTime(e.ts) }
-  -- The live accumulator says how many pieces it holds, since an entry that grew offscreen
-  -- otherwise looks like any other row and its title only shows the first hundred characters
-  -- collapsed onto one line. The count goes here rather than in the icon slot, which the kind
-  -- glyph and the batch position keycap already contend for.
-  local accumulating, pieces = isAccumulator(e)
-  if accumulating then
-    parts[#parts + 1] = pieces .. " pieces"
-  end
-  -- The file location belongs only in the preview, so the picker shows just the
-  -- count when several files were copied and nothing extra for a single one. The
-  -- Linked/Deleted badge rides along so dead copies are visible without opening
-  -- the preview.
-  if e.kind == "file" then
-    local files = e.files or {}
-    if #files > 1 then
-      parts[#parts + 1] = #files .. " files"
-    end
-    local badge = fileBadge(e)
-    if badge then
-      parts[#parts + 1] = badge
-    end
-  end
-  return table.concat(parts, "  ·  ")
-end
-
--- Split an optional leading type token ("img ...", "file: ...") off the query. The supplier
--- reads the kind to narrow the candidates and UI.searchText answers the rest, so the grammar is
--- parsed here once for both and the shared search never sees the prefix.
-local function parseQuery(q)
-  q = q or ""
-  local word, rest = q:match("^(%a+)[:%s]%s*(.*)$")
-  if word and KIND_PREFIX[word:lower()] then
-    return KIND_PREFIX[word:lower()], rest
-  end
-  return nil, q
-end
+local parseQuery = model.parseQuery
 
 -- An appended row (Hyper+a) is marked by swapping its icon for a big keycap number, since a
 -- tiny text prefix was too easy to miss. The icon is a keycap digit 1 to 9, capping at one
 -- shared mark past nine, so it says "queued and roughly where", not exact depth. The keys are
--- declared in the manifest and Olm draws them.
-local function queuedIcon(pos)
-  return pos <= 9 and ("queued" .. pos) or "queuedMore"
-end
+-- declared in the manifest and Olm draws them. model.queuedIcon names it.
 
--- Forward declaration. parseColor is defined below in the colour section, but the row
--- builder needs it to show a colour chip. It is only called at runtime, well after the
--- whole file has loaded, so the later assignment is in place by then.
-local parseColor
+local parseColor = model.parseColor
 
 -- Row icon helpers. The row icon now says what kind an entry is, not which app it came
 -- from. Files show the system icon for their type, images their thumbnail, url and text a
@@ -309,18 +258,8 @@ end
 -- decision of 2026-10-17, since a folder word matched every file under that folder, and support
 -- listed eight screenshots saved under Application Support. So a file entry names the basename
 -- of every path and nothing else, its body included. The preview is not among them, it reads
--- 1200 chars or URL or image, so searching it once made chars match every text entry.
-local function namesOf(e)
-  local names = {}
-  if e.kind == "file" then
-    for _, el in ipairs(e.files or {}) do
-      if type(el.path) == "string" then names[#names + 1] = util.basename(el.path) end
-    end
-    return names
-  end
-  if type(e.text) == "string" and e.text ~= "" then names[#names + 1] = e.text end
-  return names
-end
+-- 1200 chars or URL or image, so searching it once made chars match every text entry. Both the
+-- names and the row's words are model.row's.
 
 -- The atom's rows supplier. Returns plain items, every history entry of the kind the query
 -- names, in the store's order, newest first, and the shared search ranks them. The type prefix,
@@ -359,36 +298,20 @@ local function buildChoices(q)
       -- url and text a named icon. The source app is no longer a row icon, it
       -- moved to the preview header. The stable iconKey lets the atom encode each icon
       -- once and reuse it.
-      local img, iconKey, icon
-      if pos then
-        icon = queuedIcon(pos)
-      elseif e.kind == "image" then
+      local accumulating, pieces = isAccumulator(e)
+      local badge = e.kind == "file" and fileBadge(e) or nil
+      local row = model.row(e, i, count, now, pos, accumulating and pieces or nil, badge)
+      local picture = row.picture
+      row.picture = nil
+      if picture == "thumb" then
         local thumb = thumbImage(e.thumb)
-        if thumb then img, iconKey = thumb, "thumb:" .. e.thumb end
-      elseif e.kind == "file" then
-        img, iconKey = fileRowIcon(e)
-      elseif e.kind == "url" then
-        icon = "url"
-      else
-        local col = parseColor(e.text)
-        if col then
-          img, iconKey = colorChip(col)
-        else
-          icon = "text"
-        end
+        if thumb then row.image, row.iconKey = thumb, "thumb:" .. e.thumb end
+      elseif picture == "file" then
+        row.image, row.iconKey = fileRowIcon(e)
+      elseif picture == "chip" then
+        row.image, row.iconKey = colorChip(parseColor(e.text))
       end
-      local row = {
-        title = e.title,
-        subTitle = subTextFor(e),
-        filterText = e.title,
-        names = namesOf(e),
-        bonus = (count - i + 1) / count,
-        image = img,
-        icon = icon,
-        iconKey = iconKey,
-        badge = pos and tostring(pos) or nil,
-        item = e,
-      }
+      row.item = e
       rowCache[e] = { row = row, gen = rowGen, pos = pos, ageUntil = util.relTimeChanges(e.ts) }
       out[#out + 1] = row
     end
@@ -464,150 +387,8 @@ end
 -- is left as ordinary text. All values are normalised to red/green/blue/alpha in
 -- 0..1, the canvas colour space.
 
-local function clamp01(x)
-  return x < 0 and 0 or (x > 1 and 1 or x)
-end
-
--- Format an alpha as the shortest decimal (0.5, not 0.50; 1, not 1.00).
-local function trimNum(x)
-  local s = string.format("%.2f", x)
-  return (s:gsub("(%..-)0+$", "%1"):gsub("%.$", ""))
-end
-
--- HSL (h in degrees, s and l in 0..1) to RGB in 0..1.
-local function hslToRgb(h, s, l)
-  h = (h % 360) / 360
-  if s == 0 then return l, l, l end
-  local function hue(p, q, t)
-    if t < 0 then t = t + 1 end
-    if t > 1 then t = t - 1 end
-    if t < 1 / 6 then return p + (q - p) * 6 * t end
-    if t < 1 / 2 then return q end
-    if t < 2 / 3 then return p + (q - p) * (2 / 3 - t) * 6 end
-    return p
-  end
-  local q = l < 0.5 and l * (1 + s) or l + s - l * s
-  local p = 2 * l - q
-  return hue(p, q, h + 1 / 3), hue(p, q, h), hue(p, q, h - 1 / 3)
-end
-
--- RGB in 0..1 to HSL (h in degrees, s and l in 0..1), so any colour can be shown
--- in every form regardless of how it was copied.
-local function rgbToHsl(r, g, b)
-  local mx, mn = math.max(r, g, b), math.min(r, g, b)
-  local l = (mx + mn) / 2
-  if mx == mn then return 0, 0, l end
-  local d = mx - mn
-  local s = l > 0.5 and d / (2 - mx - mn) or d / (mx + mn)
-  local h
-  if mx == r then
-    h = (g - b) / d + (g < b and 6 or 0)
-  elseif mx == g then
-    h = (b - r) / d + 2
-  else
-    h = (r - g) / d + 4
-  end
-  return h * 60, s, l
-end
-
--- #rgb, #rgba, #rrggbb, or #rrggbbaa. Shorthand is expanded before slicing.
-local function parseHexColor(s)
-  local hex = s:match("^#(%x+)$")
-  if not hex then return nil end
-  local n = #hex
-  if n == 3 or n == 4 then
-    hex = hex:gsub("(%x)", "%1%1")
-    n = #hex
-  end
-  if n ~= 6 and n ~= 8 then return nil end
-  local function comp(i)
-    return tonumber(hex:sub(i, i + 1), 16) / 255
-  end
-  return { r = comp(1), g = comp(3), b = comp(5), a = n == 8 and comp(7) or 1 }
-end
-
--- Split the args of a functional colour on commas, whitespace, or the slash CSS
--- uses before alpha, so rgb(1 2 3 / 50%) and rgba(1, 2, 3, 0.5) both parse.
-local function colorArgs(inner)
-  local out = {}
-  for tok in inner:gmatch("[^,%s/]+") do
-    out[#out + 1] = tok
-  end
-  return out
-end
-
--- Read a trailing alpha token, either 0..1 or a percentage. Defaults to 1.
-local function parseAlpha(tok)
-  if not tok then return 1 end
-  local pct = tok:match("^([%d%.]+)%%$")
-  if pct then return clamp01(tonumber(pct) / 100) end
-  return clamp01(tonumber(tok) or 1)
-end
-
--- rgb(r, g, b) / rgba(r, g, b, a). Channels are 0..255 or percentages.
-local function parseRgbColor(s)
-  local inner = s:match("^rgba?%((.+)%)$")
-  if not inner then return nil end
-  local a = colorArgs(inner)
-  if #a < 3 or #a > 4 then return nil end
-  local function chan(tok)
-    local pct = tok:match("^([%d%.]+)%%$")
-    if pct then return clamp01(tonumber(pct) / 100) end
-    local v = tonumber(tok)
-    return v and clamp01(v / 255) or nil
-  end
-  local r, g, b = chan(a[1]), chan(a[2]), chan(a[3])
-  if not (r and g and b) then return nil end
-  return { r = r, g = g, b = b, a = parseAlpha(a[4]) }
-end
-
--- hsl(h, s%, l%) / hsla(h, s%, l%, a). Hue in degrees, saturation and lightness
--- as percentages.
-local function parseHslColor(s)
-  local inner = s:match("^hsla?%((.+)%)$")
-  if not inner then return nil end
-  local a = colorArgs(inner)
-  if #a < 3 or #a > 4 then return nil end
-  local h = tonumber((a[1]:gsub("deg$", "")))
-  local sat = tonumber((a[2]:gsub("%%$", "")))
-  local lit = tonumber((a[3]:gsub("%%$", "")))
-  if not (h and sat and lit) then return nil end
-  local r, g, b = hslToRgb(h, clamp01(sat / 100), clamp01(lit / 100))
-  return { r = r, g = g, b = b, a = parseAlpha(a[4]) }
-end
-
--- The strict gate: a trimmed string that is exactly one colour literal, else nil.
--- The length cap keeps the match cheap and rejects a stray paragraph outright.
-parseColor = function(text)
-  local s = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
-  if #s == 0 or #s > 64 then return nil end
-  s = s:lower()
-  return parseHexColor(s) or parseRgbColor(s) or parseHslColor(s)
-end
-
--- The three canonical forms of a colour, aligned label + value in the monospace
--- body, with alpha carried only when it is not fully opaque.
-local function colorReps(c)
-  local R = math.floor(c.r * 255 + 0.5)
-  local G = math.floor(c.g * 255 + 0.5)
-  local B = math.floor(c.b * 255 + 0.5)
-  local h, s, l = rgbToHsl(c.r, c.g, c.b)
-  h, s, l = math.floor(h + 0.5), math.floor(s * 100 + 0.5), math.floor(l * 100 + 0.5)
-  if c.a < 1 then
-    local A = math.floor(c.a * 255 + 0.5)
-    return {
-      string.format("HEX   #%02X%02X%02X%02X", R, G, B, A),
-      string.format("RGB   rgba(%d, %d, %d, %s)", R, G, B, trimNum(c.a)),
-      string.format("HSL   hsla(%d, %d%%, %d%%, %s)", h, s, l, trimNum(c.a)),
-    }
-  end
-  return {
-    string.format("HEX   #%02X%02X%02X", R, G, B),
-    string.format("RGB   rgb(%d, %d, %d)", R, G, B),
-    string.format("HSL   hsl(%d, %d%%, %d%%)", h, s, l),
-  }
-end
-
+-- The colour literal's three forms are the pure model's, model.colorReps.
+local colorReps = model.colorReps
 
 --------------------------------------------------------------------------------
 -- What each kind of entry shows, and how a file is told apart

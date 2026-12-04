@@ -60,26 +60,7 @@ end
 -- from disk never matched a freshly computed NUL key and dedupe silently broke for
 -- everything loaded from disk. 0x1F survives the round-trip and is just as unlikely to
 -- appear in copied content.
-local KEY_SEP = "\31"
-
-local function keyPaths(e)
-  if e._paths then return e._paths end
-  local ps = {}
-  for _, el in ipairs(e.files or {}) do
-    ps[#ps + 1] = el.path
-  end
-  return ps
-end
-
-local function rawKey(e)
-  if e.kind == "text" or e.kind == "url" then
-    return e.kind .. KEY_SEP .. (e.text or "")
-  end
-  if e.kind == "file" then
-    return "file" .. KEY_SEP .. table.concat(keyPaths(e), KEY_SEP)
-  end
-  return nil
-end
+-- The key itself is the pure model's, model.key in plugins/clipboard/model.lua.
 
 --------------------------------------------------------------------------------
 -- Retention
@@ -105,18 +86,16 @@ function S.add(entry)
   if not accepts[entry.kind] then
     return nil
   end
-
-  local key = rawKey(entry)
+  -- The list's own change is the pure model's, plugins/clipboard/model.lua. A duplicate moves
+  -- the entry already there to the front with the new time and keeps where it first came from.
+  local model = cfg.util.model
+  local key = model.key(entry)
   if key then
     for i = 1, #history do
       if history[i]._key == key then
-        local h = table.remove(history, i)
-        h.ts = entry.ts -- refresh recency so a re-copied item sorts back to the top
-        -- Keep the original sourceApp. The row icon marks where the content first came
-        -- from and stays put, it does not flip to whatever app copied it again.
-        table.insert(history, 1, h)
+        local stored = model.add(history, entry)
         S.save()
-        return h
+        return stored
       end
     end
   end
@@ -125,8 +104,7 @@ function S.add(entry)
   -- size. A text only store has no media layer, so text and url just go in as they are.
   if media then media.ingest(entry) end
 
-  entry._key = key
-  table.insert(history, 1, entry)
+  model.add(history, entry)
   reap()
   S.save()
   return entry
@@ -138,33 +116,16 @@ end
 -- stored reference. Reference equality would miss it and the move would silently do
 -- nothing, so match on a stable field first, the dedupe _key for text, url, and file, or
 -- the unique full image path, and fall back to identity.
-local function indexOf(entry)
-  for i = 1, #history do
-    local h = history[i]
-    if h == entry then
-      return i
-    elseif h.kind == entry.kind then
-      if h._key and entry._key then
-        if h._key == entry._key then return i end
-      elseif h.kind == "image" and h.full == entry.full then
-        return i
-      end
-    end
-  end
-  return nil
-end
+-- The match itself is the pure model's, model.indexOf in plugins/clipboard/model.lua.
 
 --- S.moveToFront(entry) - float a used entry to the top and refresh its recency, the
 --- same treatment a duplicate copy gets, so a just pasted item reads as the most recent.
 --- Accepts a foreign copy of the entry, matched by stable field, see indexOf, so a paste
 --- coming back through the chooser callback still moves.
 function S.moveToFront(entry)
-  local i = indexOf(entry)
-  if not i then return end
-  local h = table.remove(history, i)
-  h.ts = os.time() -- refresh recency, mirroring the dedupe branch of add
-  table.insert(history, 1, h)
-  S.save()
+  if cfg.util.model.moveToFront(history, entry, os.time()) then
+    S.save()
+  end
 end
 
 --- S.replaceText(entry, fresh) -> entry or nil
@@ -184,27 +145,8 @@ end
 --- collides is dropped and the edited one kept. No media is released, because a text key can
 --- only ever collide with another text row and those carry none.
 function S.replaceText(entry, fresh)
-  local i = indexOf(entry)
-  if not i then return nil end
-
-  local h = history[i]
-  h.kind = fresh.kind
-  h.text = fresh.text
-  h.ts = fresh.ts
-  h.title = fresh.title
-  h.preview = fresh.preview
-  h.size = fresh.size
-  h.chars = fresh.chars
-  h._key = rawKey(h)
-
-  -- Compare by reference rather than by the index taken above, since removing a row below
-  -- it shifts every later index.
-  for j = #history, 1, -1 do
-    if history[j] ~= h and h._key and history[j]._key == h._key then
-      table.remove(history, j)
-    end
-  end
-
+  local h = cfg.util.model.replaceText(history, entry, fresh)
+  if not h then return nil end
   S.save()
   return h
 end
@@ -235,16 +177,12 @@ end
 --- which is what lets an age slice, and anything else later, be policy sitting outside this
 --- file rather than another branch inside it.
 function S.removeWhere(pred)
-  local removed = 0
-  for i = #history, 1, -1 do
-    if pred(history[i], i) then
-      local e = table.remove(history, i)
-      if media then media.release(e) end
-      removed = removed + 1
-    end
+  local removed = cfg.util.model.removeWhere(history, pred)
+  if media then
+    for _, e in ipairs(removed) do media.release(e) end
   end
-  if removed > 0 then S.save() end
-  return removed
+  if #removed > 0 then S.save() end
+  return #removed
 end
 
 --- S.clear() - wipe history and all media.
@@ -273,25 +211,16 @@ function S.load()
   end
 
   -- Recompute every key from the entry's own content rather than trusting the value on
-  -- disk, so dedupe is immune to any serialization quirk, see rawKey. Then collapse
+  -- disk, so dedupe is immune to any serialization quirk, see model.key. Then collapse
   -- exact-key duplicates the earlier NUL-separator bug let accumulate, keeping the newest
   -- of each (history is newest-first, so the first seen wins) and reclaiming the dropped
   -- copies' media. Images carry no key, so they are left alone, matching the rule that
   -- images are never deduped.
-  local seen, removed = {}, false
-  local i = 1
-  while i <= #history do
-    local k = rawKey(history[i])
-    history[i]._key = k
-    if k and seen[k] then
-      if media then media.release(history[i]) end
-      table.remove(history, i)
-      removed = true
-    else
-      if k then seen[k] = true end
-      i = i + 1
-    end
+  local dropped = cfg.util.model.dedupe(history)
+  if media then
+    for _, e in ipairs(dropped) do media.release(e) end
   end
+  local removed = #dropped > 0
   if removed then S.save() end
 
   return history

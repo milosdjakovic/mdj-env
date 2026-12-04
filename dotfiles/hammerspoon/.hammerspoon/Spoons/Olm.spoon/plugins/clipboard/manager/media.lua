@@ -281,18 +281,7 @@ end
 --- So the rule stays pure and probing is a parameter, and each caller supplies the shape it
 --- needs without the other ever finding out.
 function M.fileBadge(entry, exists)
-  local anyLink, anyMissing = false, false
-  for _, el in ipairs(entry.files or {}) do
-    if not el.stored then
-      anyLink = true
-      if not exists(el.path) then
-        anyMissing = true
-      end
-    end
-  end
-  if anyMissing then return "Deleted" end
-  if anyLink then return "Linked" end
-  return nil
+  return util.model.fileBadge(entry, exists)
 end
 
 --------------------------------------------------------------------------------

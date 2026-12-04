@@ -15,6 +15,7 @@ import FileSearchPlugin
 import KeepAwakePlugin
 import MenuSearchPlugin
 import WorkspacesPlugin
+import ClipboardPlugin
 import OlmLauncher
 import OlmConfig
 import OlmKeys
@@ -1093,6 +1094,140 @@ func runCalls(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+// clipboard.model, Clipboard History's pure half, CBModel against what plugins/clipboard/model.lua
+// answered when test/clipboard-record.lua recorded it, docs/DESIGN-APP-CLIPBOARD.md. Each answer is
+// written the way the Lua table reads and compared as Workspaces' are.
+func cbEntries(_ v: Any?) -> [CBEntry] { (v as? [Any] ?? []).compactMap { ($0 as? [String: Any]).map(CBEntry.init(json:)) } }
+func cbItem(_ v: Any?) -> CBPruneItem {
+  let d = v as? [String: Any] ?? [:]
+  return CBPruneItem(side: d["side"] as? String ?? "", secs: (d["secs"] as? NSNumber)?.intValue,
+    count: (d["count"] as? NSNumber)?.intValue, span: d["span"] as? String)
+}
+func cbItemAny(_ i: CBPruneItem) -> [String: Any] {
+  var d: [String: Any] = ["side": i.side]
+  d["secs"] = i.secs
+  d["count"] = i.count
+  d["span"] = i.span
+  return d
+}
+func cbRowAny(_ r: CBRow) -> [String: Any] {
+  var d: [String: Any] = ["subTitle": r.subtitle, "names": r.names, "bonus": r.bonus]
+  d["title"] = r.title
+  d["filterText"] = r.filterText
+  d["icon"] = r.icon
+  d["picture"] = r.picture
+  d["badge"] = r.badge
+  return d
+}
+func cbFactsAny(_ f: CBFacts) -> [String: Any] {
+  var d: [String: Any] = ["details": f.details]
+  d["kind"] = f.kind
+  return d
+}
+func cbTitles(_ list: [CBEntry]) -> [Any] { list.map { $0.title ?? NSNull() } }
+func runClipboard(_ file: String, _ doc: [String: Any]) {
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    func num(_ k: String) -> Int? { (c[k] as? NSNumber)?.intValue }
+    func dbl(_ k: String) -> Double { (c[k] as? NSNumber)?.doubleValue ?? 0 }
+    let now = num("now") ?? 0
+    var got: Any?
+    switch kind {
+    case "oneLine": got = CBModel.oneLine(c["text"] as? String ?? "", num("n") ?? 0)
+    case "path":
+      let p = c["path"] as? String ?? ""
+      got = ["basename": CBModel.basename(p), "ext": CBModel.fileExt(p)]
+    case "age": got = ["text": CBModel.relTime(num("ts"), now: now), "changes": CBModel.relTimeChanges(num("ts"), now: now)] as [String: Any]
+    case "size": got = CBModel.humanSize(num("n"))
+    case "readText": got = CBModel.readText(c["text"] as? String, now: now)?.json
+    case "textEntry": got = CBModel.textEntry(c["text"] as? String ?? "", now: now).json
+    case "urlEntry": got = CBModel.urlEntry(c["text"] as? String, now: now)?.json
+    case "fileEntry": got = CBModel.fileEntry(c["paths"] as? [String] ?? [], now: now)?.json
+    case "imageEntry": got = CBModel.imageEntry(w: dbl("w"), h: dbl("h"), name: c["imageName"] as? String, now: now).json
+    case "appendText": got = CBModel.appendText(c["old"] as? String ?? "", c["piece"] as? String ?? "", separator: c["sep"] as? String)
+    case "key": got = CBModel.key(CBEntry(json: c["entry"] as? [String: Any] ?? [:])) ?? false
+    case "store":
+      var list = cbEntries(c["start"])
+      var answers: [Any] = []
+      for case let st as [String: Any] in (c["steps"] as? [Any]) ?? [] {
+        let op = st["op"] as? String ?? ""
+        let at = (st["at"] as? NSNumber)?.intValue
+        func target() -> CBEntry {
+          if let e = st["entry"] as? [String: Any] { return CBEntry(json: e) }
+          return list[(at ?? 1) - 1]
+        }
+        let stepNow = (st["now"] as? NSNumber)?.intValue ?? 0
+        switch op {
+        case "add":
+          let (stored, new) = CBModel.add(&list, CBEntry(json: st["entry"] as? [String: Any] ?? [:]))
+          answers.append(["title": stored.title ?? NSNull(), "new": new] as [String: Any])
+        case "moveToFront": answers.append(["moved": CBModel.moveToFront(&list, target(), now: stepNow)])
+        case "replaceText":
+          let (h, dropped) = CBModel.replaceText(&list, target(), CBModel.textEntry(st["text"] as? String ?? "", now: stepNow))
+          answers.append(["title": h?.title ?? false, "dropped": cbTitles(dropped)] as [String: Any])
+        case "removeWhere":
+          answers.append(["removed": cbTitles(CBModel.removeWhere(&list, CBModel.prunePredicate(cbItem(st["item"]), now: now)))])
+        case "reapCount": answers.append(["removed": cbTitles(CBModel.reapCount(&list, max: (st["max"] as? NSNumber)?.intValue ?? 0))])
+        case "dedupe": answers.append(["removed": cbTitles(CBModel.dedupe(&list))])
+        default: answers.append([String: Any]())
+        }
+      }
+      got = ["answers": answers, "list": list.map(\.json)] as [String: Any]
+    case "query":
+      let q = c["query"] as? String ?? ""
+      let (k, rest) = CBModel.parseQuery(q)
+      got = ["kind": k ?? false, "rest": rest, "search": CBModel.searchText(q, prune: false),
+        "prune": CBModel.searchText(q, prune: true)] as [String: Any]
+    case "row":
+      let e = CBEntry(json: c["entry"] as? [String: Any] ?? [:])
+      let there = Set(c["existing"] as? [String] ?? [])
+      let badge = e.kind == "file" ? CBModel.fileBadge(e, exists: { there.contains($0) }) : nil
+      got = cbRowAny(CBModel.row(e, at: num("at") ?? 1, count: num("count") ?? 1, now: now, pos: num("pos"),
+        pieces: num("pieces"), badge: badge))
+    case "span":
+      let (value, status) = CBModel.parseSpan(c["query"] as? String ?? "")
+      var v: Any = false, label: Any = false
+      switch value {
+      case .secs(let n): v = ["secs": n]; label = CBModel.spanLabel(n)
+      case .count(let n): v = ["count": n]
+      case nil: break
+      }
+      got = ["value": v, "status": status ?? false, "label": label] as [String: Any]
+    case "pruneRows":
+      got = CBModel.pruneRows(cbEntries(c["history"]), query: c["query"] as? String ?? "", now: now).map { r -> [String: Any] in
+        ["title": r.title, "subTitle": r.subtitle, "icon": r.icon, "enabled": r.enabled, "item": cbItemAny(r.item)]
+      }
+    case "prunePreview":
+      let item = c["item"] == nil ? nil : cbItem(c["item"])
+      if let (facts, body) = CBModel.prunePreview(item, cbEntries(c["history"]), now: now, stamp: { "@\($0)" }) {
+        got = ["facts": cbFactsAny(facts), "body": body] as [String: Any]
+      } else {
+        got = ["facts": false, "body": false]
+      }
+    case "pruneMessage":
+      got = CBModel.pruneMessage(cbItem(c["item"]), removed: num("removed") ?? 0, left: num("left") ?? 0)
+    case "color":
+      if let col = CBModel.parseColor(c["text"] as? String) {
+        got = ["color": ["r": col.r, "g": col.g, "b": col.b, "a": col.a], "reps": CBModel.colorReps(col)] as [String: Any]
+      } else {
+        got = ["color": false, "reps": false]
+      }
+    case "facts":
+      let f = c["facts"] as? [String: Any] ?? [:]
+      got = CBModel.factsText(CBFacts(kind: f["kind"] as? String, details: f["details"] as? [String] ?? [],
+        time: f["time"] as? String, marks: f["marks"] as? [String] ?? []))
+    default:
+      skipped += 1
+      skippedKinds.insert("clipboard " + kind)
+      continue
+    }
+    if wsSame(got, c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(got))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
 let runners: [String: (String, [String: Any]) -> Void] = [
   "calls": runCalls,
   "windowsize.rows": runWindowSize,
@@ -1102,6 +1237,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "keepawake.rows": runKeepAwake,
   "menusearch.rows": runMenuSearch,
   "workspaces.model": runWorkspaces,
+  "clipboard.model": runClipboard,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,

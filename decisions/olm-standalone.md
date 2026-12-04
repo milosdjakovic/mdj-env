@@ -2461,3 +2461,21 @@ long as a plugin needs, and its box grows to 15.5 lines of its text and scrolls 
 line cut at the edge showing that there is more below, Milos's call. The cap is one line of the
 box's own text measured in the same layout pass, `LinesCap` in `Components.swift`, so the box is
 drawn at its height on the first frame rather than corrected on a second.
+
+**2026-12-04 10:20, step 6.5 designed, and 6.5a, the clipboard's pure half.** Milos asked for the
+rest of the move to be carried on toward an Olm.app that stands alone, the best decisions taken on
+the way. `docs/DESIGN-APP-CLIPBOARD.md` is the clipboard's design. Its one rule is that exactly one
+side watches the pasteboard, the side that serves the clipboard, as keep awake holds its assertion,
+since two monitors would record every copy twice and undo each other's writes to one history
+file. The history stays in `~/.olm/data/clipboard/` in the Lua store's shape, so the flip moves
+nothing. The app draws its thumbnails and previews with ImageIO, Quick Look and AVFoundation
+rather than through ffmpeg, ffprobe and sips. The insertion engine goes into `OlmCore`, since emoji
+and text case need it too. Before the flip the app's monitor runs a day in shadow, logging what it
+would record, since a reader that differs is otherwise found weeks later. The external reveal
+providers, Raycast, Spotlight and a shortcut, are not carried, since the composition root wires
+none and the key always opens Olm's own list. 6.5a moved every pure answer of the Lua plugin into
+`plugins/clipboard/model.lua`, which the manager now calls, recorded 220 cases from it into
+`test/fixtures/clipboard/model.json` and ported it as `CBModel` in `app/Plugins/Clipboard`, held
+by `olm-fixtures`. Two answers changed, both for the better. A title cut at its byte limit no longer
+splits a character in half, and a colour literal reads its numbers by one written rule on both
+sides, so a percentage that is no number, `rgb(1.5.2%, 2, 3)`, is refused rather than raising.

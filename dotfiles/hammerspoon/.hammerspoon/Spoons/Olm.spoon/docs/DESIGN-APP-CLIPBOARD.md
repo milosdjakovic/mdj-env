@@ -1,0 +1,168 @@
+# Clipboard History in Olm.app, step 6.5
+
+Clipboard History becomes a core plugin built into Olm.app. It ports `plugins/clipboard` the way
+Workspaces was ported in 6.4, the monitor and the store moving together. Everything a person can
+do today stays:
+
+- every copy recorded, whether text, url, image or files;
+- the list with its preview pane and the kind words `img`, `url`, `file` and `txt`;
+- Paste, Copy, Append to Batch and Delete;
+- the preview pane scrolling on d and u;
+- the Manage History page with its rungs, its spans and its counts;
+- Append Copy and Paste Next on Control and Option with C and V.
+
+Nothing new is added on the way, so the flip changes nothing a person can see. Written 2026-12-04.
+The Rejected section of `decisions/olm-clipboard-source-app.md` stands, so a row still shows the
+app that was frontmost when the copy landed.
+
+## The one rule that shapes everything: one capturer at a time
+
+The clipboard differs from every tool ported so far: it records on its own, all day, into a
+file. If both Hammerspoon and the app watched the pasteboard, each copy would land twice, and the
+two writers would undo each other's writes. So exactly one side captures, and it is the side that
+serves the clipboard, the same rule keep awake follows for its hold:
+
+- **`clipboard` in `serves`** (in `migration.toml`, on a machine whose olmapp piece is on):
+  - The app captures, owns the history file and runs the keys.
+  - Hammerspoon's monitor and its Command and V watch are not started.
+  - The app reads `serves` itself, as it does for keep awake and Workspaces, so it needs nothing
+    from Hammerspoon to know this.
+- **Anything else:** Hammerspoon captures exactly as today. Before the flip, the app watches in
+  shadow only (6.5c) and writes nothing.
+- **Hammerspoon alone, with no Olm.app:** works as before, since nothing on its side changes until
+  `serves` names the clipboard.
+
+## Where the history lives
+
+The history stays in the same files, so the flip moves nothing and a flip back loses nothing:
+
+- **The history:** `~/.olm/data/clipboard/history.json`, schema 2.
+- **Images:** `img-<ts>-<n>.png` beside it.
+- **Downscaled previews:** `prev-<ts>-<n>.png` beside it.
+- **Row thumbnails:** `thumbs/thumb-<ts>-<n>.png`.
+- **Frozen copies of files:** `files/<id>/<basename>`.
+- **Files staged for a paste into a folder:** `stage/`.
+
+The app writes every field the Lua store writes and keeps any field it does not know:
+
+- `kind`, `ts`, `title`, `preview`, `size`, `sourceApp`;
+- for text, `text` and `chars`;
+- for an image, `w`, `h`, `full`, `prev` and `thumb`;
+- for files, `files` with each file's `path`, `size`, `isDir` and `stored`, the frozen copy's path, plus `prev` where one was drawn.
+
+Two rules from the Lua store carry over:
+
+- `_key` is recomputed on every read, so a key written by either side is never trusted.
+- A file that will not parse is moved aside under a stamped name rather than written over, as
+  Workspaces does.
+
+Hammerspoon's store loads the file again when its modification time or size moves, as the
+Workspaces store learned to. This matters for one case: after a flip back, Hammerspoon must not
+write over what the app added. Because its monitor is off while the app serves, it has no other
+reason to write.
+
+## Settings
+
+The numbers stay the Lua defaults: 1000 entries, files frozen up to 10 MB, 2 GB of frozen bytes,
+a 64 px thumbnail, a 500 px preview, a 0.5 s poll, the newline separator, a 10 s idle reset for
+the paste walk, a 0.25 s drain, and the three concealed types. None is in `~/.config/olm` today,
+so the app reads none and the folder watcher is still not needed.
+
+`[clipboard.data.shortcut]` in `plugins.toml` is the generic provider that hands Hyper and X to an
+outside manager. No provider chain is wired in the composition root, so the key always opens
+Olm's own list. The app carries only that list. The provider files stay in the Lua plugin.
+
+## What moves, piece by piece
+
+| Lua | Olm.app | How |
+|---|---|---|
+| `manager/readers.lua` | `Readers.swift` | `NSPasteboard` directly. File over image over url over text, the Universal Clipboard spool rule, a bare http(s) url promoted from text |
+| `manager/monitor.lua` | `Monitor.swift` | `changeCount` every 0.5 s on a timer; concealed types skipped before any read; the frontmost app's bundle id stamped. The Command and V watch becomes a listen-only `CGEventTap` |
+| `manager/store.lua`, `retention.lua` | `Store.swift` | Same order, dedupe, count and bytes policies, and the same `removeWhere` |
+| `manager/media.lua`, `preview.lua` | `Media.swift` | ImageIO for thumbnails and raster previews, Quick Look thumbnails for a pdf or an icns, and AVFoundation for a video frame and its length, so the app needs neither ffmpeg, ffprobe nor sips. Frozen versus linked, the byte budget and the file badges stay as they are |
+| `manager/prune.lua` | `Model.swift` | Pure, held to fixtures |
+| `manager/ui.lua` rows, `pane.lua` | `Clipboard.swift`, `Pane.swift` | Rows from the model; the preview pane drawn with the file search pane's parts |
+| `manager/session.lua` | `Session.swift` | Append Copy and Paste Next, with their four endings |
+| `lib/paste.lua` | `OlmCore/Paste.swift` | Shared, since emoji (6.6) and text case (6.9) need the same insertion |
+| `finder-target.lua` | in `Paste.swift` | Finder's insertion location asked through `NSAppleScript` off the main thread, only on a file paste while Finder is in front |
+
+### The insertion engine
+
+The insertion engine in the app is `lib/paste.lua`'s measured behaviour, not a new design. The
+AGENTS.md Paste section is its spec:
+
+- **Text** goes straight into the focused field through `AXSelectedText`. Where the field refuses,
+  it falls back to a real paste.
+- **A real paste** writes the pasteboard and posts Command and V to the frontmost app's pid, never
+  to the system. It waits `pasteDelay` before the stroke, and `copyDelay` before a Command and C
+  that reads a selection.
+- **Restoring the clipboard:** one snapshot per burst, put back once the burst has been quiet for
+  `sequenceDrainDelay`. Before restoring, `pasteboardStillOurs` checks the count and then the
+  content signature.
+- **The self-capture guard:** the change count is accounted for at write, and recent content
+  signatures are kept for apps that write the pasteboard again with the same content. The monitor
+  asks both before it records anything.
+
+## The pure half, held on both sides
+
+Following 6.4a, everything that decides an answer from plain values moves into
+`plugins/clipboard/model.lua`. The manager calls into it; behaviour stays the same:
+
+- the kind prefix grammar and what is searched (`parseQuery`, `searchText`, `namesOf`);
+- a row's title, subtitle and bonus, its icon name, the `queued` keycap and the batch badge;
+- `oneLine`, `relTime` with the moment it next changes, `textEntry` and the url promotion;
+- the dedupe key;
+- the store's changes as functions over a list: add with dedupe, move to front, replace text,
+  remove where, and the count policy;
+- the prune grammar (`parse`, `label`), its rows, what each row would take, and the message
+  afterwards;
+- colour literal parsing (hex, rgb, hsl) and its representations;
+- the preview pane's facts line and the file badge rule;
+- the append separator rule and the paste walk's step order.
+
+`test/clipboard-record.lua` records `test/fixtures/clipboard/model.json` from the model, with a
+fixed clock. The dry gate replays it against the Lua, and `olm-fixtures` holds
+`app/Plugins/Clipboard/Model.swift` to the same file. Pasteboard reads, media, the insertion and
+the keys are the shadow's and the trial's to prove.
+
+## The shadow
+
+Capture runs all day, and a reader that differs is otherwise found only weeks later in a row that
+looks wrong. So, before the flip, the app's monitor runs beside Hammerspoon's and writes nothing.
+For each copy it logs the kind, title, size, key and source it would have stored, one line in
+`~/.olm/log/shadow-clipboard.jsonl`. A check compares those lines with what Hammerspoon's store
+gained, matched by key, or by time and size for an image. A day of ordinary copying with no
+difference is the gate for the flip, as 6.2's shadow was.
+
+## The flip and the way back
+
+`clipboard` joins `serves` and the app's `natives`. The open key, the launcher row, Append Copy,
+Paste Next and Manage History then run in the app, and the app claims Control and Option with C
+and V through `AppKeyDefaults`. Hammerspoon's monitor stops. Taking `clipboard` out of `serves` is
+the way back: Hammerspoon's monitor starts on the next reload and reads the same file.
+
+## Build order
+
+1. **6.5a, the pure model.** `model.lua` taken out of the manager, the recorder, the fixtures and
+   `CBModel` in Swift held to them. Nothing a person sees changes.
+   **As built, 2026-12-04.** `plugins/clipboard/model.lua` holds the labels, the entries the
+   readers make, the dedupe key, every change the store makes to its list, the kind words, the
+   rows, the file badge, Manage History's grammar, rows, pane and message, the colour literals
+   and the facts line. `util.lua`, `readers.lua`, `store.lua`, `prune.lua`, `ui.lua`, `pane.lua`
+   and `media.lua` call into it, and the 2190 unit assertions pass unchanged.
+   `test/clipboard-record.lua` records 220 cases with the clock fixed and a date written as @
+   and its seconds. `CBEntry` in `app/Plugins/Clipboard/Model.swift` keeps every field it does
+   not know, ready for 6.5b. Two answers changed, both for the better: a title cut at its byte
+   limit no longer splits a character, and a colour's numbers are read by one written rule, so
+   a percentage that is no number is refused rather than raising.
+2. **6.5b, the store and the media in Swift.** The history file read and written compatibly,
+   thumbnails and previews native. Held by `olm-fixtures` over a scratch folder, which includes a
+   round trip of a copy of the real file that changes nothing in it.
+3. **6.5c, the monitor and the readers, in shadow.** The app's monitor logging what it would
+   store, and the comparison. Runs a day on the side, never waited on.
+4. **6.5d, the list, the preview pane and the insertion engine.** Opened by `olm://clipboard`
+   alone, against the real file, read-only until the flip except for Delete and Manage History,
+   which Hammerspoon's store picks up through its reload on change.
+5. **6.5e, Append Copy and Paste Next** in the app, behind the same `olm://` door.
+6. **6.5f, the flip.** `serves`, the keys, Hammerspoon's monitor stopping, Milos's trial, the plan
+   and the decision logs.

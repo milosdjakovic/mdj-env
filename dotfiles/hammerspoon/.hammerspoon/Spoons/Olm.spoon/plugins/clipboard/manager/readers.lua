@@ -20,8 +20,6 @@
 
 local M = {}
 
-local floor = math.floor
-
 -- A Finder copy puts an opaque reference url on the pasteboard, file:///.file/id=<n>, and
 -- the real path arrives beside it without any resolving. LuaSkin hands it over as the url's
 -- filePath, and Finder also writes every path into NSFilenamesPboardType. This used to
@@ -86,37 +84,12 @@ local function readFilePaths(util)
   return paths
 end
 
--- A plain-text string that is itself a single http or https url, trimmed. Browsers copy
--- the address bar as plain text with no url type, so the url reader never sees it and a
--- copied url would read as text. This lets the text reader promote such a string to a url.
--- Strict on purpose, the whole string must be one address with no whitespace, so a link
--- sitting inside a sentence stays text. No dot is required after the scheme, so a
--- localhost address is recognised too.
-local function urlLike(s)
-  local t = s:match("^%s*(%S+)%s*$")
-  if t and t:match("^https?://.+") then
-    return t
-  end
-  return nil
-end
-
 --- M.textEntry(util, s) -> entry
---- Build a raw text entry from a string, the one place a text entry's label, character
---- count, and size are decided. It does no url promotion, that stays in the text reader
---- above the call, so anything routed through here is text and stays text.
+--- Build a raw text entry from a string, the one place a text entry's label, character count and
+--- size are decided, which is the pure model's, plugins/clipboard/model.lua. No url promotion, so
+--- anything routed through here is text and stays text.
 function M.textEntry(util, s)
-  -- Character count, not byte count, so a multibyte string reads honestly.
-  -- utf8.len returns nil on invalid data, so fall back to the byte length.
-  local chars = #s
-  if utf8 and utf8.len then
-    local n = utf8.len(s)
-    if n then chars = n end
-  end
-  return {
-    kind = "text", text = s, ts = os.time(),
-    title = util.oneLine(s, 100), preview = string.format("%d chars", chars),
-    size = #s, chars = chars,
-  }
+  return util.model.textEntry(s, os.time())
 end
 
 -- Whether this process can open the file for reading. A stat is not enough, since a file
@@ -155,12 +128,7 @@ function M.build(util)
       if #paths == 0 then
         return nil
       end
-      local title = util.oneLine(util.basename(paths[1]), 80)
-      if #paths > 1 then
-        title = title .. "  +" .. (#paths - 1)
-      end
-      local preview = #paths == 1 and util.oneLine(paths[1], 160) or (#paths .. " files")
-      return { kind = "file", _paths = paths, ts = os.time(), title = title, preview = preview }
+      return util.model.fileEntry(paths, os.time())
     end,
   }
 
@@ -175,15 +143,9 @@ function M.build(util)
         return nil
       end
       local sz = img:size() or { w = 0, h = 0 }
-      local w, h = floor(sz.w or 0), floor(sz.h or 0)
-      local title = string.format("Image %dx%d", w, h)
-      if ctx.imageName then
-        title = util.oneLine(ctx.imageName, 80)
-      end
-      return {
-        kind = "image", _img = img, w = w, h = h, ts = os.time(),
-        title = title, preview = "image",
-      }
+      local entry = util.model.imageEntry(sz.w, sz.h, ctx.imageName, os.time())
+      entry._img = img
+      return entry
     end,
   }
 
@@ -193,11 +155,7 @@ function M.build(util)
       return ctx.avail.URL == true
     end,
     read = function()
-      local u = util.urlString(hs.pasteboard.readURL())
-      if not u or #u == 0 then
-        return nil
-      end
-      return { kind = "url", text = u, ts = os.time(), title = util.oneLine(u, 100), preview = "URL", size = #u }
+      return util.model.urlEntry(util.urlString(hs.pasteboard.readURL()), os.time())
     end,
   }
 
@@ -207,17 +165,9 @@ function M.build(util)
       return ctx.avail.string == true
     end,
     read = function()
-      local s = hs.pasteboard.readString()
-      if not s or #(s:gsub("%s", "")) == 0 then
-        return nil
-      end
-      -- A bare pasted url arrives as plain text with no url type, so promote it to a url
-      -- here, so the kind, the label, the preview, the url filter, and the icon all agree.
-      local u = urlLike(s)
-      if u then
-        return { kind = "url", text = u, ts = os.time(), title = util.oneLine(u, 100), preview = "URL", size = #u }
-      end
-      return M.textEntry(util, s)
+      -- A bare pasted url arrives as plain text with no url type, so the model promotes it to a
+      -- url, so the kind, the label, the preview, the url filter, and the icon all agree.
+      return util.model.readText(hs.pasteboard.readString(), os.time())
     end,
   }
 

@@ -591,6 +591,76 @@ local function runWorkspaces(case)
   return {}
 end
 
+-- clipboard.model, Clipboard History's pure half, replayed against plugins/clipboard/model.lua as
+-- test/clipboard-record.lua recorded it, docs/DESIGN-APP-CLIPBOARD.md.
+local cbModel = assert(loadfile(spoon .. "plugins/clipboard/model.lua"))()
+local function cbTitles(list)
+  local out = {}
+  for i, e in ipairs(list) do out[i] = e.title end
+  return out
+end
+local function runClipboard(case)
+  local c = plain(case)
+  local got
+  if c.kind == "oneLine" then got = cbModel.oneLine(c.text, c.n)
+  elseif c.kind == "path" then got = { basename = cbModel.basename(c.path), ext = cbModel.fileExt(c.path) }
+  elseif c.kind == "age" then got = { text = cbModel.relTime(c.ts, c.now), changes = cbModel.relTimeChanges(c.ts, c.now) }
+  elseif c.kind == "size" then got = cbModel.humanSize(c.n)
+  elseif c.kind == "readText" then got = cbModel.readText(c.text, c.now)
+  elseif c.kind == "textEntry" then got = cbModel.textEntry(c.text, c.now)
+  elseif c.kind == "urlEntry" then got = cbModel.urlEntry(c.text, c.now)
+  elseif c.kind == "fileEntry" then got = cbModel.fileEntry(c.paths, c.now)
+  elseif c.kind == "imageEntry" then got = cbModel.imageEntry(c.w, c.h, c.imageName, c.now)
+  elseif c.kind == "appendText" then got = cbModel.appendText(c.old, c.piece, c.sep)
+  elseif c.kind == "key" then got = cbModel.key(c.entry) or false
+  elseif c.kind == "store" then
+    local list, answers = c.start, {}
+    for i, st in ipairs(c.steps) do
+      local a = {}
+      if st.op == "add" then
+        local stored, new = cbModel.add(list, st.entry)
+        a = { title = stored.title, new = new }
+      elseif st.op == "moveToFront" then
+        a = { moved = cbModel.moveToFront(list, plain(st.entry or list[st.at]), st.now) }
+      elseif st.op == "replaceText" then
+        local h, dropped = cbModel.replaceText(list, plain(st.entry or list[st.at]), cbModel.textEntry(st.text, st.now))
+        a = { title = h and h.title or false, dropped = cbTitles(dropped) }
+      elseif st.op == "removeWhere" then
+        a = { removed = cbTitles(cbModel.removeWhere(list, cbModel.prunePredicate(st.item, c.now))) }
+      elseif st.op == "reapCount" then a = { removed = cbTitles(cbModel.reapCount(list, st.max)) }
+      elseif st.op == "dedupe" then a = { removed = cbTitles(cbModel.dedupe(list)) } end
+      answers[i] = a
+    end
+    got = { answers = answers, list = list }
+  elseif c.kind == "query" then
+    local kind, rest = cbModel.parseQuery(c.query)
+    got = { kind = kind or false, rest = rest, search = cbModel.searchText(c.query, "history"),
+      prune = cbModel.searchText(c.query, "prune") }
+  elseif c.kind == "row" then
+    local there = {}
+    for _, p in ipairs(c.existing or {}) do there[p] = true end
+    local badge = c.entry.kind == "file" and cbModel.fileBadge(c.entry, function(p) return there[p] == true end) or nil
+    got = cbModel.row(c.entry, c.at, c.count, c.now, c.pos, c.pieces, badge)
+  elseif c.kind == "span" then
+    local value, status = cbModel.parseSpan(c.query)
+    got = { value = value or false, status = status or false, label = value and value.secs and cbModel.spanLabel(value.secs) or false }
+  elseif c.kind == "pruneRows" then got = cbModel.pruneRows(c.history, c.query, c.now)
+  elseif c.kind == "prunePreview" then
+    local facts, body = cbModel.prunePreview(c.item, c.history, c.now, function(ts) return "@" .. ts end)
+    got = { facts = facts or false, body = body or false }
+  elseif c.kind == "pruneMessage" then got = cbModel.pruneMessage(c.item, c.removed, c.left)
+  elseif c.kind == "color" then
+    local col = cbModel.parseColor(c.text)
+    got = { color = col or false, reps = col and cbModel.colorReps(col) or false }
+  elseif c.kind == "facts" then got = cbModel.factsText(c.facts)
+  else return { "unknown kind " .. tostring(c.kind) } end
+  local want = c.expect
+  if (got == nil) ~= (want == nil) or (got ~= nil and not near(got, want)) then
+    return { c.kind .. " " .. tostring(c.name) .. ", wanted " .. show(case.expect) .. ", got " .. show(got) }
+  end
+  return {}
+end
+
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
 local typedSources = assert(loadfile(here .. "typedrows-sources.lua"))()
@@ -667,6 +737,7 @@ local KINDS = {
   ["keepawake.rows"] = runKeepAwake,
   ["menusearch.rows"] = runMenuSearch,
   ["workspaces.model"] = runWorkspaces,
+  ["clipboard.model"] = runClipboard,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,

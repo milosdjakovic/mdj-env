@@ -4,8 +4,6 @@
 
 local U = {}
 
-local floor = math.floor
-
 -- File-extension sets, pure data shared by the preview generators (which pick a
 -- backend by type), the store (which asks the preview module whether a file is
 -- previewable), and the ui (which picks the image render path). One list, so the
@@ -22,53 +20,24 @@ U.VIDEO_EXT = {
 }
 U.DOC_EXT = { pdf = true, icns = true }
 
--- Collapse whitespace to a single line and cap the length for display.
-function U.oneLine(s, n)
-  s = s:gsub("%s+", " "):gsub("^%s+", ""):gsub("%s+$", "")
-  if #s > n then
-    s = s:sub(1, n - 1) .. "…"
-  end
-  return s
-end
+-- The text helpers are the pure model's, plugins/clipboard/model.lua, so Olm.app's port is held to
+-- the very same answers. The clock is read here and handed in, since the model never reads one.
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "../model.lua"))()
+U.model = model
 
-function U.basename(path)
-  return path:match("([^/]+)/?$") or path
-end
-
-function U.fileExt(path)
-  return (path:match("%.([%w]+)$") or ""):lower()
-end
+U.oneLine = model.oneLine
+U.basename = model.basename
+U.fileExt = model.fileExt
+U.humanSize = model.humanSize
 
 function U.relTime(ts)
-  local d = os.time() - (ts or 0)
-  if d < 60 then
-    return d .. "s ago"
-  elseif d < 3600 then
-    return floor(d / 60) .. "m ago"
-  elseif d < 86400 then
-    return floor(d / 3600) .. "h ago"
-  end
-  return floor(d / 86400) .. "d ago"
+  return model.relTime(ts, os.time())
 end
 
---- U.relTimeChanges(ts) -> the time, in os.time seconds, at which U.relTime(ts) next reads
---- differently, the next second, minute, hour or day boundary of the age. A row that cached its
---- age text keeps it until then, so the text is exactly what U.relTime would say now. Kept beside
---- U.relTime so the two thresholds can never disagree.
+--- U.relTimeChanges(ts) -> the time at which U.relTime(ts) next reads differently, so a row that
+--- cached its age text keeps it until then.
 function U.relTimeChanges(ts)
-  ts = ts or 0
-  local d = os.time() - ts
-  if d < 60 then return ts + d + 1 end
-  if d < 3600 then return ts + (floor(d / 60) + 1) * 60 end
-  if d < 86400 then return ts + (floor(d / 3600) + 1) * 3600 end
-  return ts + (floor(d / 86400) + 1) * 86400
-end
-
-function U.humanSize(n)
-  if not n then return "?" end
-  if n < 1024 then return n .. " B" end
-  if n < 1024 * 1024 then return string.format("%.1f KB", n / 1024) end
-  return string.format("%.1f MB", n / (1024 * 1024))
+  return model.relTimeChanges(ts, os.time())
 end
 
 -- Escape the three characters that would break the preview html.

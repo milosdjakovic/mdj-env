@@ -8,26 +8,18 @@
 
 local M = {}
 
+-- The facts line's words are the pure model's, plugins/clipboard/model.lua.
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "../model.lua"))()
+
 -- The one gap between the header and the blocks, and between the blocks, for every kind.
 -- A name of the kit's space scale, exposed so ui.lua can read its points for the swatch.
 M.GAP = "m"
 
--- The facts separator, a plain gap rather than a dot, so the line reads as two calm anchors.
-local FACTS_GAP = "   "
-
 --- M.factsText(facts) -> string, the facts in their fixed order, kind then details then time
---- then marks, upper cased as a whole and joined by FACTS_GAP. A part that is nil or empty is
+--- then marks, upper cased as a whole and joined by a plain gap. A part that is nil or empty is
 --- left out. facts is { source, kind, details, time, marks }, and source is the header's own.
 function M.factsText(facts)
-  local parts = {}
-  local function add(value)
-    if value ~= nil and value ~= "" then parts[#parts + 1] = tostring(value) end
-  end
-  add(facts.kind)
-  for _, detail in ipairs(facts.details or {}) do add(detail) end
-  add(facts.time)
-  for _, mark in ipairs(facts.marks or {}) do add(mark) end
-  return table.concat(parts, FACTS_GAP):upper()
+  return model.factsText(facts)
 end
 
 --- M.header(ui, facts) -> node, one line for every kind. The source, the app icon and then

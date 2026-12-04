@@ -71,6 +71,9 @@ let package = Package(
     // Workspaces, a core list that takes and applies window layouts, the port of plugins/workspaces,
     // docs/DESIGN-APP-WORKSPACES.md.
     .target(name: "WorkspacesPlugin", dependencies: ["OlmKit"], path: "Plugins/Workspaces"),
+    // Clipboard History, the port of plugins/clipboard, docs/DESIGN-APP-CLIPBOARD.md. Its pure half
+    // first, step 6.5a, held by olm-fixtures.
+    .target(name: "ClipboardPlugin", dependencies: [], path: "Plugins/Clipboard"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
@@ -78,7 +81,7 @@ let package = Package(
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",
-      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "OlmLauncher", "OlmConfig", "OlmKeys"],
+      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "OlmLauncher", "OlmConfig", "OlmKeys"],
       path: "Sources/olm-fixtures", swiftSettings: v5),
     // The bridge checked over a socket of its own, a fake Hammerspoon answering it.
     .executableTarget(name: "olm-bridge-check", dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings"],
