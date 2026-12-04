@@ -129,7 +129,7 @@ struct WindowsView: View {
   private var sizesCard: some View {
     let sizes = setting.value.sizes ?? []
     return CardSection(title: "Sizes") {
-      GlassButton(title: "Add Size…", symbol: "plus", help: "Add a size of your own, its name, size, place and display") {
+      GlassButton(title: "Add Size", symbol: "plus", help: "Add a size of your own, its name, size, place and display") {
         editor.isNew = true
         editor.draft = WindowSize(id: "", name: "", width: 1200, height: 800)
       }
@@ -141,7 +141,7 @@ struct WindowsView: View {
             Text(WindowsPage.words(z)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
-          Button("Edit…") {
+          Button("Edit") {
             editor.isNew = false
             editor.draft = z
           }

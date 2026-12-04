@@ -112,8 +112,11 @@ public struct WSAttached: Sendable, Equatable {
 public struct WSCounts: Sendable, Equatable {
   public var running: Bool
   public var live, placed, recorded, missing, refused: Int
-  public init(running: Bool, live: Int, placed: Int, recorded: Int, missing: Int = 0, refused: Int = 0) {
+  /// Whether the apply opened the app itself, step 6.4e, Olm.app's alone.
+  public var opened: Bool
+  public init(running: Bool, live: Int, placed: Int, recorded: Int, missing: Int = 0, refused: Int = 0, opened: Bool = false) {
     self.running = running
+    self.opened = opened
     self.live = live
     self.placed = placed
     self.recorded = recorded
@@ -383,6 +386,12 @@ public enum WSModel {
   }
 
   public static func status(_ c: WSCounts) -> String {
+    // An app the apply opened, step 6.4e, Olm.app's alone: placed in full reads as placed, any
+    // less says it was opened.
+    if c.opened && c.running {
+      if c.live == 0 { return "openedNoWindow" }
+      if c.placed < c.recorded { return "openedPartial" }
+    }
     if !c.running { return "notOpen" }
     if c.live == 0 { return "noWindow" }
     if c.placed == c.recorded { return "placed" }
@@ -399,6 +408,8 @@ public enum WSModel {
     case "notOpen": return "not open"
     case "noWindow": return "open, no window"
     case "noDisplay": return "its display is not attached"
+    case "openedNoWindow": return "opened, no window yet"
+    case "openedPartial": return "opened, \(placed) of \(recorded) windows placed"
     case "refused": return "would not move"
     default: return ""
     }
@@ -541,6 +552,22 @@ public enum WSModel {
     if all[at]["name"].string == name { return .yes }
     if nameExists(file, name) { return .no("name already used") }
     all[at]["name"] = .string(name)
+    file["layouts"] = .array(all)
+    return .yes
+  }
+
+  /// Whether applying a layout opens the apps it names that are not running, step 6.4e, on unless
+  /// its page in Olm Settings turned it off. The field is Olm.app's, and Hammerspoon's list keeps it
+  /// untouched, since it writes each layout back as it read it.
+  public static func opensClosed(_ layout: WSValue) -> Bool {
+    if case .bool(let on) = layout["openClosed"] { return on }
+    return true
+  }
+
+  public static func setOpensClosed(_ file: inout WSValue, id: String, on: Bool) -> Answer {
+    guard let at = index(file, id) else { return .no("layout not found") }
+    var all = layouts(file)
+    all[at]["openClosed"] = .bool(on)
     file["layouts"] = .array(all)
     return .yes
   }

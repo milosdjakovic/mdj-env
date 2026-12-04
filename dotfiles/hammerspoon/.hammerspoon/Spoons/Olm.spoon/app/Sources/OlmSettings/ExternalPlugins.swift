@@ -82,6 +82,8 @@ public struct PluginDeclarations: Sendable, Equatable {
   public var id: String
   public var title: String
   public var description: String
+  /// The long description in markdown, shown on its page in place of the description, optional.
+  public var details: String?
   public var icon: String
   public var abilities: [Ability] = []
   public var settings: [SettingDecl] = []
@@ -113,6 +115,7 @@ public struct PluginDeclarations: Sendable, Equatable {
     guard let id = o["id"] as? String, let title = o["title"] as? String else { return nil }
     var d = PluginDeclarations(id: id, title: title, description: o["description"] as? String ?? "",
       icon: o["icon"] as? String ?? "puzzlepiece.extension")
+    d.details = o["details"] as? String
     for a in o["abilities"] as? [[String: Any]] ?? [] {
       guard let use = a["use"] as? String, let why = a["why"] as? String else { continue }
       d.abilities.append(Ability(use: use, why: why, breaks: a["breaks"] as? String))
@@ -301,6 +304,8 @@ public enum ExternalPlugins {
         keywords: [p.id, "plugin", "enable", "disable"], applies: "live", choices: [], min: nil, max: nil,
         step: nil, unit: nil, locked: nil, defaultValue: .flag(true), value: .flag(stopped == nil && !off.contains(p.id)))
       sw.plugin = p.id
+      sw.summary = p.description.isEmpty ? nil : p.description
+      sw.details = p.details
       out.append(sw)
       for s in p.settings {
         let kind = Setting.Kind(rawValue: s.kind) ?? .other
@@ -459,3 +464,4 @@ public enum ExternalPlugins {
     store.set(key, names.isEmpty ? nil : names)
   }
 }
+

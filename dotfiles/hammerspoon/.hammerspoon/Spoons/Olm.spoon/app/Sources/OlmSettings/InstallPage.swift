@@ -68,7 +68,6 @@ extension SettingsModel {
     alert.suppressionButton?.title = "Delete its data and settings too"
     alert.suppressionButton?.state = .off
     let go = alert.addButton(withTitle: "Uninstall")
-    go.hasDestructiveAction = true
     go.keyEquivalent = ""
     alert.addButton(withTitle: "Cancel")
     alert.beginSheetModal(for: window) { [weak self] answer in
@@ -129,7 +128,7 @@ struct InstallRow: View {
       Spacer(minLength: Space.pad)
       HStack {
         Spacer(minLength: 0)
-        Button("Choose…") { choose() }.disabled(model.offerBusy)
+        Button("Choose") { choose() }.disabled(model.offerBusy)
       }
       .frame(width: Space.control)
       .onTitleLine()
@@ -202,7 +201,7 @@ struct UninstallRow: View {
       Spacer(minLength: Space.pad)
       HStack {
         Spacer(minLength: 0)
-        Button("Uninstall…", role: .destructive) { model.askUninstall(plugin, title) }.disabled(model.offerBusy)
+        Button("Uninstall", role: .destructive) { model.askUninstall(plugin, title) }.disabled(model.offerBusy)
       }
       .frame(width: Space.control)
       .onTitleLine()
@@ -249,7 +248,7 @@ struct InstallPage: View {
           }
           HStack(spacing: Space.pad) {
             if offer.from == nil {
-              Button("Uninstall…", role: .destructive) { model.askUninstall(offer.plugin, offer.title) }.disabled(model.offerBusy)
+              Button("Uninstall", role: .destructive) { model.askUninstall(offer.plugin, offer.title) }.disabled(model.offerBusy)
             }
             Spacer(minLength: 0)
             Button("Cancel") { model.leaveOffer() }

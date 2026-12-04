@@ -176,13 +176,42 @@ enum WSWindows {
     ])
   }
 
-  /// Puts a layout's windows back, engine.lua's apply, answering each app it tried.
+  /// How long an apply waits for the apps it opened to show their windows, all of them at once.
+  static let openWait: TimeInterval = 6
+
+  /// One app of an apply, its running processes and whether the apply opened it.
+  struct Work: Sendable {
+    var app: WSValue
+    var running: [WSRunning]
+    var opened = false
+  }
+
+  /// Puts a layout's windows back, engine.lua's apply, answering each app it tried. An app that is
+  /// not running is opened first while the layout says so, step 6.4e, in the background and every one
+  /// at once, and its windows waited for, until each has as many as were recorded or openWait passes.
   static func apply(_ layout: WSValue) async -> [WSApplied] {
     let displays = await attached()
-    var work: [(app: WSValue, running: [WSRunning])] = []
+    let opens = WSModel.opensClosed(layout)
+    var work: [Work] = []
+    var waiting: [Int] = []
     for app in layout["apps"].array ?? [] where !app["excluded"].truthy && WSModel.recordable(app["bundle"].string) {
       let bundle = app["bundle"].string ?? ""
-      work.append((app, await MainActor.run { running(bundle: bundle) }))
+      let now = await MainActor.run { running(bundle: bundle) }
+      if now.isEmpty, opens, await MainActor.run(body: { open(bundle) }) { waiting.append(work.count) }
+      work.append(Work(app: app, running: now, opened: false))
+    }
+    for i in waiting { work[i].opened = true }
+    let deadline = Date().addingTimeInterval(openWait)
+    while !waiting.isEmpty, Date() < deadline {
+      try? await Task.sleep(for: .milliseconds(250))
+      var still: [Int] = []
+      for i in waiting {
+        let bundle = work[i].app["bundle"].string ?? ""
+        work[i].running = await MainActor.run { running(bundle: bundle) }
+        let wanted = max(1, WSModel.recorded(work[i].app).count)
+        if await liveCount(work[i].running) < wanted { still.append(i) }
+      }
+      waiting = still
     }
     let all = work
     return await withCheckedContinuation { done in
@@ -190,11 +219,30 @@ enum WSWindows {
     }
   }
 
-  static func place(_ work: [(app: WSValue, running: [WSRunning])], _ displays: [WSDisplay]) -> [WSApplied] {
+  /// Opens an app in the background, false when it is not on this Mac.
+  @MainActor static func open(_ bundle: String) -> Bool {
+    guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return false }
+    let configuration = NSWorkspace.OpenConfiguration()
+    configuration.activates = false
+    configuration.addsToRecentItems = false
+    NSWorkspace.shared.openApplication(at: url, configuration: configuration)
+    return true
+  }
+
+  /// How many placeable windows an app's processes show now, read on the queue.
+  static func liveCount(_ running: [WSRunning]) async -> Int {
+    guard !running.isEmpty else { return 0 }
+    return await withCheckedContinuation { done in
+      queue.async { done.resume(returning: running.reduce(0) { $0 + windows($1.pid).count }) }
+    }
+  }
+
+  static func place(_ work: [Work], _ displays: [WSDisplay]) -> [WSApplied] {
     let roles = WSModel.roles(displays.map(\.screen))
     let screens = displays.map(\.screen)
     var out: [WSApplied] = []
-    for (app, running) in work {
+    for item in work {
+      let app = item.app, running = item.running
       let bundle = app["bundle"].string ?? ""
       let recorded = WSModel.recorded(app)
       var placed = 0, missing = 0, refused = 0
@@ -217,7 +265,7 @@ enum WSWindows {
         }
       }
       let status = WSModel.status(WSCounts(running: !running.isEmpty, live: live.count, placed: placed,
-        recorded: recorded.count, missing: missing, refused: refused))
+        recorded: recorded.count, missing: missing, refused: refused, opened: item.opened))
       out.append(WSApplied(bundle: bundle, name: app["name"].string ?? bundle, status: status, placed: placed,
         recorded: recorded.count))
     }

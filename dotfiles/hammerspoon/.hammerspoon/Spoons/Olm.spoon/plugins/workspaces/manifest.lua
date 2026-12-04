@@ -20,6 +20,12 @@ return {
   about = {
     title = "Workspaces",
     description = "Snapshot where your windows sit and put them back later.",
+    details = [[
+Take a **snapshot** of where your windows sit and keep it as a layout. Applying a layout puts each window back on the display it was on, at the same place and size, so a layout still fits when a different monitor stands in the same spot.
+
+A snapshot records only windows on the current Space. Minimized and full screen windows are left out.
+
+Apps that are closed stay closed unless the layout says to open them.]],
     author = "Milos Djakovic",
     version = "0.1",
     license = "MIT",

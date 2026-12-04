@@ -8,7 +8,9 @@ unit frame, stored under the olm data root in the home directory. Nothing automa
 The workspaces plugin in `dotfiles/hammerspoon/.hammerspoon/Spoons/Olm.spoon/plugins/workspaces`
 records a snapshot of every window on the current Space when asked, under a name, and places the
 windows of whatever apps are open when the layout is applied. Closed apps stay closed and the
-report on the shared overlay says so per app. A window is remembered by the role of its display,
+report on the shared overlay says so per app. Olm.app's Workspaces, since step 6.4e on 2026-12-02,
+opens them first unless the layout's page in Olm Settings turns that off, see the log entry of
+that date. A window is remembered by the role of its display,
 built in or the first, second, or third external counted left to right, and by its frame as a
 fraction of that display's visible frame, never by monitor identity and never in points. A
 layout is available when every display it needs is attached. The layouts are
@@ -234,3 +236,17 @@ way to lose a rename, so it now reads the file again when its time or size moved
 Where layouts live already asked for 6.4b. Found while building: `@State` cannot be used in Olm
 Settings, since the command line tools have no SwiftUI macros, so the page's name field lives on
 its model, the way SettingsModel says.
+
+### 2026-12-02 19:30, Olm.app opens closed apps, and Remove deletes on its settings page
+
+Olm.app's apply opens the apps a layout names that are not running, decided by Milos on
+2026-11-30 and built as step 6.4e of the Olm.app migration. Each is opened in the background, its
+windows waited for six seconds at most, every app at once, then placed, and a layout's page in Olm
+Settings turns it off per layout. This replaces "closed apps stay closed" for Olm.app only.
+Hammerspoon's Workspaces still leaves them closed, as the way back.
+
+Remove on a layout's page in Olm Settings deletes the app and its windows from the layout, chosen
+by Milos on 2026-12-02 in 6.4d. That is the approach rejected on 2026-09-15 above, and it was
+recommended to him without naming that rejection, which was a miss. The cost stands: an Update
+snapshot taken while that app is open records it again. Milos chose it knowing a new snapshot
+brings it back, and the list's Remove stays the excluded flag, which an update keeps.

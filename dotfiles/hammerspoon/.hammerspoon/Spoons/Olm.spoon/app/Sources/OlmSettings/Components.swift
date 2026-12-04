@@ -105,6 +105,70 @@ struct PageHeader<Picture: View>: View {
   }
 }
 
+/// A plugin's description in a card of its own under the page header, in the grey the window uses for
+/// every line under a title. The text is markdown, inline marks only, each paragraph split on a blank
+/// line and each line break kept, so a list written with dashes reads as written.
+struct DescriptionBox: View {
+  let text: String
+
+  private var paragraphs: [AttributedString] {
+    text.components(separatedBy: "\n\n").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .filter { !$0.isEmpty }.map { para in
+        (try? AttributedString(markdown: para, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+          ?? AttributedString(para)
+      }
+  }
+
+  /// The most lines the box grows to, after which its text scrolls. The half line shows that there
+  /// is more below, asked by Milos on 2026-12-04.
+  static let visibleLines: CGFloat = 15.5
+
+  private var words: some View {
+    VStack(alignment: .leading, spacing: Space.pad) {
+      ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, para in
+        Text(para).fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  var body: some View {
+    // The cap is a line of the box's own text measured in the same layout pass, so the box is drawn
+    // at its height on the first frame. Text that fits is shown whole, longer text scrolls.
+    LinesCap(lines: Self.visibleLines) {
+      Text("X").hidden()
+      ViewThatFits(in: .vertical) {
+        words
+        ScrollView(.vertical) { words }
+      }
+    }
+    .foregroundStyle(.secondary)
+    .cardRow()
+    .glassCard()
+  }
+}
+
+/// Lays out its second view no taller than its first, a line of text, times lines, the first only
+/// measured and never shown.
+private struct LinesCap: Layout {
+  let lines: CGFloat
+
+  private func cap(_ subviews: Subviews) -> CGFloat {
+    subviews[0].sizeThatFits(.unspecified).height * lines
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let width = proposal.width
+    let tall = subviews[1].sizeThatFits(ProposedViewSize(width: width, height: cap(subviews)))
+    return CGSize(width: width ?? tall.width, height: min(tall.height, cap(subviews)))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews[0].place(at: bounds.origin, proposal: .zero)
+    subviews[1].place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+  }
+}
+
 /// A section's symbol as a header's picture.
 struct SectionSymbol: View {
   let symbol: String

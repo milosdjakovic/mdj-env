@@ -3389,6 +3389,7 @@ function obj.run(olm, cfg)
         for _, row in ipairs(rows) do
           olmSettings.declare("plugin." .. row.identity, { section = "plugins", kind = "switch",
             applies = "reload", title = row.about.title or row.identity, detail = row.about.description,
+            details = row.about.details,
             keywords = { row.identity, "plugin", "enable", "disable" },
             member = { list = "plugins.off", name = row.identity },
             locked = row.lockedBy and ("set in plugins.toml") or nil })

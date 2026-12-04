@@ -62,3 +62,19 @@ if [ -d "$old" ]; then
   "$lsregister" -u "$old" >/dev/null 2>&1
   mdj_note "An older Olm.app is still in ~/.olm/app, unregistered so olm:// reaches /Applications/Olm.app. Quit it and remove that folder when you like."
 fi
+
+# A running Olm.app is restarted on the new build, so what was just built is what runs and nobody
+# quits and reopens it by hand, decisions/olm-standalone.md 2026-12-02 22:10. Quit is the plain
+# Apple event, which asks nothing, then a bounded wait and a kill, then a background open that takes
+# no focus. An app that was not running stays closed, since opening it is a person's choice.
+bundle="local.olm.Olm"
+if pgrep -xq Olm; then
+  osascript -e "tell application id \"$bundle\" to quit" >/dev/null 2>&1
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    pgrep -xq Olm || break
+    sleep 0.25
+  done
+  pgrep -xq Olm && { pkill -9 -x Olm; sleep 0.3; }
+  open -g -b "$bundle"
+  echo "    restarted on the new build"
+fi

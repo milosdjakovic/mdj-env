@@ -41,10 +41,13 @@ return {
 
 `apiVersion` is required and must equal the spoon's own `obj.apiVersion` in `init.lua`. A
 manifest without it, or naming another number, is left out before any of its code runs. `about`
-takes `title`, `description`, `author`, `version`, `license` and `homepage`, all strings, and
-refuses any other key, so a typo is reported rather than shown blank. `description` is one short
-sentence saying what the plugin does, which the Plugins section of Olm Settings shows beside the highlighted
-plugin, so every plugin carries one.
+takes `title`, `description`, `details`, `author`, `version`, `license` and `homepage`, all
+strings, and refuses any other key, so a typo is reported rather than shown blank. `description` is
+one short sentence saying what the plugin does, at most 90 characters, which the Plugins section of
+Olm Settings shows under the plugin's name, so every plugin carries one. `details` is optional, the
+long description in markdown, inline marks and paragraphs split by a blank line, which the plugin's
+own page shows in place of the short one, the place to say what it does not do. It may be as long
+as it needs, the box showing 15.5 lines and scrolling the rest.
 
 `init.lua` returns the module and exposes `configure(opts)`, unless the manifest declares
 `wiring` steps that stand in for it. Everything else `init.lua` exposes, the manifest

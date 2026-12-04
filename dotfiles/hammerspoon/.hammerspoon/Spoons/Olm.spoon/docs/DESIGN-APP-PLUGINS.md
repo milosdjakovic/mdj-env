@@ -41,7 +41,7 @@ plugins from the first day and a stranger's plugin worked exactly as ours did.
 
 **A core plugin's shape.** A module under `app/Plugins/<Name>`, depending on OlmKit alone, whose list
 is a `ListSource` and whose page in Olm Settings is declared in an `olm-plugin.json` beside it, the
-external format without the sandbox's fields, `id`, `title`, `description`, `icon`, `row`,
+external format without the sandbox's fields, `id`, `title`, `description`, `details`, `icon`, `row`,
 `abilities`, `surface` and `settings`. `app/build.sh` carries each into the bundle's
 `CorePlugins/<id>`, and the host reads it there, so its page, its switch, its settings, its abilities
 and its log are drawn by the same parts as an external one's, with a switch and no Uninstall. What

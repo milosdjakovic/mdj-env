@@ -352,7 +352,7 @@ struct AppsView: View {
         }
         HStack(spacing: Space.pad) {
           GlassSearch(prompt: "Search applications", text: $page.filter)
-          GlassButton(title: "Add Application…", symbol: "plus",
+          GlassButton(title: "Add Application", symbol: "plus",
             help: "Add an application kept outside the Applications folders") { add() }
         }
         card("Applications", all)
@@ -774,7 +774,7 @@ struct AppCustomize: Equatable {
       if p.sized { parts.append(size(p)) }
       if p.isDefault { parts.append("Where it was") }
     }
-    return parts.isEmpty ? "Customize…" : parts.joined(separator: " · ")
+    return parts.isEmpty ? "Customize" : parts.joined(separator: " · ")
   }
 
   static func number(_ v: Double) -> String { v.rounded() == v ? String(Int(v)) : String(format: "%.1f", v) }

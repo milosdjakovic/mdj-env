@@ -5,7 +5,8 @@
 // 2026-12-01 to keep to renaming, deleting and seeing what a layout holds, so taking and updating stay
 // in the list. On 2026-12-02 Milos asked for Delete near the top, a rename saved only when confirmed,
 // with Return or the Rename button, and Remove on each app, taking it and its windows out of the
-// layout for good after a confirm.
+// layout for good after a confirm. Step 6.4e added Applying, whether an apply opens the apps that are
+// not running, on unless turned off here.
 //
 // Every change is WSModel's on the layouts file, through WSStore, the one file the list reads, read
 // again whenever a page shows or the window comes forward, so a layout taken from the list is here at
@@ -57,6 +58,18 @@ final class WorkspacesModel: ObservableObject {
   @discardableResult
   func rename(_ id: String, to name: String) -> Bool {
     let result = store.rename(id: id, to: name)
+    reload()
+    if case .failure(let f) = result {
+      problem = f.description
+      return false
+    }
+    return true
+  }
+
+  /// Whether applying a layout opens the apps that are not running.
+  @discardableResult
+  func setOpensClosed(_ id: String, on: Bool) -> Bool {
+    let result = store.setOpensClosed(id: id, on: on)
     reload()
     if case .failure(let f) = result {
       problem = f.description
@@ -205,9 +218,34 @@ struct WorkspaceLayoutPage: View {
             .cardRow()
             .glassCard()
             HStack {
-              Button("Delete Layout…", role: .destructive) { askDelete(name) }
+              Button("Delete Layout", role: .destructive) { askDelete(name) }
               Spacer()
             }
+          }
+          CardSection("Applying") {
+            HStack(spacing: Space.pad) {
+              VStack(alignment: .leading, spacing: Space.related / 2) {
+                Text("Open apps that aren't running")
+                Text("Opened in the background, their windows waited for a few seconds, then placed")
+                  .font(.caption).foregroundStyle(.secondary)
+              }
+              Spacer(minLength: Space.pad)
+              HStack(spacing: Space.pad) {
+                Spacer(minLength: 0)
+                UndoButton(shown: !WSModel.opensClosed(layout), help: "Turn it back on") {
+                  workspaces.setOpensClosed(id, on: true)
+                }
+                Toggle("Open apps that aren't running", isOn: Binding(
+                  get: { WSModel.opensClosed(layout) },
+                  set: { workspaces.setOpensClosed(id, on: $0) }))
+                  .toggleStyle(.switch)
+                  .controlSize(.mini)
+                  .labelsHidden()
+              }
+              .frame(width: Space.control)
+            }
+            .cardRow()
+            .glassCard()
           }
           CardSection("Displays") {
             CardList(displays(layout)) { d in
@@ -246,7 +284,7 @@ struct WorkspaceLayoutPage: View {
                   .frame(maxWidth: .infinity, alignment: .leading)
                   .opacity(line.app.excluded ? 0.5 : 1)
                   if let bundle = line.app.bundle {
-                    Button("Remove…") { askRemove(line.app.name ?? bundle, bundle: bundle, from: name) }
+                    Button("Remove") { askRemove(line.app.name ?? bundle, bundle: bundle, from: name) }
                       .help("Take \(line.app.name ?? bundle) and its windows out of this layout")
                   }
                 }
@@ -317,8 +355,7 @@ struct WorkspaceLayoutPage: View {
     alert.messageText = "Remove \(app) from \(layout)?"
     alert.informativeText = "Where its windows go is forgotten. Taking a new snapshot records it again."
     alert.addButton(withTitle: "Keep")
-    let remove = alert.addButton(withTitle: "Remove")
-    remove.hasDestructiveAction = true
+    alert.addButton(withTitle: "Remove")
     let workspaces = workspaces, id = id
     alert.beginSheetModal(for: window) { answer in
       guard answer == .alertSecondButtonReturn else { return }
@@ -333,8 +370,7 @@ struct WorkspaceLayoutPage: View {
     alert.messageText = "Delete \(name)?"
     alert.informativeText = "Where its windows go is forgotten. Nothing on screen moves."
     alert.addButton(withTitle: "Keep")
-    let delete = alert.addButton(withTitle: "Delete")
-    delete.hasDestructiveAction = true
+    alert.addButton(withTitle: "Delete")
     let workspaces = workspaces, model = model, id = id
     alert.beginSheetModal(for: window) { answer in
       guard answer == .alertSecondButtonReturn else { return }

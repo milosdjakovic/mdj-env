@@ -69,6 +69,11 @@ public struct WSStore: Sendable {
     change { WSModel.remove(&$0, id: id) }
   }
 
+  /// Whether applying the layout opens the apps that are not running.
+  public func setOpensClosed(id: String, on: Bool) -> Result<Void, Failure> {
+    change { WSModel.setOpensClosed(&$0, id: id, on: on) }
+  }
+
   /// An app and its windows taken out of a layout for good.
   public func removeApp(id: String, bundle: String) -> Result<Void, Failure> {
     change { WSModel.removeApp(&$0, id: id, bundle: bundle) }

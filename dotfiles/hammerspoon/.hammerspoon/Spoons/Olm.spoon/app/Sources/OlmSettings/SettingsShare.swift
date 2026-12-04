@@ -319,6 +319,10 @@ public struct Setting: Equatable, Sendable, Identifiable {
   public var page: String?
   /// The plugin a switch in Plugins turns on and off, which leads to that plugin's page.
   public var plugin: String?
+  /// A plugin switch's short description, one line under its title in Plugins, and its long one in
+  /// markdown, drawn in the box at the top of its page in place of the short one when it has one.
+  public var summary: String?
+  public var details: String?
   /// What an empty text field shows, and the most characters it takes.
   public var placeholder: String?
   public var maxLength: Int?
@@ -453,6 +457,8 @@ public struct SettingsShare: Equatable, Sendable {
     made.catalog = kind == .sizes ? [] : catalog
     made.page = r["page"] as? String
     made.plugin = r["plugin"] as? String
+    if made.plugin != nil { made.summary = made.detail }
+    made.details = r["details"] as? String
     made.placeholder = r["placeholder"] as? String
     made.maxLength = (r["maxLength"] as? NSNumber)?.intValue
     made.lines = (r["lines"] as? NSNumber)?.intValue

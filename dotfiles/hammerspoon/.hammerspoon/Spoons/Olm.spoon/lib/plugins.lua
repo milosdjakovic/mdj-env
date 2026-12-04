@@ -95,8 +95,12 @@ end
 -- was written against and the about block a person reads. The fields about may carry, each a
 -- string. A key outside this set is refused rather than ignored, because a misspelt author
 -- would otherwise show as a blank line on any page that lists plugins, far from the typo.
-local ABOUT = { title = true, description = true, author = true, version = true, license = true,
-  homepage = true }
+-- description is the short one, a line under the plugin's name in Olm Settings' Plugins, at most
+-- DESCRIPTION_MAX characters so it stays one line. details is the long one, markdown, optional,
+-- drawn on the plugin's own page in place of the short one, asked by Milos on 2026-12-04.
+local ABOUT = { title = true, description = true, details = true, author = true, version = true,
+  license = true, homepage = true }
+obj.DESCRIPTION_MAX = 90
 
 -- Answers nil when the header is sound, or one sentence saying why it is not. Pure, with no
 -- hs call, so the dry gate asks the same question the live load asks rather than a mirror of
@@ -134,6 +138,10 @@ function obj.checkHeader(value, coreVersion)
     if type(field) ~= "string" then
       return "about." .. key .. " is a " .. type(field) .. " rather than a string"
     end
+  end
+  if about.description and utf8.len(about.description) and utf8.len(about.description) > obj.DESCRIPTION_MAX then
+    return "about.description is " .. utf8.len(about.description) .. " characters, past "
+      .. obj.DESCRIPTION_MAX .. ", say the rest in about.details"
   end
   return nil
 end

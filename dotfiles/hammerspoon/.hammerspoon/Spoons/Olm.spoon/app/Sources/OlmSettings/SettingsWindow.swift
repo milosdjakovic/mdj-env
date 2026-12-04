@@ -444,7 +444,7 @@ public final class SettingsWindow: NSObject, NSWindowDelegate {
       i.keyEquivalentModifierMask = mods
       return i
     }
-    let quit = item("Quit Olm…", "ask:", "q")
+    let quit = item("Quit Olm", "ask:", "q")
     quit.target = QuitOlm.shared
     add("Olm", [item("Hide Olm", "hide:", "h"), nil, quit])
     add("Edit", [item("Undo", "undo:", "z"), item("Redo", "redo:", "z", [.command, .shift]), nil,
@@ -673,8 +673,8 @@ struct AppIdentity: View {
       // Olm's whole config, every value set in this window, written to a file and read back, so a
       // second Mac takes the same Olm, docs/DESIGN-APP-SETTINGS.md Export and import.
       Menu {
-        Button("Export Olm Config…") { OlmConfig.export(model) }
-        Button("Import Olm Config…") { OlmConfig.importInto(model) }
+        Button("Export Olm Config") { OlmConfig.export(model) }
+        Button("Import Olm Config") { OlmConfig.importInto(model) }
       } label: {
         Image(systemName: "square.and.arrow.up.on.square")
       }
@@ -683,7 +683,7 @@ struct AppIdentity: View {
       .help("Export or import Olm's config")
       Button { QuitOlm.shared.ask(nil) } label: { Image(systemName: "power") }
         .buttonStyle(.borderless)
-        .help("Quit Olm…")
+        .help("Quit Olm")
     }
   }
 }
@@ -836,11 +836,17 @@ struct SectionPage: View {
             SectionSymbol(symbol: section.symbol)
           }
           if installs { InstallRow(model: model) }
+          if plugin != nil, let text = owner.flatMap({ $0.details ?? $0.summary }), !text.isEmpty {
+            // What the plugin is, its long description or else its short one, under its name.
+            DescriptionBox(text: text)
+          }
           CardList(rows) { setting in
             // A plugin with a page of its own is reached by the gear just before its switch, so
-            // every switch stays in the one column at the right.
+            // every switch stays in the one column at the right. On its own page the switch reads
+            // Enabled, since the header already names the plugin.
             SettingRow(setting: setting, model: model,
-              page: plugin == nil ? setting.plugin.flatMap { pages.contains($0) ? $0 : nil } : nil)
+              page: plugin == nil ? setting.plugin.flatMap { pages.contains($0) ? $0 : nil } : nil,
+              ownSwitch: plugin != nil && setting.plugin == plugin)
               .searchMark(model, SearchTarget.setting(setting.id))
           }
           .units(rows)
@@ -1014,6 +1020,8 @@ struct SettingRow: View {
   @ObservedObject var model: SettingsModel
   /// The plugin page the gear before the control opens, nil for a row with none.
   var page: String? = nil
+  /// The plugin's own switch on its own page, titled Enabled, its description left to the box above.
+  var ownSwitch = false
 
   var body: some View {
     // The reset button sits a pad's gap before the control, in the control's column of fixed width,
@@ -1047,14 +1055,14 @@ struct SettingRow: View {
   @ViewBuilder private var label: some View {
     VStack(alignment: .leading, spacing: Space.related / 2) {
       HStack(spacing: Space.pad) {
-        Text(setting.title)
+        Text(ownSwitch ? "Enabled" : setting.title)
         // Beside the title, so a change grows no row and a row keeps no room for it.
         if setting.locked == nil, model.waitsForReload(setting) {
           Label("Applies on reload", systemImage: "arrow.clockwise").font(.caption).foregroundStyle(.secondary)
         }
       }
       .onTitleLine()
-      if let detail = setting.detail, !detail.isEmpty {
+      if let detail = setting.detail, !detail.isEmpty, !(ownSwitch && detail == setting.summary) {
         Text(detail).font(.caption).foregroundStyle(.secondary)
       }
       if let locked = setting.locked {
@@ -1111,11 +1119,11 @@ struct SettingRow: View {
       .fixedSize()
     case .review:
       // A plugin kept from running until its page is read, InstallPage.swift.
-      Button("Review…") { model.reviewPlugin(String(setting.id.dropFirst(SettingsModel.heldPrefix.count))) }
+      Button("Review") { model.reviewPlugin(String(setting.id.dropFirst(SettingsModel.heldPrefix.count))) }
         .disabled(model.offerBusy)
     case .uninstall:
       // A folder Olm cannot take, which only its author can mend.
-      Button("Uninstall…", role: .destructive) {
+      Button("Uninstall", role: .destructive) {
         model.askUninstall(String(setting.id.dropFirst(SettingsModel.heldPrefix.count)), setting.title)
       }
       .disabled(model.offerBusy)

@@ -2412,3 +2412,52 @@ when confirmed, and a way to drop apps. A switch per app, the list's leave alone
 was built first and turned down the same hour: Milos wanted the app gone from the layout. Remove now
 takes the app and its windows out after a confirm, a new snapshot being the only way back, and the
 list's Remove stays the leave alone switch it was.
+
+**2026-12-02 22:10, the install restarts a running Olm.app.** A trial on 2026-12-02 failed because
+the app still running was older than the one just installed, and every trial began with Milos
+quitting and reopening it by hand. Milos asked that whatever a test needs, a restart or a reinstall,
+be done for them. src/setup-olmapp.sh now quits a running Olm.app with the plain quit Apple event,
+which asks nothing, kills it after three seconds, and opens the new build in the background without
+focus. An app that was not running stays closed, since opening Olm.app is a person's choice and a
+fresh machine's setup.sh must not start it. For about a second Hammerspoon answers the keys, which
+the 2026-11-23 13:08 fix made safe. Olm Settings closes with the restart.
+
+**2026-12-02 22:10, no ellipsis and no late button.** Milos asked why a button read Remove… and why
+Remove arrived after Keep in its confirm. Every title in Olm Settings and the Olm menu lost its
+ellipsis, and the confirms of Remove, Delete and Uninstall lost hasDestructiveAction, the red
+styling believed to draw the button late, not yet seen on screen. The safe button stays the
+default. Milos: always snappy and simple, no ellipsis.
+
+**2026-12-03 09:00, both confirmed by Milos.** The Remove confirm showed Keep and Remove together
+once the red styling was gone, so hasDestructiveAction was the cause the entry above believed. 6.4e
+opened the closed apps of a layout on apply, and the switch kept them closed.
+
+**2026-12-03 09:30, plugin notes, step 6.4f.** A plugin says once, in its manifest, what it does not
+do, and Olm.app shows it in two places, at the foot of the list's info pane and on the plugin's page
+in Olm Settings, both under Good to know. The info pane takes the notes as lines with no key, so the
+floating pane, which Hammerspoon's swift chooser shares, needed no change. The settings page reads
+them through `PluginNotes.byPlugin`, filled by the composition root, since Olm Settings holds no
+source. Hammerspoon's list shows none, as it stays what it was. Workspaces is the first.
+
+**2026-12-04, plugin notes leave the info pane.** The 09:30 entry of 2026-12-03 put the notes at the
+foot of the info pane as well as on the plugin's page. Milos turned that down: the info pane has its
+own purpose, the keys a list answers, and notes belong on the plugin's page in Olm Settings alone.
+They are now shown only there. Rejected: notes or any other prose in the info pane.
+
+**2026-12-04 08:35, plugin descriptions in place of notes.** Milos turned down the Good to know card
+of 2026-12-03, rows of short notes under a bold heading, and the notes API with it. In their place
+every plugin has two descriptions. The short one, `about.description` in a Lua manifest and
+`description` in `olm-plugin.json`, at most 90 characters, refused past that, is the line under the
+plugin's name in Plugins. The long one, `about.details` or `details`, optional and in markdown, is
+drawn in a box under the header of the plugin's own page, the short one taking its place when there
+is none. Both are the window's grey, since Olm Settings has two colours of text, the label colour
+and the grey. The header names the plugin, so its switch there reads Enabled rather than the name
+a second time. Workspaces is the first with both, every other plugin keeps its short one only.
+`Manifest.notes`, `notesHeading` and `PluginNotes` are removed. Rejected: notes as rows under a
+heading, and a plugin's name repeated on its own switch.
+
+**2026-12-04 09:00, the long description scrolls past 15.5 lines.** A long description may be as
+long as a plugin needs, and its box grows to 15.5 lines of its text and scrolls the rest, the half
+line cut at the edge showing that there is more below, Milos's call. The cap is one line of the
+box's own text measured in the same layout pass, `LinesCap` in `Components.swift`, so the box is
+drawn at its height on the first frame rather than corrected on a second.

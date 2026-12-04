@@ -125,10 +125,10 @@ the fixtures and the hand trial are the check.
 3. **6.4c, the Settings page.** A Workspaces page in Olm Settings listing the layouts, each opening a
    page with Back: its name with undo, a switch per app, where its windows sit, Update from open
    windows and Delete behind a confirm, all written to `layouts.json`. The chooser keeps Apply, New
-   snapshot, Update and Edit…, which opens the layout's page.
+   snapshot, Update and Edit, which opens the layout's page.
    **As built, 2026-12-01, ahead of 6.4b.** Milos narrowed it to renaming, deleting and seeing what
    a layout holds, its displays and its apps, so the switch per app, Update from open windows and
-   Edit… in the list are left out, and the list keeps every verb it has. Built from 6.4b: `WSStore`,
+   Edit in the list are left out, and the list keeps every verb it has. Built from 6.4b: `WSStore`,
    the Swift side of the layouts file, held by nine checks in `olm-fixtures`, and the Lua store's
    re-read when the file's time or size moves, held by `test/cases/workspaces-store.lua`.
    **As built, 2026-12-02.** `app/Plugins/Workspaces/Workspaces.swift` is the list, every row from
@@ -160,12 +160,34 @@ the fixtures and the hand trial are the check.
 5. **6.4e, opening closed apps.** On apply, an app the layout names that is not running is opened
    in the background, its windows waited for, a few seconds at most and every app at once, then
    placed as usual. The report says "opened, 1 of 3 windows placed" or "opened, no window yet".
-   Each layout has a switch on its page, "Open apps that aren't running", on by default.
+   Each layout has a switch on its page, "Open apps that aren't running", on by default. As built
+   2026-12-02: `WSWindows.apply` opens each included app that is not running through
+   `NSWorkspace.openApplication` without activating it, then polls every quarter second until each
+   opened app shows as many placeable windows as were recorded, six seconds at most for all of
+   them, and places as before. An opened app placed in full reads as placed and is not reported,
+   one placed in part reads "opened, 1 of 3 windows placed" and one with no window "opened, no
+   window yet". The switch is the layout's `openClosed`, absent meaning on, which Hammerspoon's list
+   writes back untouched since it keeps each layout as it read it, and Hammerspoon's own apply still
+   leaves closed apps closed. `olm-fixtures` holds the statuses, the words and the switch.
 6. **Then, as a step of its own, plugin notes.** A plugin declares short notes on what it does not
    do, once, in its manifest, and Olm shows them in two places: an always visible "Good to know"
    section on the plugin's page in Olm Settings, and the bottom of that list's info pane. Workspaces
    is the first, "Only windows on the current Space are recorded" and "Minimised and full screen
-   windows are left out".
+   windows are left out". As built 2026-12-03, step 6.4f: `Manifest.notes` in OlmKit, a list of
+   short lines, empty by default, shown only on the plugin's page under `Manifest.notesHeading`,
+   Good to know. They were drawn at the foot of the info pane too for a day and taken out on
+   2026-12-04, Milos's call: the info pane lists keys and nothing else. The composition root hands each built in plugin's notes to
+   Olm Settings as `PluginNotes.byPlugin`, and a plugin's page shows them in a Good to know card
+   under its switch whenever there are any. Workspaces says "Only windows on the current Space are
+   recorded" and "Minimized and full screen windows are left out", in American spelling as macOS
+   writes it. Hammerspoon's list shows no notes, since it stays as it was. An external plugin's
+   `olm-plugin.json` carries none yet. `olm-fixtures` holds the Workspaces notes.
+   Replaced on 2026-12-04, Milos's call: no rows of notes and no Good to know heading. Every plugin
+   has a short description, `about.description`, at most 90 characters, the line under its name in
+   Plugins, and may have a long one, `about.details`, markdown, and its page draws a box under the
+   header holding the long one, or the short one where there is none, in the window's grey. The
+   switch on its own page reads Enabled, since the header names the plugin. An external plugin's
+   `olm-plugin.json` takes `details` beside `description`. Workspaces is the first with both.
 
 ## Decided by Milos, 2026-11-30
 
@@ -186,8 +208,8 @@ the fixtures and the hand trial are the check.
 4. **Auto-apply on a display change is abandoned**, and added to the Rejected section with the
    reason: the cost of settling and retrying that the old version carried, for a press a person
    can make.
-5. **Limits are said in the UI.** A plugin declares short notes about what it does not do, and Olm
-   shows them, in Olm Settings and in the info pane, as the build order's last step says.
+5. **Limits are said in the UI.** A plugin says what it does not do in its long description, shown
+   on its page in Olm Settings and never in the info pane, as the build order's last step says.
 6. **Management moves to an Olm Settings page**, 6.4c. The chooser keeps Apply, New snapshot, Update
-   and Edit….
+   and Edit.
 7. **The order above**, agreed by Milos on 2026-12-01.

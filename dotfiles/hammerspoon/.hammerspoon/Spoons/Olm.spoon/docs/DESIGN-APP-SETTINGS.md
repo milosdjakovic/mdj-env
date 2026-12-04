@@ -198,6 +198,11 @@ defect, not a choice.
    value on the model, the block switches' `unblocking`, never in `@State`, which the check builds
    cannot expand. Nothing a click starts waits longer than it must, a plugin stopped returns once it
    has gone, not after its whole grace. Asked by Milos on 2026-11-27, for every control and not one.
+23. **Two colours of text, the label colour and the grey.** A title is the label colour, and every
+   line under it, a detail, a subtitle, a plugin's description, is the grey, `.secondary`. A plugin's
+   page draws its description in `DescriptionBox` under the header, the long one or else the short
+   one, and its switch there reads Enabled, Milos on 2026-12-04. The box grows to 15.5 lines of its
+   text at most and scrolls past that, the half line showing there is more below.
 
 ## What it holds, for Milos to trim
 
@@ -486,7 +491,7 @@ renaming, deleting and seeing a layout. Taking, updating and excluding apps stay
 `WorkspacesPage.swift` has it.
 
 **Quitting Olm, asked first, 2026-12-01.** Milos asked to quit Olm.app from Olm Settings. A power
-button beside Export and import at the foot of the sidebar, and the Olm menu's Quit Olm… on Command
+button beside Export and import at the foot of the sidebar, and the Olm menu's Quit Olm on Command
 Q, both ask in an alert on the window, Cancel the default, since every list the app shows goes back
 to Hammerspoon's own until it opens again. `QuitOlm` in `SettingsWindow.swift`. The launcher's
 Quit Olm App row runs without asking, as it always has. The window is not restorable, so macOS

@@ -1255,6 +1255,21 @@ func runWorkspacesList() async {
     && !left.contains { $0["bundle"].string == "com.apple.Safari" }, left.description)
   check("removing an app not in the layout is refused",
     (try? WSStore(url: url).removeApp(id: "a", bundle: "com.apple.Safari").get()) == nil)
+  // Step 6.4e, an app the apply opened.
+  check("an opened app with no window yet says so",
+    WSModel.status(WSCounts(running: true, live: 0, placed: 0, recorded: 2, opened: true)) == "openedNoWindow")
+  check("an opened app placed in part says it was opened",
+    WSModel.statusDetail(status: WSModel.status(WSCounts(running: true, live: 1, placed: 1, recorded: 3, opened: true)),
+      placed: 1, recorded: 3) == "opened, 1 of 3 windows placed")
+  check("an opened app placed in full reads as placed",
+    WSModel.status(WSCounts(running: true, live: 2, placed: 2, recorded: 2, opened: true)) == "placed")
+  check("an app not opened keeps the shipped words",
+    WSModel.status(WSCounts(running: true, live: 0, placed: 0, recorded: 2)) == "noWindow")
+  let before = (try? WSStore(url: url).read().get()).flatMap { WSModel.get($0, "a") }
+  check("a layout opens closed apps unless told not to", before.map(WSModel.opensClosed) == true)
+  _ = WSStore(url: url).setOpensClosed(id: "a", on: false)
+  let after = (try? WSStore(url: url).read().get()).flatMap { WSModel.get($0, "a") }
+  check("and the switch is kept on the layout", after.map(WSModel.opensClosed) == false)
 }
 await runWorkspacesList()
 
