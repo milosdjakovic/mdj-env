@@ -700,6 +700,37 @@ local function runEmoji(case)
   return {}
 end
 
+-- inputsources.model, the Input Sources list's pure half and lib/recency's order, recorded by
+-- test/inputsources-record.lua, docs/DESIGN-APP-INPUT-SOURCES.md, replayed against the same files,
+-- the order through a stand-in for hs.settings put back after each case.
+local isModel = assert(loadfile(spoon .. "plugins/inputsources/model.lua"))()
+local isRecency = assert(loadfile(spoon .. "lib/recency.lua"))()
+local function runInputSources(case)
+  local c = plain(case)
+  local got
+  if c.kind == "rows" then
+    local list = isModel.sources(c.layouts, c.methods, c.current)
+    local led = isModel.leadCurrent(plain(list))
+    got = { sources = list, led = led, rows = isModel.rows(led) }
+  elseif c.kind == "recency" then
+    local saved = rawget(_G, "hs")
+    local store = { k = plain(c.start) }
+    hs = { settings = { get = function() return store.k end, set = function(_, v) store.k = v end } }
+    local r = isRecency.new({ settingsKey = "k", limit = c.limit })
+    local function ordered() return r.order(plain(c.items), function(x) return x end) end
+    got = { { order = plain(store.k), ordered = ordered() } }
+    for _, t in ipairs(c.touches) do
+      r.touch(t)
+      got[#got + 1] = { order = plain(store.k), ordered = ordered() }
+    end
+    hs = saved
+  else return { "unknown kind " .. tostring(c.kind) } end
+  if not near(got, c.expect) then
+    return { c.kind .. " " .. tostring(c.name) .. ", wanted " .. show(case.expect) .. ", got " .. show(got) }
+  end
+  return {}
+end
+
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
 local typedSources = assert(loadfile(here .. "typedrows-sources.lua"))()
@@ -778,6 +809,7 @@ local KINDS = {
   ["workspaces.model"] = runWorkspaces,
   ["clipboard.model"] = runClipboard,
   ["emoji.model"] = runEmoji,
+  ["inputsources.model"] = runInputSources,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,

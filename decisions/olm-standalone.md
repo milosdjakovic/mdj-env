@@ -2674,3 +2674,13 @@ the share's handOvers naming emoji for e, em and emoji, and choosing the Emoji &
 opened it in place with ❤️ leading. One slip of the driver's own: Return on "symbol" chose SF Symbols,
 ranked first, and launched it, quit again at once. The ✔️ entry, the clipboard and the pick memory
 were put back.
+
+**2026-12-04 18:14, 6.8 designed and 6.8a built, input sources.** Milos asked Claude to do what moves
+Olm.app toward standing alone, so after committing 6.6c and 6.6d as one commit, their hunks being
+interleaved in the same files, Claude took the next open step, 6.7 having been done on 2026-11-29.
+`docs/DESIGN-APP-INPUT-SOURCES.md`: the app reads and switches through Text Input Sources, the calls
+`hs.keycodes` makes, and the recency order moves into one file both sides read, through a file store
+added to `lib/recency` so the next plugin takes the same door. Rejected: an order per side, which
+would make the Globe key step to a different source across the flip, and asking macOS for the
+order, which keeps none. 6.8a moved the list and rows into `plugins/inputsources/model.lua` and
+recorded `lib/recency`'s order straight from the lib, 11 cases passed by `ISModel` and `ISRecency`.

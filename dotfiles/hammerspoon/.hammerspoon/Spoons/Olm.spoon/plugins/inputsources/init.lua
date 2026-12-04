@@ -14,6 +14,11 @@ local M = { name = "InputSources", version = "2.0", author = "Milos Djakovic", l
 
 local cfg = {}
 
+-- The pure half, the source list and the rows, shared with Olm.app's port, step 6.8a of
+-- docs/PLAN-STANDALONE.md, docs/DESIGN-APP-INPUT-SOURCES.md.
+local here = debug.getinfo(1, "S").source:sub(2):match("(.*/)")
+local model = assert(loadfile(here .. "model.lua"))()
+
 -- How long a read of the sources stays good for the launcher scope, which is asked on every
 -- keystroke and has no onPresent to read them once.
 local FRESH = 2
@@ -31,24 +36,12 @@ local function read()
   local current = hs.keycodes.currentSourceID()
   local recency = cfg.recency
   if recency and current then recency.touch(current) end
-  local list = {}
-  local function add(ids, names, kind, icon)
-    for i, id in ipairs(ids or {}) do
-      list[#list + 1] = { id = id, name = (names or {})[i] or id, kind = kind, icon = icon,
-                          current = id == current }
-    end
-  end
-  add(hs.keycodes.layouts(true), hs.keycodes.layouts(), "Keyboard layout", "layout")
-  add(hs.keycodes.methods(true), hs.keycodes.methods(), "Input method", "method")
+  local list = model.sources({ ids = hs.keycodes.layouts(true), names = hs.keycodes.layouts() },
+    { ids = hs.keycodes.methods(true), names = hs.keycodes.methods() }, current)
   if recency then
     list = recency.order(list, function(s) return s.id end)
   else
-    for i, s in ipairs(list) do
-      if s.current then
-        table.insert(list, 1, table.remove(list, i))
-        break
-      end
-    end
+    list = model.leadCurrent(list)
   end
   held = list
   readAt = hs.timer.secondsSinceEpoch()
@@ -56,24 +49,7 @@ local function read()
 end
 
 local function rows()
-  local out = {}
-  for _, s in ipairs(held) do
-    out[#out + 1] = {
-      title = s.name,
-      subTitle = s.current and "In use" or s.kind,
-      icon = s.icon,
-      -- The source in use wears Olm's filled ring, the others keep their own picture.
-      chosen = s.current or nil,
-      filterText = s.name,
-      key = s.id,
-      item = { id = "source", sourceID = s.id, name = s.name },
-    }
-  end
-  if #out == 0 then
-    out[1] = { title = "No input sources", subTitle = "System Settings lists none",
-               icon = "layout", enabled = false, pinned = true, item = { id = "none" } }
-  end
-  return out
+  return model.rows(held)
 end
 
 -- quiet is for a switch the list already showed, where a toast after the list closed would
@@ -122,7 +98,7 @@ function M.select(item)
 end
 
 function M.placeholder()
-  return "Search input sources"
+  return model.PLACEHOLDER
 end
 
 function M:configure(opts)

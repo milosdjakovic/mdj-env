@@ -20,6 +20,7 @@ import MenuSearchPlugin
 import WorkspacesPlugin
 import ClipboardPlugin
 import EmojiPlugin
+import InputSourcesPlugin
 import OlmLauncher
 import OlmConfig
 import OlmKeys
@@ -1314,6 +1315,54 @@ func runEmoji(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+// inputsources.model, the Input Sources list's pure half and lib/recency's order, ISModel and
+// ISRecency against what plugins/inputsources/model.lua and lib/recency.lua answered when
+// test/inputsources-record.lua recorded it, docs/DESIGN-APP-INPUT-SOURCES.md.
+func isSet(_ v: Any?) -> (ids: [String], names: [String]) {
+  let d = v as? [String: Any] ?? [:]
+  return (d["ids"] as? [String] ?? [], d["names"] as? [String] ?? [])
+}
+func isSourceAny(_ s: ISSource) -> [String: Any] {
+  ["id": s.id, "name": s.name, "kind": s.kind, "icon": s.icon, "current": s.current]
+}
+func isRowAny(_ r: ISRow) -> [String: Any] {
+  guard let id = r.id else {
+    return ["title": r.title, "subTitle": r.subtitle, "icon": r.icon, "enabled": false, "pinned": true, "item": ["id": "none"]]
+  }
+  var d: [String: Any] = ["title": r.title, "subTitle": r.subtitle, "icon": r.icon, "filterText": r.title, "key": id,
+    "item": ["id": "source", "sourceID": id, "name": r.title]]
+  if r.chosen { d["chosen"] = true }
+  return d
+}
+func runInputSources(_ file: String, _ doc: [String: Any]) {
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    var got: Any?
+    switch kind {
+    case "rows":
+      let list = ISModel.sources(layouts: isSet(c["layouts"]), methods: isSet(c["methods"]), current: c["current"] as? String)
+      let led = ISModel.leadCurrent(list)
+      got = ["sources": list.map(isSourceAny), "led": led.map(isSourceAny), "rows": ISModel.rows(led).map(isRowAny)] as [String: Any]
+    case "recency":
+      var order = c["start"] as? [String] ?? []
+      let items = c["items"] as? [String] ?? [], limit = (c["limit"] as? NSNumber)?.intValue
+      var steps: [Any] = [["order": order, "ordered": ISRecency.order(items, order) { $0 }]]
+      for t in c["touches"] as? [String] ?? [] {
+        order = ISRecency.touch(order, t, limit: limit)
+        steps.append(["order": order, "ordered": ISRecency.order(items, order) { $0 }])
+      }
+      got = steps
+    default:
+      skippedKinds.insert("inputsources " + kind)
+      continue
+    }
+    if wsSame(got, c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(got))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
 let runners: [String: (String, [String: Any]) -> Void] = [
   "calls": runCalls,
   "windowsize.rows": runWindowSize,
@@ -1325,6 +1374,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "workspaces.model": runWorkspaces,
   "clipboard.model": runClipboard,
   "emoji.model": runEmoji,
+  "inputsources.model": runInputSources,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,
