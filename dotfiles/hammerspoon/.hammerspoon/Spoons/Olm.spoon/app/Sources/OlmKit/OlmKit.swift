@@ -253,6 +253,20 @@ public enum Effect: Sendable, Equatable {
   /// Changes what the empty input field says, the bridge's setPlaceholder, a page that changes what
   /// the field means, Clipboard History's Manage History, step 3.8.
   case setPlaceholder(String)
+  /// Pastes each into the app in front, in turn, once the list has hidden, through OlmCore's Paster,
+  /// lib/paste.lua's paste and pasteBatch, step 6.5d.
+  case paste([Pasted])
+  /// Puts it on the clipboard and pastes nothing, lib/paste.lua's writeClipboard.
+  case copy(Pasted)
+}
+
+/// What a paste or a copy puts on the clipboard.
+public enum Pasted: Sendable, Equatable {
+  case text(String)
+  /// A picture file, written as the image it holds.
+  case image(String)
+  /// Files and folders, written as Finder's copy writes them.
+  case files([String])
 }
 
 /// One of the eight colour roles lib/ui/style.lua resolves for the half the system is on. A plugin
@@ -336,6 +350,46 @@ public struct Preview: Sendable, Equatable {
     }
   }
 
+  /// A preview laid out as Clipboard History's pane, a line naming the app the copy came from with
+  /// the facts at its right, over blocks stacked under it, plugins/clipboard/manager/pane.lua's
+  /// compose, step 6.5d, docs/DESIGN-APP-CLIPBOARD.md. Drawn in place of the name, facts and body.
+  public struct Sheet: Sendable, Equatable {
+    public enum Block: Sendable, Equatable {
+      /// What was copied, wrapped in the code role.
+      case text(String)
+      /// Paths, each wrapped in the code role in the subtext colour.
+      case paths([String])
+      /// A line saying something about the content, in the caption role.
+      case note(String)
+      case picture(Picture)
+      /// A copied colour, red, green, blue and alpha from nought to one, drawn as a flat swatch over a
+      /// checkerboard where it is translucent. The content's colour, never one of the look's.
+      case swatch(red: Double, green: Double, blue: Double, alpha: Double)
+    }
+
+    /// The app's name and a picture of its icon, nil for neither, a picture path the plugin wrote.
+    public var source: String?
+    public var sourceIcon: String?
+    /// The facts line, CBModel.factsText's.
+    public var facts: String
+    public var blocks: [Block]
+
+    public init(source: String? = nil, sourceIcon: String? = nil, facts: String, blocks: [Block]) {
+      self.source = source
+      self.sourceIcon = sourceIcon
+      self.facts = facts
+      self.blocks = blocks
+    }
+
+    /// Every picture the sheet draws, its icon and its blocks', for the core to read off the main thread.
+    public var pictures: [Picture] {
+      (sourceIcon.map { [Picture(path: $0, upscale: false)] } ?? []) + blocks.compactMap {
+        if case .picture(let p) = $0 { return p }
+        return nil
+      }
+    }
+  }
+
   /// The row's name, in the title role.
   public var name: String
   /// Where it lives, said as a person reads it, empty for nowhere worth saying.
@@ -348,9 +402,12 @@ public struct Preview: Sendable, Equatable {
   /// How far what is pending has come, nought to one, where the source can say, a download's bytes.
   /// The pane draws a bar filling for it and keeps the body's words, rather than the spinner alone.
   public var progress: Double?
+  /// Clipboard History's layout, drawn in place of everything above, nil for the name, facts and body.
+  public var sheet: Sheet?
 
   public init(name: String, dir: String = "", facts: [Fact] = [], body: Body? = nil, pending: Bool = false,
-              progress: Double? = nil) {
+              progress: Double? = nil, sheet: Sheet? = nil) {
+    self.sheet = sheet
     self.name = name
     self.dir = dir
     self.facts = facts

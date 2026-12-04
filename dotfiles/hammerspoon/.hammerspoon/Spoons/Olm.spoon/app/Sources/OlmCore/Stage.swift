@@ -397,8 +397,13 @@ public final class Stage {
     await Task.detached(priority: .userInitiated) {
       let width = PanePainter.bodyWidth(pane.frame, tokens: pane.tokens)
       let image = preview.body?.picture.flatMap { PanePicture.load($0, width: width, scale: scale) }
+      var pictures: [String: PaneImage] = [:]
+      for p in preview.sheet?.pictures ?? [] where pictures[p.path] == nil {
+        let w = p.path == preview.sheet?.sourceIcon ? pane.tokens.role("caption").lineHeight : width
+        pictures[p.path] = PanePicture.load(p, width: w, scale: scale)
+      }
       return PanePainter.paint(preview, frame: pane.frame, tokens: pane.tokens, measure: measure, image: image,
-        shortcut: shortcut)
+        shortcut: shortcut, pictures: pictures)
     }.value
   }
 
@@ -1164,6 +1169,9 @@ public final class Stage {
       case .setPlaceholder(let text):
         level?.placeholder = text
         apply(status: status)
+      // Pasted once the list has hidden, the hide above applied first, step 6.5d.
+      case .paste(let items): Paster.shared.paste(items)
+      case .copy(let item): Paster.shared.write(item)
       }
     }
   }

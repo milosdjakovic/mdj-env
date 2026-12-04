@@ -331,6 +331,12 @@ indirect enum PaneNode {
   case image(PaneImage, upscale: Bool)
   /// kit.meter, a track across the width filled from the left to the fraction, nought to one.
   case meter(Double)
+  /// A picture in a square of its own side, drawn whole and unclipped, the app's icon on Clipboard
+  /// History's source line, pane.lua's header raw.
+  case icon(PaneImage, side: Double)
+  /// pane.lua's swatch, a copied colour across the width at this height, over a checkerboard where
+  /// it is translucent.
+  case swatch(PaneColor, h: Double)
 
   static func text(_ str: String, _ variant: String, color: String? = nil, align: String? = nil,
                    lineBreak: String? = nil, wrap: Bool = false) -> PaneNode {
@@ -434,6 +440,10 @@ struct PaneLayoutEngine {
       return imageFit(img, upscale, maxW)
     case .meter:
       return (maxW, T.meter.height)
+    case .icon(_, let side):
+      return (min(side, maxW), side)
+    case .swatch(_, let h):
+      return (maxW, h)
     }
   }
 
@@ -525,6 +535,46 @@ struct PaneLayoutEngine {
         let fw = min(w, max(m.height, w * f))
         ctx.items.append(.fill(PaneRect(x: x, y: y, w: fw, h: m.height), radius: r, color: T.colors[m.fill] ?? none))
       }
+    case .icon(let img, let side):
+      ctx.items.append(.image(img, PaneRect(x: x, y: y, w: side, h: side), alpha: 1))
+    case .swatch(let color, let h):
+      // Rounded as a picture is, by the nested radius, the checkerboard under it clipped to the same
+      // corners and the layout's own clip put back after it.
+      let frame = PaneRect(x: x, y: y, w: w, h: h)
+      let r = T.nestedRadius
+      if color.alpha < 1 {
+        if r > 0 { ctx.items.append(.clip(frame, radius: r)) }
+        checker(x, y, w, h, &ctx)
+        if r > 0 {
+          ctx.items.append(.resetClip)
+          if let clip = ctx.clip { ctx.items.append(clip) }
+        }
+      }
+      ctx.items.append(.fill(frame, radius: r, color: color))
+    }
+  }
+
+  // pane.lua's checkerElements, the light ground and every other cell dark, a cell an eighth of the
+  // shorter side and never under eight points.
+  private func checker(_ x0: Double, _ y0: Double, _ w: Double, _ h: Double, _ ctx: inout Context) {
+    // look-exempt, the checkerboard under a translucent copied colour, content and not the look
+    let light = PaneColor(red: 0.92, green: 0.92, blue: 0.92, alpha: 1)
+    // look-exempt, the checkerboard under a translucent copied colour, content and not the look
+    let dark = PaneColor(red: 0.72, green: 0.72, blue: 0.72, alpha: 1)
+    ctx.items.append(.fill(PaneRect(x: x0, y: y0, w: w, h: h), radius: 0, color: light))
+    let cell = max(8, (min(w, h) / 8).rounded(.down))
+    var row = 0, yy = y0
+    while yy < y0 + h {
+      let ch = min(cell, y0 + h - yy)
+      var col = 0, xx = x0
+      while xx < x0 + w {
+        let cw = min(cell, x0 + w - xx)
+        if (row + col) % 2 == 1 { ctx.items.append(.fill(PaneRect(x: xx, y: yy, w: cw, h: ch), radius: 0, color: dark)) }
+        xx += cell
+        col += 1
+      }
+      yy += cell
+      row += 1
     }
   }
 

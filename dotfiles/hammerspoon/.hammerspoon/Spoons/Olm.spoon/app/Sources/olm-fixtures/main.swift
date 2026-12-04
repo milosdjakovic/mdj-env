@@ -1424,6 +1424,178 @@ await runWorkspacesList()
 // aside, the media stored where the Lua layer stores them with native previews, the count and the
 // frozen bytes trimmed, nothing outside the store ever deleted, and a copy of the real history
 // written back changing nothing. A video's frame is the trial's, since no video ships with macOS.
+// The list, its preview pane and the paste, step 6.5d, over a scratch history and a pasteboard of
+// the check's own, never the one a person copies to, and a stroke that only counts.
+@MainActor func runClipboardList() async {
+  let file = "clipboard list"
+  let fm = FileManager.default
+  let dir = fm.temporaryDirectory.appendingPathComponent("olm-cblist-\(getpid())")
+  try? fm.removeItem(at: dir)
+  try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+  let pb = NSPasteboard(name: NSPasteboard.Name("local.olm.fixtures.paste.\(getpid())"))
+  defer {
+    pb.releaseGlobally()
+    try? fm.removeItem(at: dir)
+  }
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+
+  // The batch's ops, text runs joined, a file or a picture each its own.
+  let ops = Paster.ops([.text("a"), .text("b"), .files(["/x"]), .text("c"), .image("/p"), .image("/q")])
+  check("a batch joins each run of text", ops == [.text("a\nb"), .files(["/x"]), .text("c"), .image("/p"), .image("/q")], "\(ops)")
+
+  // A paste writes, marks, strokes once a step and calls done, skipping what is gone.
+  var strokes: [String] = []
+  let paster = Paster(pasteboard: pb, stroke: { strokes.append(pb.string(forType: .string) ?? (pb.types?.first?.rawValue ?? "")) },
+    log: { _ in })
+  paster.pasteDelay = 0.01
+  paster.settleDelay = 0.01
+  var done = false
+  paster.paste([.text("one"), .text("two"), .image(dir.appendingPathComponent("gone.png").path), .text("three")]) { done = true }
+  let until = Date().addingTimeInterval(3)
+  while !done, Date() < until { try? await Task.sleep(nanoseconds: 10_000_000) }
+  check("a batch pastes each step in turn, the missing picture skipped", done && strokes == ["one\ntwo", "three"], "\(strokes)")
+  check("every write carries the mark a clipboard manager skips", pb.types?.contains(Paster.mark) == true
+    && CBReaders.skipTypes.contains(Paster.mark.rawValue))
+  check("its change count is kept", paster.lastWrite == pb.changeCount && paster.ownPastes == 0)
+  let a = dir.appendingPathComponent("a.txt")
+  try? "a".write(to: a, atomically: true, encoding: .utf8)
+  check("a copy of files writes them", paster.write(.files([a.path, "/nowhere/x"]))
+    && (pb.readObjects(forClasses: [NSURL.self], options: nil) as? [URL])?.map(\.path) == [a.path])
+  check("and none at all writes nothing", !paster.write(.files(["/nowhere/x"])))
+
+  // A pasted file takes the name it was copied with, numbered where the folder already holds it.
+  check("a free name counts up past what is taken", CBPasting.freeName("report.txt", ["report 2.txt"], []) == "report 3.txt"
+    && CBPasting.freeName(".bashrc", [], []) == ".bashrc 2" && CBPasting.freeName("a.tar.gz", [], []) == "a.tar 2.gz"
+    && CBPasting.freeName("name.", [], []) == "name. 2")
+  let stage = dir.appendingPathComponent("stage")
+  let into = dir.appendingPathComponent("into")
+  try? fm.createDirectory(at: into, withIntermediateDirectories: true)
+  check("a name the folder does not hold is pasted as it is",
+    CBPasting.resolve([(a.path, "a.txt")], folder: into.path, stageDir: stage, maxCopy: 10) == [a.path])
+  try? "x".write(to: into.appendingPathComponent("a.txt"), atomically: true, encoding: .utf8)
+  let staged = CBPasting.resolve([(a.path, "a.txt"), (a.path, "a.txt")], folder: into.path, stageDir: stage, maxCopy: 10)
+  check("one the folder holds is staged under Finder's next name, twice in one paste counting on",
+    staged.map(CBModel.basename) == ["a 2.txt", "a 3.txt"] && staged.allSatisfy { $0.hasPrefix(stage.path) && fm.fileExists(atPath: $0) },
+    "\(staged)")
+  let frozen = dir.appendingPathComponent("files/1/IMG.png")
+  try? fm.createDirectory(at: frozen.deletingLastPathComponent(), withIntermediateDirectories: true)
+  try? "p".write(to: frozen, atomically: true, encoding: .utf8)
+  let renamed = CBPasting.resolve([(frozen.path, "Screenshot.png")], folder: nil, stageDir: stage, maxCopy: 10)
+  check("a frozen copy is pasted under the name it was copied with", renamed.count == 1 && CBModel.basename(renamed[0]) == "Screenshot.png")
+  for _ in 0..<(CBPasting.slots + 3) { _ = CBPasting.resolve([(a.path, "b.txt")], folder: nil, stageDir: stage, maxCopy: 10) }
+  let slots = (try? fm.contentsOfDirectory(atPath: stage.path))?.count ?? 0
+  check("staging keeps the newest slots and no more", slots <= CBPasting.slots + 1, "\(slots)")
+  var fileEntry = CBModel.fileEntry([dir.appendingPathComponent("Screenshot.png").path], now: 1)!
+  fileEntry.files = [CBFile(path: dir.appendingPathComponent("Screenshot.png").path, stored: frozen.path)]
+  if case .files(let paths) = CBPasting.pasted(fileEntry, media: CBMedia(dataDir: dir), folder: nil) {
+    check("a file whose original is gone pastes from its frozen copy", paths.count == 1 && CBModel.basename(paths[0]) == "Screenshot.png")
+  } else {
+    fail(file, "a file entry pastes its files", "nothing")
+  }
+
+  // The list over a history of its own.
+  let home = CBStore(dir: dir.appendingPathComponent("history"))
+  _ = await home.add(CBModel.textEntry("first text", now: 100), now: 100)
+  _ = await home.add(CBModel.readText("https://example.com", now: 101)!, now: 101)
+  _ = await home.add(CBModel.textEntry("#ff000080", now: 102), now: 102)
+  _ = await home.add(CBModel.textEntry("newest words", now: 103), now: 103)
+  final class Notes: @unchecked Sendable {
+    let q = DispatchQueue(label: "notes")
+    var list: [String] = []
+  }
+  let notes = Notes()
+  let list = Clipboard(store: home, cache: dir.appendingPathComponent("cache"), notify: { text in
+    notes.q.sync { notes.list.append(text) }
+  }, folder: { nil })
+  let level = await list.open(query: "")
+  check("the list reads Search clipboard and keeps 200 rows", level.placeholder == "Search clipboard" && level.rowLimit == 200)
+  var answer = try? await list.rows(Query(text: "", generation: 1))
+  check("its rows are the history newest first", answer?.rows.map(\.title) == ["newest words", "#ff000080", "https://example.com", "first text"],
+    "\(answer?.rows.map(\.title) ?? [])")
+  check("a row names its kind, a url its link and a colour its chip",
+    answer?.rows[2].icon == .symbol("link") && answer?.rows[0].icon == .symbol("doc.text")
+    && { if case .picture(let p) = answer?.rows[1].icon { return fm.fileExists(atPath: p) } else { return false } }())
+  answer = try? await list.rows(Query(text: "url exam", generation: 2))
+  check("a kind word keeps one kind and ranks the rest", answer?.rows.map(\.title) == ["https://example.com"] && answer?.rankText == "exam",
+    "\(answer?.rows.map(\.title) ?? []) \(answer?.rankText ?? "-")")
+  answer = try? await list.rows(Query(text: "", generation: 3))
+  let keys = answer?.rows.map(\.key) ?? []
+  var effects = await list.choose(Pick(key: keys[3], query: ""))
+  check("Return pastes the row once the list hides", effects == [.hide, .paste([.text("first text")])], "\(effects)")
+  check("and floats it to the top", (try? home.read().get())?.first?.text == "first text")
+  answer = try? await list.rows(Query(text: "", generation: 4))
+  let now = answer?.rows.map(\.key) ?? []
+  _ = await list.run("appendSelected", on: Pick(key: now[2], query: ""))
+  _ = await list.run("appendSelected", on: Pick(key: now[0], query: ""))
+  answer = try? await list.rows(Query(text: "", generation: 5))
+  check("a row in the batch wears its place", answer?.rows[2].icon == .symbol("1.circle") && answer?.rows[0].icon == .symbol("2.circle"))
+  let marked = await list.preview(Pick(key: now[2], query: ""))
+  check("and the pane says it", marked?.sheet?.facts.contains("#1 APPENDED") == true, marked?.sheet?.facts ?? "-")
+  effects = await list.choose(Pick(key: now[1], query: ""))
+  check("Return pastes the batch in its order", effects == [.hide, .paste([.text("#ff000080"), .text("first text")])], "\(effects)")
+  answer = try? await list.rows(Query(text: "", generation: 6))
+  check("the batch is gone once pasted", answer?.rows.allSatisfy { if case .symbol(let s) = $0.icon { return !s.hasSuffix(".circle") } else { return true } } == true)
+  effects = await list.run("copySelected", on: Pick(key: answer!.rows[3].key, query: ""))
+  check("Copy writes and pastes nothing", effects == [.hide, .copy(.text(answer!.rows[3].title))], "\(effects)")
+  let colour = answer!.rows.first { $0.title == "#ff000080" }!.key
+  let sheet = await list.preview(Pick(key: colour, query: ""))?.sheet
+  if let sheet, case .swatch(let r, _, _, let al) = sheet.blocks.last {
+    check("a colour previews its forms over a swatch", r == 1 && abs(al - 128.0 / 255) < 0.01 && sheet.facts.hasPrefix("COLOR"), sheet.facts)
+  } else {
+    fail(file, "a colour previews a swatch", "\(String(describing: sheet))")
+  }
+  _ = await list.run("deleteSelected", on: Pick(key: colour, query: ""))
+  check("Delete takes the row", (try? home.read().get())?.contains { $0.text == "#ff000080" } == false)
+
+  // Manage History, pushed over the list.
+  effects = await list.run("manageHistory", on: Pick(key: colour, query: ""))
+  check("Manage History pushes its page", effects == [.push("prune")])
+  guard let prune = await list.pushed("prune") else { return fail(file, "the page is a list", "nil") }
+  let ranking = await prune.open(query: "").ranking
+  check("its field is a duration in the source's order", ranking == .source)
+  let none = Pick(key: "", query: "")
+  let gateA = await prune.applies("clipboardHistoryList", on: none), word = await prune.label("insertSelected", on: none)
+  let gateB = await list.applies("clipboardManagingHistory", on: none)
+  check("its gates and its Return's word are the page's", !gateA && word == "Delete" && !gateB)
+  let pruneRows = (try? await prune.rows(Query(text: "1", generation: 1)))?.rows ?? []
+  let newest = pruneRows.first { $0.title.lowercased().contains("newest") && !$0.inert }
+  check("a count offers its rows", newest != nil, "\(pruneRows.map(\.title))")
+  if let newest {
+    let before = (try? home.read().get())?.count ?? 0
+    effects = await prune.choose(Pick(key: newest.key, query: "1"))
+    let after = (try? home.read().get())?.count ?? 0
+    check("choosing one deletes its slice and stays", effects == [.rows(hold: true), .refreshPreview] && after == before - 1,
+      "\(before) \(after) \(effects)")
+    let said = notes.q.sync { notes.list }
+    check("and says what went", said.first?.hasPrefix("Deleted the 1 newest") == true, "\(said)")
+    let pv = await prune.preview(Pick(key: newest.key, query: "1"))
+    check("its pane says the slice", pv?.sheet?.facts.contains("1 OF") == true, pv?.sheet?.facts ?? "-")
+  }
+  let leave = await prune.run("leaveManageHistory", on: none), again = await prune.run("manageHistory", on: none)
+  check("m and Back to History leave the page", leave == [.pop] && again == [.pop])
+
+  // The sheet laid out with the recorded pane tokens, the facts flush right on the header line.
+  if let data = try? Data(contentsOf: root.appendingPathComponent("chooser/pane.json")),
+    let doc = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+    let T = PaneTokens((doc["tokens"] as? [String: Any])?["dark"]) {
+    let preview = OlmKit.Preview(name: "x", sheet: .init(source: "Safari", facts: "Text  ·  2 chars  ·  now",
+      blocks: [.text("hi"), .swatch(red: 1, green: 0, blue: 0, alpha: 0.5)]))
+    let paint = PanePainter.paint(preview, frame: PaneFrame(w: 400, h: 300), tokens: T, measure: PaneMeasure())
+    let texts = paint.items.compactMap { if case .text(let t) = $0 { return t } else { return nil } }
+    let facts = texts.first { $0.string.hasPrefix("Text") }, name = texts.first { $0.string == "Safari" }
+    check("the header has the app's name at the left and the facts flush right",
+      facts?.align == "right" && name != nil && name!.frame.x < facts!.frame.x && abs(facts!.frame.y - name!.frame.y) < 1)
+    let fills = paint.items.compactMap { if case .fill(let r, _, let c) = $0 { return (r, c) } else { return nil } }
+    check("a translucent swatch stands on a checkerboard", fills.count > 2 && fills.last?.1 == PaneColor(red: 1, green: 0, blue: 0, alpha: 0.5))
+    check("and fills the pane under the text", (fills.last.map { $0.0.y + $0.0.h } ?? 0) <= 300 && (fills.last?.0.h ?? 0) > 100,
+      "\(fills.last.map { "\($0.0)" } ?? "-")")
+  } else {
+    fail(file, "the pane tokens", "chooser/pane.json has none")
+  }
+}
+
 // The readers, the monitor and the shadow's match, step 6.5c, over a pasteboard of the check's own,
 // never the one a person copies to.
 @MainActor func runClipboardReaders() {
@@ -1811,6 +1983,7 @@ func runClipboardStore() async {
 }
 await runClipboardStore()
 await runClipboardReaders()
+await runClipboardList()
 
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {

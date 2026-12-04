@@ -399,8 +399,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       let claimed = await inUse.claimed
       await MainActor.run { CatalogCompare.shadow?.settled(query: query, keys: keys, status: answer.status, claimed: claimed) }
     }
+    // Clipboard History, step 6.5d, docs/DESIGN-APP-CLIPBOARD.md, opened by olm://clipboard alone
+    // until its flip, its key, its launcher row and its capture Hammerspoon's. A message goes to
+    // Hammerspoon's toast until stage 8.
+    let clipboard = Clipboard(cache: context.cache, notify: { [bridge] text in
+      _ = try? await bridge.request("notify", .object(["text": .string(text)]))
+    })
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
-      shownLauncher.manifest.name: compared, Workspaces.id: workspaces]
+      shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,

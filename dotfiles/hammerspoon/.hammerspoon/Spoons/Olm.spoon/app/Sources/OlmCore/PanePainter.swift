@@ -50,10 +50,13 @@ public enum PanePainter {
   /// picture, read off the main thread by PanePicture, nil to draw its heading alone.
   /// shortcut is the body's shortcut as the stage spelled it, its title and its chord, nil to draw
   /// none.
+  /// pictures are a sheet's, read off the main thread by PanePicture, by path.
   public static func paint(_ preview: Preview, frame: PaneFrame, tokens: PaneTokens, measure: PaneMeasure,
-                           image: PaneImage? = nil, shortcut: (title: String, chord: String)? = nil) -> PanePaint {
+                           image: PaneImage? = nil, shortcut: (title: String, chord: String)? = nil,
+                           pictures: [String: PaneImage] = [:]) -> PanePaint {
     let engine = PaneLayoutEngine(T: tokens, measure: measure)
     let inner = innerBox(frame, tokens)
+    if let sheet = preview.sheet { return paint(sheet, frame: frame, inner: inner, engine: engine, pictures: pictures) }
     let (head, headH) = engine.layout(header(preview), inner, clip: true)
     let body = preview.body.map {
       self.body($0, inner.w, tokens, measure, image: image, shortcut: shortcut, progress: preview.progress)
@@ -78,6 +81,50 @@ public enum PanePainter {
     let overflow = max(0, over)
     if overflow > 0 { (items, over) = paintRow(overflow) }
     return PanePaint(items: items, height: frame.h + overflow)
+  }
+
+  // Clipboard History's pane, pane.lua's compose, the header over the blocks with the m gap, the
+  // whole laid out in the padded box and grown past it when it overflows, as the native pane scrolls.
+  static func paint(_ sheet: Preview.Sheet, frame: PaneFrame, inner: PaneRect, engine: PaneLayoutEngine,
+                    pictures: [String: PaneImage]) -> PanePaint {
+    let T = engine.T
+    let head = sheetHeader(sheet, T, pictures)
+    var blocks: [PaneNode] = []
+    for block in sheet.blocks {
+      switch block {
+      case .text(let s): blocks.append(.text(s, "code", wrap: true))
+      case .paths(let list):
+        blocks.append(.stack(list.map { .text($0, "code", color: "subtext", wrap: true) }, gap: "xs"))
+      case .note(let s): blocks.append(.text(s, "caption", color: "subtext", wrap: true))
+      case .picture(let p): if let img = pictures[p.path] { blocks.append(.image(img, upscale: p.upscale)) }
+      case .swatch(let r, let g, let b, let a):
+        // ui.lua's colorBlocks, the swatch filling what the header and the forms leave of the pane,
+        // a square of the width where that is more or nothing is left.
+        let above = engine.sizeOf(.stack([head] + blocks, gap: gap), inner.w).1
+        let avail = max(0, inner.h - above - (T.space[gap] ?? 0))
+        let side = (avail > 0 && avail < inner.w) ? avail : inner.w
+        blocks.append(.swatch(PaneColor(red: r, green: g, blue: b, alpha: a), h: side))
+      }
+    }
+    let node = PaneNode.stack([head] + blocks, gap: gap)
+    let bw = T.interiorInset
+    let interior = PaneRect(x: bw, y: bw, w: frame.w - 2 * bw, h: frame.h - 2 * bw)
+    let contentH = engine.sizeOf(node, inner.w).1
+    let overflow = max(0, contentH - inner.h)
+    let viewport = PaneRect(x: interior.x, y: interior.y, w: interior.w, h: interior.h + overflow)
+    let (items, _) = engine.layout(node, inner, scrollY: 0, viewport: viewport)
+    return PanePaint(items: items, height: frame.h + overflow)
+  }
+
+  // pane.lua's header, the app's icon and name filling at the left and the facts flush right.
+  static func sheetHeader(_ sheet: Preview.Sheet, _ T: PaneTokens, _ pictures: [String: PaneImage]) -> PaneNode {
+    let facts = PaneNode.text(sheet.facts, "caption", color: "subtext", align: "right")
+    var left: [PaneNode] = []
+    if let path = sheet.sourceIcon, let img = pictures[path] { left.append(.icon(img, side: T.role("caption").lineHeight)) }
+    if let name = sheet.source { left.append(.text(name, "caption", color: "foreground")) }
+    if left.isEmpty { return .row([facts], align: "center") }
+    let source = left.count == 1 ? left[0] : .row(left, gap: "s", align: "center")
+    return .row([source, facts], gap: gap, align: "center", fillIndex: 1)
   }
 
   /// The width a body's picture is laid out in, so PanePicture decodes it at the size it is drawn.
