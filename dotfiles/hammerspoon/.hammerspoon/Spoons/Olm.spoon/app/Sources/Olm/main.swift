@@ -406,7 +406,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     })
     self.inputSources = inputSources
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
-      menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji]
+      menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
+      InputSources.id: inputSources]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
@@ -864,6 +865,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           let idle = (Self.savedValues()["cycleIdle"] as? NSNumber)?.doubleValue ?? 0.8
           stage.expectCycle(host)
           stage.open(source, query: "", screen: item("screen"), cycle: idle)
+        }
+      } else if url.host == "tool", let name = item("name"), let source = sources[name.lowercased()],
+        Self.keySwitches().serves.contains(name.lowercased()) {
+        // A served tool's key sent the hosted way, the Globe key's cycle of input sources, which
+        // Hammerspoon still hears, step 6.8d, opening the app's own list.
+        let host = name.lowercased()
+        if item("cycle") == "1" {
+          if stage.cycling(host) {
+            stage.verb(host, "cycleStep")
+          } else {
+            let idle = (Self.savedValues()["cycleIdle"] as? NSNumber)?.doubleValue ?? 0.8
+            stage.expectCycle(host)
+            stage.open(source, query: "", screen: item("screen"), cycle: idle)
+          }
+        } else {
+          stage.open(source, query: item("query") ?? "", screen: item("screen"))
         }
       } else if url.host == "tool", let name = item("name") {
         // A tool's own key, step 3.8, its hosted list asked of the Lua side first and then opened.

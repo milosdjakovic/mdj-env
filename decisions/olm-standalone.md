@@ -2684,3 +2684,15 @@ added to `lib/recency` so the next plugin takes the same door. Rejected: an orde
 would make the Globe key step to a different source across the flip, and asking macOS for the
 order, which keeps none. 6.8a moved the list and rows into `plugins/inputsources/model.lua` and
 recorded `lib/recency`'s order straight from the lib, 11 cases passed by `ISModel` and `ISRecency`.
+
+**2026-12-04 22:40, 6.8b to 6.8d built and tried, input sources served by Olm.app.** Milos said to proceed
+toward the goal, and the commit of 6.8a was refused without their explicit word, so 6.8a to 6.8d
+wait uncommitted for it. 6.8b gave `lib/recency` a file store a plugin opts into from its
+manifest, `needs.lib.recency.file = true`, the order read again when the file moves and a touch
+reading first. 6.8c is the app's list over Text Input Sources and `ISOrderFile`. 6.8d served it.
+One call made here: the Globe key stays Hammerspoon's to hear, since the app runs no key without a
+leader yet and binding Globe on both sides would count each press twice, so the hosted cycle's URL
+is routed to the app's own list for a served tool. Rejected for now: the app binding Globe itself,
+which waits for the keys work to hand plain keys over. The trial: one Globe press, Previous from
+its launcher row with the toast, and `kb ` handed over, the layout and the order put back. The
+first captures missed the toast and read as a gap until a series of captures showed it.

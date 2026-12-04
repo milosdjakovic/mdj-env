@@ -70,7 +70,8 @@ end
 
 function M:actions()
   return {
-    { name = "previous", run = function() M.previous() end,
+    -- Olm.app runs it itself while it serves input sources, step 6.8d.
+    { name = "previous", run = function() M.previous() end, inApp = true,
       description = "Previous Input Source", icon = "inputsources",
       keywords = "switch layout, globe, fn, toggle" },
   }

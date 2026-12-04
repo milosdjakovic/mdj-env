@@ -87,6 +87,7 @@ start.plugins.bridge.data.serves[3] = "menuSearch"
 start.plugins.bridge.data.serves[4] = "workspaces"
 start.plugins.bridge.data.serves[5] = "clipboard"
 start.plugins.bridge.data.serves[6] = "emoji"
+start.plugins.bridge.data.serves[7] = "inputsources"
 start.plugins.bridge.data.shadows[1] = "fileSearch"
 start.plugins.bridge.data.shadows[2] = "launcher"
 start.plugins.bridge.data.shares.filesearch.limits.debounceMs = 70

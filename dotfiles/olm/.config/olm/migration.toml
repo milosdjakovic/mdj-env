@@ -25,7 +25,11 @@
 # The Emoji & Symbol Picker is the app's since step 6.6d on 2026-12-04, docs/DESIGN-APP-EMOJI.md, its
 # key, its launcher row and e, em and emoji, over the same data.lua and the same pick memory as
 # Hammerspoon's list. Taking it out and restarting the app is the way back.
-serves = ["fileSearch", "caffeinate", "menuSearch", "workspaces", "clipboard", "emoji"]
+# Input Sources is the app's since step 6.8d on 2026-12-04, docs/DESIGN-APP-INPUT-SOURCES.md, its
+# list read from Text Input Sources, the Globe key's cycle, its launcher row, kb and input, and
+# Previous Input Source, over the same order file as Hammerspoon's list. Hammerspoon still hears the
+# Globe key and hands each press to the app. Taking it out and restarting the app is the way back.
+serves = ["fileSearch", "caffeinate", "menuSearch", "workspaces", "clipboard", "emoji", "inputsources"]
 
 # Whether the bridge connects to the app's socket, ~/.olm/run/bridge.sock, and serves the launcher
 # read only, step 2.2. On since step 2.3, and turning it off again is the way back.

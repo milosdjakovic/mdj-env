@@ -89,3 +89,14 @@ Hammerspoon.
    key and Previous Input Source itself while it serves, as it runs a served tool's open key, and
    Hammerspoon's bridge sending both to the app while it runs. Taking it out of `serves` is the way
    back.
+   **As built, 2026-12-04.** `inputsources` joined `serves` and the natives. Previous Input Source
+   is marked `inApp`, so `servesAction` sends it to the app while it runs. The Globe key stays
+   Hammerspoon's to hear: no key without a leader is run by the app yet, and the app binding it
+   beside Hammerspoon would count each press twice. So the bridge's `cycleInApp` still posts
+   `olm://tool?name=inputsources&cycle=1`, and the app's `tool` branch opens its own list for a tool
+   `serves` names before asking the hosted way, a further press arriving as `cycleStep`. Handing
+   plain keys to the app belongs to the keys work. `kb` and `input` joined the launcher's
+   hand-overs by themselves. Tried by Claude the same day: one Globe press showed the app's list
+   bare on Serbian (Latin) and chose it at rest, Previous from its launcher row switched back to
+   ABC through the app with the toast, `kb ` handed the launcher over to the app's list, and the
+   layout and the order file were put back.
