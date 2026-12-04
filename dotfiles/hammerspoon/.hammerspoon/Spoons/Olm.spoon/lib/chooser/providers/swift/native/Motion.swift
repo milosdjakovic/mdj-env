@@ -263,15 +263,31 @@ final class WindowMotion {
       return
     }
     closing = true
+    closeGeneration += 1
+    let generation = closeGeneration
     ignored = window.ignoresMouseEvents
     window.ignoresMouseEvents = true
-    Motion.disappear(content) { [weak self] in
-      guard let self, self.closing else { return }
+    // Down when the fade ends, or by the backstop a beat after it should have, whichever comes
+    // first, and only for this close. A fade whose animation is taken off its layer before it ends
+    // never calls its completion, and the window then stood on screen as empty glass, closing and
+    // so refusing every later close, until the next open, seen on 2026-11-30 and 2026-12-04. The
+    // backstop says so in the log, so the next sighting names what took the fade away.
+    let down: (Bool) -> Void = { [weak self] late in
+      guard let self, self.closing, self.closeGeneration == generation else { return }
+      if late {
+        NSLog("Olm motion: a close ended by its backstop, the fade's completion never came")
+        Motion.rest(content)
+      }
       self.endClose()
       self.window.orderOut(nil)
       self.onDown?()
     }
+    Motion.disappear(content) { down(false) }
+    DispatchQueue.main.asyncAfter(deadline: .now() + Motion.closeDuration + 0.25) { down(true) }
   }
+
+  // Which close is the latest, so a backstop or a completion left from an earlier one does nothing.
+  private var closeGeneration = 0
 
   private func endClose() {
     guard closing else { return }

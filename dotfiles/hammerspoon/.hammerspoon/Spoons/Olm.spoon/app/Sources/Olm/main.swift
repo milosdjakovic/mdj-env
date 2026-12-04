@@ -93,6 +93,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   // The clipboard's monitor in shadow, step 6.5c, docs/DESIGN-APP-CLIPBOARD.md, held for the app's
   // life while Hammerspoon serves the clipboard.
   private var clipboardMonitor: CBMonitor?
+  // Append Copy and Paste Next, step 6.5e, opened by olm://clipboard?do= until the flip.
+  private var clipboardSession: CBSession?
   // The window manager run here once windowsInApp is on, step 6.3b, its refusals in the same log.
   private lazy var windowRun = WindowRun(shadow: windowShadow)
   /// The window manager's settings as Olm's settings share holds them, by each setting's key.
@@ -402,9 +404,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Clipboard History, step 6.5d, docs/DESIGN-APP-CLIPBOARD.md, opened by olm://clipboard alone
     // until its flip, its key, its launcher row and its capture Hammerspoon's. A message goes to
     // Hammerspoon's toast until stage 8.
+    let session = CBSession(engine: Paster.shared, notify: { [bridge] text in
+      Task { _ = try? await bridge.request("notify", .object(["text": .string(text)])) }
+    }, frontmost: { NSWorkspace.shared.frontmostApplication?.bundleIdentifier }, folder: { CBPasting.finderFolder() })
+    clipboardSession = session
     let clipboard = Clipboard(cache: context.cache, notify: { [bridge] text in
       _ = try? await bridge.request("notify", .object(["text": .string(text)]))
-    })
+    }, accumulator: { await MainActor.run { session.accumulator() } })
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
@@ -469,8 +475,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // change to serves takes effect when the app restarts.
     if !Self.keySwitches().serves.contains("clipboard") {
       let shadow = CBShadow(log: olm.appendingPathComponent("log"))
-      let monitor = CBMonitor(withImage: false) { capture, source, count in
+      let monitor = CBMonitor(withImage: false) { [weak self] capture, source, count in
         shadow.copied(capture, sourceApp: source, count: count)
+        // A genuine copy, the append's new target and the end of a walk, session.lua's noteCapture.
+        if case .entry(let e, _) = capture { self?.clipboardSession?.noteCapture(e.key ?? CBModel.key(e)) }
       }
       clipboardMonitor = monitor
       monitor.start()
@@ -479,7 +487,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Whether macOS lets the app hear the keyboard, written for the setup's grants-probe, which can
     // only ask the app, ~/.olm/state/app/grants.json.
     let grants = Grants(olm.appendingPathComponent("state/app/grants.json"))
-    let keyTap = KeyTap(handle: { keyShadow.heard($0) }, log: { NSLog("Olm keys: %@", $0) }, report: { allowed in
+    let keyTap = KeyTap(handle: { [weak self] event in
+      keyShadow.heard(event)
+      // A plain Command and V ends a Paste Next walk, the monitor's watchPaste in the Lua side.
+      if event.kind == .down, event.code == 9, event.mods == [.cmd], !event.autorepeat {
+        Task { @MainActor in self?.clipboardSession?.userPasted() }
+      }
+    }, log: { NSLog("Olm keys: %@", $0) }, report: { allowed in
       grants.tell("inputMonitoring", allowed)
     })
     self.keyTap = keyTap
@@ -798,6 +812,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
       } else if url.host == "settings" {
         settingsWindow.show()
+      } else if url.host == "clipboard", let act = item("do") {
+        // Append Copy and Paste Next, step 6.5e, until the flip reached only this way.
+        switch act {
+        case "appendCopy": clipboardSession?.appendCopy()
+        case "pasteNext": clipboardSession?.pasteNext()
+        default: NSLog("Olm clipboard: no action %@", act)
+        }
       } else if url.host == "tool", let name = item("name") {
         // A tool's own key, step 3.8, its hosted list asked of the Lua side first and then opened.
         let launcher = shownLauncher, stage = stage
@@ -910,3 +931,6 @@ final class WindowSettingsCache: @unchecked Sendable {
     settings = value
   }
 }
+
+// The insertion engine as the clipboard session asks for it, step 6.5e.
+extension Paster: CBInserting {}

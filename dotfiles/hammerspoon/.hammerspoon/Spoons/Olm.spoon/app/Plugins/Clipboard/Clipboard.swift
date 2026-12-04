@@ -46,13 +46,16 @@ public actor Clipboard: ListSource {
   let cache: URL
   let notify: @Sendable (String) async -> Void
   let folder: @Sendable () -> String?
+  let accumulator: @Sendable () async -> (key: String, pieces: Int)?
   private var batch: [String] = []
   private var cached: (stamp: [Int], items: [CBEntry])?
 
   /// cache is where the app's icons and the colour chips are drawn, notify says a message on the
   /// toast, and folder answers where a paste lands in Finder.
   public init(store: CBStore = CBStore(), cache: URL, notify: @escaping @Sendable (String) async -> Void = { _ in },
-              folder: @escaping @Sendable () -> String? = { CBPasting.finderFolder() }) {
+              folder: @escaping @Sendable () -> String? = { CBPasting.finderFolder() },
+              accumulator: @escaping @Sendable () async -> (key: String, pieces: Int)? = { nil }) {
+    self.accumulator = accumulator
     self.store = store
     self.cache = cache.appendingPathComponent("clipboard-app")
     self.notify = notify
@@ -105,12 +108,14 @@ public actor Clipboard: ListSource {
     let all = history()
     let kind = CBModel.parseQuery(query.text).kind
     let now = Self.now()
+    // The entry Append Copy is growing says its pieces, session.lua's isAccumulator.
+    let growing = await accumulator()
     var rows: [Row] = []
     for (i, e) in all.enumerated() where kind == nil || e.kind == kind {
       let key = Self.rowKey(e)
       let pos = batch.firstIndex(of: key).map { $0 + 1 }
       let badge = e.kind == "file" ? CBModel.fileBadge(e, exists: { FileManager.default.fileExists(atPath: $0) }) : nil
-      let r = CBModel.row(e, at: i + 1, count: all.count, now: now, pos: pos, pieces: nil, badge: badge)
+      let r = CBModel.row(e, at: i + 1, count: all.count, now: now, pos: pos, pieces: growing?.key == key ? growing?.pieces : nil, badge: badge)
       rows.append(Row(key: key, title: r.title ?? "", subtitle: r.subtitle, icon: Self.icon(r, e, chip: chip),
         filterText: r.filterText, bonus: r.bonus, names: r.names))
     }

@@ -18,8 +18,14 @@
 // mark, plugins/clipboard/manager/init.lua's skipTypes. lastWrite is kept for the app's own monitor
 // once it captures, the Lua accountChange.
 //
-// The clipboard restore, the direct insertion through AXSelectedText and the selection read come
-// with Append Copy and Paste Next in 6.5e, the only callers that use them.
+// Since 6.5e it also carries what Append Copy and Paste Next stand on, the clipboard restore with
+// its guard, the direct insertion through AXSelectedText and the selection read, read straight off
+// the focused element or by a Command and C whose copy is put back. A restore is marked like every
+// write, since putting a clipboard back is no copy and Hammerspoon would otherwise float it to the
+// top of the history. The Command and C is the one write here the app cannot mark, the app in front
+// makes it, so while Hammerspoon captures, a poll of its landing in the few milliseconds before the
+// restore records the selection, the one gap until 6.5f, and it is only met where the focused
+// element does not answer AXSelectedText.
 
 import AppKit
 import OlmKit
@@ -77,6 +83,154 @@ import OlmKit
     return true
   }
 
+  /// A pasteboard's every item and type, what a restore puts back.
+  public typealias Snapshot = [[String: Data]]
+
+  public func snapshot() -> Snapshot {
+    (pasteboard.pasteboardItems ?? []).map { item in
+      var types: [String: Data] = [:]
+      for t in item.types where t != Self.mark { if let d = item.data(forType: t) { types[t.rawValue] = d } }
+      return types
+    }
+  }
+
+  /// The snapshot written back, marked, or the pasteboard cleared where it held nothing.
+  func restore(_ snapshot: Snapshot) {
+    pasteboard.clearContents()
+    let items = snapshot.filter { !$0.isEmpty }.map { types -> NSPasteboardItem in
+      let item = NSPasteboardItem()
+      for (t, d) in types { item.setData(d, forType: .init(t)) }
+      return item
+    }
+    if !items.isEmpty { pasteboard.writeObjects(items) }
+    pasteboard.addTypes([Self.mark], owner: nil)
+    pasteboard.setData(Data(), forType: Self.mark)
+    lastWrite = pasteboard.changeCount
+  }
+
+  /// lib/paste.lua's contentSig, the text or the paths a write put there, nil for a picture.
+  static func signature(_ item: Pasted) -> String? {
+    switch item {
+    case .text(let s): return "s\u{1f}" + s
+    case .files(let paths): return "f\u{1f}" + paths.joined(separator: "\u{1f}")
+    case .image: return nil
+    }
+  }
+
+  func currentSignature(_ kind: Character) -> String? {
+    if kind == "f" {
+      let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]
+      return urls.map { "f\u{1f}" + $0.map(\.path).joined(separator: "\u{1f}") }
+    }
+    return pasteboard.string(forType: .string).map { "s\u{1f}" + $0 }
+  }
+
+  /// lib/paste.lua's pasteboardStillOurs, nothing written since, or what is there now still the
+  /// write, a receiving app's echo of it moving the count and changing nothing.
+  func stillOurs(_ count: Int, _ sig: String?) -> Bool {
+    if pasteboard.changeCount == count { return true }
+    guard let sig, let kind = sig.first else { return false }
+    return currentSignature(kind) == sig
+  }
+
+  private var pendingRestore: DispatchWorkItem?
+
+  /// One paste, lib/paste.lua's pasteOp, answering false having done nothing when the item cannot
+  /// be written. restoreTo puts that clipboard back once the paste settles, or quiet seconds after
+  /// it, a later paste cancelling it, and settled is called at the settle, before a quiet restore.
+  @discardableResult public func paste(_ item: Pasted, restoreTo: Snapshot?, quiet: Double? = nil,
+                                       settled: (@MainActor () -> Void)? = nil) -> Bool {
+    pendingRestore?.cancel()
+    pendingRestore = nil
+    guard write(item) else { return false }
+    let count = lastWrite, sig = Self.signature(item)
+    ownPastes += 1
+    after(pasteDelay) {
+      self.stroke()
+      self.after(self.settleDelay) {
+        self.ownPastes -= 1
+        if let restoreTo {
+          let put = DispatchWorkItem {
+            MainActor.assumeIsolated {
+              if self.stillOurs(count, sig) { self.restore(restoreTo) } else { self.log("restore abandoned, a copy landed") }
+            }
+          }
+          if let quiet {
+            self.pendingRestore = put
+            DispatchQueue.main.asyncAfter(deadline: .now() + quiet, execute: put)
+          } else {
+            put.perform()
+          }
+        }
+        settled?()
+      }
+    }
+    return true
+  }
+
+  // MARK: The focused element
+
+  /// lib/paste.lua's insertText, the text set as the focused element's selection, answering
+  /// whether the element took it. Neither the pasteboard nor the keyboard is touched.
+  public func insertText(_ text: String) -> Bool {
+    guard !text.isEmpty, let el = Self.focused() else { return false }
+    var settable: DarwinBoolean = false
+    guard AXUIElementIsAttributeSettable(el, kAXSelectedTextAttribute as CFString, &settable) == .success, settable.boolValue
+    else { return false }
+    return AXUIElementSetAttributeValue(el, kAXSelectedTextAttribute as CFString, text as CFString) == .success
+  }
+
+  /// lib/paste.lua's readSelection, the focused element's selected text, nil for none or no answer.
+  public func readSelection() -> String? {
+    guard let el = Self.focused() else { return nil }
+    var value: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(el, kAXSelectedTextAttribute as CFString, &value) == .success,
+      let text = value as? String, !text.isEmpty else { return nil }
+    return text
+  }
+
+  static func focused() -> AXUIElement? {
+    var value: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(AXUIElementCreateSystemWide(), kAXFocusedUIElementAttribute as CFString, &value)
+      == .success, let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+    return (value as! AXUIElement)
+  }
+
+  /// Whether a selection read is between its Command and C and its restore.
+  public private(set) var isReading = false
+  public var copyStroke: @MainActor () -> Void = { Paster.post(8) }
+
+  /// lib/paste.lua's copySelection, a beat, Command and C to the app in front, the count polled
+  /// until the copy lands or 0.4 seconds pass, the text read and the clipboard put back. done is
+  /// handed nil when nothing was copied or a read is already in flight.
+  public func copySelection(_ done: @escaping @MainActor (String?) -> Void) {
+    guard !isReading else { return done(nil) }
+    let snap = snapshot(), before = pasteboard.changeCount
+    isReading = true
+    func finish(_ text: String?, _ count: Int, _ sig: String?) {
+      if stillOurs(count, sig) { restore(snap) } else { log("selection restore abandoned, a copy landed") }
+      isReading = false
+      done(text)
+    }
+    var waited = 0.0
+    func check() {
+      if pasteboard.changeCount != before {
+        let text = pasteboard.string(forType: .string)
+        finish(text, pasteboard.changeCount, text.map { "s\u{1f}" + $0 })
+      } else if waited < 0.4 {
+        waited += 0.03
+        after(0.03, check)
+      } else {
+        log("the selection read timed out, app \(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "none")")
+        finish(nil, before, nil)
+      }
+    }
+    after(0.1) {
+      self.copyStroke()
+      self.after(0.03, check)
+    }
+  }
+
   /// Pastes each into the app in front, in turn, then calls done. One that cannot be written is
   /// skipped and the rest still paste.
   public func paste(_ items: [Pasted], done: (@MainActor () -> Void)? = nil) {
@@ -123,8 +277,10 @@ import OlmKit
   }
 
   /// Command and V posted to the app in front, by its pid, or to the system where none is in front.
-  static func commandV() {
-    let v: CGKeyCode = 9
+  static func commandV() { post(9) }
+
+  /// Command and a key, C 8 or V 9, posted to the app in front.
+  static func post(_ v: CGKeyCode) {
     let source = CGEventSource(stateID: .combinedSessionState)
     guard let down = CGEvent(keyboardEventSource: source, virtualKey: v, keyDown: true),
       let up = CGEvent(keyboardEventSource: source, virtualKey: v, keyDown: false) else { return }

@@ -1596,6 +1596,155 @@ await runWorkspacesList()
   }
 }
 
+// Append Copy and Paste Next, step 6.5e, over a scratch history and a fake engine that records
+// what it was asked to do, the clock and the app in front the check's own.
+@MainActor final class FakeEngine: CBInserting {
+  var written: [Pasted] = []
+  var pasted: [Pasted] = []
+  var inserted: [String] = []
+  var takesText = true
+  var selection: String?
+  var copied: String?
+  var restoredTo: [CBInserting.Snapshot] = []
+  var isReading = false
+  var ownPastes = 0
+  var settle: [() -> Void] = []
+  func write(_ item: Pasted) -> Bool { written.append(item); return true }
+  func paste(_ item: Pasted, restoreTo: Snapshot?, quiet: Double?, settled: (@MainActor () -> Void)?) -> Bool {
+    pasted.append(item)
+    if let restoreTo { restoredTo.append(restoreTo) }
+    if let settled { settle.append(settled) }
+    return true
+  }
+  func insertText(_ text: String) -> Bool {
+    guard takesText else { return false }
+    inserted.append(text)
+    return true
+  }
+  func readSelection() -> String? { selection }
+  func copySelection(_ done: @escaping @MainActor (String?) -> Void) { done(copied) }
+  func snapshot() -> Snapshot { [["public.utf8-plain-text": Data("before".utf8)]] }
+}
+
+@MainActor func runClipboardSession() async {
+  let file = "clipboard session"
+  let fm = FileManager.default
+  let dir = fm.temporaryDirectory.appendingPathComponent("olm-cbsession-\(getpid())")
+  try? fm.removeItem(at: dir)
+  defer { try? fm.removeItem(at: dir) }
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let store = CBStore(dir: dir)
+  let engine = FakeEngine()
+  var said: [String] = []
+  var front = "com.example.notes"
+  var now = 1000.0
+  let session = CBSession(store: store, engine: engine, notify: { said.append($0) }, frontmost: { front }, clock: { now })
+  func texts() -> [String] { ((try? store.read().get()) ?? []).map { $0.text ?? "" } }
+  func settleAll() {
+    while !engine.settle.isEmpty { engine.settle.removeFirst()() }
+  }
+
+  // Append Copy.
+  engine.selection = nil
+  engine.copied = nil
+  session.appendCopy()
+  check("nothing selected says so and stores nothing", said.last == "Nothing selected" && texts().isEmpty, "\(said)")
+  engine.selection = "alpha"
+  session.appendCopy()
+  for _ in 0..<50 where said.last != "Append started" { try? await Task.sleep(nanoseconds: 10_000_000) }
+  check("a first append starts an entry as a copy would", said.last == "Append started" && texts() == ["alpha"]
+    && engine.written.last == .text("alpha"), "\(said) \(texts())")
+  check("stamped with the app in front", ((try? store.read().get()) ?? []).first?.sourceApp == front)
+  engine.selection = nil
+  engine.copied = "beta"
+  session.appendCopy()
+  check("the next glues on with a newline, read by Command and C where the field does not answer",
+    said.last == "Appended, 2 pieces" && texts() == ["alpha\nbeta"] && engine.written.last == .text("alpha\nbeta"), "\(said) \(texts())")
+  check("the list's row says its pieces", session.accumulator()?.pieces == 2)
+  _ = await store.add(CBModel.textEntry("copied by hand", now: 1001), now: 1001)
+  engine.copied = "gamma"
+  let before = said.count
+  session.appendCopy()
+  for _ in 0..<50 where said.count == before { try? await Task.sleep(nanoseconds: 10_000_000) }
+  check("an entry the append did not make is never grown", texts().prefix(2) == ["gamma", "copied by hand"], "\(texts())")
+  session.noteCapture(CBModel.key(CBModel.textEntry("copied by hand", now: 1)))
+  check("a genuine copy ends the accumulation", session.accumulator() == nil)
+  engine.copied = "delta"
+  let heard = said.count
+  session.appendCopy()
+  for _ in 0..<50 where said.count == heard { try? await Task.sleep(nanoseconds: 10_000_000) }
+  check("and a copy that is no longer the newest gives a new entry", texts().first == "delta", "\(texts())")
+
+  // Paste Next. History now delta, gamma, copied by hand, alpha beta.
+  said = []
+  session.pasteNext()
+  session.pasteNext()
+  check("each press inserts the next entry from the newest", engine.inserted == ["delta", "gamma"]
+    && said == ["1 of 4, 5 chars", "2 of 4, 5 chars"], "\(engine.inserted) \(said)")
+  check("and reorders nothing", texts().first == "delta")
+  front = "com.example.other"
+  session.pasteNext()
+  check("another app in front starts over", engine.inserted.last == "delta", "\(engine.inserted)")
+  now += 11
+  session.pasteNext()
+  check("so do ten idle seconds", engine.inserted.last == "delta")
+  session.pasteNext()
+  session.userPasted()
+  session.pasteNext()
+  check("and a plain Command and V", engine.inserted.suffix(2) == ["gamma", "delta"], "\(engine.inserted)")
+  engine.ownPastes = 1
+  session.pasteNext()
+  session.userPasted()
+  session.pasteNext()
+  engine.ownPastes = 0
+  check("but not one of the engine's own", engine.inserted.suffix(2) == ["gamma", "copied by hand"], "\(engine.inserted)")
+  session.pasteNext()
+  said = []
+  session.pasteNext()
+  check("the end of the history says so and stops", said == ["End of history"] && engine.inserted.last == "alpha\nbeta", "\(said)")
+
+  // A field that refuses direct text is pasted into, the clipboard put back once quiet, and a
+  // press inside an unsettled paste queued.
+  engine.takesText = false
+  session.resetSequence()
+  session.pasteNext()
+  session.pasteNext()
+  check("a field refusing text is pasted into, putting back the clipboard the walk began with",
+    engine.pasted == [.text("delta")] && engine.restoredTo.last == [["public.utf8-plain-text": Data("before".utf8)]],
+    "\(engine.pasted)")
+  settleAll()
+  for _ in 0..<60 where engine.pasted.count < 2 { try? await Task.sleep(nanoseconds: 10_000_000) }
+  check("and the press heard while it settled pastes after it", engine.pasted == [.text("delta"), .text("gamma")], "\(engine.pasted)")
+  settleAll()
+  check("every step's message names what it handed over", CBSession.describe(CBModel.fileEntry(["/a/b.png"], now: 1)!) == "file b.png")
+
+  // The real engine's restore, on a pasteboard of the check's own.
+  let pb = NSPasteboard(name: NSPasteboard.Name("local.olm.fixtures.restore.\(getpid())"))
+  defer { pb.releaseGlobally() }
+  pb.clearContents()
+  pb.setString("what was there", forType: .string)
+  let paster = Paster(pasteboard: pb, stroke: {}, log: { _ in })
+  paster.pasteDelay = 0.01
+  paster.settleDelay = 0.01
+  let snap = paster.snapshot()
+  var settled = false
+  _ = paster.paste(.text("pasted"), restoreTo: snap, quiet: 0.02) { settled = true }
+  for _ in 0..<100 where !(settled && pb.string(forType: .string) == "what was there") {
+    try? await Task.sleep(nanoseconds: 10_000_000)
+  }
+  check("a paste puts the clipboard back once quiet, marked so no manager records it",
+    pb.string(forType: .string) == "what was there" && pb.types?.contains(Paster.mark) == true, pb.string(forType: .string) ?? "-")
+  settled = false
+  _ = paster.paste(.text("pasted"), restoreTo: snap, quiet: 0.05) { settled = true }
+  for _ in 0..<100 where !settled { try? await Task.sleep(nanoseconds: 10_000_000) }
+  pb.clearContents()
+  pb.setString("a real copy", forType: .string)
+  try? await Task.sleep(nanoseconds: 150_000_000)
+  check("but never over a copy that landed first", pb.string(forType: .string) == "a real copy", pb.string(forType: .string) ?? "-")
+}
+
 // The readers, the monitor and the shadow's match, step 6.5c, over a pasteboard of the check's own,
 // never the one a person copies to.
 @MainActor func runClipboardReaders() {
@@ -1984,6 +2133,7 @@ func runClipboardStore() async {
 await runClipboardStore()
 await runClipboardReaders()
 await runClipboardList()
+await runClipboardSession()
 
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {

@@ -210,5 +210,18 @@ the way back: Hammerspoon's monitor starts on the next reload and reads the same
    which raises macOS's Automation prompt for Olm and Finder once. The restore, the direct insertion
    and the selection read wait for 6.5e, their only callers.
 5. **6.5e, Append Copy and Paste Next** in the app, behind the same `olm://` door.
+   **As built, 2026-12-04.** `CBSession` in `app/Plugins/Clipboard/Session.swift` is
+   `session.lua`, reached by `olm://clipboard?do=appendCopy` and `?do=pasteNext` until the flip, the
+   keys staying Hammerspoon's. It holds the policy and no pasteboard, the engine handed in through
+   `CBInserting`, which `Paster` answers, so the fixtures drive it over a fake. `Paster` gained what
+   the two stand on, a snapshot and a marked restore guarded as `pasteboardStillOurs` guards it, a
+   paste that restores once quiet and calls back at its settle, `insertText` and `readSelection`
+   through the focused element's `AXSelectedText`, and `copySelection`, a Command and C whose copy
+   is put back. A walk ends on the app in front changing and ten idle seconds, read at the press, a
+   genuine copy, told by the app's monitor, and a plain Command and V, told by the app's key tap
+   with the engine's own pastes ignored. The list's row of the growing entry says its pieces. One
+   gap until 6.5f: the Command and C fallback is the one write the app cannot mark, so while
+   Hammerspoon captures, its poll landing in the few milliseconds before the restore records the
+   selection. It is met only where the focused element does not answer `AXSelectedText`.
 6. **6.5f, the flip.** `serves`, the keys, Hammerspoon's monitor stopping, Milos's trial, the plan
    and the decision logs.

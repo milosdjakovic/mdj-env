@@ -2538,3 +2538,27 @@ Finder once, the price of keeping Finder's numbering on a paste into a folder th
 the name, a feature the Lua side has. Not yet done: a fixture recorded from the Lua clipboard
 pane, which would hold the sheet's layout to the point as file search's pane is, so until then
 the trial is what says the two panes look the same.
+
+**2026-12-04 12:06, an empty glass window left after Escape.** Milos saw the Clipboard History
+window stay on screen as bare glass after Escape, gone on the next open, and said it recurs now and
+then, the same sighting noted at 21:10 on 2026-11-30 and not chased. Read, not measured: the swift
+library's `WindowMotion.hide` takes the window down only in the fade's Core Animation completion,
+which returns early when the fade's animation is no longer on the layer, and with `closing` left
+true every later close returns at once, so the window stands until the next show, which matches
+both sightings. What takes the animation off is not known. So the close now has a backstop, a beat
+after the fade should have ended, that takes the same close down if its completion never came and
+logs one line saying so, `Olm motion: a close ended by its backstop`, so the next sighting names the
+path. Both Olm.app and Hammerspoon's swift chooser carry it, the library being shared. The cause is
+still to find from that line.
+
+**2026-12-04 12:10, 6.5e, Append Copy and Paste Next in the app.** Milos said go ahead. Three calls.
+The session holds the policy and takes the engine as a protocol, `CBInserting`, rather than the
+plugin depending on OlmCore, since a plugin depends on OlmKit alone and the fixtures need a fake
+engine to walk a history without a pasteboard or a keyboard. A restore is marked like every other
+write, because while Hammerspoon captures, putting the user's clipboard back unmarked reads to its
+monitor as a fresh copy of an old entry and floats it to the top, which the Lua engine avoids in one
+process by its change count. And the Command and C fallback of the selection read is left as the
+one write the app cannot mark: until 6.5f a Hammerspoon poll landing in its few milliseconds before
+the restore records the selection. Rejected: telling Hammerspoon's monitor over the bridge to look
+away during a read, a Lua change and a second channel for a gap the flip closes, and one met only
+where the focused element does not answer `AXSelectedText`.
