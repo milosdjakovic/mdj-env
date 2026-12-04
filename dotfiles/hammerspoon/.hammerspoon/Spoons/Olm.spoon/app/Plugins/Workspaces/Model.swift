@@ -572,19 +572,6 @@ public enum WSModel {
     return .yes
   }
 
-  /// An app and its recorded windows taken out of a layout for good, Olm Settings' Remove on a
-  /// layout's page, asked for by Milos on 2026-12-02. Olm.app's alone, so no Lua fixture holds it.
-  public static func removeApp(_ file: inout WSValue, id: String, bundle: String) -> Answer {
-    guard let at = index(file, id) else { return .no("layout not found") }
-    var all = layouts(file)
-    var apps = all[at]["apps"].array ?? []
-    guard let i = apps.firstIndex(where: { $0["bundle"].string == bundle }) else { return .no("that app is not in this layout") }
-    apps.remove(at: i)
-    all[at]["apps"] = .array(apps)
-    file["layouts"] = .array(all)
-    return .yes
-  }
-
   public static func remove(_ file: inout WSValue, id: String) -> Answer {
     guard let at = index(file, id) else { return .no("layout not found") }
     var all = layouts(file)

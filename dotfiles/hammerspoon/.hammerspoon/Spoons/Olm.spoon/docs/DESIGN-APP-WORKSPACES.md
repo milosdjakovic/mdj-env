@@ -156,7 +156,10 @@ the fixtures and the hand trial are the check.
    when the field is left unconfirmed, and Remove on each app, asked first, which takes the app and
    its windows out of the layout for good, `WSModel.removeApp`, the app's alone and held by
    `olm-fixtures`. A switch per app, the list's Remove and Include on the page, was built first and
-   replaced the same hour, Milos wanting a real removal there.
+   replaced the same hour, Milos wanting a real removal there. On 2026-12-04 Milos chose to have
+   Remove mark the app excluded after all, the list's own Remove, so a new snapshot keeps it out:
+   the confirm stays, the app stays on the page faded with an Include button, and
+   `WSModel.removeApp` is gone, `WSStore.setExcluded` held by `olm-fixtures` in its place.
 5. **6.4e, opening closed apps.** On apply, an app the layout names that is not running is opened
    in the background, its windows waited for, a few seconds at most and every app at once, then
    placed as usual. The report says "opened, 1 of 3 windows placed" or "opened, no window yet".

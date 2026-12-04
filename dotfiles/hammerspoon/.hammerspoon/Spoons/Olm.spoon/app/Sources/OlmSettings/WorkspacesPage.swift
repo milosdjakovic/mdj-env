@@ -5,7 +5,8 @@
 // 2026-12-01 to keep to renaming, deleting and seeing what a layout holds, so taking and updating stay
 // in the list. On 2026-12-02 Milos asked for Delete near the top, a rename saved only when confirmed,
 // with Return or the Rename button, and Remove on each app, taking it and its windows out of the
-// layout for good after a confirm. Step 6.4e added Applying, whether an apply opens the apps that are
+// layout after a confirm. Since 2026-12-04 Remove leaves the app out, excluded as the list's Remove
+// does, so a new snapshot keeps it out, and an excluded app shows faded with Include. Step 6.4e added Applying, whether an apply opens the apps that are
 // not running, on unless turned off here.
 //
 // Every change is WSModel's on the layouts file, through WSStore, the one file the list reads, read
@@ -78,10 +79,10 @@ final class WorkspacesModel: ObservableObject {
     return true
   }
 
-  /// Takes an app and its windows out of a layout.
+  /// Leaves an app out of a layout, or takes it back in.
   @discardableResult
-  func removeApp(_ id: String, bundle: String) -> Bool {
-    let result = store.removeApp(id: id, bundle: bundle)
+  func setExcluded(_ id: String, bundle: String, excluded: Bool) -> Bool {
+    let result = store.setExcluded(id: id, bundle: bundle, excluded: excluded)
     reload()
     if case .failure(let f) = result {
       problem = f.description
@@ -284,8 +285,13 @@ struct WorkspaceLayoutPage: View {
                   .frame(maxWidth: .infinity, alignment: .leading)
                   .opacity(line.app.excluded ? 0.5 : 1)
                   if let bundle = line.app.bundle {
-                    Button("Remove") { askRemove(line.app.name ?? bundle, bundle: bundle, from: name) }
-                      .help("Take \(line.app.name ?? bundle) and its windows out of this layout")
+                    if line.app.excluded {
+                      Button("Include") { workspaces.setExcluded(id, bundle: bundle, excluded: false) }
+                        .help("Place \(line.app.name ?? bundle)'s windows again when this layout is applied")
+                    } else {
+                      Button("Remove") { askRemove(line.app.name ?? bundle, bundle: bundle, from: name) }
+                        .help("Leave \(line.app.name ?? bundle) out of this layout")
+                    }
                   }
                 }
               }
@@ -348,18 +354,18 @@ struct WorkspaceLayoutPage: View {
     model.workspace = nil
   }
 
-  /// Remove, asked first with Keep as the default, the app then gone from the page.
+  /// Remove, asked first with Keep as the default, the app then left out and drawn faded with Include.
   private func askRemove(_ app: String, bundle: String, from layout: String) {
     guard let window = NSApp.keyWindow else { return }
     let alert = NSAlert()
     alert.messageText = "Remove \(app) from \(layout)?"
-    alert.informativeText = "Where its windows go is forgotten. Taking a new snapshot records it again."
+    alert.informativeText = "Its windows are left out when the layout is applied, and a new snapshot keeps it out. Include brings it back."
     alert.addButton(withTitle: "Keep")
     alert.addButton(withTitle: "Remove")
     let workspaces = workspaces, id = id
     alert.beginSheetModal(for: window) { answer in
       guard answer == .alertSecondButtonReturn else { return }
-      Task { @MainActor in workspaces.removeApp(id, bundle: bundle) }
+      Task { @MainActor in workspaces.setExcluded(id, bundle: bundle, excluded: true) }
     }
   }
 

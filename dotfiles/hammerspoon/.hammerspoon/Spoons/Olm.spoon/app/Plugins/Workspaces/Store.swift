@@ -74,9 +74,10 @@ public struct WSStore: Sendable {
     change { WSModel.setOpensClosed(&$0, id: id, on: on) }
   }
 
-  /// An app and its windows taken out of a layout for good.
-  public func removeApp(id: String, bundle: String) -> Result<Void, Failure> {
-    change { WSModel.removeApp(&$0, id: id, bundle: bundle) }
+  /// An app left out of a layout or taken back in, its windows kept either way, so a new snapshot
+  /// keeps it out and Include has something to place.
+  public func setExcluded(id: String, bundle: String, excluded: Bool) -> Result<Void, Failure> {
+    change { WSModel.setExcluded(&$0, id: id, bundle: bundle, excluded: excluded) }
   }
 
   private func parse() -> WSValue? {

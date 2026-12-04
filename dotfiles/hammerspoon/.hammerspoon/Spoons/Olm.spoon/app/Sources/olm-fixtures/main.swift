@@ -1248,13 +1248,20 @@ func runWorkspacesList() async {
   }
   _ = await ws.run("deleteLayout", on: Pick(key: "layout:b", query: ""), choice: "delete")
   check("Delete confirmed removes it", (try? WSStore(url: url).read().get()).flatMap { WSModel.get($0, "b") } == nil)
-  // Olm Settings' Remove on a layout's page takes the app and its windows out for good.
-  let removed = WSStore(url: url).removeApp(id: "a", bundle: "com.apple.Safari")
-  let left = (try? WSStore(url: url).read().get()).flatMap { WSModel.get($0, "a") }?["apps"].array ?? []
-  check("Remove on the page takes the app out of the layout", (try? removed.get()) != nil
-    && !left.contains { $0["bundle"].string == "com.apple.Safari" }, left.description)
-  check("removing an app not in the layout is refused",
-    (try? WSStore(url: url).removeApp(id: "a", bundle: "com.apple.Safari").get()) == nil)
+  // Olm Settings' Remove on a layout's page leaves the app out, its windows kept, and Include takes
+  // it back in, since 2026-12-04.
+  func safari() -> WSValue? {
+    ((try? WSStore(url: url).read().get()).flatMap { WSModel.get($0, "a") }?["apps"].array ?? [])
+      .first { $0["bundle"].string == "com.apple.Safari" }
+  }
+  _ = WSStore(url: url).setExcluded(id: "a", bundle: "com.apple.Safari", excluded: false)
+  let removed = WSStore(url: url).setExcluded(id: "a", bundle: "com.apple.Safari", excluded: true)
+  check("Remove on the page leaves the app out and keeps its windows", (try? removed.get()) != nil
+    && safari()?["excluded"] == .bool(true) && safari()?["windows"].array != nil, "\(String(describing: safari()))")
+  _ = WSStore(url: url).setExcluded(id: "a", bundle: "com.apple.Safari", excluded: false)
+  check("Include takes it back in", safari()?["excluded"] == .bool(false))
+  check("an app not in the layout is refused",
+    (try? WSStore(url: url).setExcluded(id: "a", bundle: "com.example.none", excluded: true).get()) == nil)
   // Step 6.4e, an app the apply opened.
   check("an opened app with no window yet says so",
     WSModel.status(WSCounts(running: true, live: 0, placed: 0, recorded: 2, opened: true)) == "openedNoWindow")

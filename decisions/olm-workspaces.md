@@ -250,3 +250,9 @@ by Milos on 2026-12-02 in 6.4d. That is the approach rejected on 2026-09-15 abov
 recommended to him without naming that rejection, which was a miss. The cost stands: an Update
 snapshot taken while that app is open records it again. Milos chose it knowing a new snapshot
 brings it back, and the list's Remove stays the excluded flag, which an update keeps.
+
+**2026-12-04 08:55, Remove on a layout's page excludes the app.** Milos chose to have Olm Settings'
+Remove mark the app excluded, as the list's Remove does, so an Update snapshot keeps it out. The
+confirm stays, the app stays on the page faded with an Include button, and its windows are kept.
+This reverses the 2026-12-02 choice above and brings the page back in line with the rejection of
+2026-09-15, deleting an app from a layout. `WSModel.removeApp` is removed. 6.4 is done.
