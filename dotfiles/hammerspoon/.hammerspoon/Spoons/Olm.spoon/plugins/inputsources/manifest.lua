@@ -32,7 +32,8 @@ return {
     lib = {
       -- The order the list leads with, most recently used first, kept across reloads, so the
       -- cycle key's first press lands on the layout used before this one.
-      recency = { from = "recency", policy = "optional" },
+      -- Kept in ~/.olm/data/inputsources/recency.json, which Olm.app shares, step 6.8b.
+      recency = { from = "recency", policy = "optional", file = true },
     },
   },
 

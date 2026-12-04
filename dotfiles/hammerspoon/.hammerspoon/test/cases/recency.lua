@@ -151,3 +151,72 @@ do
 
   hs.settings.clear(scratchKey)
 end
+
+-- opts.file, step 6.8b, the order kept in a JSON file Olm.app shares. The setting written into a
+-- missing file once and left in place, the file read again when another writer replaced it, a
+-- file that will not read moved aside, and an empty setting writing no file until a touch.
+do
+  local scratchKey = "Olm.test.recency.file"
+  hs.settings.set(scratchKey, { "b", "a" })
+  local dir = os.tmpname()
+  os.remove(dir)
+  hs.fs.mkdir(dir)
+  local path = dir .. "/sub/recency.json"
+  local said = {}
+  local function build()
+    return freshModule().new({ settingsKey = scratchKey, file = function() return path end,
+      ensure = function(d) hs.fs.mkdir(d) end, say = function(l) said[#said + 1] = l end })
+  end
+  local r = build()
+  local ordered = r.order({ "a", "b", "c" }, function(x) return x end)
+  check("a missing file takes the setting's order", table.concat(ordered, ",") == "b,a,c", table.concat(ordered, ","))
+  local disk = hs.json.read(path)
+  check("and writes it into the file", disk and table.concat(disk, ",") == "b,a")
+  local kept = hs.settings.get(scratchKey)
+  check("and leaves the setting in place", kept and table.concat(kept, ",") == "b,a")
+  r.touch("c")
+  disk = hs.json.read(path)
+  check("a touch writes the file", disk and table.concat(disk, ",") == "c,b,a")
+  kept = hs.settings.get(scratchKey)
+  check("and not the setting", kept and table.concat(kept, ",") == "b,a")
+  local tmp = path .. ".other"
+  hs.json.write({ "a", "c" }, tmp, true, true)
+  os.rename(tmp, path)
+  ordered = r.order({ "a", "b", "c" }, function(x) return x end)
+  check("and orders by it", table.concat(ordered, ",") == "a,c,b", table.concat(ordered, ","))
+  r.touch("b")
+  disk = hs.json.read(path)
+  check("a touch builds on the other writer's order", disk and table.concat(disk, ",") == "b,a,c",
+    disk and table.concat(disk, ","))
+  local f = io.open(path, "w")
+  f:write("{ not json")
+  f:close()
+  ordered = r.order({ "a", "b" }, function(x) return x end)
+  local aside = 0
+  for n in hs.fs.dir(dir .. "/sub") do if n:find("^recency%.json%.corrupt%.") then aside = aside + 1 end end
+  check("a file that will not read is moved aside", aside == 1 and hs.fs.attributes(path) == nil and #said >= 2,
+    "aside " .. aside)
+  check("and the order starts afresh", table.concat(ordered, ",") == "a,b")
+  local wrongShape = path
+  hs.json.write({ x = 1 }, wrongShape, true, true)
+  local r2 = build()
+  r2.order({}, function(x) return x end)
+  aside = 0
+  for n in hs.fs.dir(dir .. "/sub") do if n:find("^recency%.json%.corrupt%.") then aside = aside + 1 end end
+  check("a file of the wrong shape is moved aside too", aside >= 1 and hs.fs.attributes(path) == nil)
+  hs.settings.clear(scratchKey)
+  local r3 = build()
+  r3.order({ "a" }, function(x) return x end)
+  check("an empty setting writes no file", hs.fs.attributes(path) == nil)
+  r3.touch("a")
+  disk = hs.json.read(path)
+  check("until the first touch", disk and disk[1] == "a")
+  local nofile = freshModule().new({ settingsKey = scratchKey, file = function() return nil end })
+  nofile.touch("z")
+  kept = hs.settings.get(scratchKey)
+  check("a file of nil keeps the order in the setting", kept and kept[1] == "z")
+  hs.settings.clear(scratchKey)
+  for n in hs.fs.dir(dir .. "/sub") do if n ~= "." and n ~= ".." then os.remove(dir .. "/sub/" .. n) end end
+  hs.fs.rmdir(dir .. "/sub")
+  hs.fs.rmdir(dir)
+end

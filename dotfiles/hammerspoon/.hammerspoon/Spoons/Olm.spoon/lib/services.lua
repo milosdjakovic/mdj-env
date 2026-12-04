@@ -273,9 +273,18 @@ function obj.perPlugin(plan, manifests, deps)
     -- lib/recency.lua's own default and the right answer for almost every list here.
     local recencyDecl = needs.lib and needs.lib.recency
     if recencyDecl and deps.libs and deps.libs.recency then
+      -- file = true moves the order out of hs.settings into recency.json under the plugin's own
+      -- data directory, so Olm.app reads and writes the same order, step 6.8b of
+      -- docs/PLAN-STANDALONE.md. Asked on first use, a storage that cannot answer keeping the
+      -- order in the setting.
+      local storage = deps.libs.storage
+      local inFile = type(recencyDecl) == "table" and recencyDecl.file == true and storage ~= nil
       slot(name).recency = deps.libs.recency.new({
         settingsKey = "olm.recency." .. name,
         limit = type(recencyDecl) == "table" and recencyDecl.limit or nil,
+        file = inFile and function() return storage.dataDir(name) .. "/recency.json" end or nil,
+        ensure = inFile and storage.ensure or nil,
+        say = inFile and print or nil,
       })
     end
   end

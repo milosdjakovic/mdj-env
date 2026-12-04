@@ -60,6 +60,16 @@ Hammerspoon.
    eleven, `ISRecency` comparing keys by their bytes as the emoji port learned to.
 2. **6.8b, the order in a file.** `lib/recency` takes a file, the Lua plugin hands it one under the
    olm data root, filled once from its settings key.
+   **As built, 2026-12-04.** `lib/recency.new` takes `opts.file`, a function answering the path,
+   asked on first use, with `ensure` and `say`. With a file the order is read again whenever the
+   file's time, size or inode moved, once per `order` call and once per memo of `rankOf`, so a
+   keystroke costs one look rather than one per row, and every touch reads first, so the app's
+   last switch is never written over. A missing file takes the setting's order when it holds a key
+   and the setting stays, a file that will not read or is not a list of strings is moved aside.
+   A plugin opts in from its manifest, `needs.lib.recency.file = true`, and `lib/services.lua`
+   hands it `storage.dataDir(<plugin>)/recency.json`. Input Sources is the only one so far. On
+   this machine the order moved into the file on the first reload, the same three layouts.
+   Thirteen unit cases in `test/cases/recency.lua`.
 3. **6.8c, the list in the app.** `InputSources.swift` under `olm://inputsources`, its rows from Text
    Input Sources, Return switching and touching the order, Previous Input Source under
    `olm://inputsources?do=previous`, and the generic `olm://<tool>` path taking `cycle=1`, so a list
