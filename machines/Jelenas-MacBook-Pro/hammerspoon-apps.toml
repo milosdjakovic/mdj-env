@@ -19,7 +19,7 @@
 "hyper+D" = "apptoggler.Docker"
 
 # This machine's own
-"hyper+`" = "apptoggler.Herdr"
+"hyper+`" = "apptoggler.Rex"
 "hyper+C" = "apptoggler.GoogleChrome"
 "hyper+G" = "apptoggler.GoogleChat"
 "hyper+V" = "apptoggler.VisualStudioCode"
