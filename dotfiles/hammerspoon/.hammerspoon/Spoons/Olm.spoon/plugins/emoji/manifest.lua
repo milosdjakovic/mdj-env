@@ -43,6 +43,11 @@ return {
     -- raised nothing either, which is how the mismatch stays invisible in Lua.
     lib = {
       onInsert = { from = "paste", member = "pasteText", call = "dot", policy = "optional" },
+      -- Where the pick memory lives since step 6.6b, recency.json in this plugin's own directory
+      -- under the olm data root, shared with Olm.app's list so a favourite follows a person from
+      -- one to the other, docs/DESIGN-APP-EMOJI.md. Optional, since without it the memory stays in
+      -- the hs.settings key it was always kept in.
+      storage = { from = "storage", policy = "optional" },
     },
     -- One root computed word, the trickle migration onto the shared stage. stagePresent is
     -- the hotkey door this plugin's own show reaches for when the winning backend owns a

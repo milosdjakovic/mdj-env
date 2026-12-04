@@ -3,8 +3,9 @@
 --- The emoji picker's own data and dispatch, one of the backends the Emoji facade can
 --- select. It owns the vendored emoji dataset loaded when this backend is configured, plus
 --- a small persisted pick memory that floats your most used glyphs to the top of the empty
---- browse view. It owns no timer, watcher or eventtap, and the pick memory lives in
---- hs.settings, so nothing needs an explicit start or stop, matching the lifecycle contract.
+--- browse view. It owns no timer, watcher or eventtap, and the pick memory is a file read
+--- again when it moves, memory.lua, so nothing needs an explicit start or stop, matching the
+--- lifecycle contract.
 ---
 --- Migrated onto host/stage, the trickle migration. This backend owns no Chooser instance
 --- and builds no window any more, having never been the layer that showed one. The facade
@@ -39,7 +40,8 @@ obj._onInsert = nil          -- function(glyph), the effect of a chosen row
 -- Owned state
 obj._data = nil              -- the vendored emoji list, loaded once when this backend wins
 obj._byGlyph = nil           -- glyph string -> entry, maps a remembered pick back to its row
-obj._recency = nil           -- persisted pick memory, { n = tick, g = { [glyph] = { v, k } } }
+obj._memory = nil            -- the pick memory's file, memory.lua, { n = tick, g = { [glyph] = { v, k } } }
+obj._storage = nil           -- lib/storage.lua when handed in, where the file lives
 obj._rowOf = nil             -- glyph string -> its row, built once per load, see _rowFor
 
 -- Load the vendored dataset by absolute path, the loadfile pattern the spoons use, since a spoon
@@ -57,8 +59,10 @@ local dataPath = providerPath .. "../data.lua"
 -- step 6.6a of docs/PLAN-STANDALONE.md. RECENTS_MAX, DECAY and PRUNE_FLOOR live there.
 local model = assert(loadfile(providerPath .. "../model.lua"))()
 
--- The hs.settings key holding the pick memory, persisted like the launcher's timeline so a
--- favorite survives a reload and a reboot.
+-- The pick memory's file, recency.json under the olm data root since step 6.6b, shared with
+-- Olm.app's list, docs/DESIGN-APP-EMOJI.md. RECENCY_KEY is the hs.settings key it was kept in
+-- before, read once to fill the file and still the memory's home where no storage is handed in.
+local memoryFile = assert(loadfile(providerPath .. "../memory.lua"))()
 local RECENCY_KEY = "emojiRecency"
 
 --- Emoji.hammerspoon:isAvailable()
@@ -97,9 +101,19 @@ function obj:_load()
   self._byGlyph = {}
   self._rowOf = {}
   for _, e in ipairs(self._data) do self._byGlyph[e.e] = e end
-  local r = hs.settings.get(RECENCY_KEY)
-  if type(r) ~= "table" or type(r.g) ~= "table" then r = { n = 0, g = {} } end
-  self._recency = r
+  local storage = self._storage
+  self._memory = memoryFile.new({
+    -- Asked on first use, since the storage lib answers only once the root configured it, and a
+    -- storage that cannot answer leaves the memory in the setting rather than failing the list.
+    path = storage and function()
+      local ok, dir = pcall(storage.dataDir, "emoji")
+      return ok and dir .. "/recency.json" or nil
+    end or nil,
+    ensure = storage and storage.ensure or nil,
+    seed = function() return hs.settings.get(RECENCY_KEY) end,
+    keep = function(mem) hs.settings.set(RECENCY_KEY, mem) end,
+    say = print,
+  })
 end
 
 --- Emoji.hammerspoon:_recentGlyphs()
@@ -110,7 +124,7 @@ end
 --- current dataset is skipped so the list is always renderable.
 function obj:_recentGlyphs()
   local byGlyph = self._byGlyph
-  return model.recent(self._recency, function(glyph) return byGlyph[glyph] ~= nil end)
+  return model.recent(self._memory:read(), function(glyph) return byGlyph[glyph] ~= nil end)
 end
 
 --- Emoji.hammerspoon:_promote(glyph)
@@ -122,8 +136,7 @@ end
 --- entry whose decayed score has fallen below PRUNE_FLOOR is dropped so the table stays tiny.
 function obj:_promote(glyph)
   if not glyph or glyph == "" then return end
-  model.promote(self._recency, glyph)
-  hs.settings.set(RECENCY_KEY, self._recency)
+  self._memory:pick(glyph, model.promote)
 end
 
 -- One entry to a chooser row, built once per load and kept, since the supplier hands every
@@ -201,6 +214,7 @@ end
 --- one instance.
 function obj:configure(opts)
   opts = opts or {}
+  self._storage = opts.storage
   self:_load()
   self._onInsert = opts.onInsert or function() end
 

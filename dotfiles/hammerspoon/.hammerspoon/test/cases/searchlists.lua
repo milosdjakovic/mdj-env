@@ -61,7 +61,8 @@ do
   P:configure({})
   local data = load("plugins/emoji/data.lua")
   -- A pick memory of our own, so the case never depends on what this machine has picked.
-  P._recency = { n = 3, g = { ["⭐"] = { v = 2, k = 3 }, ["🍕"] = { v = 1, k = 1 } } }
+  local mem = { n = 3, g = { ["⭐"] = { v = 2, k = 3 }, ["🍕"] = { v = 1, k = 1 } } }
+  P._memory = { read = function() return mem end }
 
   local rows = P:rows("zzz")
   check("the supplier hands every entry over whatever is typed", #rows == #data, #rows)

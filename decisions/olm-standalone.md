@@ -2618,3 +2618,13 @@ wires none and the key has only ever opened Olm's list, left for Milos's review 
 reveal providers. 6.6a moved the pure half into `plugins/emoji/model.lua`, 287 recorded cases that
 the dry gate replays and `EMModel` and `EMData` pass. `recent` now breaks a tie of score and tick by
 the glyph's bytes on both sides, where the Lua left it to the sort.
+
+**2026-12-04 16:45, 6.6b, the emoji pick memory in a file.** Milos said go ahead. The memory moved
+from `hs.settings`' `emojiRecency` into `~/.olm/data/emoji/recency.json` through
+`plugins/emoji/memory.lua`, read again when the file's time, size or inode moves, so a pick the app
+makes once it serves emoji is seen here and never written over. The setting fills a missing file
+once and is left in place, nothing here deleting what a person has, and stays the memory's home
+where no storage is handed in. A file that will not read is moved aside, the workspaces and
+clipboard stores' rule. Rejected: writing the file on every load whether or not it moved, which
+would race the app's writes; and dropping the setting after the move, which would make the way back
+before 6.6b lose the memory. On this machine two glyphs at tick 2 moved and match.

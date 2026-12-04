@@ -92,6 +92,14 @@ answer, since a synthesized keystroke mangles a glyph outside the basic plane in
    keeps it missing on both sides, as the file is shared from 6.6b.
 2. **6.6b, the memory in a file.** The Lua backend reads and writes `recency.json`, writing it from
    `emojiRecency` once.
+   **As built, 2026-12-04.** `plugins/emoji/memory.lua` owns the file, `storage.dataDir("emoji")`
+   joined with `recency.json`, asked on first use so a storage not yet configured leaves the memory in
+   the setting. It reads again when the time, size or inode moved, the clipboard store's rule, writes
+   with `hs.json.write`, moves a file that will not read aside under a stamped name, and writes the
+   setting into a missing file only when the setting holds a glyph, so an empty memory leaves no file
+   until the first pick. `storage` joined the manifest's `needs.lib`, optional. An empty `g` is
+   written as `[]` by `hs.json`, so the app's reader takes either. On this machine the setting held
+   two glyphs at tick 2 and the file holds the same.
 3. **6.6c, the list in the app.** `Emoji.swift`, opened by `olm://emoji` alone, its insert, its copy
    and its memory, the dataset in the bundle.
 4. **6.6d, the flip.** `emoji` leaves `hosts` and joins `serves` and the app's `natives`, so Hyper and

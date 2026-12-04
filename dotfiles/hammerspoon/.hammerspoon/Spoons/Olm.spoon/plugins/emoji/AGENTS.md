@@ -339,8 +339,13 @@ and reads no query.
 The picker remembers what you pick, so an empty field leads with your most used glyphs
 rather than the raw upstream slice. This is the same Observer shape a recency timeline uses.
 `onSelect` promotes the chosen glyph through `_promote`, the one
-writer of the memory, which lives in one `hs.settings` key, `emojiRecency`, so a favorite
-survives a reload and a reboot, the same reason such a memory is persisted elsewhere.
+writer of the memory, which lives in `recency.json` under the olm data root, so a favorite
+survives a reload and a reboot. Until step 6.6b it lived in the `hs.settings` key `emojiRecency`.
+It moved so Olm.app's list reads and writes the same memory, `memory.lua` reading the file again
+whenever its time, size or inode moved, so a pick made in the app is never written over by a stale
+copy here. The first load that finds no file fills it from the setting and leaves the setting
+alone, a bad file is moved aside rather than written over, and where no storage is handed in the
+memory stays in the setting as before. `test/cases/emoji-memory.lua` pins all of it.
 
 The score is a decaying one, not a raw count, which is the important decision. A raw count
 locks an old favorite at the top forever, since a fresh glyph would need as many picks as
