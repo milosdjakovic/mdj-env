@@ -508,6 +508,16 @@ public struct Choice: Sendable, Equatable {
     self.enabled = enabled
     self.cancel = cancel
   }
+
+  /// The icon the choice is drawn with, the Lua actions pane's rule: a switch wears Olm's checkbox
+  /// pair, the choice in force the filled ring, and a choice with no picture of its own the empty
+  /// one, so a pick of a few reads as a radio group whichever side built it. A choice the bridge
+  /// hands over arrives with the Lua's mark already on it, which this gives again.
+  public var marked: Icon? {
+    if let on { return .symbol(on ? "checkmark.square" : "square") }
+    if current { return .symbol("circle.inset.filled") }
+    return icon ?? .symbol("circle")
+  }
 }
 
 /// What a plugin is, read without running it, the Lua manifest's fields where they mean the same.

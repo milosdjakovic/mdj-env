@@ -3314,6 +3314,12 @@ func runVpnList() async {
   choices = await vpn.choices("switchProvider", on: Pick(key: "connect", query: ""))
   check("Provider says Mullvad In use and IVPN Installed", choices.map(\.subtitle) == ["In use", "Installed"]
     && choices.map(\.current) == [true, false] && choices.allSatisfy(\.enabled) && choices.allSatisfy { $0.icon == nil })
+  check("the one in use wears the filled ring, the other the empty one, the Lua pane's marks",
+    choices.map(\.marked) == [.symbol("circle.inset.filled"), .symbol("circle")], "\(choices.map(\.marked))")
+  check("a choice with a picture of its own keeps it, a switch wears the checkbox pair",
+    Choice(ref: "a", title: "A", icon: .symbol("xmark")).marked == .symbol("xmark")
+    && Choice(ref: "b", title: "B", on: true).marked == .symbol("checkmark.square")
+    && Choice(ref: "c", title: "C", current: true, on: false).marked == .symbol("square"))
   check("the one in use is no switch", await vpn.run("switchProvider", on: Pick(key: "connect", query: ""), choice: "mullvad") == [])
   check("another asks the rows again", await vpn.run("switchProvider", on: Pick(key: "connect", query: ""), choice: "ivpn")
     == [.rows(hold: false)])

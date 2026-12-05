@@ -2928,3 +2928,18 @@ is `serves` alone, since the list keeps no watch and nothing on Hammerspoon's si
 The swiftpane flake noted at 7.3c failed twice in a row in the full gate here and one run in three
 alone, on files this step does not touch. It is getting in the way of a clean gate and should be
 the next small fix.
+
+**2026-12-05 18:54, VPN 7.3d tried, and the choice marks in the app.** Milos asked Claude to run
+the trial. Over the real Mullvad CLI the app's list connected to Gothenburg, followed it on the next
+open, disconnected, listed Provider, and took over `vpn ` in the launcher. Hammerspoon's list read
+no place the whole time, and its store read the app's `state.json` and `recency.json` as written.
+Mullvad's selection went back to `city chi, us` and the trial's files were removed.
+- **Found:** the actions pane drew the provider in use with the play icon. The app's stage drew a
+  choice's own icon only. The Lua pane's marks, a filled ring on the choice in force, an empty ring
+  on a choice with no picture and the checkbox pair on a switch, reached the app only on choices
+  the bridge had already stamped, so every list of the app's own lost them.
+- **Fixed in the rule:** `Choice.marked` in OlmKit is the Lua pane's rule, and the stage draws it for
+  every choice. A bridged choice arrives marked and is given the same mark again. Three checks in
+  `olm-fixtures`.
+- **The swiftpane flake** failed the gate twice more today and stops it before the fixtures run, so
+  a red gate hides whether anything else broke.

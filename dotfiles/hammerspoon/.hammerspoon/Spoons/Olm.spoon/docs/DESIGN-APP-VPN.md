@@ -156,5 +156,16 @@ flip is `serves` alone, as Text Case's was.
 - `vpn` joined `migration.toml`'s `serves` and the app's natives, so the VPN key, its launcher row and
   the typed words `v` and `vpn` open the app's list. Nothing of Hammerspoon's has to stand aside, as
   the list keeps no watch. Taking it out of `serves` and restarting the app is the way back.
-- After the reload Hammerspoon's console says the VPN key opens Olm.app. The list on screen, a
-  connect, a disconnect and a provider switch are Milos's trial.
+- After the reload Hammerspoon's console says the VPN key opens Olm.app.
+- Tried by Claude the same day, at Milos's word, over the real Mullvad CLI. The list opened on
+  Connect to Chicago, IL, USA and the places. Typing gothenburg and Return connected there, and the
+  files took the place. Reopened, it read Disconnect from Gothenburg, Sweden with Gothenburg leading.
+  Provider listed Mullvad and IVPN, IVPN dimmed. Return on Disconnect took the tunnel down and the
+  list then read Connect to Gothenburg, Sweden. `vpn ` in the launcher handed over to the same list.
+  Hammerspoon's own list never read a place meanwhile, and its store read the app's files as the
+  app wrote them. Mullvad's selection and the files were put back afterwards.
+- The trial found the actions pane drawing Mullvad with the play icon, since the app's stage drew a
+  choice's own icon only and the Lua pane's marks, the filled ring on the choice in force and the
+  empty one on a choice with no picture, came only with a choice the bridge stamped. OlmKit's
+  `Choice.marked` holds the Lua rule now and the stage draws it, so every list of the app's own marks
+  its choices the Lua way.
