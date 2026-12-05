@@ -2708,3 +2708,10 @@ the flip, and a second copy of the recency twin, `ISRecency` and `ISOrderFile` m
 in 6.9b instead. One change to the Lua in 6.9a: the preview cut 80 bytes wherever they fell, which
 could split a character, and a Swift string built from such bytes shows a replacement character, so
 both sides now move the cut back to the character's start.
+
+**2026-12-05 00:19, 6.9b built, text case's order in a file.** Milos said to commit 6.9a and go
+ahead with 6.9b. Text case opted into the file store, its setting empty on this machine, so nothing
+was carried. The app's twin of `lib/recency`, built for input sources alone in 6.8c, moved into
+OlmKit as `Recency` and `RecencyFile` with the list's name passed in for its log lines, rather than
+text case taking a second copy or reaching into the input sources target. Rejected: a typealias
+keeping the old names, which would leave two names for one thing.

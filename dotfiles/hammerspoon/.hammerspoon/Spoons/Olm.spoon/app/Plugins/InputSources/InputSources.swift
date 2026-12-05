@@ -1,6 +1,6 @@
 // Input Sources, a core list built into Olm.app, step 6.8c of docs/PLAN-STANDALONE.md,
 // docs/DESIGN-APP-INPUT-SOURCES.md, the port of plugins/inputsources. Every row and the order are
-// ISModel's and ISRecency's, held to the fixtures the Lua records, so this file joins Text Input
+// ISModel's and OlmKit's Recency's, held to the fixtures the Lua records, so this file joins Text Input
 // Sources, the order file Hammerspoon shares and the switch.
 //
 // - The list: every enabled keyboard layout, then every enabled input method, the one in use first
@@ -77,12 +77,12 @@ public actor InputSources: ListSource {
   static let chosen = "circle.inset.filled"
 
   let system: any ISSystem
-  let order: ISOrderFile
+  let order: RecencyFile
   let notify: @Sendable (String) async -> Void
   private var held: [ISSource] = []
 
   /// notify says a name on the toast, Previous Input Source's only sign besides the menu bar.
-  public init(system: any ISSystem = ISTextInput(), order: ISOrderFile = ISOrderFile(),
+  public init(system: any ISSystem = ISTextInput(), order: RecencyFile = RecencyFile(url: RecencyFile.url(plugin: InputSources.id), label: "input sources"),
               notify: @escaping @Sendable (String) async -> Void = { _ in }) {
     self.system = system
     self.order = order
@@ -95,7 +95,7 @@ public actor InputSources: ListSource {
     var remembered = order.read()
     if let current = now.current { remembered = order.touch(current) }
     let list = ISModel.sources(layouts: now.layouts, methods: now.methods, current: now.current)
-    held = ISRecency.order(list, remembered) { $0.id }
+    held = Recency.order(list, remembered) { $0.id }
     return held
   }
 

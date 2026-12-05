@@ -84,7 +84,9 @@ Hammerspoon.
    until stage 8, as clipboard does, and a toast that fails is logged rather than dropped.
    `Stage.cycling` answers whether a tool's cycle is up, so a further press steps it. Twenty
    checks in `olm-fixtures`' `runInputSourcesList` over a stand-in system, among them a switch the
-   system refused not being remembered and the other side's file read again.
+   system refused not being remembered and the other side's file read again. In 6.9b `ISRecency` and
+   `ISOrderFile` moved into OlmKit as `Recency` and `RecencyFile`, shared with Text Case,
+   `docs/DESIGN-APP-TEXT-CASE.md`.
 4. **6.8d, the flip.** `inputsources` joins `serves` and the app's natives, the app running its cycle
    key and Previous Input Source itself while it serves, as it runs a served tool's open key, and
    Hammerspoon's bridge sending both to the app while it runs. Taking it out of `serves` is the way

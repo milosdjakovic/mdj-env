@@ -1,5 +1,6 @@
-// The Input Sources list's pure half in Swift, the port of plugins/inputsources/model.lua and of
-// lib/recency.lua's order, step 6.8a of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-INPUT-SOURCES.md.
+// The Input Sources list's pure half in Swift, the port of plugins/inputsources/model.lua, step 6.8a of
+// docs/PLAN-STANDALONE.md, docs/DESIGN-APP-INPUT-SOURCES.md. lib/recency.lua's order, ported beside it
+// then, is OlmKit's Recency since 6.9b.
 // olm-fixtures holds every function here to test/fixtures/inputsources/model.json, recorded from the
 // Lua by test/inputsources-record.lua, so the list, its rows and its order answer as Hammerspoon's do.
 
@@ -62,27 +63,5 @@ public enum ISModel {
       return [ISRow(title: "No input sources", subtitle: "System Settings lists none", icon: "layout", chosen: false, id: nil)]
     }
     return list.map { ISRow(title: $0.name, subtitle: $0.current ? "In use" : $0.kind, icon: $0.icon, chosen: $0.current, id: $0.id) }
-  }
-}
-
-/// lib/recency.lua's order, keys newest first, compared by their bytes as a Lua table compares them.
-public enum ISRecency {
-  /// The key first and every other key after, as many as the limit allows.
-  public static func touch(_ order: [String], _ key: String, limit: Int? = nil) -> [String] {
-    var out = [key]
-    for prev in order where !prev.utf8.elementsEqual(key.utf8) && (limit == nil || out.count < limit!) { out.append(prev) }
-    return out
-  }
-
-  /// The items whose key the order holds, by their first place in it, then the rest as they came.
-  public static func order<T>(_ items: [T], _ order: [String], key: (T) -> String) -> [T] {
-    var rank: [[UInt8]: Int] = [:]
-    for (i, k) in order.enumerated() where rank[Array(k.utf8)] == nil { rank[Array(k.utf8)] = i + 1 }
-    var seen: [(item: T, rank: Int, arrival: Int)] = [], rest: [T] = []
-    for item in items {
-      if let r = rank[Array(key(item).utf8)] { seen.append((item, r, seen.count)) } else { rest.append(item) }
-    }
-    seen.sort { $0.rank != $1.rank ? $0.rank < $1.rank : $0.arrival < $1.arrival }
-    return seen.map(\.item) + rest
   }
 }

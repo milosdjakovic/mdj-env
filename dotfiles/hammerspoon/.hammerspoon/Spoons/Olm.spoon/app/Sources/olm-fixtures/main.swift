@@ -1317,7 +1317,7 @@ func runEmoji(_ file: String, _ doc: [String: Any]) {
 }
 
 // inputsources.model, the Input Sources list's pure half and lib/recency's order, ISModel and
-// ISRecency against what plugins/inputsources/model.lua and lib/recency.lua answered when
+// OlmKit's Recency against what plugins/inputsources/model.lua and lib/recency.lua answered when
 // test/inputsources-record.lua recorded it, docs/DESIGN-APP-INPUT-SOURCES.md.
 func isSet(_ v: Any?) -> (ids: [String], names: [String]) {
   let d = v as? [String: Any] ?? [:]
@@ -1348,10 +1348,10 @@ func runInputSources(_ file: String, _ doc: [String: Any]) {
     case "recency":
       var order = c["start"] as? [String] ?? []
       let items = c["items"] as? [String] ?? [], limit = (c["limit"] as? NSNumber)?.intValue
-      var steps: [Any] = [["order": order, "ordered": ISRecency.order(items, order) { $0 }]]
+      var steps: [Any] = [["order": order, "ordered": Recency.order(items, order) { $0 }]]
       for t in c["touches"] as? [String] ?? [] {
-        order = ISRecency.touch(order, t, limit: limit)
-        steps.append(["order": order, "ordered": ISRecency.order(items, order) { $0 }])
+        order = Recency.touch(order, t, limit: limit)
+        steps.append(["order": order, "ordered": Recency.order(items, order) { $0 }])
       }
       got = steps
     default:
@@ -2382,11 +2382,11 @@ func runInputSourcesList() async {
     if ok { passed += 1 } else { fail(file, name, detail()) }
   }
   let url = dir.appendingPathComponent("inputsources/recency.json")
-  func onDisk() -> [String]? { (try? Data(contentsOf: url)).flatMap(ISOrderFile.parse) }
+  func onDisk() -> [String]? { (try? Data(contentsOf: url)).flatMap(RecencyFile.parse) }
   let sys = ISFakeSystem(layouts: (["abc", "sr-latn", "sr"], ["ABC", "Serbian - Latin", "Serbian"]),
     methods: (["pinyin"], ["Pinyin - Simplified"]), current: "sr")
   let said = ISSaid()
-  let list = InputSources(system: sys, order: ISOrderFile(url: url), notify: { await said.add($0) })
+  let list = InputSources(system: sys, order: RecencyFile(url: url, label: "input sources"), notify: { await said.add($0) })
   let level = await list.open(query: "")
   check("the level", level.placeholder == "Search input sources" && level.fit)
   var rows = (try? await list.rows(Query(text: "", generation: 1)))?.rows ?? []
@@ -2414,7 +2414,7 @@ func runInputSourcesList() async {
   _ = try? fm.replaceItemAt(url, withItemAt: other)
   await sys.clear()
   let sys2 = ISFakeSystem(layouts: (["abc", "sr-latn", "sr"], ["ABC", "Serbian - Latin", "Serbian"]), methods: ([], []), current: nil)
-  let list2 = InputSources(system: sys2, order: ISOrderFile(url: url))
+  let list2 = InputSources(system: sys2, order: RecencyFile(url: url, label: "input sources"))
   _ = await list2.open(query: "")
   rows = (try? await list2.rows(Query(text: "", generation: 3)))?.rows ?? []
   check("the other side's order is read", rows.map(\.key) == ["sr-latn", "abc", "sr"], "\(rows.map(\.key))")
@@ -2425,12 +2425,21 @@ func runInputSourcesList() async {
   check("none enabled is one inert row", rows.count == 1 && rows[0].inert && rows[0].title == "No input sources")
   check("and Previous does nothing", !(await list.previous()))
   try? Data("{ not json".utf8).write(to: url)
-  check("an unreadable file is an empty order", ISOrderFile(url: url).read() == [])
+  check("an unreadable file is an empty order", RecencyFile(url: url, label: "input sources").read() == [])
   let aside = ((try? fm.contentsOfDirectory(atPath: url.deletingLastPathComponent().path)) ?? [])
     .filter { $0.hasPrefix("recency.json.corrupt.") }
   check("and is moved aside", aside.count == 1 && !fm.fileExists(atPath: url.path), "\(aside)")
-  check("an empty object or list is an empty order", ISOrderFile.parse(Data("{}".utf8)) == []
-    && ISOrderFile.parse(Data("[]".utf8)) == [] && ISOrderFile.parse(Data("[1]".utf8)) == nil)
+  check("an empty object or list is an empty order", RecencyFile.parse(Data("{}".utf8)) == []
+    && RecencyFile.parse(Data("[]".utf8)) == [] && RecencyFile.parse(Data("[1]".utf8)) == nil)
+  // A plugin's file is where lib/services.lua puts it, storage.dataDir(<plugin>)/recency.json.
+  check("a plugin's order is ~/.olm/data/<plugin>/recency.json",
+    RecencyFile.url(plugin: "textCase").path == fm.homeDirectoryForCurrentUser.path + "/.olm/data/textCase/recency.json")
+  // What the Lua side writes, hs.json's compact list, is read as it is.
+  try? Data(#"["kebab","snake"]"#.utf8).write(to: url)
+  let shared = RecencyFile(url: url, limit: 2, label: "text case")
+  check("the Lua side's file is read", shared.read() == ["kebab", "snake"])
+  check("and a touch keeps the limit", shared.touch("dot") == ["dot", "kebab"]
+    && (try? Data(contentsOf: url)).flatMap(RecencyFile.parse) == ["dot", "kebab"])
 }
 
 func runEmojiList() async {

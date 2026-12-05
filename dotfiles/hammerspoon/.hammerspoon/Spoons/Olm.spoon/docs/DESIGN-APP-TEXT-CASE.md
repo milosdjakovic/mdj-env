@@ -58,6 +58,16 @@ OlmKit as the app's one twin of `lib/recency`, rather than a second copy.
    runner compares answers by their JSON bytes, since Swift's string equality is canonical
    equivalence.
 2. **6.9b, the order in a file.** The manifest opts in, and the recency twin moves into OlmKit.
+   **As built, 2026-12-05.** `needs.lib.recency.file = true` in the manifest, so `lib/services.lua`
+   hands the plugin `~/.olm/data/textCase/recency.json`. The setting `olm.recency.textCase` held no
+   case on this machine, so there was nothing to carry and the file is written on the first Apply or
+   Copy. Tried live through the plugin's own store: two touches wrote the file and led the rows, a
+   write standing in for the app's led them in its order on the next read, the setting stayed as it
+   was, and the trial file was removed. On the app's side `ISRecency` and `ISOrderFile` became
+   `Recency` and `RecencyFile` in `app/Sources/OlmKit/Recency.swift`, a file given its list's name for
+   its log lines and its path by `RecencyFile.url(plugin:)`, the path lib/services.lua uses, and
+   Input Sources moved onto them unchanged. Three checks join `olm-fixtures`: the path, a file in the
+   shape the Lua writes read as it is, and a touch keeping the limit.
 3. **6.9c, the list in the app.** `TextCase.swift` under `olm://textCase`, its reads, its paste and
    its copy, and a live subtitle for its launcher row.
 4. **6.9d, the flip.** `textCase` joins `serves` and the app's natives. Taking it out of `serves` is

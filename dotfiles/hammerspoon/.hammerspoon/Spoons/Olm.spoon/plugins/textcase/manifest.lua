@@ -83,8 +83,8 @@ return {
       -- The shared lift to front ordering, the automatic per plugin grant keyed to this
       -- plugin's own settings slot, so the case a person last applied leads the list on the
       -- next open. No limit, the catalog is a fixed dozen. Optional, the list degrading to
-      -- catalog order.
-      recency = { from = "recency", policy = "optional" },
+      -- catalog order. Kept in ~/.olm/data/textCase/recency.json, which Olm.app shares, step 6.9b.
+      recency = { from = "recency", policy = "optional", file = true },
     },
 
     -- Root computed words. stagePresent, from the trickle migration onto the shared stage, is
