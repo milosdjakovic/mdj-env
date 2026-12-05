@@ -2943,3 +2943,12 @@ Mullvad's selection went back to `city chi, us` and the trial's files were remov
   `olm-fixtures`.
 - **The swiftpane flake** failed the gate twice more today and stops it before the fixtures run, so
   a red gate hides whether anything else broke.
+
+**2026-12-05 19:05, the swiftpane flake, a wrong belief corrected.** At 7.3c and 7.3d this log
+called "a closing floating pane shrinks toward its group" a timing check that ran past its close
+under load. That was wrong. Lengthening the close made it fail every run, which showed the other
+direction: the mask starts past the pane's edges by the room its shadow takes and shrinks inward,
+so an early look finds it still wider than the pane. The check compared it with the pane's width
+and passed only when the close had already gone far enough. It now compares the mask with where the
+close started it, the pane still shown, over a one second close, and waits for the hide by
+condition. Six runs alone and two full dry gates passed.

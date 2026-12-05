@@ -545,12 +545,19 @@ do {
     spin(0.25)
     check("once whole it is unmasked and covers its group", floating.layer?.mask == nil && covers == [true]
       && (groupView.layer?.opacity ?? 0) == 1)
+    // The mask starts past the pane's edges, by the room its shadow takes, and shrinks inward, so a
+    // look taken early in the close can still find it wider than the pane. What it must show is the
+    // mask narrower than where the close started it with the pane still up, which a loaded machine
+    // gives as surely as an idle one, where comparing it with the pane's width failed one run in three.
+    Motion.paneCloseDuration = 1
     floating.setOpen(false)
+    let closingFrom = maskOf().width
     check("closing shows the group again at once, faded out under the pane", covers == [true, false]
-      && (groupView.layer?.opacity ?? 1) < 0.01)
-    spin(0.05)
-    check("a closing floating pane shrinks toward its group", maskOf().width < floating.bounds.width && !floating.isHidden)
+      && (groupView.layer?.opacity ?? 1) < 0.01 && closingFrom >= floating.bounds.width)
     spin(0.2)
+    check("a closing floating pane shrinks toward its group", maskOf().width < closingFrom && !floating.isHidden,
+      "\(closingFrom) then \(maskOf().width)")
+    spin(until: { floating.isHidden })
     check("and hides once back on it", floating.isHidden && floating.layer?.mask == nil)
   }
   floating.closeNow()
