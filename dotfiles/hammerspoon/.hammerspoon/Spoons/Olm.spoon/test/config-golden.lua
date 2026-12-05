@@ -85,8 +85,11 @@ local function scalar(v)
   local t = type(v)
   if t == "string" then
     -- The folder the config files sit in is written as <config>, so a path beside a file reads
-    -- the same wherever that folder is.
-    for _, prefix in ipairs(prefixes) do v = v:gsub(prefix:gsub("%p", "%%%0"), "<config>/") end
+    -- the same wherever that folder is, and the folder itself as <config>.
+    for _, prefix in ipairs(prefixes) do
+      if v .. "/" == prefix then v = "<config>" end
+      v = v:gsub(prefix:gsub("%p", "%%%0"), "<config>/")
+    end
     return string.format("%q", v):gsub("\\\n", "\\n")
   end
   if t == "number" then

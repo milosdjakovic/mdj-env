@@ -541,6 +541,7 @@ start.policy.cheatSheet = {}
 start.policy.chooserProvider = "swift"
 start.policy.chooserRowLimit = 50
 start.policy.chord.repeatTiming = {}
+start.policy.config.dir = "<config>"
 start.policy.icons.file = "<config>/icons.toml"
 start.policy.motion.reshape = 0.18 (decimal)
 start.policy.motion.rise = 4

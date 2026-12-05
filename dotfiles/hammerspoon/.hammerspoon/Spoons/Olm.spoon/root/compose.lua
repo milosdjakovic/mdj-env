@@ -2273,15 +2273,16 @@ function obj.run(olm, cfg)
 
     -- Where a plugin keeps data a person is meant to be able to read, edit and commit. Per
     -- declaring plugin, since two plugins sharing one file would silently overwrite each
-    -- other. Inside the live config directory on purpose rather than under the storage atom's
-    -- own roots, because this is the tracked layer a person edits by hand. A store a plugin
-    -- writes, whether on its own or when a person acts, belongs under the storage atom's
-    -- durable root instead, which is where workspaces keeps its layouts, speedtest its runs.
-    -- Workspaces sat here for a while, first git ignored while it recorded every window move
-    -- by itself and then tracked for one evening as hand taken snapshots, and both were the
-    -- same mistake, a machine's own record inside the configuration tree.
+    -- other. In Olm's config folder, ~/.config/olm, beside the TOML a person edits and tracked in
+    -- the dotfiles/olm package, so Olm.app reads the same file with no Hammerspoon folder in
+    -- its way. It sat in ~/.hammerspoon/config until 2026-12-05, which Olm.app would have had to
+    -- reach into, docs/DESIGN-APP-DISPLAY-PROFILES.md. Hammerspoon does not watch that folder,
+    -- so a write reloads nothing. A store a plugin writes on its own belongs under the storage
+    -- atom's durable root instead, which is where workspaces keeps its layouts, speedtest its
+    -- runs, since a machine's own record is not configuration.
     storePath = servicesLib.perName(function(name)
-      return hs.configdir .. "/config/" .. name .. ".json"
+      local dir = (policy.config or {}).dir or (hs.configdir .. "/config")
+      return dir .. "/" .. name .. ".json"
     end),
 
     -- The settings plugin's own two words, a reader and a writer over the overlay display

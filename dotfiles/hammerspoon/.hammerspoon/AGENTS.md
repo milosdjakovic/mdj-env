@@ -9,9 +9,10 @@ Configuration in `dotfiles/hammerspoon/.hammerspoon/`:
   `filesearch.toml`, `processes.toml` and `migration.toml` beside them. `machine/` there is this
   machine's app keys, display profiles and pieces, written by `src/setup-hammerspoon-apps.sh`.
   `dotfiles/olm/AGENTS.md` has the format and how a change is applied.
-- `config/` - Only the JSON store a plugin keeps for a person to commit, Display Profiles' captured
-  profiles, through the `storePath` the composition root hands it. The Lua configuration that sat
-  here until Olm's step 8.2 was removed on 2026-11-30.
+- `config/` - Empty but for its README since 2026-12-05. The Lua configuration that sat here until
+  Olm's step 8.2 was removed on 2026-11-30, and Display Profiles' captured profiles, the one store a
+  plugin kept here, moved to `~/.config/olm/displayProfiles.json`, through the `storePath` the
+  composition root hands it.
 - `Spoons/` - Real Hammerspoon Spoons (reusable logic). The authoritative list is the
   `Spoons/` directory itself and the `hs.loadSpoon` calls at the top of `init.lua`. This
   file does not re-list the spoons, because a hand-kept roster drifts the moment one is
@@ -722,14 +723,14 @@ opened from the launcher with no dedicated key, that lists the
 profiles, marks the active one, captures the current arrangement when it matches
 none, and renames or deletes the captured ones, curated ones staying read only.
 The main root wires it like the other native choosers: the curated profiles and
-the JSON path (`hs.configdir .. "/config/display-profiles.json"`) are injected in
+the JSON path, `~/.config/olm/displayProfiles.json` from the root's `storePath`, are injected in
 `configure`, the view deps in
 `spoon.DisplayProfiles.chooser.configure`, plus the `displayProfilesOpen`
 predicate, the `displayProfiles` Hyper context its manifest declares, the
-`choosers` registry entry, and the launcher special action row. Because the JSON
-lives inside the watched tree, the pathwatcher callback skips a reload when only
-`display-profiles.json` changed, and the chooser rebuilds the engine in memory
-after a write, so a capture is live with no reload. The internal decisions live
+`choosers` registry entry, and the launcher special action row. The JSON lives in
+Olm's config folder, which the pathwatcher does not watch, tracked in the `dotfiles/olm`
+package, and the chooser rebuilds the engine in memory after a write, so a capture is
+live with no reload. The internal decisions live
 in `Spoons/Olm.spoon/plugins/displayprofiles/AGENTS.md`. Adding the original spoon
 needed a restow, but the new sibling files inside it did not, they resolve through
 the existing symlink.

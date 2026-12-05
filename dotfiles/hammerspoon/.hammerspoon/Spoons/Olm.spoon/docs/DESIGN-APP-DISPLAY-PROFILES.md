@@ -94,15 +94,15 @@ carry private API in the app. Either one breaks a rule.
 - **Curated profiles:** `~/.config/olm/machine/displays.toml`, written by
   `src/setup-hammerspoon-apps.sh` from `machines/<name>/hammerspoon-displays.toml`. The app reads
   it through OlmConfig, as it reads the other files there.
-- **Captured profiles:** `~/.hammerspoon/config/displayProfiles.json`, keyed by `LocalHostName`, a
-  tracked file through the `config` link.
+- **Captured profiles:** `~/.config/olm/displayProfiles.json`, keyed by `LocalHostName`, tracked in
+  the `dotfiles/olm` package and linked by stow.
   - The app reads and writes the same file with the same shape, so both sides list the same
     profiles and a flip back loses nothing.
-  - The app writes through the link rather than replacing it.
-  - The file's home is Hammerspoon's folder, which suits the app only until stage 8.8 moves the
-    machine files. **Open question for Milos:** move it then, or now.
-  - On this machine the file does not exist and the displays file holds no profile, so nothing
-    moves.
+  - Both sides write to the file the link names, so a write never replaces the link.
+  - Until 2026-12-05 the file's home was `~/.hammerspoon/config`, which the app would have had to
+    reach into. Milos said to move it now. The root's `storePath` names Olm's config folder, which
+    `lib/config.lua` hands it as `policy.config.dir`, and the package ships the file as `{}`.
+  - No profile had been captured anywhere, so nothing moved with it.
 
 ## Build order
 

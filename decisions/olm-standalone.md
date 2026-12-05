@@ -2780,3 +2780,24 @@ Rejected, both on 2026-12-05:
   not public API, so the app would lose a feature or carry private API.
 - **Running a profile's command through a shell, as the Lua does.** The app splits it with `args`,
   which refuses anything a shell would read as more than one displayplacer run.
+
+**2026-12-05 11:58, display profiles' store moved into Olm's config folder.** Milos said to move it now
+rather than at 8.8.
+- **New home:** `~/.config/olm/displayProfiles.json`, shipped by the `dotfiles/olm` package as `{}`
+  and linked by stow. The root's `storePath` now names Olm's config folder, which `lib/config.lua`
+  hands it as `policy.config.dir`, so Olm.app reads the file without reaching into
+  `~/.hammerspoon`.
+- **Writes:** `store.lua` writes to the file the link names, so a capture stays tracked. Hammerspoon
+  does not watch that folder, so the reload exception the store needed in `~/.hammerspoon/config`
+  is no longer needed.
+- **Checked live:**
+  - The plugin was handed the new path.
+  - A throwaway capture through the plugin's own api reached the tracked file with the link intact
+    and was the profile in use.
+  - Delete took it out, and the file was put back to `{}`.
+- **Golden:** `config-golden.lua` now writes the config folder itself as `<config>`, so the golden
+  names no machine's path.
+- **Nothing moved:** no profile had been captured anywhere.
+
+Rejected: keeping the file in `~/.hammerspoon/config` until 8.8. That would have had the app read
+Hammerspoon's folder in 7.1c, and it would have meant two moves.

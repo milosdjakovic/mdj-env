@@ -178,6 +178,8 @@ function M.load(opts)
       cheatSheet = settings.cheatSheet,
       overlayDisplay = settings.overlayDisplay,
       storage = { cacheRoot = settings.paths.cacheRoot, olmRoot = settings.paths.olmRoot },
+      -- The folder itself, where a plugin's store a person reads and commits sits, storePath.
+      config = { dir = dir },
       themes = { dir = settings.paths.themes },
       typography = { file = settings.paths.typography },
       icons = { file = settings.paths.icons },

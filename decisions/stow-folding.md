@@ -119,3 +119,12 @@ Now still said two modules declare a `NO-FOLD`, herdr for `.config/herdr` and cl
 herdr-app declare their own, as read from every `dotfiles/*/NO-FOLD`. Now names them. The
 deliberate fold of `~/.hammerspoon/config` still holds, since hammerspoon declares only the
 top folder. Found by an audit of this directory against the repository on this date.
+
+### 2026-12-05 11:58
+
+The deliberate fold of `~/.hammerspoon/config` has lost its reason. The display profiles store was
+the one thing written there, and it moved to `~/.config/olm/displayProfiles.json`, a file the
+`dotfiles/olm` package tracks and stow links into a folder `NO-FOLD` keeps real. Both writers write
+to the file the link names, so a capture stays tracked rather than replacing the link with a file of
+its own. The fold is left as it is, since it still costs nothing and the folder holds only its
+README. `decisions/olm-standalone.md` has why the store moved.

@@ -11,11 +11,11 @@
 --- and read with hs.json in one line. Per host keying plus portable serial ids keep the two
 --- machines from colliding in the one file.
 ---
---- The file lives under the config directory, which sits inside the watched .hammerspoon
---- tree, so a write would trip the pathwatcher and reload. The composition root excludes
---- this one file from the reload watch, and the chooser rebuilds the engine in memory after
---- a write, so a capture takes effect at once without a reload. The store does not know any
---- of that, it just reads and writes its path.
+--- The file is Olm's config folder's, ~/.config/olm/displayProfiles.json, the storePath the
+--- composition root hands it, a link stow made into the dotfiles/olm package where the file is
+--- tracked. A write goes to the file the link names, so it stays tracked rather than the link
+--- being replaced by a file of its own. Hammerspoon does not watch that folder, so a write
+--- reloads nothing, and the chooser rebuilds the engine in memory after it.
 ---
 --- The shape is a map from host to a list of { name, command }. Names are unique within a
 --- host, which the add and rename guards enforce, so a name identifies a captured profile
@@ -43,11 +43,12 @@ function S:_readAll()
   return hs.json.read(self.path) or {}
 end
 
--- Write the whole map back, pretty printed so a hand edit or a git diff reads cleanly, and
--- replacing the file. Returns true on success.
+-- Write the whole map back, pretty printed so a hand edit or a git diff reads cleanly, to the
+-- file a link names rather than over the link. Returns true on success.
 function S:_writeAll(all)
   if not self.path then return false end
-  return hs.json.write(all, self.path, true, true) == true
+  local target = hs.fs.pathToAbsolute(self.path) or self.path
+  return hs.json.write(all, target, true, true) == true
 end
 
 --- S:list()

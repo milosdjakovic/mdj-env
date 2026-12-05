@@ -462,7 +462,8 @@ as part of the same interface as the cheat sheet and the bottom bar.
 `host`, this machine's own identity, for anything a plugin keys per host. `scope`, which
 arrangement of displays is attached right now, as one comparable string, so two plugins
 that both scope memory to the desk agree on what the desk currently is. `storePath`, where
-a plugin keeps data a person is meant to read, edit, and commit by hand.
+a plugin keeps data a person is meant to read, edit, and commit by hand, `<name>.json` in Olm's
+config folder, `~/.config/olm`.
 
 Four words over the one plugin switch, `lib/pluginswitch.lua`, for a settings page. A choice
 is staged in the root and applied later, all at once, with one reload.

@@ -77,7 +77,8 @@ version had that extra layer and it earned nothing.
 
 ## Storage, git tracked JSON merged with curated Lua
 
-Captured profiles live in `config/displayProfiles.json`, the `storePath` the root names for the plugin, keyed by `LocalHostName` exactly
+Captured profiles live in `~/.config/olm/displayProfiles.json`, the `storePath` the root names for the
+plugin, tracked in the `dotfiles/olm` package, keyed by `LocalHostName` exactly
 like `displays.toml`, read and written only through `store.lua`. The curated
 `displays.toml` stays the hand maintained reference, read only from the tool. The
 composition root merges the two into one list, curated first, each entry carrying whether it
@@ -93,15 +94,16 @@ arrangement matches no profile, the tool's notion of add new. Saving a variant o
 matched arrangement is a later addition, not part of this build, and there is no reordering
 yet either.
 
-## A write must not trigger a reload
+## A write must not trigger a reload, and must not replace the link
 
-The JSON lives inside the watched `~/.hammerspoon` tree, so a write would trip the pathwatcher
-and restart Hammerspoon mid capture. The main root's pathwatcher callback therefore skips a
-reload when the only changed file is the store, and the chooser rebuilds the
-engine in memory after every write, so a capture, rename, or delete is live at once with no
-reload. A change to that file matched with any other file still reloads. A consequence is that
-a git pull bringing new captured profiles is not picked up until the next reload, which is
-correct, a data file should not force code reloads.
+The JSON lives in Olm's config folder, which Hammerspoon's pathwatcher does not watch, so a write
+reloads nothing, and the chooser rebuilds the engine in memory after every write, so a capture,
+rename, or delete is live at once. Until 2026-12-05 it sat inside the watched `~/.hammerspoon`
+tree behind a reload exception, and it moved so Olm.app reads the same file without reaching into
+Hammerspoon's folder. `~/.config/olm/displayProfiles.json` is a link stow makes into the package,
+and `store.lua` writes to the file the link names, so a write keeps it tracked rather than
+replacing the link with a file of its own. A git pull bringing new captured profiles is not picked
+up until the next reload, which is correct, a data file should not force code reloads.
 
 ## The attached set is cached
 
