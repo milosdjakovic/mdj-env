@@ -1,0 +1,85 @@
+# Wi-Fi in Olm.app
+
+Step 7.4 of `docs/PLAN-STANDALONE.md`: `plugins/wifi` ported into Olm.app as a core plugin. Claude
+took it up on 2026-12-05 after VPN. Designed only. One question is Milos's, below, before 7.4c.
+
+Today the list is Hammerspoon's, hosted in the app's launcher over the bridge. After the flip the
+list, its typed words and the scans belong to the app. Hammerspoon's side stays as it is for a
+machine without Olm.app.
+
+## What it keeps from the Lua plugin
+
+Nothing is dropped, following the plan's rule that no flip loses a feature.
+
+**The list:**
+- A first row says the current state:
+  - Wi-Fi is off, and choosing it turns Wi-Fi on.
+  - The joined network with its signal, and choosing it disconnects.
+  - Connected with the name hidden, and choosing it disconnects.
+  - Not connected, inert.
+- Without Wi-Fi hardware the list is one inert row saying so.
+- Every network recent scans saw, saved networks first, then by signal. A network stays listed for
+  two minutes after it was last seen, and the network just left counts as seen at that moment.
+- Each network's subtitle is joining, saved, open, secured, or enterprise, which says to join it in
+  System Settings and is inert, followed by its signal.
+- While a scan is in flight and nothing else is listed, a Looking for networks row stands. Once a
+  scan found nothing, No other networks in range.
+- When macOS withholds the names, an Allow Location Services row asks for the grant.
+
+**Choosing:**
+- A saved or open network joins with no prompt, through `networksetup -setairportnetwork`.
+- A secured network not saved asks for its password in a secure field, then joins. A saved network
+  whose join fails asks once too.
+- A failed join says so through a message.
+
+**The scans**, each rule measured on 2026-10-10 and kept in `plugins/wifi/AGENTS.md`:
+- One scan at a time, every waiter answered, given up after twenty seconds.
+- A scan with no names never replaces a list that has them, and counts as a missing grant only when
+  the current network is nameless too.
+- An open of the list scans. The launcher's scope scans only when the last scan is over thirty
+  seconds old.
+
+**The launcher:** the typed words `wi` and `wifi`, and the launcher row, open the list.
+
+## How the app reads Wi-Fi
+
+- **CoreWLAN** answers what `hs.wifi` wraps: the interface, its power, the current network, its
+  signal and transmit rate, and a scan. A scan blocks, so it runs off the main thread, as
+  `hs.wifi.backgroundScan` does.
+- **Joining** runs `networksetup` with arguments, never a shell, with a time limit, as the Lua does,
+  since joining through CoreWLAN holds its caller for the whole association.
+- **Saved networks** are `networksetup -listpreferredwirelessnetworks`, as in the Lua.
+- **Turning Wi-Fi on** and **disconnecting** are CoreWLAN's `setPower` and `disassociate`.
+- **The password** is a system dialog with a secure field, drawn by the app, the one surface outside
+  the chooser, as `hs.dialog.textPrompt` is in the Lua. A password never enters the input field,
+  which has no secure mode.
+
+## The grant, Milos's question
+
+macOS hands a network name only to an app that holds Location Services. The grant is per app, so
+Hammerspoon's grant does nothing for Olm.app. The app needs its own.
+
+What that costs:
+- An `NSLocationUsageDescription` in `app/Info.plist`.
+- A grant row in `DEPENDENCIES.map`, `olmapp-location`, beside the two Olm.app grants already there.
+- The app answering its own grant, as only it can, by the same judgement the Lua makes: names
+  withheld from the joined network or a scan. Like the Lua's row, the app's Allow Location Services
+  row starts location updates, which raises the prompt, and stops them a minute later. Nothing here
+  wants a location.
+
+Recommended: take the grant, since without it the list shows no network by name. The other way,
+the app asking Hammerspoon for names over the bridge, would make the app depend on Hammerspoon,
+which the plan forbids.
+
+## Build order
+
+1. **7.4a, the pure half.** Move the rows, the subtitles, the signal words, the security reading, the
+   sightings, the merge of a scan and the withheld judgement into `plugins/wifi/model.lua`, recorded
+   by `test/wifi-record.lua` into `test/fixtures/wifi/model.json`. `app/Plugins/Wifi/Model.swift`
+   passes it under `olm-fixtures`. The fixtures use invented network names.
+2. **7.4b, the grant.** The usage string, the map row and the app's own judgement. Milos gives the
+   grant when the app first asks.
+3. **7.4c, the list in the app.** `Wifi.swift` under `olm://wifi`, CoreWLAN behind a protocol so
+   `olm-fixtures` drives it over a stand-in, `networksetup` over a stand-in script.
+4. **7.4d, the flip.** `wifi` joins `serves` and the app's natives. Then a trial: the list, a join
+   to a saved network, a disconnect, and the network rejoined.
