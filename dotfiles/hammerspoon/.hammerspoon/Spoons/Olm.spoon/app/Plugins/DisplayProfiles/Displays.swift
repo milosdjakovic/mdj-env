@@ -4,8 +4,8 @@
 // Core Graphics answers which displays are attached with no program run: CGGetOnlineDisplayList for
 // the displays, CGDisplayCreateUUIDFromDisplayID for the persistent id and CGDisplaySerialNumber for
 // the serial one, written s and the number, so a profile can be matched without displayplacer. Before
-// anything matches on them, DPShadow reads them at launch and after every settled screen change beside
-// `displayplacer list`, run off the main thread with a time limit, and logs how the two compare to
+// anything matches on them, DPShadow reads them at launch and after every settled screen change, as
+// DPWatch in Engine.swift tells it, beside `displayplacer list`, run off the main thread with a time limit, and logs how the two compare to
 // ~/.olm/log/shadow-displays.jsonl, with ~/.olm/log/shadow-displays-count.json counting the outcomes,
 // read later and never waited on. Nothing is applied here.
 
@@ -133,40 +133,22 @@ public final class DPShadow: @unchecked Sendable {
   private let logURL: URL?
   private let countURL: URL?
   private let tool: String?
-  private let settle: Double
   private var counts = Counts()
-  private var pending: DispatchWorkItem?
-  private var observer: NSObjectProtocol?
   private let stamp: ISO8601DateFormatter = {
     let f = ISO8601DateFormatter()
     f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
     return f
   }()
 
-  /// log is the folder, ~/.olm/log for the app. settle is the seconds a burst of screen changes is
-  /// given before one read, the Lua's settleDelay.
-  public init(log: URL?, tool: String? = DPDisplays.tool(), settle: Double = 1.5) {
+  /// log is the folder, ~/.olm/log for the app.
+  public init(log: URL?, tool: String? = DPDisplays.tool()) {
     logURL = log?.appendingPathComponent("shadow-displays.jsonl")
     countURL = log?.appendingPathComponent("shadow-displays-count.json")
     self.tool = tool
-    self.settle = settle
     if let log { try? FileManager.default.createDirectory(at: log, withIntermediateDirectories: true) }
   }
 
   public var current: Counts { queue.sync { counts } }
-
-  /// One read now, then one after every settled screen change, for the app's life. On the main thread.
-  @MainActor public func start() {
-    check("launch")
-    observer = NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
-                                                      object: nil, queue: .main) { [weak self] _ in
-      guard let self else { return }
-      self.pending?.cancel()
-      let item = DispatchWorkItem { [weak self] in self?.check("change") }
-      self.pending = item
-      DispatchQueue.main.asyncAfter(deadline: .now() + self.settle, execute: item)
-    }
-  }
 
   /// Reads both ways off the main thread and logs the comparison.
   public func check(_ reason: String) {

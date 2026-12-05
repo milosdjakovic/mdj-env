@@ -105,6 +105,17 @@ and `store.lua` writes to the file the link names, so a write keeps it tracked r
 replacing the link with a file of its own. A git pull bringing new captured profiles is not picked
 up until the next reload, which is correct, a data file should not force code reloads.
 
+A file that is there and does not read as a map is never written over, since it is the only copy of
+every profile captured on every machine. `store.lua` refuses the write and says why, as Olm.app's
+`DPStore` does. Until 2026-12-05 it read such a file as empty, and the next capture replaced it.
+
+## A failed apply is forgotten
+
+`engine.lua` remembers the profile it applied last so an arrangement's own screen events never loop.
+A displayplacer run that fails is said and forgotten, so the next settled change tries again rather
+than trusting an arrangement that may be half made. Until 2026-12-05 a failed run was remembered as
+applied. Olm.app's `DPEngine` does the same.
+
 ## The attached set is cached
 
 The row supplier asks the engine which profile is active on every keystroke, so the engine

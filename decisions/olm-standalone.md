@@ -2816,3 +2816,24 @@ Hammerspoon's folder in 7.1c, and it would have meant two moves.
 
 Rejected: changing a display's resolution to set off a screen change for the log, which would
 drive the screen for a reading that comes on its own with the next dock.
+
+**2026-12-05 13:41, 7.1c built, Display Profiles' list, store and engine in the app.** Milos said to
+proceed with the best decisions and to improve what turns up along the way.
+- **The list:** `olm://displayprofiles` opens it, with Capture, Rename and Displays as levels and
+  Delete behind a confirm. It is not among the launcher's natives yet, which is the flip.
+- **The engine:** matches on the Core Graphics read and runs displayplacer with arguments. Until
+  `serves` names the tool it applies nothing and says which profile it would have applied. Return on
+  the profile in force applies it from the list, since a person asked and the arrangement is the
+  one already in force.
+- **The watch:** one `DPWatch` serves the engine, the shadow and a list on screen. The shadow's own
+  observer is gone.
+- **Two faults found in the Lua while porting, fixed on both sides:**
+  - **Store:** an unreadable profiles file read as empty, so the next capture would have replaced
+    every profile in it. Now the write is refused.
+  - **Engine:** a failed displayplacer run was remembered as applied, so no later screen change
+    retried it. Now it is forgotten.
+- **Checked:** 45 `olm-fixtures` checks over a stand-in Mac. The dry gate, units and dependencies
+  pass. Hammerspoon reloaded clean. Olm.app was reinstalled and logged its launch read.
+
+Rejected: caching the attached displays in the app, as the Lua engine caches displayplacer's
+answer. The Core Graphics read takes a millisecond, so a cache would only add a way to go stale.

@@ -90,6 +90,20 @@ function E:_match(attachedIds, attachedCount)
   return i and self._profiles[i] or nil
 end
 
+-- Runs a profile's command and remembers it as the one applied, the loop guard. A run that fails
+-- is said and forgotten, so the next settled change tries again rather than trusting an arrangement
+-- that may be half made, as Olm.app's engine does.
+function E:_run(p)
+  local _, ok = hs.execute(p.command, true)
+  if ok then
+    self._lastApplied = p.signature
+    log.i("applied '" .. p.name .. "'")
+  else
+    self._lastApplied = nil
+    log.e("'" .. p.name .. "' was not applied, displayplacer failed")
+  end
+end
+
 --- E:reconcile(force)
 --- Read the attached displays, pick the matching profile, and apply it. Skips when the
 --- match is the profile already applied, so reapplying after our own change does not loop.
@@ -107,9 +121,7 @@ function E:reconcile(force)
   if not force and self._lastApplied == p.signature then
     return self
   end
-  hs.execute(p.command, true)
-  self._lastApplied = p.signature
-  log.i("applied '" .. p.name .. "'")
+  self:_run(p)
   return self
 end
 
@@ -129,9 +141,7 @@ end
 function E:apply(name)
   for _, p in ipairs(self._profiles) do
     if p.name == name then
-      hs.execute(p.command, true)
-      self._lastApplied = p.signature
-      log.i("applied '" .. p.name .. "'")
+      self:_run(p)
       return self
     end
   end

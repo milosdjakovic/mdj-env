@@ -107,6 +107,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// The attached displays read by the app beside displayplacer's list, step 7.1b,
   /// docs/DESIGN-APP-DISPLAY-PROFILES.md, logged and never applied.
   private let displayShadow = DPShadow(log: olm.appendingPathComponent("log"))
+  /// Display Profiles' engine and the screen watch it shares with the shadow, step 7.1c, applying only
+  /// while migration.toml's serves names displayProfiles, the one applier rule.
+  private let displayEngine: DPEngine
+  private let displayProfiles: DisplayProfiles
+  private let displayWatch = DPWatch(settle: { AppDelegate.displaySettle() })
+
+  /// The seconds a burst of screen changes settles for, Olm Settings' value, else displays.toml's,
+  /// else the Lua engine's 1.5.
+  nonisolated static func displaySettle() -> Double {
+    (savedValues()["displayProfiles.settleDelay"] as? NSNumber)?.doubleValue
+      ?? (configTOML("displays.toml")?["settleDelay"] as? NSNumber)?.doubleValue ?? 1.5
+  }
+
+  /// Whether the app applies display arrangements, the one applier rule, read at each reconcile.
+  nonisolated static func servesDisplays() -> Bool {
+    keySwitches().serves.contains(DisplayProfiles.id)
+  }
   // The window manager run here once windowsInApp is on, step 6.3b, its refusals in the same log.
   private lazy var windowRun = WindowRun(shadow: windowShadow)
   /// The window manager's settings as Olm's settings share holds them, by each setting's key.
@@ -427,6 +444,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         await MainActor.run { _ = Paster.shared.paste(.text(text), restoreTo: Paster.shared.snapshot()) }
       }))
     self.textCase = textCase
+    // Display Profiles, step 7.1c, docs/DESIGN-APP-DISPLAY-PROFILES.md, the captured profiles in
+    // ~/.config/olm/displayProfiles.json, keyed by this Mac's LocalHostName as the Lua store keys them,
+    // and the curated ones in this machine's displays.toml.
+    let host = DPStore.localHostName()
+    let displayStore = host.flatMap { h in context.config.map { DPStore(url: $0.appendingPathComponent("displayProfiles.json"), host: h) } }
+    let curatedURL = context.config?.appendingPathComponent("machine/displays.toml")
+    let curated: @Sendable () -> [DPProfile] = { curatedURL.map { DPCurated.read($0, host: host) } ?? [] }
+    displayEngine = DPEngine(system: .live(), profiles: { DisplayProfiles.merged(curated: curated(), store: displayStore) })
+    displayProfiles = DisplayProfiles(engine: displayEngine, store: displayStore, curated: curated)
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase]
@@ -455,7 +481,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
-      InputSources.id: inputSources, TextCase.id: textCase]
+      InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,
@@ -536,8 +562,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       clipboardMonitor = monitor
       monitor.start()
     }
-    // The display reads in shadow, at launch and after every settled screen change, step 7.1b.
-    displayShadow.start()
+    // The display reads in shadow, step 7.1b, and Display Profiles' engine, 7.1c, at launch and after
+    // every settled screen change, a list of it on screen asked its rows again.
+    let displayShadow = displayShadow, displayEngine = displayEngine, displayProfiles = displayProfiles
+    displayShadow.check("launch")
+    Task { await displayEngine.reconcile(applying: Self.servesDisplays()) }
+    displayWatch.onSettled { [weak self] in
+      displayShadow.check("change")
+      Task { @MainActor in
+        await displayEngine.reconcile(applying: Self.servesDisplays())
+        self?.stage.redraw(displayProfiles, hold: true)
+      }
+    }
+    displayWatch.start()
     if !KeyTap.allowed { KeyTap.ask() }
     // Whether macOS lets the app hear the keyboard, written for the setup's grants-probe, which can
     // only ask the app, ~/.olm/state/app/grants.json.

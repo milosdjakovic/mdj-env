@@ -2657,6 +2657,179 @@ func runDisplayShadow() async {
   }
 }
 
+/// A Mac for Display Profiles' engine: the displays attached, what displayplacer list prints and
+/// every apply asked, one failing when told to.
+actor DPFake {
+  var attached = DPAttached(ids: [], count: 0)
+  var listed: String?
+  var applied: [[String]] = []
+  var failing: String?
+  func set(_ a: DPAttached) { attached = a }
+  func setListed(_ s: String?) { listed = s }
+  func setFailing(_ s: String?) { failing = s }
+  func apply(_ args: [String]) -> String? { applied.append(args); return failing }
+  var system: DPSystem {
+    DPSystem(attached: { await self.attached }, list: { await self.listed }, apply: { await self.apply($0) })
+  }
+}
+
+/// Display Profiles in the app, step 7.1c, docs/DESIGN-APP-DISPLAY-PROFILES.md: the store over a
+/// file of its own, the curated read, the engine over a stand-in Mac and the list's levels and verbs.
+func runDisplayProfilesList() async {
+  let file = "display profiles list"
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let dir = FileManager.default.temporaryDirectory.appendingPathComponent("olm-dp-\(UUID().uuidString)")
+  try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(at: dir) }
+
+  // The store, written through a link as stow makes it, every other host kept.
+  let target = dir.appendingPathComponent("tracked.json"), link = dir.appendingPathComponent("displayProfiles.json")
+  try? Data(#"{"OtherMac":[{"name":"Theirs","command":"displayplacer \"id:s1\""}]}"#.utf8).write(to: target)
+  try? FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
+  let store = DPStore(url: link, host: "ThisMac")
+  check("an empty host lists nothing", store.list().isEmpty)
+  check("a capture is added", store.add(name: "  Desk  ", command: "displayplacer \"id:P1\"") == nil)
+  check("the name is trimmed and the profile editable", store.list() == [DPProfile(name: "Desk", command: "displayplacer \"id:P1\"", editable: true)], "\(store.list())")
+  check("a used name is refused", store.add(name: "Desk", command: "x") == .refused("name already used"))
+  check("an empty name is refused", store.add(name: "  ", command: "x") == .refused("name is empty"))
+  let linkKept = (try? FileManager.default.destinationOfSymbolicLink(atPath: link.path)) != nil
+  check("the link is kept, the write landing in the file it names", linkKept
+    && ((try? String(contentsOf: target, encoding: .utf8)) ?? "").contains("Desk"))
+  let theirs = (try? JSONSerialization.jsonObject(with: Data(contentsOf: target))) as? [String: Any]
+  check("another host's profiles are kept", (theirs?["OtherMac"] as? [Any])?.count == 1)
+  check("a rename", store.rename("Desk", to: "Home") == nil && store.list().map(\.name) == ["Home"])
+  check("a rename to its own name is nothing", store.rename("Home", to: "Home") == nil)
+  check("a rename of a profile not there", store.rename("Gone", to: "X") == .refused("profile not found"))
+  check("a delete", store.remove("Home") == nil && store.list().isEmpty)
+  try? Data("{ not json".utf8).write(to: target)
+  check("an unreadable file is never written over", store.add(name: "New", command: "displayplacer \"id:P1\"") == .unreadable
+    && (try? String(contentsOf: target, encoding: .utf8)) == "{ not json")
+  try? Data("{}".utf8).write(to: target)
+
+  // The curated profiles, displays.toml's list, and the host keyed table the Lua files had.
+  let toml = dir.appendingPathComponent("displays.toml")
+  try? Data("[[profiles]]\nname = \"Desk\"\ncommand = 'displayplacer \"id:P1 res:1x1 origin:(0,0)\" \"id:s2 res:2x2 origin:(1,0)\"'\n".utf8).write(to: toml)
+  let curated = DPCurated.read(toml, host: "ThisMac")
+  check("the curated list is read, none editable", curated.map(\.name) == ["Desk"] && curated.allSatisfy { !$0.editable })
+  try? Data("[profiles]\nThisMac = [{ name = \"Here\", command = 'displayplacer \"id:P1\"' }]\n".utf8).write(to: toml)
+  check("a table keyed by host gives this host's", DPCurated.read(toml, host: "ThisMac").map(\.name) == ["Here"])
+  check("no file gives none", DPCurated.read(dir.appendingPathComponent("none.toml"), host: nil).isEmpty)
+
+  // The engine over a stand-in Mac.
+  let fake = DPFake()
+  let desk = DPProfile(name: "Desk", command: "displayplacer \"id:P1 res:1x1 origin:(0,0)\" \"id:s2 res:2x2 origin:(1,0)\"")
+  let bad = DPProfile(name: "Bad", command: "displayplacer \"id:P9 res:1x1\"; rm x")
+  let say = Said()
+  let engine = DPEngine(system: await fake.system, profiles: { [desk, bad] + store.list() }, log: { say.add($0) })
+  await fake.set(DPAttached(ids: ["P1", "s2"], count: 2))
+  let current = await engine.current()
+  check("the match is current", current == "Desk")
+  var outcome = await engine.reconcile(applying: false)
+  var applied = await fake.applied
+  check("held while the app does not serve the tool", outcome == .held("Desk") && applied.isEmpty)
+  outcome = await engine.reconcile(applying: true)
+  applied = await fake.applied
+  check("applied with its arguments, never a shell", outcome == .applied("Desk")
+    && applied == [["id:P1 res:1x1 origin:(0,0)", "id:s2 res:2x2 origin:(1,0)"]], "\(applied)")
+  outcome = await engine.reconcile(applying: true)
+  check("the same profile is not applied again", outcome == .unchanged("Desk"))
+  outcome = await engine.reconcile(force: true, applying: true)
+  applied = await fake.applied
+  check("force applies it again", outcome == .applied("Desk") && applied.count == 2)
+  await fake.set(DPAttached(ids: ["P1"], count: 1))
+  outcome = await engine.reconcile(applying: true)
+  check("no match names the attached ids", outcome == .noMatch(count: 1, signature: "P1")
+    && say.lines.last == "no profile for 1 screens (P1)", "\(say.lines)")
+  await fake.set(DPAttached(ids: ["P9"], count: 1))
+  outcome = await engine.reconcile(applying: true)
+  applied = await fake.applied
+  check("a command a shell would read as more than one run is not applied",
+    outcome == .failed("Bad", why: "its command is not one displayplacer run") && applied.count == 2)
+  await fake.set(DPAttached(ids: ["P1", "s2"], count: 2))
+  await fake.setFailing("displayplacer failed")
+  outcome = await engine.reconcile(force: true, applying: true)
+  check("a failed apply is said", outcome == .failed("Desk", why: "displayplacer failed"))
+  await fake.setFailing(nil)
+  outcome = await engine.reconcile(applying: true)
+  check("and forgotten, so the next change applies it again", outcome == .applied("Desk"))
+
+  // The list, its levels and its verbs.
+  let list = DisplayProfiles(engine: engine, store: store, curated: { [desk] }, log: { say.add($0) })
+  let q = Query(text: "", generation: 1)
+  let top = (try? await list.rows(q).rows) ?? []
+  check("the profile in force is In use, with no capture row", top.map(\.key) == ["profile:Desk"]
+    && top.first?.subtitle == "In use, 2 displays", "\(top.map(\.subtitle))")
+  let before = (await fake.applied).count
+  var effects = await list.choose(Pick(key: "profile:Desk", query: ""))
+  applied = await fake.applied
+  check("Return on the profile in force applies it again and hides", effects == [.hide] && applied.count == before + 1)
+  await fake.set(DPAttached(ids: ["P7"], count: 1))
+  let unmatched = (try? await list.rows(q).rows) ?? []
+  check("nothing matching leads with a pinned capture row", unmatched.first?.key == "capture" && unmatched.first?.pinned == true)
+  effects = await list.choose(Pick(key: "profile:Desk", query: ""))
+  applied = await fake.applied
+  check("Return on a profile not attached runs nothing", effects == [.hide] && applied.count == before + 1
+    && say.lines.last == "'Desk' was not applied, its displays are not the ones attached", "\(say.lines.last ?? "")")
+  effects = await list.choose(Pick(key: "capture", query: ""))
+  check("capture pushes its name level", effects == [.push("capture")])
+  await fake.setListed("Persistent screen id: P7\nSerial screen id: s7\n\ndisplayplacer \"id:P7 res:3x3 origin:(0,0)\"\n")
+  guard let capture = await list.pushed("capture") else { return fail(file, "capture level", "none") }
+  let typed = (try? await capture.rows(Query(text: "Away", generation: 2)).rows) ?? []
+  check("a typed name offers its capture", typed.map(\.key) == ["capture:Away"])
+  let used = (try? await capture.rows(Query(text: "Desk", generation: 3)).rows) ?? []
+  check("a curated name is already used", used.first?.inert == true)
+  effects = await capture.choose(Pick(key: "capture:Away", query: "Away"))
+  check("the capture saves the arrangement attached and pops", effects == [.pop]
+    && store.list() == [DPProfile(name: "Away", command: "displayplacer \"id:P7 res:3x3 origin:(0,0)\"", editable: true)], "\(store.list())")
+  let now = await engine.current()
+  check("the captured profile is now in force", now == "Away")
+  let pickAway = Pick(key: "profile:Away", query: ""), pickDesk = Pick(key: "profile:Desk", query: "")
+  let deskCaptured = await list.applies("isCaptured", on: pickDesk)
+  let deskRename = await list.run("renameProfile", on: pickDesk)
+  let deskDelete = await list.run("deleteProfile", on: pickDesk, choice: "delete")
+  check("a curated profile cannot be renamed or deleted", !deskCaptured && deskRename.isEmpty && deskDelete.isEmpty)
+  let awayCaptured = await list.applies("isCaptured", on: pickAway)
+  let awayProfile = await list.applies("isProfile", on: pickAway)
+  check("a captured one can", awayCaptured && awayProfile)
+  let captureProfile = await list.applies("isProfile", on: Pick(key: "capture", query: ""))
+  check("the capture row takes no profile verb", !captureProfile)
+  effects = await list.run("showDisplays", on: pickDesk)
+  check("Displays pushes its level", effects == [.push("displays:Desk")])
+  if let displays = await list.pushed("displays:Desk") {
+    let rows = (try? await displays.rows(q).rows) ?? []
+    check("one inert row per monitor under Back", rows.map(\.title) == ["Back", "1x1   (main)", "2x2"]
+      && rows.dropFirst().allSatisfy(\.inert), "\(rows.map(\.title))")
+  }
+  effects = await list.run("renameProfile", on: pickAway)
+  check("Rename pushes its level", effects == [.push("rename:Away")])
+  if let rename = await list.pushed("rename:Away") {
+    let level = await rename.open(query: "")
+    check("the rename placeholder names the profile", level.placeholder == "New name for 'Away'")
+    effects = await rename.choose(Pick(key: "rename:Travel", query: "Travel"))
+    check("the rename saves and pops", effects == [.pop] && store.list().map(\.name) == ["Travel"])
+  }
+  let choices = await list.choices("deleteProfile", on: pickAway)
+  check("the delete confirm offers Cancel first", choices.map(\.ref) == ["cancel", "delete"])
+  let pickTravel = Pick(key: "profile:Travel", query: "")
+  effects = await list.run("deleteProfile", on: pickTravel, choice: nil)
+  check("Delete without the confirm does nothing", effects.isEmpty && store.list().count == 1)
+  effects = await list.run("deleteProfile", on: pickTravel, choice: "delete")
+  check("Delete confirmed removes it", effects == [.rows(hold: false)] && store.list().isEmpty)
+  let bare = DisplayProfiles(engine: engine, store: nil, curated: { [desk] }, log: { _ in })
+  let bareRows = (try? await bare.rows(q).rows) ?? []
+  check("no store, no capture row", !bareRows.contains { $0.key == "capture" }, "\(bareRows.map(\.key))")
+}
+
+/// Lines a stand-in log was told, in order.
+final class Said: @unchecked Sendable {
+  private let lock = NSLock()
+  private var said: [String] = []
+  func add(_ line: String) { lock.lock(); said.append(line); lock.unlock() }
+  var lines: [String] { lock.lock(); defer { lock.unlock() }; return said }
+}
+
 func runSystemSettings() async {
   let file = "system settings"
   func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
@@ -2836,6 +3009,7 @@ func runTextCaseList() async {
 await runTextCaseList()
 await runSystemSettings()
 await runDisplayShadow()
+await runDisplayProfilesList()
 
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {

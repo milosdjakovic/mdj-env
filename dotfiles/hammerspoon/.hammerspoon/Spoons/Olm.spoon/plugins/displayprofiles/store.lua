@@ -33,14 +33,18 @@ function S.new(opts)
   return setmetatable({ path = opts.path, host = opts.host }, S)
 end
 
--- Read the whole file as a host to list map, or an empty map when the file is absent or
--- unreadable. A first capture on a fresh machine simply starts from empty. The file is
--- stat'd first, since hs.json.read logs a noisy error on a missing file and this is read on
--- every keystroke while the chooser is open.
+-- Read the whole file as a host to list map, an empty map when the file is absent, so a first
+-- capture on a fresh machine starts from empty. A file that is there and does not read as a map
+-- answers nil and a reason, since it is the only copy of every profile captured anywhere and a
+-- write over it would lose them, so every writer below refuses. The file is stat'd first, since
+-- hs.json.read logs a noisy error on a missing file and this is read on every keystroke while the
+-- chooser is open.
 function S:_readAll()
   if not self.path then return {} end
   if not hs.fs.attributes(self.path) then return {} end
-  return hs.json.read(self.path) or {}
+  local all = hs.json.read(self.path)
+  if type(all) ~= "table" then return nil, "the profiles file could not be read, so it was left as it is" end
+  return all
 end
 
 -- Write the whole map back, pretty printed so a hand edit or a git diff reads cleanly, to the
@@ -55,7 +59,7 @@ end
 --- The captured profiles for this host as a list of { name, command }, in file order, or an
 --- empty list when there are none.
 function S:list()
-  local all = self:_readAll()
+  local all = self:_readAll() or {}
   local list = all[self.host]
   if type(list) ~= "table" then return {} end
   return list
@@ -77,7 +81,8 @@ function S:add(name, command)
   if name == "" then return false, "name is empty" end
   if not command or command == "" then return false, "no arrangement to capture" end
   if self:exists(name) then return false, "name already used" end
-  local all = self:_readAll()
+  local all, why = self:_readAll()
+  if not all then return false, why end
   local list = all[self.host]
   if type(list) ~= "table" then list = {}; all[self.host] = list end
   list[#list + 1] = { name = name, command = command }
@@ -93,7 +98,8 @@ function S:rename(oldName, newName)
   if newName == "" then return false, "name is empty" end
   if newName == oldName then return true end
   if self:exists(newName) then return false, "name already used" end
-  local all = self:_readAll()
+  local all, why = self:_readAll()
+  if not all then return false, why end
   local list = all[self.host]
   if type(list) == "table" then
     for _, p in ipairs(list) do
@@ -111,7 +117,8 @@ end
 --- Delete a captured profile by name. Returns true, or false plus a message when it is not
 --- found.
 function S:remove(name)
-  local all = self:_readAll()
+  local all, why = self:_readAll()
+  if not all then return false, why end
   local list = all[self.host]
   if type(list) == "table" then
     for i, p in ipairs(list) do

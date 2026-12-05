@@ -152,6 +152,33 @@ carry private API in the app. Either one breaks a rule.
    - `DisplayProfiles.swift` under `olm://displayprofiles`: the levels, the verbs, the store, and
      the watch and apply. The apply is held off until the flip.
    - It is driven in `olm-fixtures` over a stand-in system.
+
+   **As built, 2026-12-05.**
+   - `app/Plugins/DisplayProfiles/DisplayProfiles.swift` is the list and its levels, every row
+     `DPModel`'s. Return on the profile in force applies it again, since that is a person asking,
+     and on any other runs nothing and says why. `chosen` draws nothing, as in the Lua chooser,
+     which says In use in the subtitle.
+   - `Store.swift`:
+     - `DPStore` reads and writes the Lua store's file and shape, keyed by `LocalHostName` from
+       System Configuration.
+     - Every other host and field is kept, and the write goes atomically to the file the link
+       names.
+     - A file that is there and does not read is never written over. The Lua store had read such
+       a file as empty, so its next capture would have lost every profile in it, and it now refuses
+       too.
+     - `DPCurated` reads `machine/displays.toml`'s profiles list, or a table keyed by host.
+   - `Engine.swift`:
+     - `DPEngine` matches on the Core Graphics read and runs displayplacer with `DPModel.args`.
+     - While the app does not serve the tool it says which profile matches and applies nothing.
+     - A failed apply is said and forgotten, so the next change tries again. The Lua engine
+       remembered a failed run as applied and now forgets it too.
+     - `DPWatch` is the one settled screen watch, its wait Olm Settings' `settleDelay`, else
+       `displays.toml`'s, else 1.5. The shadow, the engine and a list on screen all hang off it,
+       and `DPShadow` no longer watches for itself.
+   - The list is registered for `olm://displayprofiles` and is not yet among the launcher's
+     natives, the 6.9c step for Text Case.
+   - 45 checks in `olm-fixtures`' `runDisplayProfilesList` cover the store through a link, the
+     curated read, the engine over a stand-in Mac, and every level and verb.
 4. **7.1d, the flip.**
    - `displayProfiles` joins `serves` and the app's natives.
    - Hammerspoon's engine stands aside through `appServes`.
