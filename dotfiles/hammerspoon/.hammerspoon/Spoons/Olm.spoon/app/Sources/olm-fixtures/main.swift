@@ -2625,6 +2625,38 @@ actor SSFake {
   func take() -> [String] { defer { calls = [] }; return calls }
 }
 
+/// The display reads in shadow, step 7.1b, docs/DESIGN-APP-DISPLAY-PROFILES.md: the comparison each
+/// log line carries, and the app's own read and displayplacer's agreeing on this Mac where it is installed.
+func runDisplayShadow() async {
+  let file = "display shadow"
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let a = DPAttached(ids: ["P1", "s1"], count: 1)
+  let same = DPShadow.compare(native: a, placer: a)
+  check("the same read is same", same["outcome"] as? String == "same" && same["onlyNative"] == nil, "\(same)")
+  let other = DPShadow.compare(native: a, placer: DPAttached(ids: ["P1", "s2"], count: 1))
+  check("a different serial differs, named on each side", other["outcome"] as? String == "differs"
+    && other["onlyNative"] as? [String] == ["s1"] && other["onlyPlacer"] as? [String] == ["s2"], "\(other)")
+  let count = DPShadow.compare(native: a, placer: DPAttached(ids: ["P1", "s1"], count: 2))
+  check("a different count differs with no id named", count["outcome"] as? String == "differs"
+    && (count["onlyNative"] as? [String])?.isEmpty == true, "\(count)")
+  let none = DPShadow.compare(native: a, placer: nil)
+  check("no answer from displayplacer", none["outcome"] as? String == "noAnswer" && none["placer"] == nil, "\(none)")
+  let native = DPDisplays.attached()
+  check("the app reads at least one display", native.count >= 1 && native.ids.count >= native.count, "\(native.count)")
+  if let tool = DPDisplays.tool() {
+    let out = await DPDisplays.run(tool, ["list"])
+    let placer = out.map { DPModel.attached($0) }
+    check("displayplacer answers the list", placer != nil)
+    if let placer {
+      let line = DPShadow.compare(native: native, placer: DPAttached(ids: placer.ids, count: placer.count))
+      check("the app's read is displayplacer's", line["outcome"] as? String == "same",
+        "only the app \(line["onlyNative"] ?? []), only displayplacer \(line["onlyPlacer"] ?? []), counts \(native.count) and \(placer.count)")
+    }
+  }
+}
+
 func runSystemSettings() async {
   let file = "system settings"
   func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
@@ -2803,6 +2835,7 @@ func runTextCaseList() async {
 }
 await runTextCaseList()
 await runSystemSettings()
+await runDisplayShadow()
 
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {

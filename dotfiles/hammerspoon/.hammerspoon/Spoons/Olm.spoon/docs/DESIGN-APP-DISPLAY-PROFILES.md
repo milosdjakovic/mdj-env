@@ -132,6 +132,22 @@ carry private API in the app. Either one breaks a rule.
    - It compares them with a parse of `displayplacer list` run off the main thread, and logs each
      comparison to `~/.olm/log/shadow-displays.jsonl`. These are read later and never waited on.
    - The app applies nothing.
+
+   **As built, 2026-12-05.**
+   - `app/Plugins/DisplayProfiles/Displays.swift`:
+     - `DPDisplays.attached()` reads the displays through Core Graphics.
+     - `DPDisplays.run` runs displayplacer with arguments, reading its output as it streams, ten
+       seconds at most.
+     - `DPShadow` reads both ways at launch and after each settled screen change, off the main
+       thread, and logs the outcome, `same`, `differs` with the ids only one side named, or
+       `noAnswer`, with each read's time. The counts go to `shadow-displays-count.json`.
+   - Olm.app starts it at launch whether or not it serves the tool, since nothing is applied yet.
+   - Seven checks join `olm-fixtures`' `runDisplayShadow`. One of them compares the two reads on the
+     machine that runs it.
+   - On this Mac the first live read at launch was `same`: one display, Core Graphics in 1 ms against
+     displayplacer's 21.
+   - A dock or an undock has not been read yet. The log shows it when one happens, and nothing
+     waits on it.
 3. **7.1c, the list and the engine in the app.**
    - `DisplayProfiles.swift` under `olm://displayprofiles`: the levels, the verbs, the store, and
      the watch and apply. The apply is held off until the flip.

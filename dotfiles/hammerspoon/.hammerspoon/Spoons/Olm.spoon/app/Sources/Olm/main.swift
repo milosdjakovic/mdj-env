@@ -35,6 +35,7 @@ import EmojiPlugin
 import InputSourcesPlugin
 import TextCasePlugin
 import SystemSettingsPlugin
+import DisplayProfilesPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -103,6 +104,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var textCase: TextCase?
   /// System Settings' panes and search field, step 6.11, sent by Hammerspoon while the app serves them.
   private let systemSettings = SystemSettings()
+  /// The attached displays read by the app beside displayplacer's list, step 7.1b,
+  /// docs/DESIGN-APP-DISPLAY-PROFILES.md, logged and never applied.
+  private let displayShadow = DPShadow(log: olm.appendingPathComponent("log"))
   // The window manager run here once windowsInApp is on, step 6.3b, its refusals in the same log.
   private lazy var windowRun = WindowRun(shadow: windowShadow)
   /// The window manager's settings as Olm's settings share holds them, by each setting's key.
@@ -532,6 +536,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       clipboardMonitor = monitor
       monitor.start()
     }
+    // The display reads in shadow, at launch and after every settled screen change, step 7.1b.
+    displayShadow.start()
     if !KeyTap.allowed { KeyTap.ask() }
     // Whether macOS lets the app hear the keyboard, written for the setup's grants-probe, which can
     // only ask the app, ~/.olm/state/app/grants.json.

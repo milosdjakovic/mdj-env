@@ -2801,3 +2801,18 @@ rather than at 8.8.
 
 Rejected: keeping the file in `~/.hammerspoon/config` until 8.8. That would have had the app read
 Hammerspoon's folder in 7.1c, and it would have meant two moves.
+
+**2026-12-05 12:10, 7.1b built, the display reads in shadow.** Milos said to proceed as Claude sees fit.
+- **The reads:** Olm.app reads the attached displays through Core Graphics, the UUID of each online
+  display and `s` with its serial number. It logs them beside a parse of `displayplacer list` at
+  launch and after each settled screen change, to `~/.olm/log/shadow-displays.jsonl`.
+- **Results so far:**
+  - `olm-fixtures` compared the two on this Mac and they agreed.
+  - The installed app's first read at launch was `same`, 1 ms against displayplacer's 21.
+  - A dock or an undock has not been read yet. The log has it when one happens, and nothing waits
+    on it.
+- **When it runs:** the shadow starts whether or not the app serves the tool, since it applies
+  nothing.
+
+Rejected: changing a display's resolution to set off a screen change for the log, which would
+drive the screen for a reading that comes on its own with the next dock.

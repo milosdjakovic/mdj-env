@@ -89,13 +89,13 @@ let package = Package(
     // step 6.11: opening a pane, a pane key's toggle and the search field.
     .target(name: "SystemSettingsPlugin", path: "Plugins/SystemSettings"),
     // Display Profiles, the port of plugins/displayprofiles, docs/DESIGN-APP-DISPLAY-PROFILES.md, step 7.1,
-    // its pure half first, 7.1a.
+    // its pure half first, 7.1a, then the display reads in shadow, 7.1b.
     .target(name: "DisplayProfilesPlugin", path: "Plugins/DisplayProfiles"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
         "FileSearchPlugin", "BrowserSwitcherPlugin", "KeepAwakePlugin", "MenuSearchPlugin", "ClipboardPlugin", "EmojiPlugin",
-        "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin"],
+        "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin"],
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",
