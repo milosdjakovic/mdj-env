@@ -109,6 +109,14 @@ A file that is there and does not read as a map is never written over, since it 
 every profile captured on every machine. `store.lua` refuses the write and says why, as Olm.app's
 `DPStore` does. Until 2026-12-05 it read such a file as empty, and the next capture replaced it.
 
+## One applier at a time
+
+While Olm.app serves `displayProfiles` and runs, it watches the screens and applies, and this engine
+stands aside. The root word `appServes` is asked at each reconcile, forced or not, so quitting the app
+hands the next screen change back here with no reload. While it stands aside the engine forgets what
+it applied last, so taking over applies whatever matches then. It says once that the app applies,
+`docs/DESIGN-APP-DISPLAY-PROFILES.md`.
+
 ## A failed apply is forgotten
 
 `engine.lua` remembers the profile it applied last so an arrangement's own screen events never loop.

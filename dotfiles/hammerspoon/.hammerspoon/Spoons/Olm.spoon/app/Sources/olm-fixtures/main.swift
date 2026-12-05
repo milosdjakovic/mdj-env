@@ -2754,6 +2754,10 @@ func runDisplayProfilesList() async {
   await fake.setFailing(nil)
   outcome = await engine.reconcile(applying: true)
   check("and forgotten, so the next change applies it again", outcome == .applied("Desk"))
+  outcome = await engine.reconcile(applying: false)
+  check("held while Hammerspoon applies", outcome == .held("Desk"))
+  outcome = await engine.reconcile(applying: true)
+  check("serving again applies what matches rather than trusting what it applied before", outcome == .applied("Desk"))
 
   // The list, its levels and its verbs.
   let list = DisplayProfiles(engine: engine, store: store, curated: { [desk] }, log: { say.add($0) })

@@ -35,8 +35,12 @@
 # System Settings' panes are the app's to open since step 6.11 on 2026-12-05,
 # docs/DESIGN-APP-SYSTEM-SETTINGS.md: a pane row, a pane key's toggle and Search Settings run in the
 # app while it runs, Hammerspoon keeping the pane catalog and the rows. Taking it out is the way back.
+# Display Profiles is the app's since step 7.1d on 2026-12-05, docs/DESIGN-APP-DISPLAY-PROFILES.md: its
+# launcher row and list, and the watch that applies the matching arrangement, Hammerspoon's engine
+# standing aside while the app runs and taking the next screen change back when it quits. Taking it
+# out and restarting the app is the way back.
 serves = ["fileSearch", "caffeinate", "menuSearch", "workspaces", "clipboard", "emoji", "inputsources", "textCase",
-  "systemsettings"]
+  "systemsettings", "displayProfiles"]
 
 # Whether the bridge connects to the app's socket, ~/.olm/run/bridge.sock, and serves the launcher
 # read only, step 2.2. On since step 2.3, and turning it off again is the way back.

@@ -91,11 +91,13 @@ public actor DPEngine {
       log("no profile for \(attached.count) screens (\(sig))")
       return .noMatch(count: attached.count, signature: sig)
     }
-    if !force, lastApplied == p.signature { return .unchanged(p.name) }
     guard applying else {
+      // Forgotten while Hammerspoon applies, so serving again applies whatever matches then.
+      lastApplied = nil
       log("'\(p.name)' matches, applied by Hammerspoon while the app does not serve displayProfiles")
       return .held(p.name)
     }
+    if !force, lastApplied == p.signature { return .unchanged(p.name) }
     return await run(p)
   }
 

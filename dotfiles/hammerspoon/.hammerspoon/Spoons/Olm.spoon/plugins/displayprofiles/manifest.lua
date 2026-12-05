@@ -59,6 +59,11 @@ return {
       storePath = { source = "root", policy = "optional",
         breaks = "the captured profile store has no file to read or write, so it "
           .. "is disabled and the chooser shows only the curated profiles" },
+      -- Whether Olm.app serves this tool right now, so this engine stands aside while the app
+      -- applies, one applier at a time, docs/DESIGN-APP-DISPLAY-PROFILES.md, step 7.1d.
+      appServes = { source = "root", policy = "optional",
+        breaks = "Hammerspoon goes on applying while Olm.app serves display profiles, so every dock "
+          .. "applies the arrangement twice and each side reads the other's apply as a new change" },
       settleDelay = { source = "user", policy = "optional",
         breaks = "a burst of screen events is coalesced with the built in one and a "
           .. "half second window rather than one tuned for this setup" },

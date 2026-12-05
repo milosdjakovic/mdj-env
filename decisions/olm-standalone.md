@@ -2837,3 +2837,22 @@ proceed with the best decisions and to improve what turns up along the way.
 
 Rejected: caching the attached displays in the app, as the Lua engine caches displayplacer's
 answer. The Core Graphics read takes a millisecond, so a cache would only add a way to go stale.
+
+**2026-12-05 13:54, 7.1d built, Display Profiles served by Olm.app.** Milos said to verify and go on.
+- **The screen check before it:** the app's list opened under `olm://displayprofiles`, showing the
+  pinned Capture row, since this Mac has no profile. The guarded drive into Capture stopped before
+  its first key, because Milos was clicking in another window and the list had closed. Nothing was
+  typed, and Claude drove no further while Milos was at the machine. The fixtures cover the levels.
+- **The flip:**
+  - `displayProfiles` joined `serves` and the app's natives.
+  - Hammerspoon's engine asks `appServes` at each reconcile and runs nothing while the app serves
+    the tool.
+  - Each side forgets its last apply while the other applies, so a hand-back applies whatever
+    matches rather than skipping a profile it remembers.
+- **Checked live:** the bridge answers that the app serves the tool, and Hammerspoon's console says
+  it stands aside. A new unit case pins the stand-aside, and `config.golden` gained `serves`' new
+  entry.
+- **Still open:** an apply after a real dock. It waits for Milos's trial at a desk with a monitor.
+
+Rejected: quitting Olm.app to watch the hand-back live, which would take Milos's running app away
+mid-session for a path the unit case and the fixtures already pin.

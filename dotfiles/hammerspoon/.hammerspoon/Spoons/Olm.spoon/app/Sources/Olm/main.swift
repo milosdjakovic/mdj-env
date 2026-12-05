@@ -108,7 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// docs/DESIGN-APP-DISPLAY-PROFILES.md, logged and never applied.
   private let displayShadow = DPShadow(log: olm.appendingPathComponent("log"))
   /// Display Profiles' engine and the screen watch it shares with the shadow, step 7.1c, applying only
-  /// while migration.toml's serves names displayProfiles, the one applier rule.
+  /// while migration.toml's serves names displayProfiles, the one applier rule, since the flip, 7.1d.
   private let displayEngine: DPEngine
   private let displayProfiles: DisplayProfiles
   private let displayWatch = DPWatch(settle: { AppDelegate.displaySettle() })
@@ -455,7 +455,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     displayProfiles = DisplayProfiles(engine: displayEngine, store: displayStore, curated: curated)
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
-      InputSources.id: inputSources, TextCase.id: textCase]
+      InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows

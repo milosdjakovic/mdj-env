@@ -190,6 +190,11 @@ function obj:configure(opts)
     settleDelay = opts.settleDelay,
     binary = self._binary,
     onChange = function() self.chooser.refresh() end,
+    -- While Olm.app serves the tool and runs, it watches and applies and this engine stands aside,
+    -- step 7.1d. Asked at each reconcile, so quitting the app hands the next change back here.
+    standAside = function()
+      return type(opts.appServes) == "function" and opts.appServes("displayProfiles") == true
+    end,
   })
   self.chooser:configure({ api = self:_buildApi() })
   return self

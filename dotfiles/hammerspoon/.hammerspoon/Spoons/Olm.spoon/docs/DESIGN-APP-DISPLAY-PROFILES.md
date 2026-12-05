@@ -183,3 +183,19 @@ carry private API in the app. Either one breaks a rule.
    - `displayProfiles` joins `serves` and the app's natives.
    - Hammerspoon's engine stands aside through `appServes`.
    - Milos's trial follows. Taking it out of `serves` is the way back.
+
+   **As built, 2026-12-05.**
+   - `displayProfiles` is in `serves` and the list among the app's natives, so the launcher row
+     opens the app's list.
+   - The app's engine applies while `serves` names the tool, read at each reconcile.
+   - Hammerspoon's engine asks `appServes("displayProfiles")` at each reconcile, forced or not.
+     While it answers true the engine runs nothing and says once that the app applies.
+   - Each side forgets what it applied last while the other applies. Otherwise a side taking over
+     could skip a profile as already applied when the other side had since applied another.
+   - `test/cases/displayprofiles-engine.lua` pins the stand-aside, the forgotten failure and the
+     store's refusal in the live config. Two more `olm-fixtures` checks pin the app's hand-back.
+   - Checked live: the bridge answers that the app serves the tool, Hammerspoon's console says it
+     stands aside, and the app's list opened under `olm://displayprofiles` with the pinned Capture
+     row, since this Mac has no profile.
+   - Not checked: an apply after a dock, since this Mac has none of the monitors. That is Milos's
+     trial.
