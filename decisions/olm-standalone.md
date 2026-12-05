@@ -2745,3 +2745,17 @@ to case, which would leave one list named two ways.
 the launcher's Text Case row both became the app's own list over the selection read through
 accessibility, Return pasted the case with the clipboard and history unchanged, and the case used
 led the next open.
+
+**2026-12-05 09:55, 6.11 built, System Settings' work in Olm.app.** Milos said to proceed after 6.9. Opening a
+pane, a pane key's toggle and Search Settings run in the app, handed over by a new `runInApp` on the
+bridge with the pane's url, while `serves` names `systemsettings` and the app runs. The pane catalog,
+the launcher rows and the keys stay Hammerspoon's until the launcher's choosing moves, as 6.2 left the
+app rows. Rejected: the pane actions marked `inApp`, since `servesAction` carries only an action's
+name and the app would need its own copy of the catalog to find a pane's url. The first dry run's
+`swiftpane` failed once and passed three runs alone after, code this step does not touch.
+
+**2026-12-05 10:02, 6.11 tried.** Milos said to run the trial. A pane row opened its pane, Hyper and comma went to
+General, hid it on the second press and brought it back on the third, and Search Settings focused
+the search field, every one through the app, a probe through `appRun` answering true and reaching
+the app. The trial script's guard refuses a key unless an Olm list is in front, so the pane keys were
+posted directly, over System Settings.

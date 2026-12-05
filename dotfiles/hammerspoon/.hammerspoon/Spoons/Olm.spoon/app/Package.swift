@@ -85,15 +85,18 @@ let package = Package(
     // Text Case, the port of plugins/textcase, docs/DESIGN-APP-TEXT-CASE.md. Its pure half, step 6.9a,
     // and its list over the selection, step 6.9c.
     .target(name: "TextCasePlugin", dependencies: ["OlmKit"], path: "Plugins/TextCase"),
+    // System Settings panes, the work of plugins/systemsettings, docs/DESIGN-APP-SYSTEM-SETTINGS.md,
+    // step 6.11: opening a pane, a pane key's toggle and the search field.
+    .target(name: "SystemSettingsPlugin", path: "Plugins/SystemSettings"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
         "FileSearchPlugin", "BrowserSwitcherPlugin", "KeepAwakePlugin", "MenuSearchPlugin", "ClipboardPlugin", "EmojiPlugin",
-        "InputSourcesPlugin", "TextCasePlugin"],
+        "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin"],
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",
-      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "TextCasePlugin", "OlmLauncher", "OlmConfig", "OlmKeys"],
+      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "OlmLauncher", "OlmConfig", "OlmKeys"],
       path: "Sources/olm-fixtures", swiftSettings: v5),
     // The bridge checked over a socket of its own, a fake Hammerspoon answering it.
     .executableTarget(name: "olm-bridge-check", dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings"],

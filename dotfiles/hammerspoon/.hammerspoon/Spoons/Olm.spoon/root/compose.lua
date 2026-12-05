@@ -2254,6 +2254,13 @@ function obj.run(olm, cfg)
       return bridge ~= nil and type(bridge.servesNow) == "function" and bridge:servesNow(identity) == true
     end,
 
+    -- Work handed to Olm.app while it serves the tool and runs, host/bridge's runInApp, true when
+    -- sent and false when the caller does it itself, step 6.11, System Settings' panes and search.
+    appRun = function(identity, action, params)
+      local bridge = modules[plan.identity.bridge or "bridge"]
+      return bridge ~= nil and type(bridge.runInApp) == "function" and bridge:runInApp(identity, action, params) == true
+    end,
+
     -- A scope closure used to sit here, the attached displays as one sorted string of screen
     -- UUIDs, published under the field name scope for whichever plugin remembered state per
     -- arrangement. Its two consumers, DisplayMemory and WindowMemory, are both gone, and the

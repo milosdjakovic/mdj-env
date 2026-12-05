@@ -22,6 +22,7 @@ import ClipboardPlugin
 import EmojiPlugin
 import InputSourcesPlugin
 import TextCasePlugin
+import SystemSettingsPlugin
 import OlmLauncher
 import OlmConfig
 import OlmKeys
@@ -2521,6 +2522,84 @@ actor TCFake {
   func clip(_ t: String) { clipboard.append(t) }
 }
 
+/// The Mac as System Settings' work sees it, step 6.11, every call recorded.
+actor SSFake {
+  var front = false
+  var calls: [String] = []
+  var fieldAfter = 0
+  func set(front: Bool) { self.front = front }
+  func set(fieldAfter n: Int) { fieldAfter = n }
+  func note(_ s: String) { calls.append(s) }
+  func field() -> Bool {
+    calls.append("field")
+    fieldAfter -= 1
+    return fieldAfter < 0
+  }
+  func take() -> [String] { defer { calls = [] }; return calls }
+}
+
+func runSystemSettings() async {
+  let file = "system settings"
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let fake = SSFake()
+  let settings = SystemSettings(system: SSSystem(frontWithWindow: { await fake.front },
+    hide: { await fake.note("hide") }, open: { await fake.note("open " + $0.absoluteString) },
+    activate: { await fake.note("activate") }, focusField: { await fake.field() },
+    sleep: { await fake.note("sleep \($0)") }))
+  let wifi = SystemSettings.pane("x-apple.systempreferences:com.apple.wifi-settings-extension")!
+  let general = SystemSettings.pane("x-apple.systempreferences:com.apple.systempreferences.GeneralSettings")!
+
+  // Only a pane's url is a pane.
+  check("pane: another scheme", SystemSettings.pane("https://example.com") == nil)
+  check("pane: the scheme alone", SystemSettings.pane("x-apple.systempreferences:") == nil)
+  check("pane: a space", SystemSettings.pane("x-apple.systempreferences:a b") == nil)
+  check("pane: none", SystemSettings.pane(nil) == nil)
+
+  // A first press opens, whatever is in front.
+  await fake.set(front: true)
+  var calls: [String] = []
+  var hid = await settings.toggle(wifi)
+  calls = await fake.take()
+  check("toggle: first press opens", !hid && calls == ["open " + wifi.absoluteString], "\(calls)")
+  // The same pane's key again while System Settings is in front hides it.
+  hid = await settings.toggle(wifi)
+  calls = await fake.take()
+  check("toggle: second press hides", hid && calls == ["hide"], "\(calls)")
+  // Another pane's key goes to that pane.
+  hid = await settings.toggle(general)
+  calls = await fake.take()
+  check("toggle: another pane goes", !hid && calls == ["open " + general.absoluteString], "\(calls)")
+  // The same pane with System Settings not in front opens it again.
+  await fake.set(front: false)
+  hid = await settings.toggle(general)
+  calls = await fake.take()
+  check("toggle: behind opens", !hid && calls == ["open " + general.absoluteString], "\(calls)")
+  // A row opens and never hides, and is remembered, so its pane's key then hides.
+  await settings.open(wifi)
+  calls = await fake.take()
+  check("open: never hides", calls == ["open " + wifi.absoluteString], "\(calls)")
+  await fake.set(front: true)
+  hid = await settings.toggle(wifi)
+  check("open: remembered for the key", hid)
+  _ = await fake.take()
+
+  // The search field found on the third try.
+  await fake.set(fieldAfter: 2)
+  await settings.search()
+  await settings.searchDone()
+  calls = await fake.take()
+  check("search: forward, a beat, three tries", calls == ["activate", "sleep 0.25", "field", "sleep 0.15", "field",
+    "sleep 0.15", "field"], "\(calls)")
+  // Never found, 25 tries and no more.
+  await fake.set(fieldAfter: 100)
+  await settings.search()
+  await settings.searchDone()
+  let tries = await fake.take()
+  check("search: 25 tries at most", tries.filter { $0 == "field" }.count == 25 && tries.last == "field", "\(tries)")
+}
+
 func runTextCaseList() async {
   let file = "text case list"
   let fm = FileManager.default
@@ -2636,6 +2715,7 @@ func runTextCaseList() async {
   }
 }
 await runTextCaseList()
+await runSystemSettings()
 
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {

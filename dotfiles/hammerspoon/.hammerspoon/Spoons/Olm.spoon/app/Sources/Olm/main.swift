@@ -34,6 +34,7 @@ import ClipboardPlugin
 import EmojiPlugin
 import InputSourcesPlugin
 import TextCasePlugin
+import SystemSettingsPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -100,6 +101,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var clipboardSession: CBSession?
   private var inputSources: InputSources?
   private var textCase: TextCase?
+  /// System Settings' panes and search field, step 6.11, sent by Hammerspoon while the app serves them.
+  private let systemSettings = SystemSettings()
   // The window manager run here once windowsInApp is on, step 6.3b, its refusals in the same log.
   private lazy var windowRun = WindowRun(shadow: windowShadow)
   /// The window manager's settings as Olm's settings share holds them, by each setting's key.
@@ -873,6 +876,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Previous Input Source, step 6.8c, its launcher row run here.
         let sources = inputSources
         Task { await sources?.previous() }
+      } else if url.host?.lowercased() == SystemSettings.id, let act = item("do") {
+        // A System Settings pane opened, a pane key's toggle or the search field, step 6.11, sent by
+        // host/bridge's runInApp while the app serves systemsettings. Only a pane's url is opened.
+        let settings = systemSettings, pane = SystemSettings.pane(item("url"))
+        switch (act, pane) {
+        case ("open", let pane?): Task { await settings.open(pane) }
+        case ("toggle", let pane?): Task { await settings.toggle(pane) }
+        case ("search", _): Task { await settings.search() }
+        default: NSLog("Olm system settings: no action %@ for %@", act, item("url") ?? "no url")
+        }
       } else if url.host?.lowercased() == TextCase.id, let textCase {
         // Text Case by its own URL, step 6.9c, the selection read before the list shows, since a
         // Command C once it is up would not reach the app the list sits over, the Lua enter. Matched

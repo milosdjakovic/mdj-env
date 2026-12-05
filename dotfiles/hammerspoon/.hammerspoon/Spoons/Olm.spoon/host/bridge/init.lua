@@ -803,6 +803,29 @@ function obj:servesAction(identity, action, fallback)
   end
 end
 
+--- obj:runInApp(identity, action, params) -> true when sent, a request to the running app that serves
+--- identity, olm://<identity lowercased>?do=<action> with each of params percent encoded after it,
+--- step 6.11, docs/DESIGN-APP-SYSTEM-SETTINGS.md, false while the app does not serve it or does not run,
+--- so the caller does the work itself. For work that carries a value an action name cannot, a System
+--- Settings pane's url. Never starts the app, Milos's rule of 2026-12-01.
+function obj:runInApp(identity, action, params)
+  if not self:_ready() then return false end
+  if type(identity) ~= "string" or not self._serves[identity] then return false end
+  if type(action) ~= "string" or not action:match("^%a%w*$") then return false end
+  if not self:servesNow(identity) then return false end
+  local url = "olm://" .. identity:lower() .. "?do=" .. action
+  local names = {}
+  for name in pairs(type(params) == "table" and params or {}) do
+    if type(name) == "string" and name:match("^%a%w*$") then names[#names + 1] = name end
+  end
+  table.sort(names)
+  for _, name in ipairs(names) do
+    local value = tostring(params[name]):gsub("[^%w%-%._~]", function(c) return ("%%%02X"):format(c:byte()) end)
+    url = url .. "&" .. name .. "=" .. value
+  end
+  return self:_post(self.OPEN_NOTE, url) == true
+end
+
 -- The function that opens the app's list for an identity, olm://<identity lowercased>, while the
 -- app runs, and runs fallback, or nothing, while it does not. Olm.app and Hammerspoon's Olm are
 -- independent, either may take a key from the other but neither ever starts the other, Milos's
