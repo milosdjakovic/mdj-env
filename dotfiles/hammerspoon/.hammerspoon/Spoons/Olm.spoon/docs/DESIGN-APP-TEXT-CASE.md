@@ -93,3 +93,13 @@ OlmKit as the app's one twin of `lib/recency`, rather than a second copy.
    "no text selected" over none, the order file and the scratch window removed after.
 4. **6.9d, the flip.** `textCase` joins `serves` and the app's natives. Taking it out of `serves` is
    the way back.
+   **As built, 2026-12-05.** `textCase` joined `serves` in `migration.toml` and the list joined the
+   app's natives, so its launcher row and `tc ` and `case ` hand over to the app's list, the hand
+   overs in the catalog share reading `textcase`. The app names the list `textcase`, lowercased as
+   every list of its own is, since host/bridge's native push lowercases the identity, and its order
+   file keeps the folder Hammerspoon names, `textCase`. Text Case has no key and no action of its
+   own, so nothing is marked `inApp`. `config.golden` gained the one `serves` entry. Tried by
+   Claude the same day over "hello world" selected in TextEdit: `tc ` in the app's launcher became
+   the app's list with the twelve cases of it, Return pasted "HELLO WORLD" with the clipboard and its
+   history as they were, and the launcher row handed over to the same list with UPPER CASE leading,
+   the order file and the scratch window removed after.

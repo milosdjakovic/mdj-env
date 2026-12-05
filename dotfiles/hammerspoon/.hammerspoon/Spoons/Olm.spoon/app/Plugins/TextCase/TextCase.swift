@@ -17,7 +17,8 @@
 //   history records, and remembers it too.
 // - The launcher row's subtitle says whether there is a selection to recase, launcherDetail().
 //
-// Until the flip, step 6.9d, only olm://textCase opens this list.
+// Served since step 6.9d: its launcher row, tc and case open this list while migration.toml's
+// serves names textCase.
 
 import AppKit
 import ApplicationServices
@@ -73,7 +74,9 @@ public struct TCSystem: Sendable {
 }
 
 public actor TextCase: ListSource {
-  public static let id = "textCase"
+  /// Lowercased as every list of the app's own is named, host/bridge's native push lowercasing the
+  /// tool's identity, textCase, which the order file's folder keeps.
+  public static let id = "textcase"
   public nonisolated let manifest = Manifest(name: TextCase.id, title: "Text Case", actions: [
     Action(id: "copySelected", title: "Copy"),
   ])
@@ -93,7 +96,7 @@ public actor TextCase: ListSource {
   private var held: [TCRow] = []
 
   public init(system: TCSystem,
-              order: RecencyFile = RecencyFile(url: RecencyFile.url(plugin: TextCase.id), label: "text case")) {
+              order: RecencyFile = RecencyFile(url: RecencyFile.url(plugin: "textCase"), label: "text case")) {
     self.system = system
     self.order = order
   }

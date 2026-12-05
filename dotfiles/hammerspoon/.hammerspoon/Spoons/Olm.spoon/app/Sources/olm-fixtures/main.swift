@@ -2531,7 +2531,7 @@ func runTextCaseList() async {
   func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
     if ok { passed += 1 } else { fail(file, name, detail()) }
   }
-  let url = dir.appendingPathComponent("textCase/recency.json")
+  let url = dir.appendingPathComponent("textCase/recency.json")  // the folder Hammerspoon names
   func onDisk() -> [String]? { (try? Data(contentsOf: url)).flatMap(RecencyFile.parse) }
   let fake = TCFake()
   let list = TextCase(system: TCSystem(selection: { await fake.read() }, copySelection: { await fake.copy() },

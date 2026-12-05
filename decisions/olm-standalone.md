@@ -2733,3 +2733,15 @@ asked Olm itself. host/bridge opens with `open -g`, which the trial then used, a
 right. The same look found that host/bridge names the URL by the identity lowercased,
 `olm://textcase`, which the route matched only as `textCase`, so the route compares the host in any
 case now. Paste, clipboard, history and the live launcher subtitle behaved as designed.
+
+**2026-12-05 09:16, 6.9d built, text case served by Olm.app.** Milos said to commit 6.9c and go ahead with 6.9d.
+`textCase` joined `serves` and the app's natives. The app had named the list `textCase`, the plugin's
+identity, but every list of its own is named lowercased and host/bridge's native push lowercases the
+identity, so a hand over would have found no source. The list is `textcase` in the app now, and its
+order file keeps Hammerspoon's folder, `textCase`. Rejected: looking the natives up without regard
+to case, which would leave one list named two ways.
+
+**2026-12-05 09:37, 6.9d tried, text case done.** Milos said to run the trial. `tc ` in the app's launcher and
+the launcher's Text Case row both became the app's own list over the selection read through
+accessibility, Return pasted the case with the clipboard and history unchanged, and the case used
+led the next open.

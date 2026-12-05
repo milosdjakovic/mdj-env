@@ -74,7 +74,7 @@ public actor NativeLauncher: ListSource {
   private let externals: @Sendable () -> [Row]
   private let external: @Sendable (String) async -> (any ListSource)?
   static let externalPrefix = "plugin:"
-  /// The live details of the rows whose subtitle the app reads itself, by the tool's name, each
+  /// The live details of the rows whose subtitle the app reads itself, by the tool's name lowercased, each
   /// asked once an open, Text Case's selection, step 6.9c, and what they said at the last open.
   private let details: [String: @Sendable () async -> String?]
   private var said: [String: String] = [:]
@@ -141,7 +141,7 @@ public actor NativeLauncher: ListSource {
       if let glyph = spec["emoji"].string { return .emoji(glyph) }
       if let owner = spec["owner"].string, let key = spec["key"].string { return icons[owner]?[key] }
       return nil
-    }, detail: { [said] in said[$0] })
+    }, detail: { [said] in said[$0.lowercased()] })
   }
 
   // The gates the app answers itself, by the Lua predicate's name, nil for one it does not know.

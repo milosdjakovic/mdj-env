@@ -29,7 +29,10 @@
 # list read from Text Input Sources, the Globe key's cycle, its launcher row, kb and input, and
 # Previous Input Source, over the same order file as Hammerspoon's list. Hammerspoon still hears the
 # Globe key and hands each press to the app. Taking it out and restarting the app is the way back.
-serves = ["fileSearch", "caffeinate", "menuSearch", "workspaces", "clipboard", "emoji", "inputsources"]
+# Text Case is the app's since step 6.9d on 2026-12-05, docs/DESIGN-APP-TEXT-CASE.md, its launcher
+# row, tc and case, the selection read in the app and the order in the same file as Hammerspoon's
+# list. Taking it out and restarting the app is the way back.
+serves = ["fileSearch", "caffeinate", "menuSearch", "workspaces", "clipboard", "emoji", "inputsources", "textCase"]
 
 # Whether the bridge connects to the app's socket, ~/.olm/run/bridge.sock, and serves the launcher
 # read only, step 2.2. On since step 2.3, and turning it off again is the way back.

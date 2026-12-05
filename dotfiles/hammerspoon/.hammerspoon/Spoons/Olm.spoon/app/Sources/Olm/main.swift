@@ -422,7 +422,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     self.textCase = textCase
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
-      InputSources.id: inputSources]
+      InputSources.id: inputSources, TextCase.id: textCase]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
@@ -873,7 +873,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Previous Input Source, step 6.8c, its launcher row run here.
         let sources = inputSources
         Task { await sources?.previous() }
-      } else if url.host?.lowercased() == TextCase.id.lowercased(), let textCase {
+      } else if url.host?.lowercased() == TextCase.id, let textCase {
         // Text Case by its own URL, step 6.9c, the selection read before the list shows, since a
         // Command C once it is up would not reach the app the list sits over, the Lua enter. Matched
         // in any case, since host/bridge names a tool's URL by its identity lowercased.
