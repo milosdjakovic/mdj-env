@@ -293,6 +293,71 @@ function M.targetFrom(read, stored, recent)
   return recent
 end
 
+-- The state file, ~/.olm/data/vpn/state.json since step 7.3b, read and written by Hammerspoon and
+-- Olm.app alike: { provider = a provider's file stem, targets = { [stem] = { countryCode,
+-- cityCode, label } } }. These answer on plain values, so the app reads the file by the same rule.
+
+local function validTargets(t)
+  if type(t) ~= "table" then return false end
+  for k, v in pairs(t) do
+    if type(k) ~= "string" or type(v) ~= "table" then return false end
+  end
+  return true
+end
+
+--- M.stateFrom(v) -> the state a file's decoded value holds, its targets always a table and each
+--- target only its three text fields, or nil when the value is not a state, which the store reads
+--- as a file that will not read.
+function M.stateFrom(v)
+  if type(v) ~= "table" then return nil end
+  if v.provider ~= nil and type(v.provider) ~= "string" then return nil end
+  if v.targets ~= nil and not validTargets(v.targets) then return nil end
+  local function text(x) return type(x) == "string" and x or nil end
+  local targets = {}
+  for k, t in pairs(v.targets or {}) do
+    targets[k] = { countryCode = text(t.countryCode), cityCode = text(t.cityCode), label = text(t.label) }
+  end
+  return { provider = v.provider, targets = targets }
+end
+
+--- M.seedState(provider, targets) -> the state the two settings the plugin kept before the file
+--- make, each part kept only when it is the right shape, so one bad setting costs only itself.
+function M.seedState(provider, targets)
+  return {
+    provider = type(provider) == "string" and provider or nil,
+    targets = M.stateFrom({ targets = validTargets(targets) and targets or nil }).targets,
+  }
+end
+
+--- M.stateEmpty(state) -> whether a state holds nothing worth writing.
+function M.stateEmpty(state)
+  return state.provider == nil and next(state.targets) == nil
+end
+
+--- M.storedTarget(state, id) -> the place this tool last connected to on backend id, or nil when
+--- it never did or the record names no country, since a hand edited file is checked, not trusted.
+function M.storedTarget(state, id)
+  local t = type(state) == "table" and type(state.targets) == "table" and state.targets[id]
+  if type(t) ~= "table" or type(t.countryCode) ~= "string" then return nil end
+  return t
+end
+
+--- M.rememberTarget(state, id, loc) -> a new state with loc as backend id's target, its label
+--- kept beside the codes since the codes alone cannot be worded before the locations land.
+function M.rememberTarget(state, id, loc)
+  local targets = {}
+  for k, t in pairs(state.targets or {}) do targets[k] = t end
+  targets[id] = { countryCode = loc.countryCode, cityCode = loc.cityCode, label = loc.label }
+  return { provider = state.provider, targets = targets }
+end
+
+--- M.withProvider(state, id) -> a new state choosing backend id.
+function M.withProvider(state, id)
+  local targets = {}
+  for k, t in pairs(state.targets or {}) do targets[k] = t end
+  return { provider = id, targets = targets }
+end
+
 --- M.actionRow(current, target, cache, name) -> the row leading the list, Disconnect while the
 --- tunnel is up or coming up and Connect otherwise, each naming where when it can.
 function M.actionRow(current, target, cache, name)

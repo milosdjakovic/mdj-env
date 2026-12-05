@@ -1474,6 +1474,14 @@ func runVpn(_ file: String, _ doc: [String: Any]) {
     if let names = r.names { d["names"] = names }
     return d
   }
+  // The Lua writes an empty table as [], so empty targets are written that way here.
+  func stateAny(_ s: VPState) -> [String: Any] {
+    var d: [String: Any] = [:]
+    if let p = s.provider { d["provider"] = p }
+    d["targets"] = s.targets.isEmpty ? [Any]() as Any : s.targets.mapValues(targetAny) as Any
+    return d
+  }
+  func state(_ v: Any?) -> VPState { VPModel.stateFrom(v) ?? VPState() }
   func wrap(_ v: Any?) -> [String: Any] { v.map { ["value": $0] } ?? ["none": true] }
   func bytes(_ v: Any?) -> Data? {
     guard let v else { return nil }
@@ -1525,6 +1533,13 @@ func runVpn(_ file: String, _ doc: [String: Any]) {
         if ch.warn { d["icon"] = "warn" }
         return d
       })
+    case "stateFrom": got = wrap(VPModel.stateFrom(i["v"]).map(stateAny))
+    case "seedState": got = wrap(stateAny(VPModel.seedState(provider: i["provider"], targets: i["targets"])))
+    case "stateEmpty": got = wrap(VPModel.stateEmpty(state(i["state"])))
+    case "storedTarget": got = wrap(VPModel.storedTarget(state(i["state"]), id: str(i["id"]) ?? "").map(targetAny))
+    case "rememberTarget":
+      got = wrap(stateAny(VPModel.rememberTarget(state(i["state"]), id: str(i["id"]) ?? "", loc: target(i["loc"]) ?? VPTarget())))
+    case "withProvider": got = wrap(stateAny(VPModel.withProvider(state(i["state"]), id: str(i["id"]) ?? "")))
     case "unavailableRow": got = wrap(rowAny(VPModel.unavailableRow(str(i["name"]), note: str(i["note"]))))
     case "waitingRow": got = wrap(rowAny(VPModel.waitingRow))
     case "refusedRow": got = wrap(rowAny(VPModel.refusedRow(str(i["name"]))))

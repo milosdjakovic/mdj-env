@@ -116,3 +116,16 @@ flip is `serves` alone, as Text Case's was.
   replay. `olm-fixtures`' `runVpn` is its Swift twin and turns each answer back into the Lua's shape.
 - The Swift port reads on bytes with Lua's classes. Each pattern is ported to the match Lua's
   backtracking gives, including the Location line whose spaces cross a line break.
+
+**7.3b, 2026-12-05.**
+- `plugins/vpn/state.lua` keeps `state.json`, on the emoji memory's rules: read again when the
+  file moved, filled once from the two settings, a bad file moved aside, and the settings used where
+  no storage is handed in.
+- The file's shape is the model's, `stateFrom`, `seedState`, `stateEmpty`, `storedTarget`,
+  `rememberTarget` and `withProvider`, 30 more cases in the fixture that `VPModel` passes.
+  - Each target keeps only its three text fields, so a file written by either side reads the same
+    on the other.
+  - Lua writes an empty targets table as `[]`, so the app reads an empty array as an empty object.
+- The order is `needs.lib.recency`'s `file = true`, and the manifest declares `storage`.
+- On this Mac both settings and the order were empty, so the first load wrote no file. The seed and
+  the move aside are pinned by `test/cases/vpn-state.lua`.

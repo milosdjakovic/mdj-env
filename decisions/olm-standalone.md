@@ -2874,3 +2874,26 @@ Rejected: porting the Lua patterns to Swift regular expressions. Lua's `.-` and 
 backtrack in their own order, and a regex engine's answer differs on the edges the fixture holds,
 such as the Location value crossing a line break. So each pattern is a small byte reader that gives
 Lua's match.
+
+**2026-12-05 16:00, VPN 7.3b, the state in files.** The provider choice and the last place per backend moved
+into `~/.olm/data/vpn/state.json`, and the order of places into `recency.json` beside it.
+- **The store:** `plugins/vpn/state.lua`, on the emoji memory's rules.
+  - It reads the file again when the file's time, size or inode moved.
+  - It fills a missing file once from `olm.vpn.provider` and `olm.vpn.target`, leaving both
+    settings in place.
+  - It moves a bad file aside, and keeps the state in the settings where no storage is handed in.
+- **The shape:** the model's, so the app reads the file by the same rule. 30 more fixture cases,
+  which `VPModel` passes.
+- **A correction made while porting:** the first `stateFrom` kept each target table as it was
+  read. The typed Swift port would have dropped unknown or non-text fields, so a file written by
+  one side could have read differently on the other. Each target now keeps only its three text
+  fields on both sides.
+- **The order:** the recency service's `file = true`, the shared lib's own move.
+- **Checked live:** this Mac's settings and order were empty, so the first load wrote no file and
+  the list reads as before. `test/cases/vpn-state.lua` pins the seed, the other side's atomic
+  write and the move aside, 17 checks.
+
+Noted, not done: the stamped file store is now written three times, the emoji memory, the recency
+service's file mode and this one. One shared store under `lib/` would hold the rule once. It is
+left for a step of its own, since folding the other two in touches emoji, input sources and text
+case, all already flipped and tried, and it changes no behaviour this step needs.

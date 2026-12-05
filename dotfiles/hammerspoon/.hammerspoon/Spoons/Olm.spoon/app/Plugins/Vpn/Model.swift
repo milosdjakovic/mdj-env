@@ -65,6 +65,18 @@ public struct VPTarget: Equatable, Sendable {
   }
 }
 
+/// The state file, ~/.olm/data/vpn/state.json since step 7.3b: the chosen provider's file stem and
+/// the last place this tool connected to on each backend, read and written by both Olms.
+public struct VPState: Equatable, Sendable {
+  public var provider: String?
+  public var targets: [String: VPTarget]
+
+  public init(provider: String? = nil, targets: [String: VPTarget] = [:]) {
+    self.provider = provider
+    self.targets = targets
+  }
+}
+
 /// A gateway's place as IVPN's last listing named it.
 public struct VPPlace: Equatable, Sendable {
   public var city: String?
@@ -502,6 +514,61 @@ public enum VPModel {
     if let read { return read }
     if let stored, stored.countryCode != nil { return stored }
     return recent
+  }
+
+  // The state file, model.lua's twin. A Lua table is a JSON object or array alike, and an empty
+  // one is written as [], so an array reads as a table with no named keys.
+
+  private static func table(_ v: Any?) -> (fields: [String: Any], numbered: Bool)? {
+    if let d = v as? [String: Any] { return (d, false) }
+    if let a = v as? [Any] { return ([:], !a.isEmpty) }
+    return nil
+  }
+
+  /// The state a file's decoded value holds, each target only its three text fields, or nil when
+  /// the value is not a state.
+  public static func stateFrom(_ v: Any?) -> VPState? {
+    guard let (d, _) = table(v) else { return nil }
+    var state = VPState()
+    if let p = d["provider"] {
+      guard let p = p as? String else { return nil }
+      state.provider = p
+    }
+    if let t = d["targets"] {
+      guard let (td, numbered) = table(t), !numbered else { return nil }
+      for (k, x) in td {
+        guard let (f, _) = table(x) else { return nil }
+        state.targets[k] = VPTarget(countryCode: f["countryCode"] as? String, cityCode: f["cityCode"] as? String,
+                                    label: f["label"] as? String)
+      }
+    }
+    return state
+  }
+
+  /// The state the two settings the Lua plugin kept make, each part kept only in its right shape.
+  public static func seedState(provider: Any?, targets: Any?) -> VPState {
+    VPState(provider: provider as? String,
+            targets: targets.flatMap { stateFrom(["targets": $0]) }?.targets ?? [:])
+  }
+
+  public static func stateEmpty(_ s: VPState) -> Bool { s.provider == nil && s.targets.isEmpty }
+
+  /// The place this tool last connected to on backend id, nil when it names no country.
+  public static func storedTarget(_ s: VPState, id: String) -> VPTarget? {
+    guard let t = s.targets[id], t.countryCode != nil else { return nil }
+    return t
+  }
+
+  public static func rememberTarget(_ s: VPState, id: String, loc: VPTarget) -> VPState {
+    var s = s
+    s.targets[id] = VPTarget(countryCode: loc.countryCode, cityCode: loc.cityCode, label: loc.label)
+    return s
+  }
+
+  public static func withProvider(_ s: VPState, id: String) -> VPState {
+    var s = s
+    s.provider = id
+    return s
   }
 
   public static func actionRow(_ current: VPStatus?, target: VPTarget?, cache: [VPLocation], name: String?) -> VPRow {

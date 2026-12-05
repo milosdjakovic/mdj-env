@@ -73,6 +73,7 @@ local engine = load("engine.lua")
 local contract = load("contract.lua")
 -- The pure half, the rows, the labels and the target's rungs, shared with Olm.app's port, step 7.3a.
 local model = load("model.lua")
+local stateFile = load("state.lua")
 
 --------------------------------------------------------------------------------
 -- The backends (composition)
@@ -91,12 +92,16 @@ local model = load("model.lua")
 -- place a person goes to look for it.
 local PROVIDER_FILES = { "mullvad", "ivpn" }
 
--- The chosen backend, persisted so it survives a reload and a reboot. The provider's own
+-- The chosen backend, persisted so it survives a reload and a reboot, in state.json since step
+-- 7.3b, state.lua, this setting only filling the file once and keeping the choice where no
+-- storage is handed in. The provider's own
 -- file stem is what is stored, not its display name, since the name is presentation and can
 -- be reworded while the stem is the identity everything else here joins on.
 local PROVIDER_KEY = "olm.vpn.provider"
 
--- Where the last place this tool was asked to connect to is remembered, per backend, so a
+-- Where the last place this tool was asked to connect to is remembered, per backend, in
+-- state.json since step 7.3b beside the provider, this setting only filling the file once and
+-- keeping the targets where no storage is handed in, so a
 -- backend that cannot say where a bare connect would go still has a place to name. One key
 -- holding a table under each provider's own file stem rather than a key per provider, since
 -- the stems are whatever the roster happens to hold and this file mints no name for them.
@@ -124,6 +129,7 @@ for _, id in ipairs(PROVIDER_FILES) do
 end
 
 local cfg = nil       -- injected: opts.recency required, the stage words optional
+local state = nil     -- state.lua over state.json, the provider and the targets, built in configure
 local provider = nil  -- the active backend, one of the modules loaded above
 local activeId = nil  -- its file stem, the identity the page and the stored choice join on
 local available = false -- whether the active provider's CLI was found
@@ -186,26 +192,16 @@ local fetchTimers = {}
 --------------------------------------------------------------------------------
 
 -- The remembered target for whichever backend is active, or nil when this tool has never
--- connected to a place on it. Shape checked rather than trusted, since a settings file is
+-- connected to a place on it. Shape checked rather than trusted, since the state file is
 -- editable by hand and a table with no countryCode would reach the label and the action as a
 -- target that names nothing.
 local function storedTarget()
-  local all = hs.settings.get(TARGET_KEY)
-  if type(all) ~= "table" then return nil end
-  local t = all[activeId]
-  if type(t) ~= "table" or not t.countryCode then return nil end
-  return t
+  return model.storedTarget(state:read(), activeId)
 end
 
--- Remember a chosen location as the active backend's target. The label is kept beside the two
--- codes on purpose, since it was produced by the very row the person chose and the codes on
--- their own cannot be turned back into words until the location list has landed, which is
--- exactly the moment the action row is first drawn.
+-- Remember a chosen location as the active backend's target, model.rememberTarget.
 local function rememberTarget(loc)
-  local all = hs.settings.get(TARGET_KEY)
-  if type(all) ~= "table" then all = {} end
-  all[activeId] = { countryCode = loc.countryCode, cityCode = loc.cityCode, label = loc.label }
-  hs.settings.set(TARGET_KEY, all)
+  state:change(function(s) return model.rememberTarget(s, activeId, loc) end)
 end
 
 -- The last place chosen on this backend, recovered from the recency order rather than from the
@@ -640,7 +636,7 @@ end
 -- available the first provider is still returned, so the list opens to that one's own
 -- missing tool row with the Provider verb still in the actions pane rather than to nothing.
 local function chooseInitial()
-  local stored = hs.settings.get(PROVIDER_KEY)
+  local stored = state:read().provider
   for _, entry in ipairs(providers) do
     if entry.id == stored and entry.module.available() then return entry end
   end
@@ -682,7 +678,7 @@ switchTo = function(id)
   target = nil
 
   activate(entry)
-  hs.settings.set(PROVIDER_KEY, id)
+  state:change(function(s) return model.withProvider(s, id) end)
 
   -- The redraw names this tool's list, so it lands once the actions pane has closed back onto
   -- it, and a later open re-asks for the rows by which time this round has written the cache.
@@ -715,6 +711,9 @@ end
 --- Nothing here may call the service's own prune, which would read one backend's ids as the
 --- complete set and forget every other backend's.
 ---
+--- opts.storage is the storage lib, optional. With it the provider and the targets live in
+--- state.json under this plugin's data directory, state.lua, and without it in the settings.
+---
 --- opts.stagePresent and opts.redrawPresented are root published words, both optional, both
 --- no ops when absent. M.show and onChange say what each one degrades to without the other.
 -- Colon here, not dot, because the composition root and the live top level init.lua both
@@ -726,6 +725,20 @@ function M:configure(opts)
   if not cfg.recency then
     error("Vpn configure requires opts.recency, an instance of the shared recency service")
   end
+  local storage = cfg.storage
+  state = stateFile.new({
+    model = model,
+    -- Asked on first use, and a storage that cannot answer keeps the state in the settings
+    -- rather than failing the list.
+    path = storage and function() return storage.dataDir("vpn") .. "/state.json" end or nil,
+    ensure = storage and storage.ensure or nil,
+    seed = function() return hs.settings.get(PROVIDER_KEY), hs.settings.get(TARGET_KEY) end,
+    keep = function(s)
+      hs.settings.set(PROVIDER_KEY, s.provider)
+      hs.settings.set(TARGET_KEY, s.targets)
+    end,
+    say = print,
+  })
   return M
 end
 

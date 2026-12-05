@@ -35,6 +35,12 @@ function C.answer(M, kind, i)
   if kind == "waitingRow" then return wrap(M.waitingRow()) end
   if kind == "refusedRow" then return wrap(M.refusedRow(i.name)) end
   if kind == "rows" then return wrap(M.rows(i)) end
+  if kind == "stateFrom" then return wrap(M.stateFrom(i.v)) end
+  if kind == "seedState" then return wrap(M.seedState(i.provider, i.targets)) end
+  if kind == "stateEmpty" then return wrap(M.stateEmpty(i.state)) end
+  if kind == "storedTarget" then return wrap(M.storedTarget(i.state, i.id)) end
+  if kind == "rememberTarget" then return wrap(M.rememberTarget(i.state, i.id, i.loc)) end
+  if kind == "withProvider" then return wrap(M.withProvider(i.state, i.id)) end
   error("unknown kind " .. tostring(kind))
 end
 

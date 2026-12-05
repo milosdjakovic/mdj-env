@@ -46,8 +46,15 @@ return {
     -- deliberately, "rejected loudly rather than quietly ordering nothing." The code and
     -- its own stated intent agree with each other and disagree with this manifest, so the
     -- manifest is the one that was wrong. Required.
+    --
+    -- file = true keeps the order in recency.json under this plugin's own data directory since
+    -- step 7.3b, so Olm.app's list reads and writes the same order, docs/DESIGN-APP-VPN.md.
     lib = {
-      recency = { from = "recency", policy = "required" },
+      recency = { from = "recency", policy = "required", file = true },
+      -- Where state.json lives, the chosen provider and the last place per backend, shared with
+      -- Olm.app since step 7.3b. Optional, since without it both stay in the settings they were
+      -- always kept in.
+      storage = { from = "storage", policy = "optional" },
     },
     -- One entry per backend, each naming its own provider as the unit, which is what keeps
     -- a missing tool reporting the provider that wanted it rather than the whole plugin.

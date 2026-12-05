@@ -22,6 +22,25 @@ both providers call it. Olm.app's `app/Plugins/Vpn/Model.swift` is held to it by
 `model.lua`, the fixture is recorded again and every changed case is read, and the Swift follows,
 `docs/DESIGN-APP-VPN.md`.
 
+## The state in files, shared with Olm.app
+
+Since step 7.3b the provider choice and the last place per backend live in `state.json` under this
+plugin's data directory, `~/.olm/data/vpn/`, and the order of places in `recency.json` beside it,
+so Olm.app's list reads and writes the same three things.
+- **`state.lua`** is the store for `state.json`. Its shape and its edits are `model.lua`'s
+  `stateFrom`, `seedState`, `storedTarget`, `rememberTarget` and `withProvider`, which the Swift
+  port shares through the fixture.
+  - It reads the file again whenever the file's time, size or inode moved, the emoji memory's rule.
+  - The first load that finds no file fills it from `olm.vpn.provider` and `olm.vpn.target`, and
+    leaves both settings in place.
+  - A file that will not read, or reads as the wrong shape, is moved aside under a stamped name.
+  - Each target keeps only its three text fields. An empty targets table is written as `[]`, so a
+    reader takes an empty array as an empty object.
+- **The order** is the shared recency service's `file = true`, declared in the manifest.
+- **Without storage** both stay in the settings, as before.
+
+`test/cases/vpn-state.lua` pins the store.
+
 ## Adding a backend
 
 A new file in `providers/`, one line in `PROVIDER_FILES` in `init.lua`, one entry in
@@ -252,7 +271,8 @@ have.
 
 ## The stored choice, and why a fallback is not persisted
 
-The active backend is remembered under `olm.vpn.provider`, storing the provider's own file
+The active backend is remembered in `state.json` since step 7.3b, `olm.vpn.provider` before it,
+storing the provider's own file
 stem rather than its display name, since the name is presentation and can be reworded while
 the stem is the identity everything joins on. At load the stored choice wins when it still
 names a provider that can drive, otherwise the first provider in the roster that can.
@@ -329,8 +349,8 @@ connected to leads them and the ones before it follow, with everything never cho
 the provider's own order below. Choosing a city lifts it to the front, so it sits right below
 the action row on the next open. This is command policy, so it lives in `init.lua`, the policy
 file, not the engine or the provider, which stay ignorant of ordering. The order is a plain
-list of location ids, newest first, persisted under one `hs.settings` key so it survives a
-reload or a reboot. It is kept an inline closure rather than its own module because it is a
+list of location ids, newest first, persisted in `recency.json` since step 7.3b, one
+`hs.settings` key before it, so it survives a reload or a reboot. It is kept an inline closure rather than its own module because it is a
 single consumer with a little state, so a wrapper would be ceremony without a second caller.
 
 The action row is deliberately outside this. It is added ahead of the list on the empty query
