@@ -129,3 +129,25 @@ flip is `serves` alone, as Text Case's was.
 - The order is `needs.lib.recency`'s `file = true`, and the manifest declares `storage`.
 - On this Mac both settings and the order were empty, so the first load wrote no file. The seed and
   the move aside are pinned by `test/cases/vpn-state.lua`.
+
+**7.3c, 2026-12-05.**
+- `app/Plugins/Vpn/Vpn.swift` is the list, under `olm://vpn` and nothing a person presses until the
+  flip. Every row is `VPModel.rows`. A row the Lua draws disabled is dimmed rather than inert, so its
+  actions pane still opens and Provider stays reachable from the missing tool row, as in the Lua.
+- An open reads the status, the selection and the places at once. The rows answer at once from what
+  the last read left, the waiting row standing while there are no places, and again through
+  `rowsLanded` once all three landed. An answer that ran past its limit leaves what the last read
+  left, the Lua's landedGate. The target is worked out once all three are in, so the recency rung
+  ranks the places just read.
+- `Cli.swift` runs each CLI with arguments, never a shell, both streams read as they come, stopped
+  after five seconds. IVPN's failure sentences printed with a zero exit are failures. A connect or
+  a disconnect runs off the list and reads the status again after, the engine's refresh.
+- `Store.swift` is `state.json`'s twin of `state.lua`, read again when the file moved, written
+  atomically, a bad file moved aside. The app never seeds the file, since only the Lua side may read
+  the old settings, which it already did on its first load after 7.3b.
+- The order is the shared `RecencyFile` over `~/.olm/data/vpn/recency.json`.
+- `olm-fixtures`' `runVpnList`, 56 checks over stand-in `mullvad` and `ivpn` scripts that print each
+  CLI's text and write down every run: the missing tool row, the waiting row and the landed places,
+  each rung of the target, a connect writing the location first, Disconnect, Provider and its
+  generation, IVPN's gateway names and its zero exit failure, a fresh list opening on the stored
+  provider, the shared file both ways, the time limit and an output past a pipe's size.

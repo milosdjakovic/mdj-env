@@ -3154,10 +3154,243 @@ func runTextCaseList() async {
     fail(file, "the share with a live row parses", "")
   }
 }
+/// Lines the VPN list says, collected for a check.
+final class VPLines: @unchecked Sendable {
+  private let lock = NSLock()
+  private var lines: [String] = []
+  func add(_ l: String) { lock.lock(); lines.append(l); lock.unlock() }
+  var all: [String] { lock.lock(); defer { lock.unlock() }; return lines }
+}
+
+/// The VPN list over stand-in CLIs, step 7.3c, docs/DESIGN-APP-VPN.md: shell scripts named mullvad and
+/// ivpn that print the text each CLI prints, invented hosts and documentation addresses, and write
+/// down every run, so the list's reads, connects and files are the ones the live list makes.
+func runVpnList() async {
+  let file = "vpn list"
+  let fm = FileManager.default
+  let dir = fm.temporaryDirectory.appendingPathComponent("olm-vpn-\(getpid())")
+  try? fm.removeItem(at: dir)
+  let bin = dir.appendingPathComponent("bin"), data = dir.appendingPathComponent("data")
+  try? fm.createDirectory(at: bin, withIntermediateDirectories: true)
+  try? fm.createDirectory(at: data, withIntermediateDirectories: true)
+  defer { try? fm.removeItem(at: dir) }
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  func put(_ name: String, _ text: String) { try? text.write(to: bin.appendingPathComponent(name), atomically: true, encoding: .utf8) }
+  func calls() -> [String] {
+    ((try? String(contentsOf: bin.appendingPathComponent("calls"), encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+  }
+  func script(_ name: String, _ body: String) {
+    let url = bin.appendingPathComponent(name)
+    try? ("#!/bin/sh\nd=\"$(dirname \"$0\")\"\necho \"\(name) $*\" >> \"$d/calls\"\n" + body).write(to: url, atomically: true, encoding: .utf8)
+    _ = try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+  }
+  let mullvadScript = """
+    case "$*" in
+      "status -j") cat "$d/mullvad.status" ;;
+      "relay get") cat "$d/mullvad.get" ;;
+      "relay list") cat "$d/mullvad.list" ;;
+      "relay set location"*|connect|disconnect) exit 0 ;;
+      *) exit 3 ;;
+    esac
+
+    """
+  let ivpnScript = """
+    case "$*" in
+      status) cat "$d/ivpn.status" ;;
+      servers) cat "$d/ivpn.servers" ;;
+      connect*) [ -f "$d/ivpn.fail" ] && echo "Error: Not logged in"; exit 0 ;;
+      disconnect) exit 0 ;;
+      *) exit 3 ;;
+    esac
+
+    """
+  put("mullvad.status", #"{"state":"disconnected","details":{"locked_down":false}}"#)
+  put("mullvad.get", "Generic constraints\n    Location:               city chi, us\n    Provider(s):            any\n")
+  put("mullvad.list", "Sweden (se)\n\tGothenburg (got) @ 57.70887°N, 11.97456°W\n\t\tse-got-wg-901 (192.0.2.3) - hosted by Example\n"
+    + "United States (us)\n\tChicago, IL (chi) @ 41.87811°N, -87.62980°W\n\t\tus-chi-wg-901 (192.0.2.4) - hosted by Example\n")
+  put("ivpn.status", "VPN         : CONNECTED\n    nl-ams.wg.example.net [192.0.2.20], Amsterdam (NL), Netherlands\n")
+  put("ivpn.servers", "PROTOCOL   | LOCATION                 | CITY            | COUNTRY\n"
+    + "WireGuard  | nl-ams.wg.example.net    | Amsterdam (NL)  | Netherlands\n"
+    + "WireGuard  | us-ca-sjc.wg.example.net | San Jose (US)   | United States\n")
+  let stateURL = data.appendingPathComponent("vpn/state.json"), orderURL = data.appendingPathComponent("vpn/recency.json")
+  func stateOnDisk() -> VPState? { (try? Data(contentsOf: stateURL)).flatMap(VPStateFile.parse) }
+  func orderOnDisk() -> [String]? { (try? Data(contentsOf: orderURL)).flatMap(RecencyFile.parse) }
+  let said = VPLines()
+  func list(_ dirs: [String]) -> Vpn {
+    Vpn(state: VPStateFile(url: stateURL), order: RecencyFile(url: orderURL, label: "vpn"), dirs: dirs, log: { said.add($0) })
+  }
+  func rows(_ l: Vpn, _ text: String = "", landed: Bool = false) async -> RowsAnswer? {
+    let q = Query(text: text, generation: 1)
+    if landed { return try? await l.rowsLanded(q) }
+    return try? await l.rows(q)
+  }
+  func settle(until: () -> Bool) async {
+    for _ in 0..<200 where !until() { try? await Task.sleep(nanoseconds: 10_000_000) }
+  }
+
+  // No CLI on this Mac: one row naming what is missing, its actions pane still open for Provider.
+  let none = list([bin.appendingPathComponent("nothing").path])
+  let level = await none.open(query: "")
+  check("the field says what it searches", level.placeholder == "Search locations")
+  var answer = await rows(none)
+  check("no CLI is one row naming it", answer?.rows.count == 1 && answer?.rows.first?.title == "Mullvad CLI not found"
+    && answer?.rows.first?.subtitle == "The Mullvad VPN app provides the mullvad CLI.", "\(String(describing: answer?.rows.map(\.title)))")
+  check("drawn dimmed, so Provider stays reachable from it", answer?.rows.first?.dimmed == true && answer?.rows.first?.inert == false
+    && answer?.rows.first?.icon == .symbol("exclamationmark.triangle"))
+  check("and nothing is read", answer?.pending == false && calls().isEmpty)
+  check("choosing it does nothing", await none.choose(Pick(key: "unavailable", query: "")) == [])
+  check("the console says it once", said.all.filter { $0.hasPrefix("Mullvad CLI not found") }.count == 1, "\(said.all)")
+  var choices = await none.choices("switchProvider", on: Pick(key: "unavailable", query: ""))
+  check("Provider lists both, neither installed, the one driving the list In use", choices.map(\.subtitle) == ["In use", "Not installed"]
+    && choices.allSatisfy { !$0.enabled && $0.icon == .symbol("exclamationmark.triangle") } && choices.map(\.ref) == ["mullvad", "ivpn"])
+  check("and switching to one not installed does nothing", await none.run("switchProvider", on: Pick(key: "unavailable", query: ""), choice: "ivpn") == [])
+
+  // Mullvad: the rows answer at once, the waiting row standing, and again once the read landed.
+  script("mullvad", mullvadScript)
+  let vpn = list([bin.path])
+  _ = await vpn.open(query: "")
+  answer = await rows(vpn)
+  check("the first rows answer before the read, waiting", answer?.pending == true
+    && answer?.rows.map(\.key) == ["connect", "waiting"] && answer?.rows.last?.dimmed == true
+    && answer?.rows.last?.icon == .symbol("clock"), "\(String(describing: answer?.rows.map(\.key)))")
+  check("the action row says the backend is not answering yet", answer?.rows.first?.subtitle == "Mullvad is not responding")
+  answer = await rows(vpn, landed: true)
+  check("then the rows once all three answers landed", answer?.pending == false
+    && answer?.rows.map(\.key) == ["connect", "loc:se/got", "loc:us/chi"], "\(String(describing: answer?.rows.map(\.key)))")
+  check("Connect names the backend's own selection", answer?.rows.first?.title == "Connect to Chicago, IL, United States"
+    && answer?.rows.first?.subtitle == "Disconnected (Mullvad)" && answer?.rows.first?.icon == .symbol("lock"),
+    "\(String(describing: answer?.rows.first))")
+  check("a place wears its flag and its codes", answer?.rows[1].icon == .emoji("🇸🇪") && answer?.rows[1].subtitle == "se got"
+    && answer?.rows[1].names == ["got", "se"])
+  check("the CLI ran with arguments, each answer once", Set(calls()) == ["mullvad status -j", "mullvad relay get", "mullvad relay list"]
+    && calls().count == 3, "\(calls())")
+  answer = await rows(vpn, "swe")
+  check("a typed query drops the action row", answer?.rows.map(\.key) == ["loc:se/got", "loc:us/chi"])
+
+  // Choosing a place: its order, its target and a connect that writes the location first.
+  check("choosing a place hides the list", await vpn.choose(Pick(key: "loc:se/got", query: "swe")) == [.hide])
+  await settle { calls().contains("mullvad connect") && calls().filter { $0 == "mullvad status -j" }.count == 2 }
+  let ran = calls()
+  check("the location is set and then connected to", ran.firstIndex(of: "mullvad relay set location se got").map { i in
+    ran.firstIndex(of: "mullvad connect").map { $0 > i } ?? false } ?? false, "\(ran)")
+  check("and the status read again", ran.filter { $0 == "mullvad status -j" }.count == 2)
+  check("the place leads the order on disk", orderOnDisk() == ["se/got"], "\(String(describing: orderOnDisk()))")
+  check("and is this backend's target in state.json", stateOnDisk()?.targets["mullvad"] == VPTarget(countryCode: "se", cityCode: "got",
+    label: "Gothenburg, Sweden"), "\(String(describing: stateOnDisk()))")
+  check("with no provider written, none was chosen", stateOnDisk()?.provider == nil)
+
+  // The next open: the backend publishes no selection, so the place last connected to is named.
+  put("mullvad.get", "Generic constraints\n    Location:               any\n")
+  put("mullvad.list", "United States (us)\n\tChicago, IL (chi) @ 41.87811°N, -87.62980°W\n"
+    + "Sweden (se)\n\tGothenburg (got) @ 57.70887°N, 11.97456°W\n")
+  _ = await vpn.open(query: "")
+  answer = await rows(vpn)
+  check("an open shows the places the last read left", answer?.pending == true && answer?.rows.count == 3)
+  answer = await rows(vpn, landed: true)
+  check("the place chosen leads the listing's order", answer?.rows.map(\.key) == ["connect", "loc:se/got", "loc:us/chi"],
+    "\(String(describing: answer?.rows.map(\.key)))")
+  check("Connect names the place last connected to", answer?.rows.first?.title == "Connect to Gothenburg, Sweden")
+  check("the action row connects there", await vpn.choose(Pick(key: "connect", query: "")) == [.hide])
+  await settle { calls().filter { $0 == "mullvad connect" }.count == 2 }
+  check("writing the location first", calls().filter { $0 == "mullvad relay set location se got" }.count == 2, "\(calls())")
+  check("the action row is not a place, so the order is unmoved", orderOnDisk() == ["se/got"])
+
+  // Up: Disconnect from where it exits.
+  put("mullvad.status", #"{"state":"connected","details":{"location":{"country":"Sweden","city":"Gothenburg","hostname":"se-got-wg-901"}}}"#)
+  _ = await vpn.open(query: "")
+  answer = await rows(vpn, landed: true)
+  check("while up the action row disconnects from where it exits", answer?.rows.first?.key == "disconnect"
+    && answer?.rows.first?.title == "Disconnect from Gothenburg, Sweden" && answer?.rows.first?.subtitle == "Connected (Mullvad)"
+    && answer?.rows.first?.icon == .symbol("lock.open"), "\(String(describing: answer?.rows.first))")
+  check("choosing it disconnects", await vpn.choose(Pick(key: "disconnect", query: "")) == [.hide])
+  await settle { calls().contains("mullvad disconnect") }
+  check("through the CLI", calls().contains("mullvad disconnect"))
+  check("a key no row has does nothing", await vpn.choose(Pick(key: "loc:xx/none", query: "")) == [])
+
+  // Provider: IVPN installed, the switch remembered, a new read of the new backend.
+  script("ivpn", ivpnScript)
+  choices = await vpn.choices("switchProvider", on: Pick(key: "connect", query: ""))
+  check("Provider says Mullvad In use and IVPN Installed", choices.map(\.subtitle) == ["In use", "Installed"]
+    && choices.map(\.current) == [true, false] && choices.allSatisfy(\.enabled) && choices.allSatisfy { $0.icon == nil })
+  check("the one in use is no switch", await vpn.run("switchProvider", on: Pick(key: "connect", query: ""), choice: "mullvad") == [])
+  check("another asks the rows again", await vpn.run("switchProvider", on: Pick(key: "connect", query: ""), choice: "ivpn")
+    == [.rows(hold: false)])
+  check("and is remembered in state.json beside the target", stateOnDisk()?.provider == "ivpn"
+    && stateOnDisk()?.targets["mullvad"]?.cityCode == "got", "\(String(describing: stateOnDisk()))")
+  answer = await rows(vpn)
+  check("nothing of Mullvad's stands under IVPN", answer?.rows.map(\.key) == ["connect", "waiting"]
+    && answer?.rows.first?.subtitle == "IVPN is not responding", "\(String(describing: answer?.rows.map(\.subtitle)))")
+  answer = await rows(vpn, landed: true)
+  check("IVPN's WireGuard places", answer?.rows.map(\.key) == ["disconnect", "loc:nl-ams.wg.example.net", "loc:us-ca-sjc.wg.example.net"],
+    "\(String(describing: answer?.rows.map(\.key)))")
+  _ = await vpn.open(query: "")
+  answer = await rows(vpn, landed: true)
+  check("its status names the place by the gateway its listing gave", answer?.rows.first?.title == "Disconnect from Amsterdam, Netherlands",
+    "\(String(describing: answer?.rows.first?.title))")
+
+  // A failure sentence with a zero exit is a failure, said in the console.
+  put("ivpn.fail", "")
+  check("choosing an IVPN place connects to its gateway", await vpn.choose(Pick(key: "loc:us-ca-sjc.wg.example.net", query: "")) == [.hide])
+  await settle { said.all.contains { $0.hasPrefix("connect failed") } }
+  check("with -l and the host", calls().contains("ivpn connect -l us-ca-sjc.wg.example.net"), "\(calls())")
+  check("Not logged in, printed with a zero exit, reads as a failure", said.all.contains("connect failed, Not logged in"), "\(said.all)")
+  check("both backends' targets kept", stateOnDisk()?.targets.keys.sorted() == ["ivpn", "mullvad"])
+
+  // A fresh list on this Mac starts on the remembered provider.
+  let again = list([bin.path])
+  _ = await again.open(query: "")
+  answer = await rows(again, landed: true)
+  check("a new list opens on the provider state.json names", answer?.rows.first?.subtitle == "Connected (IVPN)",
+    "\(String(describing: answer?.rows.first?.subtitle))")
+  check("its order is its own file's", answer?.rows.dropFirst().first?.key == "loc:us-ca-sjc.wg.example.net")
+
+  // The state file shared with the Lua side.
+  try? fm.removeItem(at: stateURL)
+  try? Data(#"{"provider":"ivpn","targets":[]}"#.utf8).write(to: stateURL)
+  let shared = VPStateFile(url: stateURL)
+  check("targets written by Lua as [] read as none", shared.read() == VPState(provider: "ivpn"))
+  let tmp = stateURL.appendingPathExtension("other")
+  try? Data(#"{"provider":"mullvad","targets":{"mullvad":{"countryCode":"us","cityCode":"chi","extra":1}}}"#.utf8).write(to: tmp)
+  _ = try? fm.replaceItemAt(stateURL, withItemAt: tmp)
+  check("a write by the other side is seen, each target its three fields", shared.read() == VPState(provider: "mullvad",
+    targets: ["mullvad": VPTarget(countryCode: "us", cityCode: "chi")]), "\(shared.read())")
+  shared.change { VPModel.withProvider($0, id: "ivpn") }
+  check("a change lands on top of it", stateOnDisk() == VPState(provider: "ivpn", targets: ["mullvad": VPTarget(countryCode: "us", cityCode: "chi")]))
+  for body in ["{ not json", #"{"provider":7}"#] {
+    try? Data(body.utf8).write(to: stateURL)
+    let bad = VPStateFile(url: stateURL)
+    check("a bad file reads as the empty state, " + body, bad.read() == VPState())
+    let aside = ((try? fm.contentsOfDirectory(atPath: stateURL.deletingLastPathComponent().path)) ?? [])
+      .filter { $0.hasPrefix("state.json.corrupt.") }
+    check("and is moved aside, never written over, " + body, aside.count == 1 && !fm.fileExists(atPath: stateURL.path), "\(aside)")
+    for a in aside { try? fm.removeItem(at: stateURL.deletingLastPathComponent().appendingPathComponent(a)) }
+  }
+  check("no file reads as the empty state", VPStateFile(url: stateURL).read() == VPState())
+  if let encoded = VPStateFile.encode(VPState()), let text = String(data: encoded, encoding: .utf8) {
+    check("an empty state writes targets as an object", text.contains(#""targets" : {"#) && !text.contains("provider"), text)
+  }
+
+  // The time limit: a run past it is no answer, and soon.
+  script("slow", "sleep 5\n")
+  let t0 = Date()
+  let slow = await VPCli.run(bin.appendingPathComponent("slow").path, [], limit: 0.3)
+  check("a run past its limit answers nothing", slow == nil && Date().timeIntervalSince(t0) < 2)
+  let missing = await VPCli.run(bin.appendingPathComponent("absent").path, [])
+  check("a CLI that will not start is a failed run", missing?.ok == false)
+  let big = String(repeating: "Sweden (se)\n\tGothenburg (got) @ 1°N\n", count: 4000)
+  put("big.txt", big)
+  script("big", "cat \"$d/big.txt\"; echo oops >&2\n")
+  let read = await VPCli.run(bin.appendingPathComponent("big").path, [])
+  check("an output past what a pipe holds is read whole, both streams", read?.ok == true && read?.out == big && read?.err == "oops\n")
+}
+
 await runTextCaseList()
 await runSystemSettings()
 await runDisplayShadow()
 await runDisplayProfilesList()
+await runVpnList()
 
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {

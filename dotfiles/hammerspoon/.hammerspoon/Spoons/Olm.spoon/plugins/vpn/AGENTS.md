@@ -41,12 +41,19 @@ so Olm.app's list reads and writes the same three things.
 
 `test/cases/vpn-state.lua` pins the store.
 
+Olm.app's side, since step 7.3c, is `app/Plugins/Vpn/Store.swift` for `state.json` and the shared
+`RecencyFile` for the order. Only this side fills a missing file from the settings, since the app
+must not read them.
+
 ## Adding a backend
 
 A new file in `providers/`, one line in `PROVIDER_FILES` in `init.lua`, one entry in
 `needs.tools` in `manifest.lua` naming the new provider as its `unit`, then the repository
 half, a `DEPENDENCIES.map` line and a `Brewfile` entry. Nothing else in the plugin is
 touched, and the Provider choices pick the new backend up on their own.
+
+Olm.app's list needs it too: its arguments in `app/Plugins/Vpn/Cli.swift`, an entry in
+`VPBackend.all`, and its readings in `model.lua`, which the Swift port follows through the fixture.
 
 The five required methods are the ones every VPN genuinely has, and a new backend owes them and
 the location shape below. `selectedLocation` is worth adding only when the backend really does

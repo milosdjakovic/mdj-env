@@ -36,6 +36,7 @@ import InputSourcesPlugin
 import TextCasePlugin
 import SystemSettingsPlugin
 import DisplayProfilesPlugin
+import VpnPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -479,9 +480,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       let claimed = await inUse.claimed
       await MainActor.run { CatalogCompare.shadow?.settled(query: query, keys: keys, status: answer.status, claimed: claimed) }
     }
+    // VPN, step 7.3c, docs/DESIGN-APP-VPN.md, opened by olm://vpn and by nothing a person presses until
+    // migration.toml's serves names vpn and the natives hold it, step 7.3d. Its state and its order are
+    // the files under ~/.olm/data/vpn that Hammerspoon's list reads and writes too.
+    let vpn = Vpn()
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
-      InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles]
+      InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,

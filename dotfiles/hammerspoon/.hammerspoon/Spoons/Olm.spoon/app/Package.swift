@@ -92,13 +92,14 @@ let package = Package(
     // its pure half first, 7.1a, then the display reads in shadow, 7.1b, and
     // its list, its store and its engine, 7.1c, the apply held until the app serves the tool.
     .target(name: "DisplayProfilesPlugin", dependencies: ["OlmKit", "OlmConfig"], path: "Plugins/DisplayProfiles"),
-    // VPN, the port of plugins/vpn, docs/DESIGN-APP-VPN.md, step 7.3, its pure half first, 7.3a.
-    .target(name: "VpnPlugin", path: "Plugins/Vpn"),
+    // VPN, the port of plugins/vpn, docs/DESIGN-APP-VPN.md, step 7.3, its pure half first, 7.3a, and
+    // its list, the CLIs run with arguments and the state it shares with Hammerspoon, 7.3c.
+    .target(name: "VpnPlugin", dependencies: ["OlmKit"], path: "Plugins/Vpn"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
         "FileSearchPlugin", "BrowserSwitcherPlugin", "KeepAwakePlugin", "MenuSearchPlugin", "ClipboardPlugin", "EmojiPlugin",
-        "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin"],
+        "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "VpnPlugin"],
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",

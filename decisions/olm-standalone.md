@@ -2897,3 +2897,22 @@ Noted, not done: the stamped file store is now written three times, the emoji me
 service's file mode and this one. One shared store under `lib/` would hold the rule once. It is
 left for a step of its own, since folding the other two in touches emoji, input sources and text
 case, all already flipped and tried, and it changes no behaviour this step needs.
+
+**2026-12-05 18:14, VPN 7.3c, the list in the app.** `app/Plugins/Vpn/Vpn.swift` under `olm://vpn`,
+`Cli.swift` for the runs and `Store.swift` for `state.json`, the rows all `VPModel`'s.
+- **Disabled rows are dimmed, not inert.** The app's inert row offers no actions pane, and the Lua
+  list lets Provider be switched from any row, the missing tool row included, which is that row's
+  way out. A dimmed row is drawn the same, chosen by nothing, and keeps its actions pane.
+- **The target is decided once the read is whole.** The Lua sets it as the selection lands and
+  fills it from the recency rung when the places land after. Here all three answers are in first,
+  so the recency rung always ranks the places just read rather than the last open's.
+- **The app never fills a missing `state.json`.** Only the Lua side may read the two old settings,
+  and its first load after 7.3b already moved any that were set. A missing file is read as nothing
+  chosen and written by the first choice.
+- **Checked:** 56 checks in `olm-fixtures` over stand-in CLIs, the dry gate, the unit cases, the
+  build and the dependency check, and the app reinstalled. Nothing opens it yet but its URL, so the
+  live list waits for 7.3d's trial.
+
+Found, not caused here: `test/swiftpane.sh`'s "a closing floating pane shrinks toward its group"
+fails about one run in three on an unchanged checkout, a timing check under load. The dry gate
+passed on the rerun. Worth giving that check more room as a step of its own.
