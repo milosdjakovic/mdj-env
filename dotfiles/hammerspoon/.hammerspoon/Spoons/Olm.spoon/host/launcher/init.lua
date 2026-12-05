@@ -571,11 +571,14 @@ function obj:_buildActionRows()
       -- else, so the subtitle carries only what Return does.
       subTitle = prefix
     end
-    local subTitleFn
+    local subTitleFn, live
     if detailFn then
       -- The alias hint is appended here exactly as add appends it to the static subtitle,
       -- since a live subtitle replacing the static one must not cost the row its typed word.
       local hint = self._aliasHint(name)
+      -- The words around the live detail, handed to Olm.app in the catalog share so its launcher
+      -- can say a detail it reads itself at each open, step 6.9c of docs/PLAN-STANDALONE.md.
+      live = { prefix = prefix, hint = hint }
       subTitleFn = function()
         local d = detailFn()
         if type(d) == "string" and d ~= "" then
@@ -596,6 +599,7 @@ function obj:_buildActionRows()
     if row.keywords then terms[#terms + 1] = row.keywords end
     add(title, subTitle, { kind = "special", name = name },
       row.icon, nil, terms, subTitleFn, image, tool or name, prefix)
+    rows[#rows].live = live
   end
   -- Rows other plugins contribute, and this host's own declared rows beside them. A contributed
   -- row is plain data, built by Olm from a plugin's action descriptors or by the plugin itself
@@ -1134,7 +1138,8 @@ end
 --- waits on, the subtitle an application with a chord wears closed and open, since the chord is
 --- spelled here, the recency timeline, the kinds that ignore usage and this host's own bundle, which
 --- is never promoted. The app scans the applications itself. A subtitle a live closure answers is
---- read as it stands now.
+--- read as it stands now, and such a row carries live, the words before and after its detail, so
+--- the app's launcher can put in a detail it reads itself at each open, Text Case's, step 6.9c.
 function obj:catalogShare()
   self:_ensureStaticRows()
   local apps = {}
@@ -1162,7 +1167,7 @@ function obj:catalogShare()
     rows[#rows + 1] = {
       title = row.title, subtitle = type(sub) == "string" and sub or nil, icon = icon,
       item = row.item, keywords = row.keywords, word = row.word, when = row.when,
-      key = recencyKey(row.item),
+      key = recencyKey(row.item), live = row.live,
     }
   end
   local ignore = {}

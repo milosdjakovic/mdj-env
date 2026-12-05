@@ -82,13 +82,14 @@ let package = Package(
     // and lib/recency's order, step 6.8a, and the list over Text Input Sources, step 6.8c.
     .target(name: "InputSourcesPlugin", dependencies: ["OlmKit"], path: "Plugins/InputSources",
       linkerSettings: [.linkedFramework("Carbon")]),
-    // Text Case, the port of plugins/textcase, docs/DESIGN-APP-TEXT-CASE.md. Its pure half, step 6.9a.
+    // Text Case, the port of plugins/textcase, docs/DESIGN-APP-TEXT-CASE.md. Its pure half, step 6.9a,
+    // and its list over the selection, step 6.9c.
     .target(name: "TextCasePlugin", dependencies: ["OlmKit"], path: "Plugins/TextCase"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
         "FileSearchPlugin", "BrowserSwitcherPlugin", "KeepAwakePlugin", "MenuSearchPlugin", "ClipboardPlugin", "EmojiPlugin",
-        "InputSourcesPlugin"],
+        "InputSourcesPlugin", "TextCasePlugin"],
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",

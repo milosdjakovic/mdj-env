@@ -74,6 +74,10 @@ public actor NativeLauncher: ListSource {
   private let externals: @Sendable () -> [Row]
   private let external: @Sendable (String) async -> (any ListSource)?
   static let externalPrefix = "plugin:"
+  /// The live details of the rows whose subtitle the app reads itself, by the tool's name, each
+  /// asked once an open, Text Case's selection, step 6.9c, and what they said at the last open.
+  private let details: [String: @Sendable () async -> String?]
+  private var said: [String: String] = [:]
 
   /// Seconds a scan of the applications is kept before an open scans again.
   static let scanAge: TimeInterval = 30
@@ -83,8 +87,10 @@ public actor NativeLauncher: ListSource {
               say: @escaping @Sendable (String) -> Void = { NSLog("Olm launcher: %@", $0) },
               externals: @escaping @Sendable () -> [Row] = { [] },
               external: @escaping @Sendable (String) async -> (any ListSource)? = { _ in nil },
-              sizes: SizeHooks? = nil) {
+              sizes: SizeHooks? = nil,
+              details: [String: @Sendable () async -> String?] = [:]) {
     self.sizes = sizes
+    self.details = details
     self.externals = externals
     self.external = external
     self.inner = inner
@@ -135,7 +141,7 @@ public actor NativeLauncher: ListSource {
       if let glyph = spec["emoji"].string { return .emoji(glyph) }
       if let owner = spec["owner"].string, let key = spec["key"].string { return icons[owner]?[key] }
       return nil
-    })
+    }, detail: { [said] in said[$0] })
   }
 
   // The gates the app answers itself, by the Lua predicate's name, nil for one it does not know.
@@ -158,6 +164,11 @@ public actor NativeLauncher: ListSource {
   // MARK: ListSource
 
   public func open(query: String) async -> Level {
+    // Read once an open, as the Lua plugins cache theirs behind the open id, since the rows are
+    // asked on every keystroke.
+    var now: [String: String] = [:]
+    for (name, read) in details { if let d = await read() { now[name] = d } }
+    said = now
     await refresh(force: true)
     native = fallback == nil || (share?.inApp ?? false)
     if !native, let fallback { return await fallback.open(query: query) }

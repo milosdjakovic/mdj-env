@@ -33,6 +33,7 @@ import WorkspacesPlugin
 import ClipboardPlugin
 import EmojiPlugin
 import InputSourcesPlugin
+import TextCasePlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -98,6 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   // Append Copy and Paste Next, step 6.5e, opened by olm://clipboard?do= until the flip.
   private var clipboardSession: CBSession?
   private var inputSources: InputSources?
+  private var textCase: TextCase?
   // The window manager run here once windowsInApp is on, step 6.3b, its refusals in the same log.
   private lazy var windowRun = WindowRun(shadow: windowShadow)
   /// The window manager's settings as Olm's settings share holds them, by each setting's key.
@@ -405,6 +407,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       }
     })
     self.inputSources = inputSources
+    // Text Case, step 6.9c, docs/DESIGN-APP-TEXT-CASE.md, the selection read through accessibility or
+    // by a Command C Paster puts back, pasted through Paster as the emoji picker pastes, and the order
+    // Hammerspoon's list shares.
+    let textCase = TextCase(system: TCSystem(
+      copySelection: {
+        await withCheckedContinuation { done in
+          Task { @MainActor in Paster.shared.copySelection { done.resume(returning: $0) } }
+        }
+      },
+      paste: { text in
+        await MainActor.run { _ = Paster.shared.paste(.text(text), restoreTo: Paster.shared.snapshot()) }
+      }))
+    self.textCase = textCase
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources]
@@ -418,7 +433,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     self.plugins = plugins
     let inUse = NativeLauncher(inner: typedLauncher, fallback: shownLauncher, run: context.run,
       externals: { PluginHost.launcherRows() }, external: { id in await plugins.source(id) },
-      sizes: Self.sizeHooks())
+      sizes: Self.sizeHooks(),
+      // The Text Case row says whether there is a selection to recase, read at each open, step 6.9c.
+      details: [TextCase.id: { await textCase.launcherDetail() }])
     // Passed through a tee, so each answer it settles on once typing pauses is compared with what
     // Hammerspoon's whole list would have been. A list a typed word handed over is left out.
     let compared = ShadowTee(inUse) { [searcher] query, answer, level in
@@ -431,7 +448,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
-      InputSources.id: inputSources]
+      InputSources.id: inputSources, TextCase.id: textCase]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,
@@ -856,6 +873,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Previous Input Source, step 6.8c, its launcher row run here.
         let sources = inputSources
         Task { await sources?.previous() }
+      } else if url.host?.lowercased() == TextCase.id.lowercased(), let textCase {
+        // Text Case by its own URL, step 6.9c, the selection read before the list shows, since a
+        // Command C once it is up would not reach the app the list sits over, the Lua enter. Matched
+        // in any case, since host/bridge names a tool's URL by its identity lowercased.
+        let stage = stage, query = item("query") ?? "", screen = item("screen")
+        Task { @MainActor in
+          await textCase.enter()
+          stage.open(textCase, query: query, screen: screen)
+        }
       } else if let host = url.host, let source = sources[host], item("cycle") == "1" {
         // A cycle key of a list the app holds as its own, step 6.8c, the list shown bare as a hosted
         // one is, and a further press while it is up stepping it.

@@ -2715,3 +2715,21 @@ was carried. The app's twin of `lib/recency`, built for input sources alone in 6
 OlmKit as `Recency` and `RecencyFile` with the list's name passed in for its log lines, rather than
 text case taking a second copy or reaching into the input sources target. Rejected: a typealias
 keeping the old names, which would leave two names for one thing.
+
+**2026-12-05 08:35, 6.9c built, text case's list in the app.** Milos said to commit 6.9b and go
+ahead with 6.9c. The stage starts the panel before it asks a list for its level, so a Command C
+in `open` would come after the list is up. So `olm://textCase` calls the list's `enter()` before
+`stage.open`, the Lua enter, and a hand over from the launcher reads through accessibility alone,
+the Lua scope. The launcher row's subtitle was the words Hammerspoon read when it last wrote the
+share, so it could say "no text selected" over a selection. The share now carries `live`, the words
+around a live detail, and the app's launcher reads the detail itself once an open. Rejected: the app
+recognising the two known detail sentences inside the share's subtitle and swapping them, which
+would tie the launcher to one plugin's wording; and passing the stage's state into the plugin to
+tell the two opens apart, which a plugin may not see.
+
+**2026-12-05 09:07, 6.9c tried.** Milos said to run the trial. The first open, by a plain `open` from a terminal,
+showed No text selected over a real selection, since `open` brings Olm.app forward and the read
+asked Olm itself. host/bridge opens with `open -g`, which the trial then used, and the rows came up
+right. The same look found that host/bridge names the URL by the identity lowercased,
+`olm://textcase`, which the route matched only as `textCase`, so the route compares the host in any
+case now. Paste, clipboard, history and the live launcher subtitle behaved as designed.

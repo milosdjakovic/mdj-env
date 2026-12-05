@@ -27,6 +27,9 @@ public struct CatalogShare: Sendable {
     public var icon: JSON
     /// What Hammerspoon runs when it is chosen, handed back as it came.
     public var item: JSON
+    /// The words before and after a detail the row reads live, Text Case's, nil for a row whose
+    /// subtitle stands as written, step 6.9c.
+    public var live: (prefix: String, hint: String)?
   }
 
   public var entries: [Entry]
@@ -53,8 +56,10 @@ public struct CatalogShare: Sendable {
     let entries = (j["rows"].array ?? []).map { r -> Entry in
       var kw: [String] = []
       if let list = r["keywords"].array { kw = list.compactMap(\.string) } else if let s = r["keywords"].string { kw = [s] }
+      var live: (String, String)?
+      if let prefix = r["live"]["prefix"].string { live = (prefix, r["live"]["hint"].string ?? "") }
       return Entry(key: r["key"].string, title: r["title"].string ?? "", subtitle: r["subtitle"].string ?? "",
-        keywords: kw, word: r["word"].string, when: r["when"].string, icon: r["icon"], item: r["item"])
+        keywords: kw, word: r["word"].string, when: r["when"].string, icon: r["icon"], item: r["item"], live: live)
     }
     return CatalogShare(entries: entries, apps: apps, recency: (j["recency"].array ?? []).compactMap(\.string),
       ignoreUsage: Set((j["ignoreUsage"].array ?? []).compactMap(\.string)), selfBundle: j["self"].string,
@@ -84,9 +89,11 @@ public struct Catalog: Sendable {
   }
 
   /// The catalog in its resting order. gate answers a Lua predicate's name, an unknown one hiding
-  /// its row, as the Lua catalog hides a row whose predicate it has none for.
+  /// its row, as the Lua catalog hides a row whose predicate it has none for. detail answers a live
+  /// row's detail by its tool's name as the app read it at this open, nil to keep the share's words,
+  /// host/launcher's _rowSubTitle, step 6.9c.
   public static func build(_ share: CatalogShare, apps: [ScannedApp], gate: (String) -> Bool?,
-                           icon: (JSON) -> Icon?) -> Built {
+                           icon: (JSON) -> Icon?, detail: (String) -> String? = { _ in nil }) -> Built {
     struct Placed {
       var row: Row
       var n: Int
@@ -117,7 +124,11 @@ public struct Catalog: Sendable {
     for (i, e) in share.entries.enumerated() {
       if let when = e.when, gate(when) != true { continue }
       let key = e.key ?? "olm:unremembered:\(i)"
-      push(Row(key: key, title: e.title, subtitle: e.subtitle, icon: icon(e.icon), filterText: e.title,
+      var subtitle = e.subtitle
+      if let live = e.live, let name = e.item["name"].string, let said = detail(name), !said.isEmpty {
+        subtitle = live.prefix + " · " + said + live.hint
+      }
+      push(Row(key: key, title: e.title, subtitle: subtitle, icon: icon(e.icon), filterText: e.title,
         keywords: e.keywords), key: e.key, word: e.word, item: e.item)
     }
     let rows = placed.sorted { x, y in

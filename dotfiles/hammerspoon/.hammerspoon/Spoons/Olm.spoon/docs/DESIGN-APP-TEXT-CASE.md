@@ -70,5 +70,26 @@ OlmKit as the app's one twin of `lib/recency`, rather than a second copy.
    shape the Lua writes read as it is, and a touch keeping the limit.
 3. **6.9c, the list in the app.** `TextCase.swift` under `olm://textCase`, its reads, its paste and
    its copy, and a live subtitle for its launcher row.
+   **As built, 2026-12-05.** `app/Plugins/TextCase/TextCase.swift` reads through `TCSystem`, the app
+   in front's own accessibility element, with Olm.app itself in front answering unknown, and
+   `Paster`'s Command C and paste handed in by the app. `olm://textCase` runs `enter()` before the
+   stage opens the list, reading through accessibility and by Command C where the app cannot say, so
+   the open shows rows that mean something. Any other open, a hand over from the launcher, reads
+   through accessibility alone and lists the sample where the app cannot say. A row built from the
+   selection pastes with `.pasteText` and copies with `.copyText`, and a sample row hides the list,
+   reads by Command C, recases and pastes or copies, each touching the order. No placeholder, as the
+   Lua presentation declares none. The launcher row: the catalog share now carries `live` beside a
+   row whose detail a closure answers, the words before and after the detail, and the app's
+   `NativeLauncher` takes `details`, a reader per tool asked once an open, so `Catalog.build` puts
+   Text Case's `launcherDetail()` between them, the ordinary words unless the app in front
+   affirmatively has no selection. Until then the app showed the words Hammerspoon read when it last
+   wrote the share. 29 checks join `olm-fixtures`' `runTextCaseList` over a stand-in system, among
+   them the sample read at the choice, `enter` preferring accessibility, a read that copies nothing
+   pasting nothing, and the live subtitle with and without a reading. The route matches the URL's
+   host in any case, since host/bridge names a tool's URL by its identity lowercased,
+   `olm://textcase`. Tried by Claude the same day: `open -g olm://textcase` over "hello world"
+   selected in TextEdit listed the twelve cases of it, ⌘9 pasted "hello_world" with the clipboard
+   and its history as they were, and the launcher row read the ordinary words over a selection and
+   "no text selected" over none, the order file and the scratch window removed after.
 4. **6.9d, the flip.** `textCase` joins `serves` and the app's natives. Taking it out of `serves` is
    the way back.

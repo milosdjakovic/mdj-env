@@ -2507,6 +2507,136 @@ func runEmojiList() async {
 await runEmojiList()
 await runInputSourcesList()
 
+/// Text Case's selection, Command C and paste, a stand-in for the app's, step 6.9c.
+actor TCFake {
+  var selection: String?
+  var copied: String?
+  var reads = 0
+  var pasted: [String] = []
+  var clipboard: [String] = []
+  func set(_ s: String?, copied c: String? = nil) { selection = s; copied = c }
+  func read() -> String? { selection }
+  func copy() -> String? { reads += 1; return copied }
+  func paste(_ t: String) { pasted.append(t) }
+  func clip(_ t: String) { clipboard.append(t) }
+}
+
+func runTextCaseList() async {
+  let file = "text case list"
+  let fm = FileManager.default
+  let dir = fm.temporaryDirectory.appendingPathComponent("olm-textcase-\(getpid())")
+  try? fm.removeItem(at: dir)
+  try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+  defer { try? fm.removeItem(at: dir) }
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let url = dir.appendingPathComponent("textCase/recency.json")
+  func onDisk() -> [String]? { (try? Data(contentsOf: url)).flatMap(RecencyFile.parse) }
+  let fake = TCFake()
+  let list = TextCase(system: TCSystem(selection: { await fake.read() }, copySelection: { await fake.copy() },
+    paste: { await fake.paste($0) }, copy: { await fake.clip($0) }), order: RecencyFile(url: url, label: "text case"))
+  func rows(_ g: Int) async -> [Row] { (try? await list.rows(Query(text: "", generation: g)))?.rows ?? [] }
+  func settle() async { for _ in 0..<50 { await Task.yield() }; try? await Task.sleep(nanoseconds: 20_000_000) }
+
+  // A selection the app reports, every case of it in the catalog's order.
+  await fake.set("hello world")
+  _ = await list.open(query: "")
+  var shown = await rows(1)
+  check("twelve cases in the catalog's order", shown.map(\.key) == TCModel.transforms.map(\.id), "\(shown.map(\.key))")
+  check("each titled in its case and previewing the selection", shown.first?.title == "UPPER CASE"
+    && shown.first?.subtitle == "HELLO WORLD" && shown[6].subtitle == "helloWorld")
+  check("each wearing its case's symbol", shown.first?.icon == .symbol("characters.uppercase") && shown[8].icon == .symbol("underline"))
+  check("Return hides and pastes the case", await list.choose(Pick(key: "snake", query: "")) == [.hide, .pasteText("hello_world")])
+  check("and remembers it", onDisk() == ["snake"], "\(String(describing: onDisk()))")
+  check("Copy hides and copies the case", await list.run("copySelected", on: Pick(key: "kebab", query: "")) == [.hide, .copyText("hello-world")])
+  check("and remembers it too", onDisk() == ["kebab", "snake"], "\(String(describing: onDisk()))")
+  _ = await list.open(query: "")
+  shown = await rows(2)
+  check("the cases used lead, the latest first", Array(shown.map(\.key).prefix(3)) == ["kebab", "snake", "upper"], "\(shown.map(\.key))")
+  check("a key no row has does nothing", await list.choose(Pick(key: "elsewhere", query: "")) == [])
+  check("no other action runs", await list.run("reveal", on: Pick(key: "upper", query: "")) == [])
+
+  // The app reports no selection, one inert row.
+  await fake.set("  ")
+  _ = await list.open(query: "")
+  shown = await rows(3)
+  check("nothing selected is one inert row", shown.count == 1 && shown[0].inert && shown[0].pinned
+    && shown[0].title == TCModel.noSelectionTitle && shown[0].icon == .symbol("nosign"))
+  check("which does nothing", await list.choose(Pick(key: "none", query: "")) == [])
+  check("the launcher row says so", await list.launcherDetail() == TCModel.detailNoSelection)
+  await fake.set("x")
+  check("and says the ordinary words over a selection", await list.launcherDetail() == TCModel.detail)
+  await fake.set(nil)
+  check("and over an app that cannot say", await list.launcherDetail() == TCModel.detail)
+
+  // An app that cannot say, handed over from the launcher: the sample, the read at the choice.
+  await fake.set(nil, copied: "some text")
+  _ = await list.open(query: "")
+  shown = await rows(4)
+  check("an unknown selection previews the sample", shown.count == 12 && shown.first(where: { $0.key == "upper" })?.subtitle == "THE QUICK BROWN FOX")
+  var reads = await fake.reads
+  check("and reads nothing yet", reads == 0)
+  check("Return on a sample row only hides", await list.choose(Pick(key: "pascal", query: "")) == [.hide])
+  await settle()
+  reads = await fake.reads
+  var pasted = await fake.pasted
+  check("then reads by Command C, recases and pastes", reads == 1 && pasted == ["SomeText"], "\(reads) \(pasted)")
+  check("and remembers the case", onDisk()?.first == "pascal")
+  check("Copy on a sample row only hides", await list.run("copySelected", on: Pick(key: "constant", query: "")) == [.hide])
+  await settle()
+  let clipboard = await fake.clipboard
+  check("then copies the case of what it read", clipboard == ["SOME_TEXT"], "\(clipboard)")
+  await fake.set(nil, copied: nil)
+  _ = await list.choose(Pick(key: "upper", query: ""))
+  await settle()
+  pasted = await fake.pasted
+  check("a read that copies nothing pastes nothing", pasted.count == 1 && onDisk()?.first == "constant")
+
+  // Opened by its own URL: read before the list shows, through accessibility first.
+  await fake.set("ab cd", copied: "unused")
+  let before = await fake.reads
+  await list.enter()
+  _ = await list.open(query: "")
+  shown = await rows(5)
+  reads = await fake.reads
+  check("enter reads through accessibility when the app says", shown.first(where: { $0.key == "dot" })?.subtitle == "ab.cd"
+    && reads == before)
+  await fake.set(nil, copied: "Ef Gh")
+  await list.enter()
+  await fake.set("not this")
+  _ = await list.open(query: "")
+  shown = await rows(6)
+  reads = await fake.reads
+  check("else by Command C, the open taking what enter read", shown.first(where: { $0.key == "lower" })?.subtitle == "ef gh"
+    && reads == before + 1, "\(shown.map(\.subtitle))")
+  _ = await list.open(query: "")
+  shown = await rows(7)
+  check("a later open reads afresh", shown.first(where: { $0.key == "lower" })?.subtitle == "not this")
+  await fake.set(nil, copied: nil)
+  await list.enter()
+  _ = await list.open(query: "")
+  shown = await rows(8)
+  check("enter with nothing copied is the inert row", shown.count == 1 && shown[0].inert)
+
+  // The launcher row's live detail, put between the words the share carries around it.
+  let share = CatalogShare.parse(Data("""
+    {"version":1,"rows":[{"key":"special:textCase","title":"Text Case","subtitle":"Plugin · old words (tc, case)",
+     "item":{"kind":"special","name":"textCase"},"live":{"prefix":"Plugin","hint":" (tc, case)"}},
+     {"key":"special:other","title":"Other","subtitle":"Plugin · stays","item":{"kind":"special","name":"other"}}]}
+    """.utf8))
+  if let share {
+    let live = Catalog.build(share, apps: [], gate: { _ in true }, icon: { _ in nil }, detail: { $0 == "textCase" ? "fresh" : "no" })
+    check("a live row says the detail read now", live.rows.map(\.subtitle) == ["Plugin · fresh (tc, case)", "Plugin · stays"],
+      "\(live.rows.map(\.subtitle))")
+    let kept = Catalog.build(share, apps: [], gate: { _ in true }, icon: { _ in nil })
+    check("and keeps the share's words with none read", kept.rows.first?.subtitle == "Plugin · old words (tc, case)")
+  } else {
+    fail(file, "the share with a live row parses", "")
+  }
+}
+await runTextCaseList()
+
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {
   let k = defaultKey(b.owner, b.action, b.key, b.role, b.description, b.repeats, b.when)

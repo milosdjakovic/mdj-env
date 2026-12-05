@@ -70,8 +70,11 @@ public enum TCModel {
 
   /// A row a case over the selection, its result carried for the paste, or one inert row when the
   /// selection is empty or only whitespace.
+  /// Whether nothing but whitespace is there, Lua's ^%s*$, the C locale's spaces.
+  public static func isBlank(_ text: String) -> Bool { text.utf8.allSatisfy(TCBytes.isSpace) }
+
   public static func rows(_ text: String?, _ transforms: [TCTransform] = transforms) -> [TCRow] {
-    guard let text, !text.utf8.allSatisfy(TCBytes.isSpace) else {
+    guard let text, !isBlank(text) else {
       return [TCRow(title: noSelectionTitle, subtitle: noSelectionSubtitle, icon: "none", enabled: false, pinned: true)]
     }
     return transforms.map { t in

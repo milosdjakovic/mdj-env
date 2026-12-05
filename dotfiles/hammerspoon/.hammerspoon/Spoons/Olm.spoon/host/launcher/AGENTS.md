@@ -463,6 +463,10 @@ host through `bridgeOpened`, which records the covered app and a new open id as 
 that it read whatever Hammerspoon's own launcher last covered, nothing after a reload, and `m `
 answered No match, found by Milos on 2026-11-29.
 
+A row whose detail a live closure answers carries `live` in the share, the words before and after
+the detail, so the app's launcher puts in a detail it reads itself at each open, Text Case's, since
+step 6.9c. Without it the app showed the words this host read when it last wrote the share.
+
 A late answer reaches the app's launcher too. The root's `refreshLauncher` redraws this launcher and also calls the bridge's `launcherRedraw`, a notification naming each launcher level open, and Olm.app asks the one it shows for its rows again. Without it menu search's reading row stayed in the app's launcher until the next keystroke, found by Milos on 2026-11-29.
 
 ## App enumeration and caching
