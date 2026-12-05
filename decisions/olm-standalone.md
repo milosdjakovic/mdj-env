@@ -2916,3 +2916,15 @@ case, all already flipped and tried, and it changes no behaviour this step needs
 Found, not caused here: `test/swiftpane.sh`'s "a closing floating pane shrinks toward its group"
 fails about one run in three on an unchanged checkout, a timing check under load. The dry gate
 passed on the rerun. Worth giving that check more room as a step of its own.
+
+**2026-12-05 18:46, VPN 7.3d, the flip.** `vpn` joined `migration.toml`'s `serves` and the app's
+natives, so its key, its launcher row, `v` and `vpn` open the app's list. Like Text Case's, the flip
+is `serves` alone, since the list keeps no watch and nothing on Hammerspoon's side has to stand aside.
+- **Checked:** the dry gate but the swiftpane flake below, the unit cases, the build and the
+  dependency check. `config.golden` gained `serves[11] = "vpn"` and nothing else. After the reload
+  Hammerspoon's console says the VPN key opens Olm.app.
+- **Waiting on Milos's trial:** connect to a place, disconnect, and switch the provider.
+
+The swiftpane flake noted at 7.3c failed twice in a row in the full gate here and one run in three
+alone, on files this step does not touch. It is getting in the way of a clean gate and should be
+the next small fix.

@@ -454,9 +454,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let curated: @Sendable () -> [DPProfile] = { curatedURL.map { DPCurated.read($0, host: host) } ?? [] }
     displayEngine = DPEngine(system: .live(), profiles: { DisplayProfiles.merged(curated: curated(), store: displayStore) })
     displayProfiles = DisplayProfiles(engine: displayEngine, store: displayStore, curated: curated)
+    // VPN, step 7.3c, docs/DESIGN-APP-VPN.md, its key, its launcher row, v and vpn opening it here once
+    // migration.toml's serves names vpn, step 7.3d. Its state and its order are the files under
+    // ~/.olm/data/vpn that Hammerspoon's list reads and writes too.
+    let vpn = Vpn()
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
-      InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles]
+      InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
@@ -480,10 +484,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       let claimed = await inUse.claimed
       await MainActor.run { CatalogCompare.shadow?.settled(query: query, keys: keys, status: answer.status, claimed: claimed) }
     }
-    // VPN, step 7.3c, docs/DESIGN-APP-VPN.md, opened by olm://vpn and by nothing a person presses until
-    // migration.toml's serves names vpn and the natives hold it, step 7.3d. Its state and its order are
-    // the files under ~/.olm/data/vpn that Hammerspoon's list reads and writes too.
-    let vpn = Vpn()
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn]

@@ -151,3 +151,10 @@ flip is `serves` alone, as Text Case's was.
   each rung of the target, a connect writing the location first, Disconnect, Provider and its
   generation, IVPN's gateway names and its zero exit failure, a fresh list opening on the stored
   provider, the shared file both ways, the time limit and an output past a pipe's size.
+
+**7.3d, 2026-12-05.**
+- `vpn` joined `migration.toml`'s `serves` and the app's natives, so the VPN key, its launcher row and
+  the typed words `v` and `vpn` open the app's list. Nothing of Hammerspoon's has to stand aside, as
+  the list keeps no watch. Taking it out of `serves` and restarting the app is the way back.
+- After the reload Hammerspoon's console says the VPN key opens Olm.app. The list on screen, a
+  connect, a disconnect and a provider switch are Milos's trial.
