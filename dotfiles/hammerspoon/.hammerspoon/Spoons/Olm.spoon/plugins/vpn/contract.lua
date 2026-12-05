@@ -80,6 +80,7 @@
 --- is { note } naming what provides the backend when available() is false, so the surface
 --- can explain the gap without learning the concrete tool or the platform.
 
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "model.lua"))()
 local M = {}
 
 M.requiredMethods = { "available", "status", "connect", "disconnect", "listLocations" }
@@ -137,38 +138,14 @@ function M.validate(provider)
 end
 
 -- The fields a location must carry as strings.
-M.requiredLocationStrings = { "id", "label", "detail", "countryCode", "cityCode" }
+M.requiredLocationStrings = model.requiredLocationStrings
 
 --- contract.validateLocation(loc) -> ok, gap
 --- True when loc is a table carrying every required field with the right type, or false and a
 --- phrase naming the first gap, written to read as the tail of a sentence the caller opens.
 --- Never throws.
 function M.validateLocation(loc)
-  if type(loc) ~= "table" then return false, "the location is not a table" end
-  for _, name in ipairs(M.requiredLocationStrings) do
-    if type(loc[name]) ~= "string" then
-      return false, name .. " is not a string"
-    end
-    if loc[name] == "" and name ~= "detail" then
-      return false, name .. " is empty"
-    end
-  end
-  if not loc.countryCode:match("^%l%l$") then
-    return false, "countryCode is not two lower case letters"
-  end
-  if type(loc.terms) ~= "table" then return false, "terms is not a table of strings" end
-  local count = 0
-  for key in pairs(loc.terms) do
-    if type(key) ~= "number" then return false, "terms is not a table of strings" end
-    count = count + 1
-  end
-  if count ~= #loc.terms then return false, "terms is not a sequence" end
-  for _, term in ipairs(loc.terms) do
-    if type(term) ~= "string" then return false, "terms is not a table of strings" end
-    if term == "" then return false, "a term is empty" end
-    if term:find("%s") then return false, "a term holds whitespace" end
-  end
-  return true
+  return model.validateLocation(loc)
 end
 
 --- contract.validateLocations(list) -> ok, index, gap
@@ -176,12 +153,7 @@ end
 --- index of the first entry that does not and its gap. A list that is not a table answers
 --- index 0.
 function M.validateLocations(list)
-  if type(list) ~= "table" then return false, 0, "the listing is not a table" end
-  for index, loc in ipairs(list) do
-    local ok, gap = M.validateLocation(loc)
-    if not ok then return false, index, gap end
-  end
-  return true
+  return model.validateLocations(list)
 end
 
 return M

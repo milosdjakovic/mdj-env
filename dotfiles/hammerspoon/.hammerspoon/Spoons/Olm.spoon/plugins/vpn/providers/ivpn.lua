@@ -26,6 +26,7 @@
 --- backend exactly as it does on the other one. The nil target path below is what remains of
 --- the old behaviour, the fallback now rather than the only thing available.
 
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "../model.lua"))()
 local M = {}
 
 -- The human name of this backend, for the control surface and the provider page, the
@@ -73,16 +74,10 @@ end
 -- Status
 --------------------------------------------------------------------------------
 
--- The state words the CLI prints, mapped onto the contract's own vocabulary. Reconnecting
--- is folded into connecting, since to a person watching a list they are the same waiting.
-local STATE = {
-  CONNECTED = "connected",
-  CONNECTING = "connecting",
-  RECONNECTING = "connecting",
-  DISCONNECTED = "disconnected",
-  DISCONNECTING = "disconnecting",
-}
-
+-- The state words the CLI prints are mapped onto the contract's own vocabulary by model.lua's
+-- IVPN_STATE, reconnecting folded into connecting, since to a person watching a list they are the
+-- same waiting. The read itself is model.lua's ivpnStatus, which Olm.app's port answers alike.
+--
 -- Shared by the synchronous read and its async counterpart, so the two can never parse the
 -- identical CLI output two different ways.
 --
@@ -94,30 +89,7 @@ local STATE = {
 -- confidently wrong in the one situation where being wrong matters, a tunnel that is
 -- actually up while the daemon is merely unreachable.
 local function parseStatusOutput(out, ok)
-  if not ok or not out or out == "" then return { state = "unavailable" } end
-  local word = out:match("VPN%s*:%s*(%u+)")
-  if not word then return { state = "unavailable" } end
-  local s = { state = STATE[word] or "unknown" }
-  -- Two spellings are accepted because only one of them is still printed. The labelled field
-  -- is tried first and left in place, since a machine running a build that prints it keeps the
-  -- reading it always had. The CLI this was rechecked against prints no such field at all. It
-  -- names the connected server on its own line under the state, as gateway [host], City (CC),
-  -- Country, and the gateway leading that line is the same value the servers listing puts in
-  -- its own location column, so it is already the key byHost is built on and resolves to a
-  -- place without any second lookup. Without the fallback the hostname stayed nil, and a
-  -- connected tunnel could not name where it exits while the other backend could, which is
-  -- the difference this reading exists to remove.
-  local host = out:match("Server%s*:%s*(%S+)")
-      or out:match("[\r\n]%s*([%w%.%-]+)%s*%[")
-  if host then
-    s.hostname = host
-    local known = byHost[host]
-    if known then
-      s.city = known.city
-      s.country = known.country
-    end
-  end
-  return s
+  return model.ivpnStatus(out, ok, byHost)
 end
 
 -- Read the tunnel state now. A single fast call, so synchronous, kept for a caller off the
@@ -162,20 +134,10 @@ end
 -- the status refresh the engine already runs after every action, which reads the tunnel
 -- rather than a sentence, so a failure sentence nobody here recognised still surfaces as a
 -- state that did not change. These exist to make the common mistakes answer promptly rather
--- than to be the only thing standing between a failure and a wrong report.
-local FAILURES = {
-  "No servers found",
-  "Please specify server more correctly",
-  "Not logged in",
-  "Failed to connect to service",
-}
-
+-- than to be the only thing standing between a failure and a wrong report. The list is model.lua's
+-- IVPN_FAILURES, so Olm.app reads the same sentences.
 local function failureIn(out)
-  if not out or out == "" then return nil end
-  for _, sentence in ipairs(FAILURES) do
-    if out:find(sentence, 1, true) then return sentence end
-  end
-  return nil
+  return model.ivpnFailure(out)
 end
 
 -- Run a CLI subcommand off the main thread and fire the callback on completion. The
@@ -230,17 +192,7 @@ end
 --- has no last, which is correct and self limiting, since choosing a location is the normal
 --- first move anyway.
 function M.connect(target, cb)
-  local host = target and target.cityCode
-  if host and host ~= "" then
-    runAsync({ "connect", "-l", host }, cb)
-    return
-  end
-  local country = target and target.countryCode
-  if country and country ~= "" then
-    runAsync({ "connect", "-cc", country }, cb)
-    return
-  end
-  runAsync({ "connect", "-last" }, cb)
+  runAsync(model.ivpnConnect(target), cb)
 end
 
 function M.disconnect(cb) runAsync({ "disconnect" }, cb) end
@@ -268,29 +220,7 @@ function M.disconnect(cb) runAsync({ "disconnect" }, cb) end
 -- row's own subtitle text, which is the provider describing its location in its own
 -- vocabulary rather than the plugin assuming every backend spells one the same way.
 local function parseServers(output)
-  local list = {}
-  for line in (output .. "\n"):gmatch("(.-)\n") do
-    local fields = {}
-    for cell in line:gmatch("([^|]+)") do
-      fields[#fields + 1] = cell:match("^%s*(.-)%s*$")
-    end
-    local protocol, host, cityCell, country = fields[1], fields[2], fields[3], fields[4]
-    if protocol == "WireGuard" and host and cityCell and country then
-      local city, code = cityCell:match("^(.-)%s*%((%a%a)%)$")
-      if city and code then
-        local cc = code:lower()
-        list[#list + 1] = {
-          id = host,
-          label = city .. ", " .. country,
-          country = country, countryCode = cc,
-          city = city, cityCode = host,
-          detail = host,
-          terms = { host:match("^[^.]+"), cc },
-        }
-      end
-    end
-  end
-  return list
+  return model.ivpnServers(output)
 end
 
 function M.listLocations(cb)

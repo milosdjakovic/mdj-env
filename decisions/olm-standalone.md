@@ -2856,3 +2856,21 @@ answer. The Core Graphics read takes a millisecond, so a cache would only add a 
 
 Rejected: quitting Olm.app to watch the hand-back live, which would take Milos's running app away
 mid-session for a path the unit case and the fixtures already pin.
+
+**2026-12-05 14:09, Tmux sessions skipped, VPN designed and 7.3a built.** Milos said Tmux sessions is
+deliberately skipped, so stage 7 goes on with VPN.
+- **Tmux sessions:** stays Hammerspoon's, hosted in the app's launcher as it is now, and is not
+  ported. The plan marks it skipped rather than open, so it is never taken for a step left behind.
+- **VPN's design:** `docs/DESIGN-APP-VPN.md`. Nothing is dropped. The order, the provider choice and
+  the per-backend target move out of `hs.settings` into `~/.olm/data/vpn/`. The CLIs run with
+  arguments and a five second limit. The list keeps no background watch, so the flip needs no
+  stand-aside.
+- **7.3a, the pure half:** moved into `plugins/vpn/model.lua`, which the plugin's files call.
+  - 123 cases are recorded over text shaped like each CLI's, with every host invented.
+  - The dry gate replays them and `app/Plugins/Vpn/Model.swift` passes them in `olm-fixtures`.
+  - The live list reads as before, a waiting row and then the places.
+
+Rejected: porting the Lua patterns to Swift regular expressions. Lua's `.-` and its greedy classes
+backtrack in their own order, and a regex engine's answer differs on the edges the fixture holds,
+such as the Location value crossing a line break. So each pattern is a small byte reader that gives
+Lua's match.

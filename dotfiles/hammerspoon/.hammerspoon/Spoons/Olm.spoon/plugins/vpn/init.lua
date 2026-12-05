@@ -71,6 +71,8 @@ end
 
 local engine = load("engine.lua")
 local contract = load("contract.lua")
+-- The pure half, the rows, the labels and the target's rungs, shared with Olm.app's port, step 7.3a.
+local model = load("model.lua")
 
 --------------------------------------------------------------------------------
 -- The backends (composition)
@@ -220,13 +222,16 @@ end
 -- is something to match it against, which is why the list leg asks again when it arrives.
 local function recentTarget()
   if not cfg.recency or #cache == 0 then return nil end
-  local best, bestRank
+  -- The loaded places this tool remembers, most recent first, the order model.recentTarget reads.
+  local ranked = {}
   for _, loc in ipairs(cache) do
     local rank = cfg.recency.rankOf(loc.id)
-    if rank and (not bestRank or rank < bestRank) then best, bestRank = loc, rank end
+    if rank then ranked[#ranked + 1] = { id = loc.id, rank = rank } end
   end
-  if not best then return nil end
-  return { countryCode = best.countryCode, cityCode = best.cityCode, label = best.label }
+  table.sort(ranked, function(a, b) return a.rank < b.rank end)
+  local order = {}
+  for i, r in ipairs(ranked) do order[i] = r.id end
+  return model.recentTarget(cache, order)
 end
 
 -- Where a connect goes, from the three sources in order. A backend that publishes its own
@@ -240,116 +245,18 @@ end
 -- case left where the row cannot name one.
 local function targetFrom(read)
   if read then return read end
-  return storedTarget() or recentTarget()
+  return model.targetFrom(nil, storedTarget(), recentTarget())
 end
 
 --------------------------------------------------------------------------------
--- Status wording and location labels (command policy)
+-- Status wording, labels, flags and the action row
 --------------------------------------------------------------------------------
 
--- The status line is just the live state word with the provider in parentheses, so it
--- reads Connected, Connecting, Disconnecting, or Disconnected without the location, which
--- the action title carries instead. The provider name comes from the provider itself, the
--- one place that knows the backend, and is named directly in the not responding line since
--- there is no state to pair it with.
-local STATE_WORD = {
-  connected = "Connected",
-  connecting = "Connecting",
-  disconnecting = "Disconnecting",
-  disconnected = "Disconnected",
-}
-local function statusText(s)
-  local name = provider.name or "VPN"
-  if not s or s.state == "unavailable" then return name .. " is not responding" end
-  return (STATE_WORD[s.state] or tostring(s.state)) .. " (" .. name .. ")"
-end
-
--- The place the live tunnel exits, from the connected status, as a City, Country label
--- or the hostname when that is all there is. Nil when the status carries no location.
-local function connectedLabel(s)
-  if s.city and s.country then return s.city .. ", " .. s.country end
-  return s.hostname
-end
-
--- The target resolved to a human label, from three sources in that order. The loaded city
--- list first, since a live match is the freshest wording and a country only target resolves
--- there to the country name. Then a label the target carries, which a remembered one does,
--- since it was taken off the very row that was chosen. Then the codes as the provider gave
--- them, never upper cased or re spelled here, so the title is never blank. Nil only when there is no target at all.
---
--- The carried label is what makes this read properly before the city list has landed, which
--- is exactly when the action row is first drawn. Without it a backend whose cityCode is a
--- gateway host would spell that host into the title for the first moment of every open, so
--- the row would read as gibberish and then quietly correct itself.
-local function targetLabel(t)
-  if not t then return nil end
-  for _, loc in ipairs(cache) do
-    if loc.countryCode == t.countryCode and (not t.cityCode or loc.cityCode == t.cityCode) then
-      if t.cityCode then return loc.label end
-      return loc.country or t.label or t.countryCode
-    end
-  end
-  if t.label then return t.label end
-  -- Mullvad's published selection carries no label, so before the list lands the city code and
-  -- the country code are spelled together as given, which reads as the row will once it lands.
-  if t.cityCode then return t.cityCode .. ", " .. t.countryCode end
-  return t.countryCode
-end
-
---------------------------------------------------------------------------------
--- Row icons
---------------------------------------------------------------------------------
-
--- A country flag as an icon spec, built from the two letter country code as a pair of
--- regional indicator symbols. It is content derived from the location, so it is a table spec
--- of an emoji and never an icon key, and switching the icon set never changes which flag a
--- city wears. It has no sf entry by design, since a flag is content and an SF Symbol has none,
--- which is also why the dry gate's coverage report never counts it, it is not in a manifest.
-local function flagIcon(cc)
-  if not cc or #cc ~= 2 then return nil end
-  local base, a = 0x1F1E6, string.byte("a")
-  local c1, c2 = cc:sub(1, 1):byte() - a, cc:sub(2, 2):byte() - a
-  if c1 < 0 or c1 > 25 or c2 < 0 or c2 > 25 then return nil end
-  return { emoji = utf8.char(base + c1, base + c2) }
-end
-
---------------------------------------------------------------------------------
--- Row supplier (one flat list)
---------------------------------------------------------------------------------
-
--- The one row that toggles the tunnel. When up the title names where the tunnel is,
--- Disconnect from City, Country, and when down it names where a connect would go, Connect
--- to City, Country from the selected relay. The location falls off the title when it is
--- unknown, leaving a bare Connect or Disconnect. Connecting counts as up so the action
--- cancels it, and every other state, including a daemon that is not answering, offers
--- Connect. The status word plus provider sits in the subtitle. Shown only on the
--- unfiltered list, so a typed filter targets the cities below and Return connects to the
--- top match rather than toggling the tunnel.
-local function actionRow()
-  local up = current.state == "connected" or current.state == "connecting"
-  if up then
-    local where = connectedLabel(current)
-    return {
-      title = where and ("Disconnect from " .. where) or "Disconnect",
-      subTitle = statusText(current),
-      icon = "disconnect",
-      item = { id = "disconnect" },
-    }
-  end
-  -- The connect row carries the target it just named, so the place in the title and the place
-  -- the action goes are one value rather than two reads of it. A live status change redraws
-  -- this row anyway, so nothing goes stale, but reading the target a second time at the press
-  -- would leave a window, however small, where the row promised one place and delivered
-  -- another. Nil rides along as an absent field, which connect already reads as go wherever
-  -- this backend would go on its own.
-  local where = targetLabel(target)
-  return {
-    title = where and ("Connect to " .. where) or "Connect",
-    subTitle = statusText(current),
-    icon = "connect",
-    item = { id = "connect", target = target },
-  }
-end
+-- All of it is model.lua's, the pure half Olm.app's port is held to, step 7.3a. The status line is
+-- the state word and the backend, the action row's title names where the tunnel exits or where a
+-- connect would go, read from the loaded places first and then from the label a remembered target
+-- carries, so a gateway host is never spelled into the title before the list lands, and a city
+-- wears its country's flag, an emoji spec rather than an icon key, since a flag is content.
 
 --------------------------------------------------------------------------------
 -- The provider, a choice of the actions pane
@@ -367,76 +274,18 @@ end
 -- being able to see. It is answered disabled, so the panel draws it dimmed and choosing it does
 -- nothing, which means a person cannot switch to something that is not there.
 local function providerChoices()
-  local out = {}
+  local entries = {}
   for _, entry in ipairs(providers) do
-    local usable = entry.module.available()
-    local detail = "Not installed"
-    if entry.id == activeId then
-      detail = "In use"
-    elseif usable then
-      detail = "Installed"
-    end
-    out[#out + 1] = {
-      title = entry.module.name or entry.id,
-      subtitle = detail,
-      -- A usable provider names no icon, so the actions pane marks it with Olm's radio pair,
-      -- filled for the one in force and empty for the rest.
-      icon = (not usable) and "warn" or nil,
-      value = entry.id,
-      current = entry.id == activeId,
-      enabled = usable,
-    }
+    entries[#entries + 1] = { id = entry.id, name = entry.module.name, usable = entry.module.available() }
   end
-  return out
+  return model.providerChoices(entries, activeId)
 end
 
--- The single row shown when the active provider's CLI was not found. It names the missing
--- backend and what provides it, both read from the provider's install metadata, so the
--- panel explains the gap instead of opening empty and never names the concrete tool or the
--- platform.
---
--- This is the whole list and it is not a dead end, because the actions pane's Provider verb
--- applies to every row, this one included, so a person whose backend has gone missing can
--- always switch to one that is installed. Making that reachable is the reason this row is
--- allowed to stay a label rather than having to grow an action.
---
--- Disabled on purpose, so it reads as a label rather than an action. It deliberately does
--- not offer to install anything, because how a tool is obtained belongs to the layer above
--- this config, and a row here that copied an install command would put that answer in the
--- one layer that must not hold it. Naming the gap is this panel's whole job, and
--- src/check-dependencies.sh in the repository answers where the tool comes from.
-local function unavailableRow()
-  local info = provider.install or {}
-  local name = provider.name or "VPN"
-  return {
-    title = name .. " CLI not found",
-    subTitle = info.note or "The provider CLI is not installed",
-    icon = "warn",
-    enabled = false,
-    -- Pinned so the shared matcher never scores it against a typed query. It says why nothing
-    -- else is here, and ranking it away would leave the list reading No results instead.
-    pinned = true,
-    item = { id = "unavailable" },
-  }
-end
-
--- The row shown while the locations have not landed. The top level and the query scope both
--- show it, so a typed query reads as loading and never as No results for cities that are about
--- to arrive. Pinned for the same reason the unavailable row is, and disabled so it is a label.
-local function waitingRow()
-  return { title = "Reading the locations", subTitle = "One moment",
-           icon = "loading", enabled = false, pinned = true, item = { id = "waiting" } }
-end
-
--- The row shown in place of the waiting row when the last listing was refused. The waiting row
--- would be false then, since nothing is on its way, so this one names the provider and points at
--- the console where the entry and the gap are logged. Built the way the other label rows are,
--- disabled and pinned.
-local function refusedRow()
-  local name = provider.name or activeId or "VPN"
-  return { title = "The " .. name .. " list breaks the contract", subTitle = "See the console",
-           icon = "warn", enabled = false, pinned = true, item = { id = "refused" } }
-end
+-- The rows themselves are model.lua's. Without the CLI the whole list is one inert row naming the
+-- backend and what provides it, pinned, and never an install command, since how a tool is obtained
+-- belongs to the layer above. Provider in the actions pane applies to it, so it is not a dead end.
+-- While the places have not landed a waiting row stands under the action row, and a refused
+-- listing shows a row pointing at the console instead, since nothing is then on its way.
 
 -- The merged supplier. When the provider is unavailable the whole list is the one
 -- self explaining install row, pinned so it shows under any query. Otherwise the action
@@ -447,28 +296,8 @@ end
 -- row appears only when the field is empty, so a query never has to filter it out. Each
 -- city row carries its country flag as the icon.
 local function rows(query)
-  if not available then return { unavailableRow() } end
-  local out = {}
-  if (query or "") == "" then out[#out + 1] = actionRow() end
-  if refused then
-    out[#out + 1] = refusedRow()
-  elseif #cache == 0 then
-    out[#out + 1] = waitingRow()
-  end
-  for _, loc in ipairs(cache) do
-    -- The builder reads only the contract. The subtitle is the adapter's own detail, and
-    -- the search sees the label plus the adapter's declared terms as further names, so a
-    -- code spelled whole leads the list the way an emoji shortcode does.
-    out[#out + 1] = {
-      title = loc.label,
-      subTitle = loc.detail,
-      icon = flagIcon(loc.countryCode),
-      item = loc,
-      filterText = loc.label,
-      names = loc.terms,
-    }
-  end
-  return out
+  return model.rows({ available = available, query = query, current = current, target = target,
+    cache = cache, refused = refused, name = provider.name or activeId, note = (provider.install or {}).note })
 end
 
 --------------------------------------------------------------------------------

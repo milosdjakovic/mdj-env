@@ -776,6 +776,18 @@ local function runDisplayProfiles(case)
   return {}
 end
 
+-- vpn.model, the VPN plugin's pure half, recorded by test/vpn-record.lua, docs/DESIGN-APP-VPN.md,
+-- replayed through the same calls.
+local vpnModel = assert(loadfile(spoon .. "plugins/vpn/model.lua"))()
+local vpnCalls = assert(loadfile(here .. "vpn-calls.lua"))()
+local function runVpn(case)
+  local got = vpnCalls.answer(vpnModel, case.kind, plain(case.input))
+  if not near(got, plain(case.expect)) then
+    return { case.kind .. " " .. tostring(case.name) .. ", wanted " .. show(case.expect) .. ", got " .. show(got) }
+  end
+  return {}
+end
+
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
 local typedSources = assert(loadfile(here .. "typedrows-sources.lua"))()
@@ -857,6 +869,7 @@ local KINDS = {
   ["inputsources.model"] = runInputSources,
   ["textcase.model"] = runTextCase,
   ["displayprofiles.model"] = runDisplayProfiles,
+  ["vpn.model"] = runVpn,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,

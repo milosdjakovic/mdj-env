@@ -12,6 +12,16 @@ is absent, and the decisions behind supporting more than one, so the reasoning s
 though the code only shows the result. Update it whenever the provider contract, the
 switching behaviour, or the unavailable behaviour changes.
 
+## The pure half, shared with Olm.app
+
+`model.lua` holds everything that is a rule rather than a run: each backend's reading of its CLI's
+output, its connect arguments, the location contract, the status words, the labels, the flags, the
+target's rungs, the action row, the Provider choices and the rows. `init.lua`, `contract.lua` and
+both providers call it. Olm.app's `app/Plugins/Vpn/Model.swift` is held to it by
+`test/fixtures/vpn/model.json`, recorded by `test/vpn-record.lua`. A change to a rule goes into
+`model.lua`, the fixture is recorded again and every changed case is read, and the Swift follows,
+`docs/DESIGN-APP-VPN.md`.
+
 ## Adding a backend
 
 A new file in `providers/`, one line in `PROVIDER_FILES` in `init.lua`, one entry in

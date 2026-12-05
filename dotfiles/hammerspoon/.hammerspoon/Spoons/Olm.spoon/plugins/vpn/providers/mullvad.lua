@@ -26,6 +26,7 @@
 --- the relays, so a daemon that cannot even be launched reads the same as one that was never
 --- installed rather than as a fetch stuck open forever.
 
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "../model.lua"))()
 local M = {}
 
 -- The human name of this backend, so the control panel can label which provider it
@@ -72,16 +73,7 @@ end
 -- eleven split the read from the parse for exactly that reason.
 local function parseStatusOutput(out, ok)
   if not ok or not out or out == "" then return { state = "unavailable" } end
-  local data = hs.json.decode(out)
-  if not data then return { state = "unavailable" } end
-  local s = { state = data.state or "unknown" }
-  local loc = data.details and data.details.location
-  if loc then
-    s.country = loc.country
-    s.city = loc.city
-    s.hostname = loc.hostname
-  end
-  return s
+  return model.mullvadStatus(hs.json.decode(out))
 end
 
 -- Read the tunnel state now. A single fast call, so synchronous. Returns a plain
@@ -99,14 +91,8 @@ end
 -- country, or "any" when unset. Returns { countryCode, cityCode } with cityCode nil for a
 -- country only constraint, or nil when nothing is set.
 local function parseSelectedLocationOutput(out, ok)
-  if not ok or not out then return nil end
-  local rest = out:match("Location:%s*(.-)\n")
-  if not rest then return nil end
-  local city, country = rest:match("^city%s+(%S+),%s*(%a%a)")
-  if city and country then return { countryCode = country, cityCode = city } end
-  local c = rest:match("^country%s+(%a%a)")
-  if c then return { countryCode = c } end
-  return nil
+  if not ok then return nil end
+  return model.mullvadSelected(out)
 end
 
 function M.selectedLocation()
@@ -194,20 +180,23 @@ function M.disconnect(cb) runAsync({ "disconnect" }, cb) end
 -- answer to go wherever you would go on your own. That is the same command the target path
 -- ends with, so both branches share it rather than spelling the connect twice.
 function M.connect(target, cb)
-  local function connectNow() runAsync({ "connect" }, cb) end
-  if not (target and target.countryCode) then
-    connectNow()
-    return
-  end
-  local args = { "relay", "set", "location", target.countryCode }
-  if target.cityCode and target.cityCode ~= "" then args[#args + 1] = target.cityCode end
-  runAsync(args, function(ok, err)
-    if not ok then
-      if cb then cb(false, err) end
+  -- The model's steps, the location written first when there is a target, each run only once the one
+  -- before it succeeded, the last one answering cb.
+  local steps = model.mullvadConnect(target)
+  local function step(i)
+    if i == #steps then
+      runAsync(steps[i], cb)
       return
     end
-    connectNow()
-  end)
+    runAsync(steps[i], function(ok, err)
+      if not ok then
+        if cb then cb(false, err) end
+        return
+      end
+      step(i + 1)
+    end)
+  end
+  step(1)
 end
 
 -- Parse `mullvad relay list` into a flat list of city entries. Country lines sit at
@@ -215,28 +204,7 @@ end
 -- and host lines are indented two tabs and ignored. Each city becomes one searchable
 -- entry labelled City, Country.
 local function parseRelays(output)
-  local list, country, ccode = {}, nil, nil
-  for line in (output .. "\n"):gmatch("(.-)\n") do
-    if line:match("^\t\t") then
-      -- host line, ignore
-    elseif line:match("^\t") then
-      local city, code = line:match("^\t(.-)%s+%((%a%a%a)%)")
-      if city and country then
-        list[#list + 1] = {
-          id = ccode .. "/" .. code,
-          label = city .. ", " .. country,
-          country = country, countryCode = ccode,
-          city = city, cityCode = code,
-          detail = ccode .. " " .. code,
-          terms = { code, ccode },
-        }
-      end
-    else
-      local c, cc = line:match("^(.-)%s+%((%a%a)%)%s*$")
-      if c then country, ccode = c, cc end
-    end
-  end
-  return list
+  return model.mullvadRelays(output)
 end
 
 function M.listLocations(cb)

@@ -23,6 +23,7 @@ import EmojiPlugin
 import InputSourcesPlugin
 import TextCasePlugin
 import DisplayProfilesPlugin
+import VpnPlugin
 import SystemSettingsPlugin
 import OlmLauncher
 import OlmConfig
@@ -1415,6 +1416,133 @@ func runTextCase(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+/// The VPN plugin's pure half, docs/DESIGN-APP-VPN.md, the twin of test/vpn-calls.lua. Each answer is
+/// turned back into the shape the Lua answers, wrapped as { value } or { none: true }, and compared by
+/// its JSON bytes.
+func runVpn(_ file: String, _ doc: [String: Any]) {
+  func str(_ v: Any?) -> String? { v as? String }
+  func target(_ v: Any?) -> VPTarget? {
+    guard let d = v as? [String: Any] else { return nil }
+    return VPTarget(countryCode: str(d["countryCode"]), cityCode: str(d["cityCode"]), label: str(d["label"]))
+  }
+  func status(_ v: Any?) -> VPStatus? {
+    guard let d = v as? [String: Any] else { return nil }
+    return VPStatus(state: str(d["state"]) ?? "?", country: str(d["country"]), city: str(d["city"]), hostname: str(d["hostname"]))
+  }
+  func location(_ d: [String: Any]) -> VPLocation {
+    VPLocation(id: str(d["id"]) ?? "", label: str(d["label"]) ?? "", country: str(d["country"]),
+               countryCode: str(d["countryCode"]) ?? "", city: str(d["city"]), cityCode: str(d["cityCode"]) ?? "",
+               detail: str(d["detail"]) ?? "", terms: (d["terms"] as? [String]) ?? [])
+  }
+  func cache(_ v: Any?) -> [VPLocation] { ((v as? [Any]) ?? []).compactMap { $0 as? [String: Any] }.map(location) }
+  func targetAny(_ t: VPTarget) -> [String: Any] {
+    var d: [String: Any] = [:]
+    if let v = t.countryCode { d["countryCode"] = v }
+    if let v = t.cityCode { d["cityCode"] = v }
+    if let v = t.label { d["label"] = v }
+    return d
+  }
+  func statusAny(_ s: VPStatus) -> [String: Any] {
+    var d: [String: Any] = ["state": s.state]
+    if let v = s.country { d["country"] = v }
+    if let v = s.city { d["city"] = v }
+    if let v = s.hostname { d["hostname"] = v }
+    return d
+  }
+  func rowAny(_ r: VPRow) -> [String: Any] {
+    var d: [String: Any] = ["title": r.title, "subTitle": r.subtitle]
+    switch r.icon {
+    case .key(let k): d["icon"] = k
+    case .emoji(let e): d["icon"] = ["emoji": e]
+    case .none: break
+    }
+    switch r.item {
+    case .connect(let t):
+      var i: [String: Any] = ["id": "connect"]
+      if let t { i["target"] = targetAny(t) }
+      d["item"] = i
+    case .disconnect: d["item"] = ["id": "disconnect"]
+    case .unavailable: d["item"] = ["id": "unavailable"]
+    case .waiting: d["item"] = ["id": "waiting"]
+    case .refused: d["item"] = ["id": "refused"]
+    case .location(let l):
+      d["item"] = VPModel.foundation(l)
+      d["filterText"] = l.label
+    }
+    if r.inert { d["enabled"] = false }
+    if r.pinned { d["pinned"] = true }
+    if let names = r.names { d["names"] = names }
+    return d
+  }
+  func wrap(_ v: Any?) -> [String: Any] { v.map { ["value": $0] } ?? ["none": true] }
+  func bytes(_ v: Any?) -> Data? {
+    guard let v else { return nil }
+    return try? JSONSerialization.data(withJSONObject: ["v": v], options: [.sortedKeys, .fragmentsAllowed])
+  }
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    let i = c["input"] as? [String: Any] ?? [:]
+    let got: [String: Any]
+    switch kind {
+    case "mullvadStatus": got = wrap(statusAny(VPModel.mullvadStatus(i["data"])))
+    case "mullvadSelected": got = wrap(VPModel.mullvadSelected(str(i["out"])).map(targetAny))
+    case "mullvadRelays": got = wrap(VPModel.mullvadRelays(str(i["out"])).map(VPModel.foundation))
+    case "mullvadConnect": got = wrap(VPModel.mullvadConnect(target(i["target"])))
+    case "ivpnStatus":
+      var byHost: [String: VPPlace] = [:]
+      for (host, v) in (i["byHost"] as? [String: Any]) ?? [:] {
+        let d = v as? [String: Any] ?? [:]
+        byHost[host] = VPPlace(city: str(d["city"]), country: str(d["country"]))
+      }
+      got = wrap(statusAny(VPModel.ivpnStatus(str(i["out"]), ok: i["ok"] as? Bool ?? false, byHost: byHost)))
+    case "ivpnFailure": got = wrap(VPModel.ivpnFailure(str(i["out"])))
+    case "ivpnServers": got = wrap(VPModel.ivpnServers(str(i["out"])).map(VPModel.foundation))
+    case "ivpnConnect": got = wrap(VPModel.ivpnConnect(target(i["target"])))
+    case "validateLocations":
+      let r = VPModel.validateLocations(i["list"])
+      var d: [String: Any] = ["ok": r.ok]
+      if let v = r.index { d["index"] = v }
+      if let v = r.gap { d["gap"] = v }
+      got = wrap(d)
+    case "statusText": got = wrap(VPModel.statusText(str(i["name"]), status(i["status"])))
+    case "connectedLabel": got = wrap(status(i["status"]).flatMap(VPModel.connectedLabel))
+    case "targetLabel": got = wrap(VPModel.targetLabel(target(i["target"]), cache(i["cache"])))
+    case "flag": got = wrap(VPModel.flag(str(i["cc"])))
+    case "recentTarget": got = wrap(VPModel.recentTarget(cache(i["cache"]), order: i["order"] as? [String]).map(targetAny))
+    case "targetFrom":
+      got = wrap(VPModel.targetFrom(read: target(i["read"]), stored: target(i["stored"]), recent: target(i["recent"])).map(targetAny))
+    case "actionRow":
+      got = wrap(rowAny(VPModel.actionRow(status(i["current"]), target: target(i["target"]), cache: cache(i["cache"]),
+                                          name: str(i["name"]))))
+    case "providerChoices":
+      let entries = ((i["entries"] as? [Any]) ?? []).compactMap { $0 as? [String: Any] }.map {
+        VPEntry(id: str($0["id"]) ?? "", name: str($0["name"]), usable: $0["usable"] as? Bool ?? false)
+      }
+      got = wrap(VPModel.providerChoices(entries, activeId: str(i["activeId"])).map { ch -> [String: Any] in
+        var d: [String: Any] = ["title": ch.title, "subtitle": ch.subtitle, "value": ch.value, "current": ch.current,
+          "enabled": ch.enabled]
+        if ch.warn { d["icon"] = "warn" }
+        return d
+      })
+    case "unavailableRow": got = wrap(rowAny(VPModel.unavailableRow(str(i["name"]), note: str(i["note"]))))
+    case "waitingRow": got = wrap(rowAny(VPModel.waitingRow))
+    case "refusedRow": got = wrap(rowAny(VPModel.refusedRow(str(i["name"]))))
+    case "rows":
+      let v = VPView(available: i["available"] as? Bool ?? false, query: str(i["query"]) ?? "", current: status(i["current"]),
+                     target: target(i["target"]), cache: cache(i["cache"]), refused: i["refused"] as? Bool ?? false,
+                     name: str(i["name"]), note: str(i["note"]))
+      got = wrap(VPModel.rows(v).map(rowAny))
+    default:
+      skippedKinds.insert("vpn " + kind)
+      continue
+    }
+    if let g = bytes(got), g == bytes(c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(got))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
 /// Display Profiles' pure half, docs/DESIGN-APP-DISPLAY-PROFILES.md, the twin of
 /// test/displayprofiles-calls.lua. Answers are wrapped as the Lua wraps them, { value } or
 /// { none: true }, and compared by their JSON bytes.
@@ -1514,6 +1642,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "inputsources.model": runInputSources,
   "textcase.model": runTextCase,
   "displayprofiles.model": runDisplayProfiles,
+  "vpn.model": runVpn,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,

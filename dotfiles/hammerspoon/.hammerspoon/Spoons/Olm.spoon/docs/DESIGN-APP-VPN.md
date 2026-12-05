@@ -1,0 +1,118 @@
+# VPN in Olm.app
+
+Step 7.3 of `docs/PLAN-STANDALONE.md`: `plugins/vpn` ported into Olm.app as a core plugin. Claude
+took it up on 2026-12-05 after 7.1. Milos skipped Tmux sessions on purpose, so VPN is the next
+plugin of stage 7. The number 7.3 keeps the plugin's place in the stage's list.
+
+Today the list is Hammerspoon's, hosted in the app's launcher over the bridge. After the flip the
+list, its typed words and the CLI runs belong to the app. Hammerspoon's side stays as it is for a
+machine without Olm.app.
+
+## What it keeps from the Lua plugin
+
+Nothing is dropped, following the plan's rule that no flip loses a feature.
+
+**The list:**
+- With an empty field, an action row leads.
+  - While the tunnel is up or coming up, it is Disconnect from the place it exits, or a bare
+    Disconnect when the place is not known.
+  - Otherwise it is Connect to the place a connect would go, or a bare Connect when nothing names
+    one.
+  - Its subtitle is the state and the backend, Connected (Mullvad), or that the backend is not
+    responding.
+- Then every location of the active backend, most recently chosen first, each with its flag and
+  the backend's own subtitle. A location is found by its label and by the codes the backend
+  declares as its terms.
+- While the locations are being read, a waiting row stands under the action row. A listing that
+  breaks the location contract is refused whole and a row says so, the console naming the entry.
+- Without the backend's CLI, the list is one inert row naming what is missing and the app that
+  provides it.
+
+**Choosing:**
+- The action row connects to the target it names, or disconnects.
+- A location lifts itself to the front of the order, is remembered as this backend's target, and
+  is connected to.
+
+**Where a connect goes**, three rungs in order:
+1. The backend's own published selection, Mullvad's `relay get`.
+2. The place this tool last connected to on this backend.
+3. The first place of the order the loaded locations hold.
+
+**Provider**, a verb of the actions pane with choices:
+- Each backend is listed as In use, Installed or Not installed, and one not installed is inert.
+- Switching starts a new generation, so an answer from the backend left behind is never written
+  under the new one.
+- The choice is remembered by the provider's file stem. A fallback is never written back.
+
+**The launcher:** the typed words `v` and `vpn`, and the launcher row, open the list.
+
+**The backends:**
+- **Mullvad:** `status -j` read as JSON, `relay get` for the selection, `relay list` for the
+  locations, and a connect that first sets the location.
+- **IVPN:** `status` read for its state word and the unlabelled gateway line, `servers` for the
+  WireGuard locations, and `connect -l`, `-cc` or `-last`. The failure sentences its CLI prints
+  with a zero exit are read as failures.
+
+## Where the state lives
+
+The Lua plugin keeps three things in `hs.settings`, which Olm.app must not read, the rule set on
+2026-11-10. Each moves into `~/.olm/data/vpn/`, read and written by both sides, as the emoji memory
+and the input sources order moved:
+- **The order of places:** `recency.json`, through `needs.lib.recency`'s `file = true`, the shared
+  lib's own move.
+- **The provider choice and the last target per backend:** `state.json`, a map holding `provider`,
+  a file stem, and `targets`, keyed by file stem, each `{ countryCode, cityCode, label }`.
+  - It is read again when the file's time, size or inode moves, the emoji memory's rule.
+  - The settings fill a missing file once and are left in place, so the way back loses nothing.
+  - A file that will not read is moved aside under a stamped name, never written over.
+
+## Running the CLIs
+
+The app runs each CLI with arguments, never a shell, off the main thread, with a time limit of five
+seconds, the Lua's `FETCH_TIMEOUT`. The output is read as it streams, as `DPDisplays.run` does.
+The paths are Homebrew's and the system's, found where Hammerspoon's resolver finds them. Mullvad's
+CLI is in `/usr/local/bin` on this Mac.
+
+A blocking `hs.execute` the Lua still has, in `status()` and `selectedLocation()` after a connect,
+is not carried. The app reads both asynchronously.
+
+## One side at a time
+
+The list has no background watch. Each connect or disconnect reads the status again, and an open
+reads all three answers. So only the list and its words move. Nothing has to stand aside, and the
+flip is `serves` alone, as Text Case's was.
+
+## Build order
+
+1. **7.3a, the pure half.**
+   - Move the parsers of both backends, the rows, the action row, the provider choices, the
+     target's rungs and label, and the location check into `plugins/vpn/model.lua`, which
+     `init.lua` and the providers call.
+   - `test/vpn-record.lua` records it into `test/fixtures/vpn/model.json`, which the dry gate
+     replays and `app/Plugins/Vpn/Model.swift` passes under `olm-fixtures`.
+   - The fixture's text is shaped like each CLI's output, with invented hosts and no address.
+2. **7.3b, the state in files.** `recency.json` and `state.json` under `~/.olm/data/vpn`, filled
+   once from the settings.
+3. **7.3c, the list in the app.**
+   - `Vpn.swift` under `olm://vpn`: the rows, the choices, Provider, and the CLIs run with
+     arguments.
+   - The status and the locations land through `rowsLanded`, so the list shows the waiting row
+     and then the places.
+   - It is driven in `olm-fixtures` over a stand-in CLI.
+4. **7.3d, the flip.** `vpn` joins `serves` and the app's natives. Then Milos's trial: connect to a
+   place, disconnect, and switch the provider.
+
+## As built
+
+**7.3a, 2026-12-05.**
+- `plugins/vpn/model.lua` holds the pure half. `init.lua`, `contract.lua` and both providers call it,
+  so no rule is written twice. The providers keep the runs and the async plumbing, and `init.lua`
+  keeps the state and the generation.
+- Mullvad's connect is a list of argument lists run in order, each only once the one before it
+  succeeded, which is how the app will run it too.
+- The recency rung is handed the loaded places' ids newest first, the order the shared recency
+  service ranks them in, so the model reads no store.
+- `test/vpn-calls.lua` is the one place a case calls the model, shared by the recorder and the
+  replay. `olm-fixtures`' `runVpn` is its Swift twin and turns each answer back into the Lua's shape.
+- The Swift port reads on bytes with Lua's classes. Each pattern is ported to the match Lua's
+  backtracking gives, including the Location line whose spaces cross a line break.
