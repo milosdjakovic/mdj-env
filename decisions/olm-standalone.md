@@ -2952,3 +2952,5 @@ so an early look finds it still wider than the pane. The check compared it with 
 and passed only when the close had already gone far enough. It now compares the mask with where the
 close started it, the pane still shown, over a one second close, and waits for the hide by
 condition. Six runs alone and two full dry gates passed.
+
+Corrected 2026-12-05 19:53: the entry above was written at 19:52, not 19:05 as its heading says.
