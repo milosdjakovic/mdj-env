@@ -23,7 +23,11 @@ object model.
 `init.lua` is the composition root and names no policy beyond the merge. `engine.lua` is the
 mechanism, it watches, matches, and applies, and knows nothing about machines, a catalog, a
 store, or the chooser. `store.lua` persists the captured profiles. `chooser.lua` is pure
-command policy over an injected `api`. The `api` `init.lua` builds is the one seam that joins
+command policy over an injected `api`. `model.lua` is the pure half the three call: the command and
+list parsing, the match, the arguments the app runs displayplacer with, the name check and the rows of
+every level. Olm.app's port is held to it by `test/fixtures/displayprofiles/model.json`, so a change
+there is recorded again with `test/displayprofiles-record.lua`, `docs/DESIGN-APP-DISPLAY-PROFILES.md`.
+The `api` `init.lua` builds is the one seam that joins
 the engine and the store, so the chooser never touches either directly. Adding a backend or a
 screen is a change in one file, not a rewrite across three.
 
@@ -73,7 +77,7 @@ version had that extra layer and it earned nothing.
 
 ## Storage, git tracked JSON merged with curated Lua
 
-Captured profiles live in `config/display-profiles.json`, keyed by `LocalHostName` exactly
+Captured profiles live in `config/displayProfiles.json`, the `storePath` the root names for the plugin, keyed by `LocalHostName` exactly
 like `displays.toml`, read and written only through `store.lua`. The curated
 `displays.toml` stays the hand maintained reference, read only from the tool. The
 composition root merges the two into one list, curated first, each entry carrying whether it
@@ -93,7 +97,7 @@ yet either.
 
 The JSON lives inside the watched `~/.hammerspoon` tree, so a write would trip the pathwatcher
 and restart Hammerspoon mid capture. The main root's pathwatcher callback therefore skips a
-reload when the only changed file is `display-profiles.json`, and the chooser rebuilds the
+reload when the only changed file is the store, and the chooser rebuilds the
 engine in memory after every write, so a capture, rename, or delete is live at once with no
 reload. A change to that file matched with any other file still reloads. A consequence is that
 a git pull bringing new captured profiles is not picked up until the next reload, which is

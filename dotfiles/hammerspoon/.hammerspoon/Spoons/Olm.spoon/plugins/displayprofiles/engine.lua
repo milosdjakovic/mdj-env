@@ -37,29 +37,8 @@ E._lastApplied = nil  -- signature of the last profile applied, the loop guard
 E._onChange = nil     -- injected, called after a settled screen change so a view can redraw
 E._attachedCache = nil -- cached { ids, count } from displayplacer, cleared on a screen change
 
--- Collect the id tokens a displayplacer command names, as a set plus a count. Each screen
--- spec is `id:<token> ...`, and the token runs to the next space, so origin values with
--- parentheses do not interfere.
-local function commandIds(command)
-  local set, count = {}, 0
-  for id in command:gmatch("id:(%S+)") do
-    if not set[id] then
-      set[id] = true
-      count = count + 1
-    end
-  end
-  return set, count
-end
-
--- A stable signature for a profile, its sorted ids joined, used only to tell whether the
--- same profile was just applied.
-local function signatureOf(idSet)
-  local list = {}
-  for id in pairs(idSet) do list[#list + 1] = id end
-  table.sort(list)
-  return table.concat(list, "+")
-end
-E.signatureOf = signatureOf
+-- The pure half, the parsing and the match, shared with Olm.app's port, model.lua beside this file.
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "model.lua"))()
 
 --- E:configure(opts)
 --- opts.profiles    ordered list of { name, command }, the layouts for this machine,
@@ -78,21 +57,11 @@ function E:configure(opts)
   self._binary = opts.binary
   self._settleDelay = opts.settleDelay or 1.5
   if opts.onChange ~= nil then self._onChange = opts.onChange end
-  self._profiles = {}
-  for _, p in ipairs(opts.profiles or {}) do
-    local ids, count = commandIds(p.command or "")
-    if count == 0 then
-      log.w("profile '" .. tostring(p.name) .. "' names no id, ignored")
-    else
-      self._profiles[#self._profiles + 1] = {
-        name = p.name or "?",
-        command = p.command,
-        ids = ids,
-        count = count,
-        signature = signatureOf(ids),
-      }
-    end
+  local prepared, ignored = model.prepare(opts.profiles)
+  for _, name in ipairs(ignored) do
+    log.w("profile '" .. name .. "' names no id, ignored")
   end
+  self._profiles = prepared
   return self
 end
 
@@ -105,41 +74,20 @@ function E:_list()
 end
 
 -- Read the displays attached right now, cached until the next screen change. Returns the
--- union of persistent and serial ids as a set, plus the screen count. Both id types go in
+-- union of persistent and serial ids as a sorted list, plus the screen count. Both id types go in
 -- the set so a profile written with either kind matches.
 function E:_attached()
-  if self._attachedCache then
-    return self._attachedCache.ids, self._attachedCache.count
+  if not self._attachedCache then
+    self._attachedCache = model.attached(self:_list())
   end
-  local out = self:_list()
-  local ids, count = {}, 0
-  for id in out:gmatch("Persistent screen id: (%S+)") do
-    ids[id] = true
-    count = count + 1
-  end
-  for id in out:gmatch("Serial screen id: (%S+)") do
-    ids[id] = true
-  end
-  self._attachedCache = { ids = ids, count = count }
-  return ids, count
+  return self._attachedCache.ids, self._attachedCache.count
 end
 
 -- The first profile whose screen count equals the attached count and all of whose ids are
 -- attached, or nil.
 function E:_match(attachedIds, attachedCount)
-  for _, p in ipairs(self._profiles) do
-    if p.count == attachedCount then
-      local all = true
-      for id in pairs(p.ids) do
-        if not attachedIds[id] then
-          all = false
-          break
-        end
-      end
-      if all then return p end
-    end
-  end
-  return nil
+  local i = model.match(self._profiles, attachedIds, attachedCount)
+  return i and self._profiles[i] or nil
 end
 
 --- E:reconcile(force)
@@ -153,7 +101,7 @@ function E:reconcile(force)
   local p = self:_match(attachedIds, attachedCount)
   if not p then
     log.w("no profile for " .. attachedCount
-      .. " screens (" .. signatureOf(attachedIds) .. ")")
+      .. " screens (" .. model.signature(attachedIds) .. ")")
     return self
   end
   if not force and self._lastApplied == p.signature then
@@ -196,7 +144,7 @@ end
 --- profile, or nil when displayplacer prints none. This is the read half of the old capture
 --- helper, now returning the string so the command policy decides what to do with it.
 function E:currentCommand()
-  return self:_list():match("\n(displayplacer [^\n]+)%s*$")
+  return model.currentCommand(self:_list())
 end
 
 --- E:capture(toClipboard)
@@ -222,22 +170,7 @@ end
 --- main }, where main is the screen at origin (0,0), which is how these commands place the
 --- primary display. Returns an empty list for a command it cannot read.
 function E:parseDisplays(command)
-  local out = {}
-  if not command then return out end
-  for spec in command:gmatch('"([^"]+)"') do
-    local id = spec:match("id:(%S+)")
-    if id then
-      local origin = spec:match("origin:%(([^)]+)%)") or ""
-      out[#out + 1] = {
-        id = id,
-        res = spec:match("res:(%S+)"),
-        hz = spec:match("hz:(%S+)"),
-        origin = origin,
-        main = origin == "0,0",
-      }
-    end
-  end
-  return out
+  return model.parseDisplays(command)
 end
 
 --- E:start()

@@ -22,6 +22,7 @@ import ClipboardPlugin
 import EmojiPlugin
 import InputSourcesPlugin
 import TextCasePlugin
+import DisplayProfilesPlugin
 import SystemSettingsPlugin
 import OlmLauncher
 import OlmConfig
@@ -1414,6 +1415,91 @@ func runTextCase(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+/// Display Profiles' pure half, docs/DESIGN-APP-DISPLAY-PROFILES.md, the twin of
+/// test/displayprofiles-calls.lua. Answers are wrapped as the Lua wraps them, { value } or
+/// { none: true }, and compared by their JSON bytes.
+func runDisplayProfiles(_ file: String, _ doc: [String: Any]) {
+  func profiles(_ v: Any?) -> [DPProfile] {
+    ((v as? [Any]) ?? []).compactMap { $0 as? [String: Any] }.map {
+      DPProfile(name: $0["name"] as? String ?? "?", command: $0["command"] as? String ?? "",
+                editable: $0["editable"] as? Bool ?? false)
+    }
+  }
+  func itemAny(_ i: DPItem) -> [String: Any] {
+    switch i {
+    case .back: return ["nav": true, "to": "back"]
+    case .capture: return ["nav": true, "to": "capture"]
+    case .profile(let name): return ["nav": true, "to": "profile", "name": name]
+    case .noop: return ["noop": true]
+    case .saveRename(let name, let newName): return ["act": "saveRename", "name": name, "newName": newName]
+    case .captureAs(let newName): return ["act": "capture", "newName": newName]
+    }
+  }
+  func rowAny(_ r: DPRow) -> [String: Any] {
+    var d: [String: Any] = ["title": r.title, "subTitle": r.subtitle, "icon": r.icon, "item": itemAny(r.item),
+      "enabled": r.enabled, "filterText": r.title]
+    if r.pinned { d["pinned"] = true }
+    if r.chosen { d["chosen"] = true }
+    return d
+  }
+  func displayAny(_ d: DPDisplay) -> [String: Any] {
+    var o: [String: Any] = ["id": d.id, "origin": d.origin, "main": d.main]
+    if let res = d.res { o["res"] = res }
+    if let hz = d.hz { o["hz"] = hz }
+    return o
+  }
+  func wrap(_ v: Any?) -> [String: Any] { v.map { ["value": $0] } ?? ["none": true] }
+  func bytes(_ v: Any?) -> Data? {
+    guard let v else { return nil }
+    return try? JSONSerialization.data(withJSONObject: ["v": v], options: [.sortedKeys, .fragmentsAllowed])
+  }
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    let i = c["input"] as? [String: Any] ?? [:]
+    let got: [String: Any]
+    switch kind {
+    case "commandIds": got = wrap(DPModel.commandIds(i["command"] as? String))
+    case "parseDisplays": got = wrap(DPModel.parseDisplays(i["command"] as? String).map(displayAny))
+    case "args": got = wrap(DPModel.args(i["command"] as? String))
+    case "signature": got = wrap(DPModel.signature(i["ids"] as? [String] ?? []))
+    case "attached":
+      let a = DPModel.attached(i["output"] as? String)
+      got = wrap(["ids": a.ids, "count": a.count] as [String: Any])
+    case "currentCommand": got = wrap(DPModel.currentCommand(i["output"] as? String))
+    case "prepare":
+      let p = DPModel.prepare(profiles(i["profiles"]))
+      got = wrap(["prepared": p.prepared.map {
+        ["name": $0.name, "command": $0.command, "ids": $0.ids, "count": $0.count, "signature": $0.signature] as [String: Any]
+      }, "ignored": p.ignored] as [String: Any])
+    case "match":
+      // Lua counts from one.
+      let index = DPModel.match(DPModel.prepare(profiles(i["profiles"])).prepared, ids: i["ids"] as? [String] ?? [],
+                                count: i["count"] as? Int ?? 0)
+      got = wrap(index.map { $0 + 1 })
+    case "checkName":
+      got = wrap(DPModel.checkName(i["newName"] as? String, names: i["names"] as? [String] ?? [],
+                                   oldName: i["oldName"] as? String))
+    case "trim": got = wrap(DPModel.trim(i["text"] as? String))
+    case "topRows": got = wrap(DPModel.topRows(profiles(i["profiles"]), active: i["active"] as? String).map(rowAny))
+    case "displaysRows":
+      got = wrap(DPModel.displaysRows(profiles(i["profile"].map { [$0] }).first).map(rowAny))
+    case "renameRows":
+      got = wrap(DPModel.renameRows(name: i["name"] as? String ?? "", query: i["query"] as? String ?? "",
+                                    profiles: profiles(i["profiles"])).map(rowAny))
+    case "captureRows":
+      got = wrap(DPModel.captureRows(query: i["query"] as? String ?? "", profiles: profiles(i["profiles"])).map(rowAny))
+    case "backRow": got = wrap(rowAny(DPModel.backRow))
+    default:
+      skippedKinds.insert("displayprofiles " + kind)
+      continue
+    }
+    if let g = bytes(got), g == bytes(c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(got))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
 let runners: [String: (String, [String: Any]) -> Void] = [
   "calls": runCalls,
   "windowsize.rows": runWindowSize,
@@ -1427,6 +1513,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "emoji.model": runEmoji,
   "inputsources.model": runInputSources,
   "textcase.model": runTextCase,
+  "displayprofiles.model": runDisplayProfiles,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,

@@ -764,6 +764,18 @@ local function runTextCase(case)
   return {}
 end
 
+-- displayprofiles.model, Display Profiles' pure half, recorded by test/displayprofiles-record.lua,
+-- docs/DESIGN-APP-DISPLAY-PROFILES.md, replayed through the same calls.
+local dpModel = assert(loadfile(spoon .. "plugins/displayprofiles/model.lua"))()
+local dpCalls = assert(loadfile(here .. "displayprofiles-calls.lua"))()
+local function runDisplayProfiles(case)
+  local got = dpCalls.answer(dpModel, case.kind, plain(case.input))
+  if not near(got, plain(case.expect)) then
+    return { case.kind .. " " .. tostring(case.name) .. ", wanted " .. show(case.expect) .. ", got " .. show(got) }
+  end
+  return {}
+end
+
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
 local typedSources = assert(loadfile(here .. "typedrows-sources.lua"))()
@@ -844,6 +856,7 @@ local KINDS = {
   ["emoji.model"] = runEmoji,
   ["inputsources.model"] = runInputSources,
   ["textcase.model"] = runTextCase,
+  ["displayprofiles.model"] = runDisplayProfiles,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,

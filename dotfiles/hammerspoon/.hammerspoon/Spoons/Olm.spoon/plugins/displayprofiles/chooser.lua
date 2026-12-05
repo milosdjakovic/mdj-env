@@ -42,63 +42,13 @@ local cfg = {}        -- injected across two calls: api from the spoon, view dep
 
 
 --------------------------------------------------------------------------------
--- Small row builders
+-- The rows of every level, the pure half shared with Olm.app's port, model.lua
 --------------------------------------------------------------------------------
 
--- Every row searches its title alone. A subtitle here is a status or a sentence about what the
--- row does, "Active, 2 displays", and searched it would let active or displays match rows that
--- are not named so, so filterText is the title, the vocabulary in lib/chooser/rank.lua.
-local function row(title, subTitle, icon, item, enabled, pinned)
-  return { title = title, subTitle = subTitle, icon = icon, item = item, enabled = enabled,
-    filterText = title, pinned = pinned }
-end
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "model.lua"))()
 
--- Back is pinned, so on a level that searches it is never scored or dropped, and under a typed
--- query it trails the matches so Enter takes the best one. Where a level keeps matcher false the
--- flag changes nothing.
-local function backRow()
-  return row("Back", "", "back", { nav = true, to = "back" }, true, true)
-end
-
--- A profile's display count, read from its command, for the list subtitles.
-local function displayCount(p)
-  return #cfg.api.displays(p.command)
-end
-
-local function trim(s)
-  return (s or ""):gsub("^%s+", ""):gsub("%s+$", "")
-end
-
---------------------------------------------------------------------------------
--- Per screen row suppliers
---------------------------------------------------------------------------------
-
--- Top level, the profile list. The active profile is marked, and a capture row appears only
--- when the current arrangement matches no profile, which is the tool's notion of add new. It
--- is pinned, so no query drops it, and it leads the resting list and trails the matches once
--- something is typed, so Enter on a typed name opens that profile. The shared search filters
--- and ranks the profiles by name, so this supplier returns every one.
-local function topRows()
-  local out = {}
-  local active = cfg.api.active()
-  if not active then
-    out[#out + 1] = row("Capture current arrangement", "The displays attached now match no profile",
-      "capture", { nav = true, to = "capture" }, true, true)
-  end
-  for _, p in ipairs(cfg.api.list()) do
-    local isActive = p.name == active
-    local n = displayCount(p)
-    local sub = (isActive and "In use, " or "") .. n .. (n == 1 and " display" or " displays")
-    local r = row(p.name, sub, "profile", { nav = true, to = "profile", name = p.name }, true)
-    -- The profile in force wears Olm's filled ring, the others keep the profile picture.
-    r.chosen = isActive or nil
-    out[#out + 1] = r
-  end
-  return out
-end
-
--- Find a merged profile by name, so a menu frame can read its command and editability from
--- the live list rather than carrying a stale copy.
+-- Find a merged profile by name, so a level reads its command and editability from the live list
+-- rather than carrying a stale copy.
 local function profileByName(name)
   for _, p in ipairs(cfg.api.list()) do
     if p.name == name then return p end
@@ -106,53 +56,26 @@ local function profileByName(name)
   return nil
 end
 
--- The displays of one profile, opened by the Displays verb of the actions pane. Back leads, then
--- one read only row per monitor with resolution, id, refresh, and origin, the main display marked.
--- The monitor rows are disabled, so a stray Return on one stays put.
-local function displaysRows(name)
-  local p = profileByName(name)
-  if not p then return { backRow(), row("Profile is gone", "It may have been removed", "warn", { noop = true }, false, true) } end
-  local out = { backRow() }
-  for _, d in ipairs(cfg.api.displays(p.command)) do
-    local title = (d.res or "?") .. (d.main and "   (main)" or "")
-    local sub = "id " .. d.id .. (d.hz and (", " .. d.hz .. "hz") or "") .. ", origin (" .. d.origin .. ")"
-    out[#out + 1] = row(title, sub, "displays", { noop = true }, false)
-  end
-  return out
+-- The top level, the profile list, the one in force marked and a pinned capture row when none is.
+-- The shared search filters and ranks the profiles by name, so this returns every one.
+local function topRows()
+  return model.topRows(cfg.api.list(), cfg.api.active())
 end
 
--- The rename screen. The input field is the new name, and with nothing typed the level shows no
--- row, the placeholder saying what to type, then one row, Save as the typed name, or a disabled
--- one while the name is already used, so Return can never write a bad rename. No Back row, since
+-- The displays of one profile, opened by the Displays verb of the actions pane.
+local function displaysRows(name)
+  return model.displaysRows(profileByName(name))
+end
+
+-- The rename level. The field is the new name, no row until one is typed and no Back row, since
 -- Backspace on an empty field leaves, stated by Milos on 2026-11-09.
 local function renameRows(name, query)
-  local newName = trim(query)
-  local out = {}
-  if newName == "" then
-    return out
-  elseif newName ~= name and cfg.api.exists(newName) then
-    out[#out + 1] = row("Name already used", "Choose a name no other profile has", "warn", { noop = true }, false)
-  else
-    out[#out + 1] = row("Save as '" .. newName .. "'", "Rename '" .. name .. "'", "save",
-      { act = "saveRename", name = name, newName = newName }, true)
-  end
-  return out
+  return model.renameRows(name, query, cfg.api.list())
 end
 
--- The capture screen. The input field names the new profile, the same shape as rename, no row
--- until a name is typed and no Back row.
+-- The capture level, the same shape as rename.
 local function captureRows(query)
-  local newName = trim(query)
-  local out = {}
-  if newName == "" then
-    return out
-  elseif cfg.api.exists(newName) then
-    out[#out + 1] = row("Name already used", "Choose a name no other profile has", "warn", { noop = true }, false)
-  else
-    out[#out + 1] = row("Capture as '" .. newName .. "'", "Save the arrangement attached now", "save",
-      { act = "capture", newName = newName }, true)
-  end
-  return out
+  return model.captureRows(query, cfg.api.list())
 end
 
 --------------------------------------------------------------------------------

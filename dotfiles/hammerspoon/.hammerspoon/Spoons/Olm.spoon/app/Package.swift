@@ -88,6 +88,9 @@ let package = Package(
     // System Settings panes, the work of plugins/systemsettings, docs/DESIGN-APP-SYSTEM-SETTINGS.md,
     // step 6.11: opening a pane, a pane key's toggle and the search field.
     .target(name: "SystemSettingsPlugin", path: "Plugins/SystemSettings"),
+    // Display Profiles, the port of plugins/displayprofiles, docs/DESIGN-APP-DISPLAY-PROFILES.md, step 7.1,
+    // its pure half first, 7.1a.
+    .target(name: "DisplayProfilesPlugin", path: "Plugins/DisplayProfiles"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
@@ -96,7 +99,7 @@ let package = Package(
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",
-      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "OlmLauncher", "OlmConfig", "OlmKeys"],
+      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "OlmLauncher", "OlmConfig", "OlmKeys"],
       path: "Sources/olm-fixtures", swiftSettings: v5),
     // The bridge checked over a socket of its own, a fake Hammerspoon answering it.
     .executableTarget(name: "olm-bridge-check", dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings"],

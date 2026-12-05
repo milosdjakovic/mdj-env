@@ -2759,3 +2759,24 @@ General, hid it on the second press and brought it back on the third, and Search
 the search field, every one through the app, a probe through `appRun` answering true and reaching
 the app. The trial script's guard refuses a key unless an Olm list is in front, so the pane keys were
 posted directly, over System Settings.
+
+**2026-12-05 11:38, 7.1 designed and 7.1a built, display profiles.** Milos said to do what comes next, which
+after 6.11 is stage 7, display profiles first. `docs/DESIGN-APP-DISPLAY-PROFILES.md`:
+- **One applier:** only one side applies, the side that serves `displayProfiles`. Hammerspoon's
+  engine keeps its watcher and stands aside through `appServes`, the clipboard's rule.
+- **Reads:** the app reads the attached displays through Core Graphics.
+- **Apply:** still runs displayplacer, with the profile's specs as arguments and never through a
+  shell.
+- **Store:** the captured store stays the file Hammerspoon writes, and whether it moves before stage
+  8.8 is left to Milos.
+
+7.1a moved the reads, the match, the argument split, the name check and the rows into
+`plugins/displayprofiles/model.lua`, recorded in 112 cases and passed by `DPModel`. Hammerspoon was
+reloaded on it with a clean console. The first recording used this Mac's own display ids, and they
+were replaced by invented ones before anything was committed.
+
+Rejected, both on 2026-12-05:
+- **Applying through Core Graphics' display configuration.** Rotation and enabling a display are
+  not public API, so the app would lose a feature or carry private API.
+- **Running a profile's command through a shell, as the Lua does.** The app splits it with `args`,
+  which refuses anything a shell would read as more than one displayplacer run.
