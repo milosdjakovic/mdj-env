@@ -3115,3 +3115,8 @@ Rejected, on 2026-12-07:
   no Speed Test word, so the next list with graphs draws through it.
 - **Drawing the arrows as pictures**, as the Lua pane does through the icon engine. A symbol beside
   text is a glyph of that text, the look's rule since 2026-11-19.
+
+**2026-12-07 00:09, Speed Test flipped to Olm.app, 7.7c.** `speedtest` joined `serves`, so its launcher row, st
+and speed open the app's list. One run taken through it by Claude landed in the shared history file
+beside the ten Hammerspoon had kept, and both the live page and the trend drew in the app's pane.
+Taking it out of `serves` and restarting the app is the way back.

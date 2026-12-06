@@ -493,13 +493,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Dock, step 7.6, docs/DESIGN-APP-DOCK.md, its launcher row, d and dock opening it here since
     // migration.toml's serves names dockAutoHide, step 7.6c.
     let dock = Dock()
-    // Speed Test, step 7.7b, docs/DESIGN-APP-SPEEDTEST.md, under olm://speedtest. Its history is the
-    // file under ~/.olm/data/speedtest that Hammerspoon's list reads and writes too.
+    // Speed Test, step 7.7b, docs/DESIGN-APP-SPEEDTEST.md, its launcher row, st and speed opening it here
+    // since migration.toml's serves names speedtest, step 7.7c. Its history is the file under
+    // ~/.olm/data/speedtest that Hammerspoon's list reads and writes too.
     let speedTest = SpeedTest()
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
-      Audio.id: audio, Volume.id: volume, Dock.id: dock]
+      Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows

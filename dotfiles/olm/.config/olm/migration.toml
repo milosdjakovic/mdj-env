@@ -51,8 +51,11 @@
 # The Dock page is the app's since step 7.6c on 2026-12-06, docs/DESIGN-APP-DOCK.md: its launcher row,
 # d and dock, the Dock's preferences written by the app and the running Dock told through System
 # Events, or restarted where macOS refuses that. Taking it out and restarting the app is the way back.
+# Speed Test is the app's since step 7.7c on 2026-12-07, docs/DESIGN-APP-SPEEDTEST.md: its launcher row, st
+# and speed, the runs taken by the app and kept in the same history.json as Hammerspoon's list, the
+# graphs drawn in the app's pane. Taking it out and restarting the app is the way back.
 serves = ["fileSearch", "caffeinate", "menuSearch", "workspaces", "clipboard", "emoji", "inputsources", "textCase",
-  "systemsettings", "displayProfiles", "vpn", "wifi", "audio", "volume", "dockAutoHide"]
+  "systemsettings", "displayProfiles", "vpn", "wifi", "audio", "volume", "dockAutoHide", "speedtest"]
 
 # Whether the bridge connects to the app's socket, ~/.olm/run/bridge.sock, and serves the launcher
 # read only, step 2.2. On since step 2.3, and turning it off again is the way back.
