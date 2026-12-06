@@ -51,6 +51,7 @@ public actor Wifi: ListSource {
   let notify: @Sendable (String) -> Void
   let log: @Sendable (String) -> Void
   let macOSJoinWait: TimeInterval
+  let connectionHold: TimeInterval
 
   private var sightings: [String: WFNetwork] = [:]
   private var saved: Set<String> = []
@@ -69,8 +70,9 @@ public actor Wifi: ListSource {
               askLocation: @escaping @Sendable () async -> Void = { await MainActor.run { WFLocation.shared.ask() } },
               notify: @escaping @Sendable (String) -> Void = { _ in },
               log: @escaping @Sendable (String) -> Void = { NSLog("Olm wifi: %@", $0) },
-              macOSJoinWait: TimeInterval = 4) {
+              macOSJoinWait: TimeInterval = 4, connectionHold: TimeInterval = 3) {
     self.macOSJoinWait = macOSJoinWait
+    self.connectionHold = connectionHold
     self.radio = radio
     self.networksetup = networksetup
     self.clock = clock
@@ -148,10 +150,30 @@ public actor Wifi: ListSource {
 
   // MARK: Rows
 
-  func modelRows() -> [WFRow] {
-    guard radio.device() != nil else { return WFModel.rows(WFView(hardware: false)) }
+  /// The joined network as last read, kept through the moment a join switches networks.
+  private var held: (name: String, details: WFDetails, at: Double)?
+
+  /// What the interface says, except that a drop of the joined network is not shown while a join is
+  /// under way or for connectionHold seconds after it was last read, since a switch reads as not
+  /// connected for a moment on its way, Milos's call on 2026-12-06. Disconnecting and Wi-Fi turned
+  /// off are shown at once.
+  func steady() -> (details: WFDetails, current: String?) {
     let details = radio.details()
     let current = WFModel.readable(radio.current())
+    if let current, WFModel.associated(details) {
+      held = (current, details, clock())
+      return (details, current)
+    }
+    guard details.power, let h = held, joining != nil || clock() - h.at < connectionHold else {
+      if !details.power { held = nil }
+      return (details, current)
+    }
+    return (h.details, h.name)
+  }
+
+  func modelRows() -> [WFRow] {
+    guard radio.device() != nil else { return WFModel.rows(WFView(hardware: false)) }
+    let (details, current) = steady()
     if let current { sight(WFNetwork(name: current, rssi: details.rssi)) }
     withheld = WFModel.judge(withheld, current: current, details: details)
     return WFModel.rows(WFView(hardware: true, details: details, current: current, withheld: withheld,
@@ -223,7 +245,9 @@ public actor Wifi: ListSource {
   public func choose(_ pick: Pick) async -> [Effect] {
     guard let row = modelRows().first(where: { Self.key($0) == pick.key }) else { return [] }
     switch WFModel.choice(row.item, saved: saved, joining: joining) {
-    case .disconnect?: radio.disassociate()
+    case .disconnect?:
+      held = nil
+      radio.disassociate()
     case .locate?: await askLocation()
     case .power?:
       radio.setPower(true)

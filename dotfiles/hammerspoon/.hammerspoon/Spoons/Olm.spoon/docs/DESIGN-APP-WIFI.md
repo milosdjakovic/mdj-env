@@ -219,3 +219,6 @@ so any list may use it. One check added in `runWifiList`, one changed.
 - A scan that landed before the stage asked `rowsLanded` was answered nil, leaving the list on
   Looking for networks. It answers the rows as they are now. Found as a fixture crash about one run
   in five.
+- Milos saw the joined row read not connected for a moment during a switch. A drop of the joined
+  network is held while a join is under way and for three seconds after it was last read, then
+  shown. A disconnect from the list and Wi-Fi turned off are shown at once. Four checks added.

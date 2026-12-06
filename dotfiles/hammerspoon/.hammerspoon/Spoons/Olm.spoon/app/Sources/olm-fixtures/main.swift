@@ -3465,9 +3465,33 @@ func runWifiList() async {
   check("a network not seen for two minutes leaves the list", titles(r) == ["Harbor Lane", "No other networks in range"], "\(titles(r))")
   said.now = 1000
 
+  // A drop of the joined network is held for three seconds, and shown once they pass.
+  let connected = WFDetails(power: true, transmitRate: 400, rssi: -52)
+  r = await rows(w)
+  radio.set(details: WFDetails(power: true, transmitRate: 0, rssi: nil), current: .some(nil))
+  said.now = 1000 + 2
+  r = await rows(w)
+  check("a drop is held as still joined for a moment", r.first?.key == "disconnect" && r.first?.title == "Harbor Lane",
+    "\(titles(r))")
+  said.now = 1000 + 4
+  r = await rows(w)
+  check("a drop is shown once the hold passes", r.first?.key != "disconnect", "\(titles(r))")
+  said.now = 1000
+  radio.set(details: connected, current: .some("Harbor Lane"))
+  r = await rows(w)
+  radio.set(details: WFDetails(power: false), current: .some(nil))
+  r = await rows(w)
+  check("Wi-Fi turned off is shown at once", r.first?.key != "disconnect", "\(titles(r))")
+  radio.set(details: connected, current: .some("Harbor Lane"))
+  r = await rows(w)
+
   // Disconnect.
   check("choosing the joined row disconnects", await w.choose(Pick(key: "disconnect", query: "")) == [.hide]
     && radio.calls.contains("disassociate"))
+  radio.set(details: WFDetails(power: true, transmitRate: 0, rssi: nil), current: .some(nil))
+  r = await rows(w)
+  check("a disconnect is shown at once", r.first?.key != "disconnect", "\(titles(r))")
+  radio.set(details: connected, current: .some("Harbor Lane"))
 
   // Joining a saved network, with no password.
   radio.set(found: [WFScanned(ssid: "Guest Hall", rssi: -75, security: ["Personal"]),
