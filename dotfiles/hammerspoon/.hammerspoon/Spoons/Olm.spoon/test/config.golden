@@ -95,6 +95,7 @@ start.plugins.bridge.data.serves[11] = "vpn"
 start.plugins.bridge.data.serves[12] = "wifi"
 start.plugins.bridge.data.serves[13] = "audio"
 start.plugins.bridge.data.serves[14] = "volume"
+start.plugins.bridge.data.serves[15] = "dockAutoHide"
 start.plugins.bridge.data.shadows[1] = "fileSearch"
 start.plugins.bridge.data.shadows[2] = "launcher"
 start.plugins.bridge.data.shares.filesearch.limits.debounceMs = 70

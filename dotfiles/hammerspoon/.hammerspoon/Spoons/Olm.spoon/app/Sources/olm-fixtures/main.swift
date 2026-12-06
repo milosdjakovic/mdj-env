@@ -27,6 +27,7 @@ import VpnPlugin
 import WifiPlugin
 import AudioPlugin
 import VolumePlugin
+import DockPlugin
 import SystemSettingsPlugin
 import OlmLauncher
 import OlmConfig
@@ -1459,6 +1460,36 @@ func runVolume(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+/// The Dock page's pure half, docs/DESIGN-APP-DOCK.md.
+func runDockModel(_ file: String, _ doc: [String: Any]) {
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    let i = c["input"] as? [String: Any] ?? [:]
+    let hiding = i["hiding"] as? Bool ?? false, instant = i["instant"] as? Bool ?? false
+    var got: Any?
+    switch kind {
+    case "hidingOn": got = DKModel.hidingOn(i["out"] as? String)
+    case "delayInstant": got = DKModel.delayInstant(i["out"] as? String)
+    case "rows":
+      got = DKModel.rows(hiding: hiding, instant: instant).map { ["title": $0.title, "subTitle": $0.subtitle, "icon": $0.icon, "item": $0.item] }
+    case "act":
+      switch DKModel.act(i["kind"] as? String, hiding: hiding, instant: instant) {
+      case .hiding(let on): got = ["what": "hiding", "on": on]
+      case .delay(let v): got = ["what": "delay", "instant": v]
+      case nil: got = nil
+      }
+    default:
+      skippedKinds.insert("dockautohide " + kind)
+      continue
+    }
+    let wrapped: [String: Any] = got.map { ["value": $0] } ?? ["none": true]
+    if wsSame(wrapped, c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(wrapped))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
 /// The Text Case list's pure half, docs/DESIGN-APP-TEXT-CASE.md. Answers are compared by their JSON
 /// bytes, since Swift's == on strings is canonical equivalence and a case must answer the same bytes.
 func runTextCase(_ file: String, _ doc: [String: Any]) {
@@ -1876,6 +1907,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "wifi.model": runWifi,
   "audio.model": runAudio,
   "volume.model": runVolume,
+  "dockautohide.model": runDockModel,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,
@@ -3591,6 +3623,46 @@ func runVolumeList() async {
   check("the manifest", vol.manifest.name == "volume" && vol.manifest.title == "Volume")
 }
 
+/// A stand-in Dock, its calls recorded.
+final class FakeDock: DKSystem, @unchecked Sendable {
+  let lock = NSLock()
+  var hid = false, instant = false
+  var calls: [String] = []
+  func hiding() -> Bool { lock.withLock { hid } }
+  func delayInstant() -> Bool { lock.withLock { instant } }
+  func setHiding(_ on: Bool) async { lock.withLock { calls.append("hiding \(on)"); hid = on } }
+  func setDelay(instant v: Bool) { lock.withLock { calls.append("delay \(v)"); instant = v } }
+  var log: [String] { lock.withLock { calls } }
+}
+
+func runDockList() async {
+  let file = "dock list"
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let sys = FakeDock()
+  let dock = Dock(system: sys)
+  _ = await dock.open(query: "")
+  func titles() async -> [String] { ((try? await dock.rows(Query(text: "", generation: 1)))?.rows ?? []).map(\.title) }
+  let first = await titles()
+  check("hiding first, then delay, titled by the action", first == ["Turn Dock Hiding On", "Make the Dock Instant"], "\(first)")
+  let e = await dock.choose(Pick(key: "hiding", query: ""))
+  check("choosing hiding turns it on and keeps the page up", sys.log == ["hiding true"] && e == [.rows(hold: true)], "\(sys.log) \(e)")
+  let second = await titles()
+  check("the row reads the new state", second == ["Turn Dock Hiding Off", "Make the Dock Instant"], "\(second)")
+  _ = await dock.choose(Pick(key: "delay", query: ""))
+  let third = await titles()
+  check("choosing delay makes it instant", sys.log.last == "delay true" && third[1] == "Restore the Default Dock Delay", "\(sys.log) \(third)")
+  _ = await dock.choose(Pick(key: "delay", query: ""))
+  _ = await dock.choose(Pick(key: "hiding", query: ""))
+  check("and back", sys.log == ["hiding true", "delay true", "delay false", "hiding false"], "\(sys.log)")
+  let none = await dock.choose(Pick(key: "none", query: ""))
+  check("an unknown row does nothing", none.isEmpty && sys.log.count == 4)
+  let rows = (try? await dock.rows(Query(text: "", generation: 1)))?.rows ?? []
+  check("the icons", rows.map { $0.icon } == [.symbol("dock.rectangle"), .symbol("timer")])
+  check("the manifest", dock.manifest.name == "dockAutoHide" && dock.manifest.title == "Dock")
+}
+
 func runWifiList() async {
   let file = "wifi list"
   let fm = FileManager.default
@@ -4171,6 +4243,7 @@ await runVpnList()
 await runWifiList()
 await runAudioList()
 await runVolumeList()
+await runDockList()
 runStored()
 
 // Every default the app holds is one some recorded build shipped.

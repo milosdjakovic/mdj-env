@@ -1,0 +1,32 @@
+{
+  "kind": "dockautohide.model",
+  "about": "The Dock page pure half, the two readings of defaults, the rows and what choosing one does, recorded from plugins/dockautohide/model.lua by test/dockautohide-record.lua, docs/DESIGN-APP-DOCK.md.",
+  "cases": [
+    { "expect": { "value": true }, "input": { "out": "1\u000a" }, "kind": "hidingOn", "name": "\u00221\u005c\u000a\u0022" },
+    { "expect": { "value": false }, "input": { "out": "0\u000a" }, "kind": "hidingOn", "name": "\u00220\u005c\u000a\u0022" },
+    { "expect": { "value": false }, "input": { "out": "" }, "kind": "hidingOn", "name": "\u0022\u0022" },
+    { "expect": { "value": false }, "input": { "out": "The domain/default pair of (com.apple.dock, autohide) does not exist\u000a" }, "kind": "hidingOn", "name": "\u0022The domain/default pair of (com.apple.dock, autohide) does not exist\u005c\u000a\u0022" },
+    { "expect": { "value": false }, "input": [], "kind": "hidingOn", "name": "nothing" },
+    { "expect": { "value": true }, "input": { "out": "0\u000a" }, "kind": "delayInstant", "name": "\u00220\u005c\u000a\u0022" },
+    { "expect": { "value": true }, "input": { "out": "0" }, "kind": "delayInstant", "name": "\u00220\u0022" },
+    { "expect": { "value": true }, "input": { "out": "0.0\u000a" }, "kind": "delayInstant", "name": "\u00220.0\u005c\u000a\u0022" },
+    { "expect": { "value": false }, "input": { "out": "0.5\u000a" }, "kind": "delayInstant", "name": "\u00220.5\u005c\u000a\u0022" },
+    { "expect": { "value": false }, "input": { "out": "" }, "kind": "delayInstant", "name": "\u0022\u0022" },
+    { "expect": { "value": false }, "input": { "out": "The domain/default pair of (com.apple.dock, autohide-delay) does not exist\u000a" }, "kind": "delayInstant", "name": "\u0022The domain/default pair of (com.apple.dock, autohide-delay) does not exist\u005c\u000a\u0022" },
+    { "expect": { "value": false }, "input": [], "kind": "delayInstant", "name": "nothing" },
+    { "expect": { "value": [{ "icon": "dockautohide", "item": "hiding", "subTitle": "Applies right away", "title": "Turn Dock Hiding On" }, { "icon": "delay", "item": "delay", "subTitle": "Restarts the Dock to apply", "title": "Make the Dock Instant" }] }, "input": { "hiding": false, "instant": false }, "kind": "rows", "name": "hiding false, instant false" },
+    { "expect": { "value": { "on": true, "what": "hiding" } }, "input": { "hiding": false, "instant": false, "kind": "hiding" }, "kind": "act", "name": "hiding, hiding false, instant false" },
+    { "expect": { "value": { "instant": true, "what": "delay" } }, "input": { "hiding": false, "instant": false, "kind": "delay" }, "kind": "act", "name": "delay, hiding false, instant false" },
+    { "expect": { "value": [{ "icon": "dockautohide", "item": "hiding", "subTitle": "Applies right away", "title": "Turn Dock Hiding On" }, { "icon": "delay", "item": "delay", "subTitle": "Restarts the Dock to apply", "title": "Restore the Default Dock Delay" }] }, "input": { "hiding": false, "instant": true }, "kind": "rows", "name": "hiding false, instant true" },
+    { "expect": { "value": { "on": true, "what": "hiding" } }, "input": { "hiding": false, "instant": true, "kind": "hiding" }, "kind": "act", "name": "hiding, hiding false, instant true" },
+    { "expect": { "value": { "instant": false, "what": "delay" } }, "input": { "hiding": false, "instant": true, "kind": "delay" }, "kind": "act", "name": "delay, hiding false, instant true" },
+    { "expect": { "value": [{ "icon": "dockautohide", "item": "hiding", "subTitle": "Applies right away", "title": "Turn Dock Hiding Off" }, { "icon": "delay", "item": "delay", "subTitle": "Restarts the Dock to apply", "title": "Make the Dock Instant" }] }, "input": { "hiding": true, "instant": false }, "kind": "rows", "name": "hiding true, instant false" },
+    { "expect": { "value": { "on": false, "what": "hiding" } }, "input": { "hiding": true, "instant": false, "kind": "hiding" }, "kind": "act", "name": "hiding, hiding true, instant false" },
+    { "expect": { "value": { "instant": true, "what": "delay" } }, "input": { "hiding": true, "instant": false, "kind": "delay" }, "kind": "act", "name": "delay, hiding true, instant false" },
+    { "expect": { "value": [{ "icon": "dockautohide", "item": "hiding", "subTitle": "Applies right away", "title": "Turn Dock Hiding Off" }, { "icon": "delay", "item": "delay", "subTitle": "Restarts the Dock to apply", "title": "Restore the Default Dock Delay" }] }, "input": { "hiding": true, "instant": true }, "kind": "rows", "name": "hiding true, instant true" },
+    { "expect": { "value": { "on": false, "what": "hiding" } }, "input": { "hiding": true, "instant": true, "kind": "hiding" }, "kind": "act", "name": "hiding, hiding true, instant true" },
+    { "expect": { "value": { "instant": false, "what": "delay" } }, "input": { "hiding": true, "instant": true, "kind": "delay" }, "kind": "act", "name": "delay, hiding true, instant true" },
+    { "expect": { "none": true }, "input": { "hiding": true, "instant": true, "kind": "none" }, "kind": "act", "name": "another kind" },
+    { "expect": { "none": true }, "input": [], "kind": "act", "name": "nothing" }
+  ]
+}

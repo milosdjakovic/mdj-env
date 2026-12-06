@@ -61,6 +61,6 @@
   <key>NSLocationWhenInUseUsageDescription</key>
   <string>macOS shows Wi-Fi network names only to apps with Location Services. Olm's Wi-Fi list needs the names and never reads your location.</string>
   <key>NSAppleEventsUsageDescription</key>
-  <string>Olm asks Finder where a pasted file will land, so it can name it as Finder would.</string>
+  <string>Olm asks Finder where a pasted file will land, so it can name it as Finder would, and tells System Events when its Dock page turns Dock hiding on or off.</string>
 </dict>
 </plist>

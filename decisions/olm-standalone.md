@@ -3072,3 +3072,14 @@ after a switch wherever it is opened, as the Lua's own list did. Milos's trial i
 **2026-12-06 22:15, Audio and volume tried and done.** Driven by Claude at Milos's word through the app's
 own lists with guarded keys, each result read back from `hs.audiodevice`: the order and rings, an
 input switched and back with the list kept up, a level set, mute, unmute and an inert 140. 7.5 done.
+
+**2026-12-06 22:19, the Dock page ported to Olm.app and flipped, step 7.6.** `docs/DESIGN-APP-DOCK.md`.
+The app reads and writes the Dock's preferences through CFPreferences. It tells the running Dock about
+a hiding change through System Events, as the Lua does, which costs Olm.app one Automation prompt for
+System Events. Where macOS refuses that, the app restarts the Dock so the change still shows. The delay
+always restarts the Dock, as before.
+
+Rejected, both on 2026-12-06:
+- **CoreDock's private functions**, which need no grant. The app carries no private API, as decided
+  for display profiles.
+- **Restarting the Dock for hiding too.** It needs no grant but flickers on every change.

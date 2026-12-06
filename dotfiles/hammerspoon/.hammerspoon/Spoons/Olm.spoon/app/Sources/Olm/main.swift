@@ -40,6 +40,7 @@ import VpnPlugin
 import WifiPlugin
 import AudioPlugin
 import VolumePlugin
+import DockPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -488,10 +489,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // vol opening them here since migration.toml's serves names audio and volume, step 7.5d.
     let audio = Audio()
     let volume = Volume()
+    // Dock, step 7.6, docs/DESIGN-APP-DOCK.md, its launcher row, d and dock opening it here since
+    // migration.toml's serves names dockAutoHide, step 7.6c.
+    let dock = Dock()
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
-      Audio.id: audio, Volume.id: volume]
+      Audio.id: audio, Volume.id: volume, Dock.id: dock]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
@@ -518,7 +522,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
-      Audio.id: audio, Volume.id: volume]
+      Audio.id: audio, Volume.id: volume, Dock.id: dock]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,

@@ -814,7 +814,7 @@ local function replayer(name)
     return {}
   end
 end
-local runAudio, runVolume = replayer("audio"), replayer("volume")
+local runAudio, runVolume, runDock = replayer("audio"), replayer("volume"), replayer("dockautohide")
 
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
@@ -901,6 +901,7 @@ local KINDS = {
   ["wifi.model"] = runWifi,
   ["audio.model"] = runAudio,
   ["volume.model"] = runVolume,
+  ["dockautohide.model"] = runDock,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,

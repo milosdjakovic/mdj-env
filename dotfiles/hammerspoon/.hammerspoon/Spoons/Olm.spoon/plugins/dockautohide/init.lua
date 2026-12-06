@@ -22,6 +22,11 @@
 local obj = {}
 obj.__index = obj
 
+-- The pure half, the readings and the rows, shared with Olm.app's port, step 7.6a of
+-- docs/PLAN-STANDALONE.md, docs/DESIGN-APP-DOCK.md.
+local here = debug.getinfo(1, "S").source:sub(2):match("(.*/)")
+local model = assert(loadfile(here .. "model.lua"))()
+
 -- Metadata
 obj.name = "DockAutoHide"
 obj.version = "1.0"
@@ -61,8 +66,7 @@ end
 --- system binary here would mean something else is badly wrong with the machine.
 function obj:isEnabled()
   if not self._defaults then return false end
-  local output = hs.execute('"' .. self._defaults .. '" read com.apple.dock autohide 2>/dev/null')
-  return output:match("1") ~= nil
+  return model.hidingOn(hs.execute('"' .. self._defaults .. '" read com.apple.dock autohide 2>/dev/null'))
 end
 
 --- DockAutoHide:enable()
@@ -116,8 +120,7 @@ end
 --- that is not the instant one.
 function obj:delayIsInstant()
   if not self._defaults then return false end
-  local output = hs.execute('"' .. self._defaults .. '" read com.apple.dock autohide-delay 2>/dev/null')
-  return tonumber(output) == 0
+  return model.delayInstant(hs.execute('"' .. self._defaults .. '" read com.apple.dock autohide-delay 2>/dev/null'))
 end
 
 --- DockAutoHide:_restartDock()
@@ -176,22 +179,7 @@ end
 --- fresh on every call, since nothing in a QueryScope page is ever cached, so the wording
 --- is always exactly current rather than one open stale.
 function obj:rows()
-  local hidingTitle = self:isEnabled() and "Turn Dock Hiding Off" or "Turn Dock Hiding On"
-  local delayTitle = self:delayIsInstant() and "Restore the Default Dock Delay" or "Make the Dock Instant"
-  return {
-    {
-      title = hidingTitle,
-      subTitle = "Applies right away",
-      icon = "dockautohide",
-      item = "hiding",
-    },
-    {
-      title = delayTitle,
-      subTitle = "Restarts the Dock to apply",
-      icon = "delay",
-      item = "delay",
-    },
-  }
+  return model.rows(self:isEnabled(), self:delayIsInstant())
 end
 
 --- DockAutoHide:act(kind)
@@ -200,10 +188,14 @@ end
 --- home by QueryScope so the chooser stays open and the rows above are rebuilt with the
 --- wording current again.
 function obj:act(kind)
-  if kind == "hiding" then
-    self:toggle()
-  elseif kind == "delay" then
-    self:toggleDelay()
+  local step = model.act(kind, self:isEnabled(), self:delayIsInstant())
+  if not step then return end
+  if step.what == "hiding" then
+    if step.on then self:enable() else self:disable() end
+  elseif step.instant then
+    self:makeDelayInstant()
+  else
+    self:restoreDefaultDelay()
   end
 end
 
