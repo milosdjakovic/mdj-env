@@ -3299,6 +3299,8 @@ final class FakeRadio: WFRadio, @unchecked Sendable {
   private var _found: [WFScanned] = []
   private var _cached: [WFScanned] = []
   var direct: [String: String] = [:]
+  /// Passwords the stand-in refuses, as a router refuses a wrong one.
+  var refused: Set<String> = []
   private var _calls: [String] = []
   func set(device: String?? = nil, details: WFDetails? = nil, current: String?? = nil, found: [WFScanned]? = nil,
            cached: [WFScanned]? = nil) {
@@ -3318,11 +3320,22 @@ final class FakeRadio: WFRadio, @unchecked Sendable {
     lock.lock(); defer { lock.unlock() }
     guard let said = direct[name] else { return nil }
     _calls.append("associate \(name)" + (password.map { " " + $0 } ?? ""))
+    if let password, refused.contains(password) { return WFRun(code: -3924, out: "", err: "-3924 wrong password") }
     return WFRun(code: said.isEmpty ? 0 : 1, out: "", err: said)
   }
   func cached() -> [WFScanned] { lock.lock(); defer { lock.unlock() }; _calls.append("cached"); return _cached }
   func setPower(_ on: Bool) { lock.lock(); defer { lock.unlock() }; _calls.append("power \(on)") }
   func disassociate() { lock.lock(); defer { lock.unlock() }; _calls.append("disassociate") }
+}
+
+/// The passwords the list keeps, in memory, standing in for the keychain.
+final class FakeSecrets: WFSecrets, @unchecked Sendable {
+  private let lock = NSLock()
+  private var kept: [String: String] = [:]
+  var all: [String: String] { lock.lock(); defer { lock.unlock() }; return kept }
+  func password(_ network: String) -> String? { lock.lock(); defer { lock.unlock() }; return kept[network] }
+  func keep(_ network: String, _ password: String) -> Bool { lock.lock(); kept[network] = password; lock.unlock(); return true }
+  func forget(_ network: String) { lock.lock(); kept[network] = nil; lock.unlock() }
 }
 
 /// Things the list said or asked, kept for the checks.
@@ -3334,6 +3347,58 @@ final class WifiSaid: @unchecked Sendable {
   func add(_ s: String) { lock.lock(); items.append(s); lock.unlock() }
   var all: [String] { lock.lock(); defer { lock.unlock() }; return items }
   func clear() { lock.lock(); items = []; lock.unlock() }
+}
+
+/// What Olm keeps on this Mac, docs/DESIGN-APP-STORAGE.md: every core plugin that declares storage is
+/// in the list Olm Settings is handed, each item has its own id and lies under ~/.olm, removing one
+/// never removes another, and what no declaration claims is found under the roots.
+func runStored() {
+  let file = "stored"
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  // The same list main.swift hands Olm Settings, kept in step by the count of declarations below.
+  let all: [Stored] = Stored.olm + Clipboard.stored + Emoji.stored + FileSearchSource.stored + InputSources.stored
+    + KeepAwake.stored + MenuSearch.stored + Vpn.stored + Wifi.stored + Workspaces.stored
+  let plugins = root.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("app/Plugins")
+  var declaring = 0
+  for case let f as URL in FileManager.default.enumerator(at: plugins, includingPropertiesForKeys: nil)?.allObjects ?? []
+    where f.pathExtension == "swift" {
+    if (try? String(contentsOf: f, encoding: .utf8))?.contains("public static let stored") == true { declaring += 1 }
+  }
+  check("every plugin that declares storage is in the list", declaring == 9, "\(declaring) declare, the list names 9")
+  check("each item has an id of its own", Set(all.map(\.id)).count == all.count)
+  let home = URL(fileURLWithPath: "/Users/someone")
+  let paths = all.compactMap { $0.url(home: home)?.path }
+  check("every file and folder is under ~/.olm", paths.allSatisfy { $0.hasPrefix("/Users/someone/.olm/") }, "\(paths)")
+  let nested = paths.flatMap { a in paths.filter { b in b != a && b.hasPrefix(a + "/") }.map { a + " holds " + $0 } }
+  check("removing one item never removes another", nested.isEmpty, "\(nested)")
+  check("what is shared with Olm for Hammerspoon says so", all.filter(\.shared).map(\.id).sorted()
+    == ["clipboard.history", "emoji.recent", "fileSearch.index", "inputsources.recent", "olm.logs", "olm.settings",
+        "vpn.state", "workspaces.layouts"], "\(all.filter(\.shared).map(\.id).sorted())")
+
+  // What no declaration claims, over a made up home.
+  let fm = FileManager.default
+  let tmp = fm.temporaryDirectory.appendingPathComponent("olm-stored-\(getpid())")
+  try? fm.removeItem(at: tmp)
+  defer { try? fm.removeItem(at: tmp) }
+  for d in [".olm/data/clipboard", ".olm/data/speedtest", ".olm/state/filesearch/menusearch", ".olm/cache/icons", ".olm/run"] {
+    try? fm.createDirectory(at: tmp.appendingPathComponent(d), withIntermediateDirectories: true)
+  }
+  for f in [".olm/state/settings.json", ".olm/state/filesearch/frecency.json", ".olm/log/trace.log", ".olm/run/bridge.sock"] {
+    fm.createFile(atPath: tmp.appendingPathComponent(f).path, contents: Data("x".utf8))
+  }
+  let left = Stored.unclaimed(all, home: tmp)
+  check("what nothing declares is listed, and nothing declared or under run is",
+    left.map(\.key) == ["~/.olm/data/speedtest", "~/.olm/cache/icons"], "\(left.map(\.key))")
+  check("an item not declared is a folder or a file as it is on disk, and counts as shared",
+    left.first?.place == .folder("~/.olm/data/speedtest") && left.allSatisfy(\.shared))
+  let clip = all.first { $0.id == "clipboard.history" }!
+  fm.createFile(atPath: tmp.appendingPathComponent(".olm/data/clipboard/history.json").path, contents: Data(count: 2048))
+  let held = clip.amount(home: tmp)
+  check("an item says how much it holds, and nothing once removed", held == "2 KB" && clip.remove(home: tmp)
+    && clip.amount(home: tmp) == nil && !fm.fileExists(atPath: tmp.appendingPathComponent(".olm/data/clipboard").path),
+    "\(String(describing: held))")
 }
 
 /// The Wi-Fi list, step 7.4c, docs/DESIGN-APP-WIFI.md, over a stand-in radio and a networksetup script
@@ -3371,10 +3436,10 @@ func runWifiList() async {
 
   let radio = FakeRadio()
   let said = WifiSaid()
-  func list() -> Wifi {
+  func list(_ secrets: FakeSecrets = FakeSecrets()) -> Wifi {
     Wifi(radio: radio, networksetup: tool.path, clock: { said.now },
       askPassword: { name in said.add("ask " + name); return said.password },
-      askLocation: { said.add("locate") }, notify: { said.add("notify " + $0) }, log: { _ in }, macOSJoinWait: 0.5)
+      askLocation: { said.add("locate") }, secrets: secrets, notify: { said.add("notify " + $0) }, log: { _ in }, macOSJoinWait: 0.5)
   }
   func rows(_ w: Wifi) async -> [Row] { (try? await w.rows(Query(text: "", generation: 1)))?.rows ?? [] }
   func titles(_ r: [Row]) -> [String] { r.map(\.title) }
@@ -3496,7 +3561,8 @@ func runWifiList() async {
   // Joining a saved network, with no password.
   radio.set(found: [WFScanned(ssid: "Guest Hall", rssi: -75, security: ["Personal"]),
     WFScanned(ssid: "Cedar 5G", rssi: -58, security: ["Personal"]), WFScanned(ssid: "Library Free", rssi: -66, security: ["None"])])
-  w = list()
+  let early = FakeSecrets()
+  w = list(early)
   _ = await w.open(query: "")
   await w.settle()
   try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
@@ -3526,7 +3592,10 @@ func runWifiList() async {
   check("a secured network asks for its password, then joins with it", said.all == ["ask Cedar 5G", "notify Joined Cedar 5G"]
     && runs() == ["-setairportnetwork en0 Cedar 5G correct horse"], "\(said.all) \(runs())")
 
+  check("and keeps the password it joined with", early.all == ["Cedar 5G": "correct horse"], "\(early.all)")
+
   // A cancelled password joins nothing.
+  early.forget("Cedar 5G")
   said.clear()
   said.password = nil
   try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
@@ -3588,6 +3657,55 @@ func runWifiList() async {
   check("a refused join that lands elsewhere asks before the full wait", said.all.contains("ask Guest Hall")
     && Date().timeIntervalSince(asked) < 0.55 && runs().isEmpty, "\(said.all) \(Date().timeIntervalSince(asked))")
   for _ in 0..<100 where await w.joiningName() != nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+  radio.direct = [:]
+
+  // Passwords Olm keeps: a typed one that joins is kept and used next time with no question, a kept one
+  // refused asks again and the new one replaces it, a refused typed one is never kept, and Forget
+  // Password removes one behind a confirm led by Cancel.
+  let kept = FakeSecrets()
+  w = list(kept)
+  _ = await w.open(query: "")
+  await w.settle()
+  radio.direct = ["Cedar 5G": "", "Guest Hall": ""]
+  said.clear()
+  _ = await w.choose(Pick(key: "join:Cedar 5G", query: ""))
+  await idle(w)
+  check("a typed password that joins is kept", kept.all == ["Cedar 5G": "correct horse"]
+    && said.all == ["ask Cedar 5G", "notify Joined Cedar 5G"], "\(kept.all) \(said.all)")
+  said.clear()
+  _ = await w.choose(Pick(key: "join:Cedar 5G", query: ""))
+  await idle(w)
+  check("a kept password joins with no question", said.all == ["notify Joined Cedar 5G"]
+    && radio.calls.last == "associate Cedar 5G correct horse", "\(said.all) \(radio.calls.suffix(2))")
+  _ = kept.keep("Guest Hall", "stale")
+  radio.refused = ["stale"]
+  said.clear()
+  _ = await w.choose(Pick(key: "join:Guest Hall", query: ""))
+  for _ in 0..<200 where !said.all.contains("notify Joined Guest Hall") { try? await Task.sleep(nanoseconds: 10_000_000) }
+  check("a kept password refused asks, and the new one replaces it", said.all == ["ask Guest Hall", "notify Joined Guest Hall"]
+    && kept.all["Guest Hall"] == "correct horse" && Array(radio.calls.suffix(2)) == ["associate Guest Hall stale", "associate Guest Hall correct horse"],
+    "\(said.all) \(kept.all) \(radio.calls.suffix(2))")
+  kept.forget("Cedar 5G")
+  radio.refused = ["correct horse"]
+  said.clear()
+  _ = await w.choose(Pick(key: "join:Cedar 5G", query: ""))
+  for _ in 0..<200 where !said.all.contains(where: { $0.hasPrefix("notify Could") }) { try? await Task.sleep(nanoseconds: 10_000_000) }
+  check("a typed password refused is not kept", kept.all["Cedar 5G"] == nil
+    && said.all == ["ask Cedar 5G", "notify Could not join Cedar 5G"], "\(said.all) \(kept.all)")
+  radio.refused = []
+  let offered = await w.actions(on: Pick(key: "join:Guest Hall", query: ""))
+  let notOffered = await w.actions(on: Pick(key: "join:Cedar 5G", query: ""))
+  check("Forget Password is offered on a network whose password Olm keeps, and on no other",
+    offered == ["forgetPassword": "Forget Password"] && notOffered?.isEmpty == true, "\(String(describing: offered)) \(String(describing: notOffered))")
+  let confirm = await w.choices("forgetPassword", on: Pick(key: "join:Guest Hall", query: ""))
+  check("its confirm leads with Cancel", confirm.map(\.ref) == ["cancel", "forget"] && confirm[0].cancel)
+  said.clear()
+  let cancelled = await w.run("forgetPassword", on: Pick(key: "join:Guest Hall", query: ""), choice: "cancel")
+  check("Cancel forgets nothing", cancelled.isEmpty && kept.all["Guest Hall"] == "correct horse")
+  let forgot = await w.run("forgetPassword", on: Pick(key: "join:Guest Hall", query: ""), choice: "forget")
+  check("forgetting removes it and says so", forgot == [.rows(hold: false)] && kept.all["Guest Hall"] == nil
+    && said.all == ["notify Olm forgot the password for Guest Hall"], "\(said.all)")
+  check("the list declares the keychain it keeps them in", Wifi.stored.map(\.place) == [.keychain(service: "Olm Wi-Fi")])
   radio.direct = [:]
 
   // Names withheld.
@@ -3839,6 +3957,7 @@ await runDisplayShadow()
 await runDisplayProfilesList()
 await runVpnList()
 await runWifiList()
+runStored()
 
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {

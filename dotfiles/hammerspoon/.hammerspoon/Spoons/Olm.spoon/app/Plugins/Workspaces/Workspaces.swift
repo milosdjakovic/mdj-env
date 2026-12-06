@@ -20,6 +20,9 @@ import OlmKit
 
 public actor Workspaces: ListSource {
   public static let id = "workspaces"
+  /// What the list keeps on this Mac, docs/DESIGN-APP-STORAGE.md.
+  public static let stored = [Stored(plugin: "workspaces", key: "layouts", title: "Window layouts",
+    holds: "The window layouts saved, each app's windows and where they stood", place: .folder("~/.olm/data/workspaces"), shared: true)]
   public nonisolated let manifest = Manifest(name: Workspaces.id, title: "Workspaces", actions: [
     Action(id: "updateLayout", title: "Update Snapshot"),
     Action(id: "editApps", title: "Apps"),

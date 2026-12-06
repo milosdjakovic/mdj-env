@@ -9,6 +9,13 @@ import OlmKit
 
 public actor MenuSearch: ListSource {
   public static let id = "menusearch"
+  /// What the list keeps on this Mac, docs/DESIGN-APP-STORAGE.md.
+  public static let stored = [
+    Stored(plugin: "menuSearch", key: "cache", title: "Menu cache",
+      holds: "The menus of apps read before, so they list at once, read again when needed", place: .folder("~/.olm/cache/menusearch-app")),
+    Stored(plugin: "menuSearch", key: "state", title: "Menu memory",
+      holds: "The menu items chosen most often", place: .folder("~/.olm/state/filesearch/menusearch")),
+  ]
   static let reading = "Reading the menus"
   static let noApp = "No app to search"
   static let noAccess = "Olm needs Accessibility"

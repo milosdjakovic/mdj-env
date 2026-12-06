@@ -16,6 +16,7 @@
 
 import AppKit
 import Combine
+import OlmKit
 import OlmPlugins
 import SwiftUI
 import UniformTypeIdentifiers
@@ -89,6 +90,12 @@ final class SettingsModel: ObservableObject {
   @Published var blocked: [String: [ExternalPlugins.Blocked]] = [:]
   /// The permissions folded open on the Permissions page, several at once, kept across visits.
   @Published var openPermissions: Set<String> = []
+  /// What each core plugin keeps on this Mac, Storage.swift.
+  var stored: [Stored] = []
+  /// Moved by a removal, so what is kept is read again.
+  @Published var storedTick = 0
+  /// What the last removal on the Data page came to.
+  @Published var storedNote: String?
 
   func togglePermission(_ id: String) {
     if openPermissions.contains(id) { openPermissions.remove(id) } else { openPermissions.insert(id) }
@@ -163,6 +170,7 @@ final class SettingsModel: ObservableObject {
   var sections: [SettingsSection] {
     var out = share?.sections ?? []
     if !permissions.isEmpty { out.append(PermissionsPage.section) }
+    if !stored.isEmpty { out.append(DataPage.section) }
     return out
   }
 
@@ -236,11 +244,13 @@ public final class SettingsWindow: NSObject, NSWindowDelegate {
   private let service: SettingsService?
   private let permissions: [Permission]
   private let installer: PluginInstaller?
+  private let stored: [Stored]
   private var plugins: NSObjectProtocol?
 
   /// permissions, every permission the app uses, listed on the Permissions page.
   public init(share: @escaping () -> SettingsShare? = { SettingsShare.read() }, service: SettingsService? = nil,
-    permissions: [Permission] = [], installer: PluginInstaller? = nil) {
+    permissions: [Permission] = [], installer: PluginInstaller? = nil, stored: [Stored] = []) {
+    self.stored = stored
     self.share = share
     self.service = service
     self.permissions = permissions
@@ -364,6 +374,7 @@ public final class SettingsWindow: NSObject, NSWindowDelegate {
 
   private func build() {
     let model = SettingsModel(share: share(), service: service, permissions: permissions, installer: installer)
+    model.stored = stored
     self.model = model
     plugins = NotificationCenter.default.addObserver(forName: ExternalPlugins.changed, object: nil, queue: .main) { [weak self] _ in
       MainActor.assumeIsolated {
@@ -617,6 +628,8 @@ struct SettingsDetail: View {
     Group {
       if model.current?.id == PermissionsPage.id {
         PermissionsView(model: model)
+      } else if model.current?.id == DataPage.id {
+        DataView(model: model)
       } else if let section = model.current, let apps = AppsPage.setting(in: section) {
         AppsView(setting: apps, model: model, page: model.appsPage)
           .id(section.id)
@@ -636,7 +649,7 @@ struct SettingsDetail: View {
         WorkspaceLayoutPage(id: id, model: model, workspaces: model.workspaces)
           .id("workspace/" + id)
       } else if let section = model.current, let plugin = model.pluginPage,
-        section.settings.contains(where: { $0.page == plugin }) || SectionPage.nativePages(section).contains(plugin) {
+        section.settings.contains(where: { $0.page == plugin }) || SectionPage.nativePages(section, stored: model.stored).contains(plugin) {
         SectionPage(section: section, model: model, plugin: plugin)
           .id(section.id + "/" + plugin)
       } else if let section = model.current {
@@ -816,14 +829,14 @@ struct SectionPage: View {
   private var installs: Bool { section.id == "plugins" && plugin == nil && model.installer != nil }
 
   /// The plugins that have a page of their own, each reached from its switch.
-  private var pages: Set<String> { Set(section.settings.compactMap(\.page)).union(Self.nativePages(section)) }
+  private var pages: Set<String> { Set(section.settings.compactMap(\.page)).union(Self.nativePages(section, stored: model.stored)) }
 
   /// The plugins whose page Olm.app draws itself rather than from settings in the share, Workspaces'
   /// layouts, WorkspacesPage.swift, offered while its switch is listed.
-  static func nativePages(_ section: SettingsSection) -> Set<String> {
-    guard section.id == "plugins",
-      section.settings.contains(where: { $0.plugin == WorkspacesPage.plugin }) else { return [] }
-    return [WorkspacesPage.plugin]
+  static func nativePages(_ section: SettingsSection, stored: [Stored] = []) -> Set<String> {
+    guard section.id == "plugins" else { return [] }
+    let listed = Set(section.settings.compactMap(\.plugin))
+    return Set([WorkspacesPage.plugin] + stored.map(\.plugin)).intersection(listed)
   }
 
   var body: some View {
@@ -852,6 +865,9 @@ struct SectionPage: View {
           .units(rows)
           if plugin == WorkspacesPage.plugin {
             WorkspacesLayouts(model: model, workspaces: model.workspaces)
+          }
+          if let plugin, !model.stored(by: plugin).isEmpty {
+            StoredCard(items: model.stored(by: plugin), model: model)
           }
           if !abilities.isEmpty {
             // What the plugin asks Olm to do with Olm's permissions, each turned off here or under

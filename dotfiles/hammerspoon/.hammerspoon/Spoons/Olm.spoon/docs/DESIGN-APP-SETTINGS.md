@@ -198,6 +198,11 @@ defect, not a choice.
    value on the model, the block switches' `unblocking`, never in `@State`, which the check builds
    cannot expand. Nothing a click starts waits longer than it must, a plugin stopped returns once it
    has gone, not after its whole grace. Asked by Milos on 2026-11-27, for every control and not one.
+23. **What Olm keeps on this Mac is `StoredRow`,** in a Stored on this Mac card on the plugin's page
+   and on the Data page. Each row has what it holds, where it is, how much it holds now, Show in
+   Finder for a file, and Remove at the right, which asks in the system's dialog as rule 14 says.
+   Remove All on the Data page asks for a typed phrase before it lights. Every row is read from the
+   plugin's own `Stored` declaration, docs/DESIGN-APP-STORAGE.md. Added 2026-12-06, asked by Milos.
 23. **Two colours of text, the label colour and the grey.** A title is the label colour, and every
    line under it, a detail, a subtitle, a plugin's description, is the grey, `.secondary`. A plugin's
    page draws its description in `DescriptionBox` under the header, the long one or else the short

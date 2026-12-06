@@ -122,6 +122,18 @@ public struct FileSearchSettings: Equatable, Sendable {
 }
 
 public actor FileSearchSource: ListSource {
+  /// What the list keeps on this Mac, docs/DESIGN-APP-STORAGE.md.
+  public static let stored = [
+    Stored(plugin: "fileSearch", key: "index", title: "File index and previews",
+      holds: "The list of files to search and small pictures of them, made again when needed",
+      place: .folder("~/.olm/cache/filesearch"), shared: true),
+    Stored(plugin: "fileSearch", key: "frecency", title: "Files opened",
+      holds: "The files opened most often and most recently, which lead the list",
+      place: .file("~/.olm/state/filesearch/frecency.json")),
+    Stored(plugin: "fileSearch", key: "access", title: "Folders asked about",
+      holds: "The folders file search has asked macOS for, so it never asks twice",
+      place: .file("~/.olm/state/filesearch/folder-access.json")),
+  ]
   public nonisolated let manifest = Manifest(name: "filesearch", title: "File Search", actions: [
     Action(id: "reveal", title: "Reveal in Finder", chord: ["cmd", "return"]),
     Action(id: "copyPath", title: "Copy Path"),

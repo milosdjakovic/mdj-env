@@ -3034,3 +3034,22 @@ row's `busy` is a shared part of OlmKit and the swift list rather than Wi-Fi's o
 `runModal` reads 8, the modal panel level, inside the session, and a level set inside it holds. So
 Wi-Fi's password dialog sets its level, one above the list's pop up menu level, once the session
 runs. A level set beforehand, tried first, left the dialog under the list, as Milos saw.
+
+**2026-12-06 21:14, Olm.app keeps typed Wi-Fi passwords and shows everything it keeps.** Milos's
+call. Control Center's signature carries the private Wi-Fi entitlements an app would need to join with
+the password macOS saved, so Olm keeps its own copy of a password typed into its dialog in the login
+keychain, one labelled item per network, used next time. Each core plugin now declares what it keeps
+as `Stored`. Olm Settings shows those items on the plugin's page and on a new Data page, together with
+anything under `~/.olm` that nothing declares, and Remove All asks for a typed phrase,
+docs/DESIGN-APP-STORAGE.md.
+- **Rejected: reading the saved password from the System keychain.** macOS asks for an admin password
+  on every read, which is worse than typing the Wi-Fi password.
+- **Rejected: pressing the menu bar's own Wi-Fi row through Accessibility.** The menu flashes open,
+  and it breaks when Apple changes the menu.
+- **Changed from what was proposed:** a source scan that matched every path in code to a declaration
+  was planned, but paths are composed across files, so the check would have guessed. In its place:
+  - the Data page lists every entry under `~/.olm` that no declaration covers, so nothing goes unseen
+    even when a declaration drifts;
+  - the fixtures check that no item holds another's. That check found Olm's logs folder holding menu
+    search's timings file.
+- **Rejected: an `olm uninstall` command.** Milos's call: Remove All in Settings is enough.

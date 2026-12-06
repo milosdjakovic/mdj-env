@@ -24,6 +24,9 @@ import OlmKit
 
 public actor Vpn: ListSource {
   public static let id = "vpn"
+  /// What the list keeps on this Mac, docs/DESIGN-APP-STORAGE.md.
+  public static let stored = [Stored(plugin: "vpn", key: "state", title: "VPN choices",
+    holds: "The VPN chosen, the locations picked and their order", place: .folder("~/.olm/data/vpn"), shared: true)]
   public nonisolated let manifest = Manifest(name: Vpn.id, title: "VPN", actions: [
     Action(id: "switchProvider", title: "Provider"),
   ])

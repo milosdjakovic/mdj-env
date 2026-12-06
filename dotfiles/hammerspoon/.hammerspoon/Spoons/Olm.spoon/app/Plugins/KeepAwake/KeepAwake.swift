@@ -12,6 +12,9 @@ import OlmKit
 
 public actor KeepAwake: ListSource {
   public static let id = "caffeinate"
+  /// What the list keeps on this Mac, docs/DESIGN-APP-STORAGE.md.
+  public static let stored = [Stored(plugin: "caffeinate", key: "state", title: "Keep awake state",
+    holds: "Whether the Mac is kept awake and until when, so a restart of Olm keeps it", place: .folder("~/.olm/state/caffeinate"))]
   public nonisolated let manifest = Manifest(name: KeepAwake.id, title: "Keep Awake")
   public nonisolated var runsEveryVerb: Bool { false }
 

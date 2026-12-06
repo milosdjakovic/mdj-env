@@ -20,6 +20,14 @@ import OlmKit
 
 public actor Clipboard: ListSource {
   public static let id = "clipboard"
+  /// What the list keeps on this Mac, docs/DESIGN-APP-STORAGE.md.
+  public static let stored = [
+    Stored(plugin: "clipboard", key: "history", title: "Clipboard history",
+      holds: "Everything copied while Olm watched, its text, pictures and files, the history the list shows",
+      place: .folder("~/.olm/data/clipboard"), shared: true),
+    Stored(plugin: "clipboard", key: "previews", title: "Clipboard previews",
+      holds: "Small pictures of copied images and files, made again when needed", place: .folder("~/.olm/cache/clipboard-app")),
+  ]
   public nonisolated let manifest = Manifest(name: Clipboard.id, title: "Clipboard History", actions: Clipboard.actions,
     previewPane: PreviewPane(emptyText: ""))
   static let actions = [

@@ -222,3 +222,10 @@ so any list may use it. One check added in `runWifiList`, one changed.
 - Milos saw the joined row read not connected for a moment during a switch. A drop of the joined
   network is held while a join is under way and for three seconds after it was last read, then
   shown. A disconnect from the list and Wi-Fi turned off are shown at once. Four checks added.
+- Milos asked why a saved network asks for its password. macOS's own Wi-Fi menu carries private
+  entitlements (`com.apple.private.corewifi`, `com.apple.wifi.user_agent_join`,
+  `com.apple.wlan.authentication`), read from Control Center's signature, and an app without them
+  is refused the saved password. So a password typed into Olm's dialog is kept in the login keychain
+  once it joins, and used for that network's next join with no question. Forget Password in the
+  actions pane removes one, and the Wi-Fi page and the Data page in Olm Settings show and remove
+  them, docs/DESIGN-APP-STORAGE.md. Twelve checks added.

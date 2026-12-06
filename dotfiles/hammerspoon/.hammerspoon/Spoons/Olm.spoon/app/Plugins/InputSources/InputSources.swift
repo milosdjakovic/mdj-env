@@ -70,6 +70,9 @@ public struct ISTextInput: ISSystem {
 
 public actor InputSources: ListSource {
   public static let id = "inputsources"
+  /// What the list keeps on this Mac, docs/DESIGN-APP-STORAGE.md.
+  public static let stored = [Stored(plugin: "inputsources", key: "recent", title: "Recent input sources",
+    holds: "The input sources chosen most recently, which lead the list", place: .folder("~/.olm/data/inputsources"), shared: true)]
   public nonisolated let manifest = Manifest(name: InputSources.id, title: "Input Sources")
 
   /// The manifest's icons, layout and method, and the actions pane's chosen mark.

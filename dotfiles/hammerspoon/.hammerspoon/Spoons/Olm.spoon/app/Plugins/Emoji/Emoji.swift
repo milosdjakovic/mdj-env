@@ -19,6 +19,9 @@ import OlmKit
 
 public actor Emoji: ListSource {
   public static let id = "emoji"
+  /// What the list keeps on this Mac, docs/DESIGN-APP-STORAGE.md.
+  public static let stored = [Stored(plugin: "emoji", key: "recent", title: "Recent emoji",
+    holds: "The emoji picked most recently, which lead the list", place: .folder("~/.olm/data/emoji"), shared: true)]
   public static let placeholder = "Search by name or keyword"
   public nonisolated let manifest = Manifest(name: Emoji.id, title: "Emoji & Symbol Picker", actions: [
     Action(id: "copySelected", title: "Copy"),

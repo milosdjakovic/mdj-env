@@ -72,3 +72,8 @@ that started a scan whenever it was asked looped, each landing asking for the ne
 looping scans were the stripped ones above, which emptied the list a moment after it filled. The
 scope starts a scan only when the last one is stale. The tool's own list scans on present, which
 runs once per opening.
+
+Olm.app answers the WPA3 refusal above by keeping its own copy of a password typed into its dialog,
+in the login keychain as `Olm Wi-Fi: name`, used for that network's next join, since only macOS's
+own Wi-Fi menu holds the entitlements that let it use the password macOS saved. The Lua list does
+not, and still asks. `docs/DESIGN-APP-STORAGE.md` has it.

@@ -186,7 +186,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private let plugins: PluginHost
   // The Olm Settings window, its changes sent over the bridge, S.3 of docs/DESIGN-APP-SETTINGS.md.
   private lazy var settingsWindow = SettingsWindow(share: { ExternalPlugins.merged(SettingsShare.read()) },
-    service: Self.settingsService(bridge), permissions: Self.permissions(), installer: plugins.installer)
+    service: Self.settingsService(bridge), permissions: Self.permissions(), installer: plugins.installer,
+    stored: Self.stored)
+
+  /// What every core plugin keeps on this Mac, each declared beside its plugin, docs/DESIGN-APP-STORAGE.md.
+  static let stored: [Stored] = Stored.olm + Clipboard.stored + Emoji.stored + FileSearchSource.stored + InputSources.stored
+    + KeepAwake.stored + MenuSearch.stored + Vpn.stored + Wifi.stored + Workspaces.stored
 
   /// Every permission the app uses, for the Permissions page of Olm Settings: Accessibility for
   /// bringing an app forward, Input Monitoring for hearing the keys, and the three folders file

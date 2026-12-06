@@ -18,6 +18,11 @@
 // - Choosing the first row turns Wi-Fi on or disconnects. A saved or open network joins through
 //   networksetup with no password, a secured one asks for its password in a system dialog first, and
 //   a saved one whose join failed asks once. A failed join is said on the toast.
+// - A password typed into Olm's dialog is kept in the login keychain once its join lands, one item per
+//   network named "Olm Wi-Fi: name", and the next join of that network uses it and asks nothing,
+//   since on macOS 27 only macOS itself can use the password it saved, Milos's call on 2026-12-06. A
+//   kept password that is refused asks for the password again and the new one replaces it. Forget
+//   Password in the actions pane removes one, Olm Settings all of them, WFSecrets.
 // - Every join says Joining and the name on the toast as it starts, unless the list is up, whose row
 //   says it, Milos's call on 2026-12-06, and Joined once it landed, since networksetup scans before it
 //   joins and the list has hidden. On macOS 27 networksetup cannot use a saved WPA3 network's
@@ -37,7 +42,14 @@ import OlmKit
 
 public actor Wifi: ListSource {
   public static let id = "wifi"
-  public nonisolated let manifest = Manifest(name: Wifi.id, title: "Wi-Fi")
+  public nonisolated let manifest = Manifest(name: Wifi.id, title: "Wi-Fi", actions: [
+    Action(id: "forgetPassword", title: "Forget Password"),
+  ])
+
+  /// What the list keeps on this Mac, docs/DESIGN-APP-STORAGE.md.
+  public static let stored = [Stored(plugin: Wifi.id, key: "passwords", title: "Wi-Fi passwords",
+    holds: "The password of each network typed into Olm's dialog, so the network joins without asking again",
+    place: .keychain(service: WFKeychain.service))]
 
   /// The Lua manifest's icons, by key, their sf entries.
   static let symbols = ["off": "wifi.slash", "connected": "wifi", "network": "antenna.radiowaves.left.and.right",
@@ -47,6 +59,7 @@ public actor Wifi: ListSource {
   let networksetup: String
   let clock: @Sendable () -> Double
   let askPassword: @Sendable (String) async -> String?
+  let secrets: WFSecrets
   let askLocation: @Sendable () async -> Void
   let notify: @Sendable (String) -> Void
   let log: @Sendable (String) -> Void
@@ -68,6 +81,7 @@ public actor Wifi: ListSource {
               clock: @escaping @Sendable () -> Double = { Date().timeIntervalSince1970 },
               askPassword: @escaping @Sendable (String) async -> String? = { name in await MainActor.run { WFTool.askPassword(name) } },
               askLocation: @escaping @Sendable () async -> Void = { await MainActor.run { WFLocation.shared.ask() } },
+              secrets: WFSecrets = WFKeychain(),
               notify: @escaping @Sendable (String) -> Void = { _ in },
               log: @escaping @Sendable (String) -> Void = { NSLog("Olm wifi: %@", $0) },
               macOSJoinWait: TimeInterval = 4, connectionHold: TimeInterval = 3) {
@@ -77,6 +91,7 @@ public actor Wifi: ListSource {
     self.networksetup = networksetup
     self.clock = clock
     self.askPassword = askPassword
+    self.secrets = secrets
     self.askLocation = askLocation
     self.notify = notify
     self.log = log
@@ -253,11 +268,11 @@ public actor Wifi: ListSource {
       radio.setPower(true)
       sightings = [:]
       scannedOnce = false
-    case .join?:
-      if case .join(let name, _) = row.item { join(name, password: nil, retried: false) }
-      return [.rows(hold: true)]
-    case .ask?:
-      if case .join(let name, _) = row.item {
+    case .join?, .ask?:
+      guard case .join(let name, _) = row.item else { return [] }
+      if let kept = secrets.password(name) { join(name, password: kept, retried: false, kept: true) }
+      else if WFModel.choice(row.item, saved: saved, joining: joining) == .join { join(name, password: nil, retried: false) }
+      else {
         joining = name
         askThenJoin(name)
       }
@@ -268,6 +283,34 @@ public actor Wifi: ListSource {
   }
 
   public func run(_ action: String, on pick: Pick) async -> [Effect] { [] }
+
+  /// Forget Password, on a network whose password Olm keeps, behind a confirm that leads with Cancel.
+  public func actions(on pick: Pick) async -> [String: String]? {
+    guard let name = network(pick.key), secrets.password(name) != nil else { return [:] }
+    return ["forgetPassword": "Forget Password"]
+  }
+
+  public func choices(_ action: String, on pick: Pick) async -> [Choice] {
+    guard action == "forgetPassword", let name = network(pick.key) else { return [] }
+    return [Choice(ref: "cancel", title: "Cancel", icon: .symbol("xmark"), cancel: true),
+      Choice(ref: "forget", title: "Forget the password Olm keeps for \(name)", icon: .symbol("trash"))]
+  }
+
+  public func run(_ action: String, on pick: Pick, choice: String?) async -> [Effect] {
+    guard action == "forgetPassword", choice == "forget", let name = network(pick.key) else { return [] }
+    secrets.forget(name)
+    notify("Olm forgot the password for \(name)")
+    return [.rows(hold: false)]
+  }
+
+  /// The network a row names, a network to join or the joined one.
+  func network(_ key: String) -> String? {
+    switch modelRows().first(where: { Self.key($0) == key })?.item {
+    case .join(let name, _)?: return name
+    case .disconnect(let name?)?: return name
+    default: return nil
+    }
+  }
 
   /// The password asked over the list, then the join, the row turning the whole time. Cancelled,
   /// nothing is joined and the row is still.
@@ -281,7 +324,7 @@ public actor Wifi: ListSource {
 
   /// A join through networksetup, off the actor. Its outcome is WFModel's: any output is a failure,
   /// and a join with no password that failed asks for one once.
-  func join(_ name: String, password: String?, retried: Bool) {
+  func join(_ name: String, password: String?, retried: Bool, kept: Bool = false) {
     guard let device = radio.device() else {
       notify("Wi-Fi cannot join without a Wi-Fi interface")
       return
@@ -295,16 +338,25 @@ public actor Wifi: ListSource {
       let direct = await Task.detached(priority: .userInitiated) { radio.associate(name, password: password) }.value
       let run: WFRun?
       if let direct { run = direct } else { run = await WFTool.run(tool, args) }
-      self.joined(name, run: run, password: password, retried: retried)
+      self.joined(name, run: run, password: password, retried: retried, kept: kept)
     }
   }
 
-  func joined(_ name: String, run: WFRun?, password: String?, retried: Bool) {
+  func joined(_ name: String, run: WFRun?, password: String?, retried: Bool, kept: Bool = false) {
     joining = nil
+    // The kept password refused, the password is asked again, and the new one replaces it once it joins.
+    if kept, run.map({ WFModel.joinOutcome(code: $0.code, out: $0.out, err: $0.err, password: password, retried: true).outcome }) != .joined {
+      log("joining \(name) with the kept password failed, \(run.map { $0.out + $0.err } ?? "no answer")")
+      joining = name
+      return askThenJoin(name)
+    }
     let (outcome, said) = run.map { WFModel.joinOutcome(code: $0.code, out: $0.out, err: $0.err, password: password, retried: retried) }
       ?? (password == nil && !retried ? .ask : .failed, "networksetup did not answer")
     switch outcome {
-    case .joined: notify("Joined \(name)")
+    case .joined:
+      // A password typed into the dialog is kept once it joined, so the next join asks nothing.
+      if let password, !kept, !secrets.keep(name, password) { log("keeping the password for \(name) failed") }
+      notify("Joined \(name)")
     case .ask: askUnlessMacOSJoins(name)
     case .failed:
       log("joining \(name) failed, \(said)")
