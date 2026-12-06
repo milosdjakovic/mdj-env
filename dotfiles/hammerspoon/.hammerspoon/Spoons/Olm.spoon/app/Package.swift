@@ -95,13 +95,14 @@ let package = Package(
     // VPN, the port of plugins/vpn, docs/DESIGN-APP-VPN.md, step 7.3, its pure half first, 7.3a, and
     // its list, the CLIs run with arguments and the state it shares with Hammerspoon, 7.3c.
     .target(name: "VpnPlugin", dependencies: ["OlmKit"], path: "Plugins/Vpn"),
-    // Wi-Fi, the port of plugins/wifi, docs/DESIGN-APP-WIFI.md, step 7.4, its pure half first, 7.4a.
+    // Wi-Fi, the port of plugins/wifi, docs/DESIGN-APP-WIFI.md, step 7.4, its pure half first, 7.4a,
+    // and Olm.app's own Location Services grant, 7.4b.
     .target(name: "WifiPlugin", path: "Plugins/Wifi"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
         "FileSearchPlugin", "BrowserSwitcherPlugin", "KeepAwakePlugin", "MenuSearchPlugin", "ClipboardPlugin", "EmojiPlugin",
-        "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "VpnPlugin"],
+        "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "VpnPlugin", "WifiPlugin"],
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",

@@ -54,6 +54,12 @@
   </array>
   <!-- Clipboard History asks Finder where a pasted file lands, so a name the folder already holds
        takes Finder's own numbering, docs/DESIGN-APP-CLIPBOARD.md. -->
+  <!-- macOS hands a Wi-Fi network's name only to an app holding Location Services, so the Wi-Fi
+       list asks for it, docs/DESIGN-APP-WIFI.md. Nothing here reads a location. -->
+  <key>NSLocationUsageDescription</key>
+  <string>macOS shows Wi-Fi network names only to apps with Location Services. Olm's Wi-Fi list needs the names and never reads your location.</string>
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>macOS shows Wi-Fi network names only to apps with Location Services. Olm's Wi-Fi list needs the names and never reads your location.</string>
   <key>NSAppleEventsUsageDescription</key>
   <string>Olm asks Finder where a pasted file will land, so it can name it as Finder would.</string>
 </dict>

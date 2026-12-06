@@ -37,6 +37,7 @@ import TextCasePlugin
 import SystemSettingsPlugin
 import DisplayProfilesPlugin
 import VpnPlugin
+import WifiPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -216,6 +217,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         symbol: "keyboard",
         settingsURL: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent",
         check: { KeyTap.allowed }, ask: { KeyTap.ask() }),
+      // macOS hands a Wi-Fi network's name only to an app holding it, step 7.4b.
+      Permission(id: "location", title: "Location Services",
+        detail: "Reading Wi-Fi network names, which macOS hides without it",
+        symbol: "location",
+        settingsURL: WFLocation.settingsURL,
+        check: { WFLocation.shared.allowed }, ask: { WFLocation.shared.ask() }),
       // What a plugin asks for, a browser's profiles, which macOS keeps in each browser's Application
       // Support folder from any program without it. Olm uses it for nothing of its own. Read by
       // opening a file only that access opens, since macOS has no question for it, so the button
@@ -605,6 +612,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     applySharedMotion()
     if !appsAllowed { AppFocus.ask() }
     grants.tell("accessibility", appsAllowed)
+    // Location Services, for the Wi-Fi list's names, step 7.4b. Told at once and on every change, and
+    // never asked for at launch, since the prompt belongs to the moment a person asks for it.
+    WFLocation.shared.onChange { grants.tell("location", $0) }
     Task {
       await bridgeForApps.onAppRun { params in
         guard let press = AppPress(params) else { return }

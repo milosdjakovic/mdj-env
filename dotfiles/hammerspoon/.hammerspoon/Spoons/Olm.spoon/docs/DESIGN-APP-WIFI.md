@@ -1,7 +1,7 @@
 # Wi-Fi in Olm.app
 
 Step 7.4 of `docs/PLAN-STANDALONE.md`: `plugins/wifi` ported into Olm.app as a core plugin. Claude
-took it up on 2026-12-05 after VPN. Designed on 2026-12-05, 7.4a built on 2026-12-06. One question is Milos's, below, before 7.4b.
+took it up on 2026-12-05 after VPN. Designed on 2026-12-05, 7.4a and 7.4b built on 2026-12-06. Milos took the grant on 2026-12-06.
 
 Today the list is Hammerspoon's, hosted in the app's launcher over the bridge. After the flip the
 list, its typed words and the scans belong to the app. Hammerspoon's side stays as it is for a
@@ -54,7 +54,7 @@ Nothing is dropped, following the plan's rule that no flip loses a feature.
   the chooser, as `hs.dialog.textPrompt` is in the Lua. A password never enters the input field,
   which has no secure mode.
 
-## The grant, Milos's question
+## The grant, taken by Milos on 2026-12-06
 
 macOS hands a network name only to an app that holds Location Services. The grant is per app, so
 Hammerspoon's grant does nothing for Olm.app. The app needs its own.
@@ -102,3 +102,21 @@ which the plan forbids.
   invented.
 - The live plugin was read through `hs` after the reload: Looking for networks while the scan ran,
   then the joined network, the saved one and the rest by signal.
+
+**7.4b, 2026-12-06.** Milos took the grant after asking why it is needed: macOS treats network names
+as location, since public databases place networks on a map.
+- `app/Info.plist` carries `NSLocationUsageDescription` and `NSLocationWhenInUseUsageDescription`,
+  saying the list needs the names and never reads a location. The app is signed without the
+  hardened runtime, so no entitlement is needed.
+- `app/Plugins/Wifi/Location.swift`, `WFLocation`, reads the grant from Core Location in the app's own
+  process and asks for it by starting location updates and stopping them a minute later.
+- Unlike the design above, the app reads its grant from Core Location rather than judging it from
+  withheld names. Hammerspoon's `hs.location` answers undefined in a fresh process, but the app holds
+  one `CLLocationManager` for its life, which answers at once. The Wi-Fi list will still judge
+  withheld names as the Lua does, since a scan's blanks are what the person sees.
+- Location Services is a row on Olm Settings' Permissions page, where its Allow asks. It is never
+  asked for at launch.
+- `~/.olm/state/app/grants.json` gains `location`, written at launch and on every change. The
+  module's `grants-probe` reads it for `olmapp-location`, declared in `dependencies-module` and
+  mapped in `DEPENDENCIES.map` beside the other two Olm.app grants.
+- After the reinstall the file said `"location":false` and the probe answered notDetermined.

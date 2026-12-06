@@ -2960,3 +2960,13 @@ question does not touch this step, so it was built first. `plugins/wifi/model.lu
 that decides a row or reads an answer, `init.lua` calls it, and `app/Plugins/Wifi/Model.swift` passes
 the 93 recorded cases. One behaviour changed on purpose: the Lua sorted networks of one signal in the
 order `pairs` gave, so two such networks could swap between opens, and they now list by name.
+
+**2026-12-06 09:51, Wi-Fi 7.4b, Olm.app's own Location Services grant.** Milos asked why the grant
+is needed and then took it. macOS treats a Wi-Fi network's name as location and hands it only to an
+app holding Location Services, so without its own grant the app's list could name no network, and
+asking Hammerspoon for names would make the app depend on it.
+- **A change from the design:** the app reads its grant from Core Location, not from withheld names.
+  The design followed the Lua, whose `hs.location` answers undefined in a fresh process. The app holds
+  one `CLLocationManager` for its life. This is to be confirmed once the grant is given.
+- **Rejected:** asking at launch. The prompt comes from the Permissions page or the Wi-Fi list, when
+  a person asks.
