@@ -3298,6 +3298,7 @@ final class FakeRadio: WFRadio, @unchecked Sendable {
   private var _current: String? = "Harbor Lane"
   private var _found: [WFScanned] = []
   private var _cached: [WFScanned] = []
+  var direct: [String: String] = [:]
   private var _calls: [String] = []
   func set(device: String?? = nil, details: WFDetails? = nil, current: String?? = nil, found: [WFScanned]? = nil,
            cached: [WFScanned]? = nil) {
@@ -3313,6 +3314,12 @@ final class FakeRadio: WFRadio, @unchecked Sendable {
   func details() -> WFDetails { lock.lock(); defer { lock.unlock() }; return _details }
   func current() -> String? { lock.lock(); defer { lock.unlock() }; return _current }
   func scan() -> [WFScanned] { lock.lock(); defer { lock.unlock() }; _calls.append("scan"); return _found }
+  func associate(_ name: String, password: String?) -> WFRun? {
+    lock.lock(); defer { lock.unlock() }
+    guard let said = direct[name] else { return nil }
+    _calls.append("associate \(name)" + (password.map { " " + $0 } ?? ""))
+    return WFRun(code: said.isEmpty ? 0 : 1, out: "", err: said)
+  }
   func cached() -> [WFScanned] { lock.lock(); defer { lock.unlock() }; _calls.append("cached"); return _cached }
   func setPower(_ on: Bool) { lock.lock(); defer { lock.unlock() }; _calls.append("power \(on)") }
   func disassociate() { lock.lock(); defer { lock.unlock() }; _calls.append("disassociate") }
@@ -3523,6 +3530,28 @@ func runWifiList() async {
     && runs() == ["-setairportnetwork en0 Guest Hall"], "\(said.all) \(runs())")
   radio.set(current: .some("Harbor Lane"))
   put("join.plain", "")
+
+  // A network the scan kept joins through the radio, and networksetup is not run.
+  said.clear()
+  try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
+  radio.direct = ["Guest Hall": ""]
+  let before = radio.calls.count
+  _ = await w.choose(Pick(key: "join:Guest Hall", query: ""))
+  for _ in 0..<100 where await w.joiningName() != nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+  check("a scanned network joins through the radio, networksetup not run",
+    radio.calls.dropFirst(before).contains("associate Guest Hall") && runs().isEmpty && said.all == ["notify Joining Guest Hall"],
+    "\(radio.calls.dropFirst(before)) \(runs()) \(said.all)")
+
+  // Refused, and macOS's auto-join lands on another network: the password is asked without the full wait.
+  said.clear()
+  radio.direct = ["Guest Hall": "-3900 tmpErr"]
+  let asked = Date()
+  _ = await w.choose(Pick(key: "join:Guest Hall", query: ""))
+  for _ in 0..<200 where !said.all.contains("ask Guest Hall") { try? await Task.sleep(nanoseconds: 10_000_000) }
+  check("a refused join that lands elsewhere asks before the full wait", said.all.contains("ask Guest Hall")
+    && Date().timeIntervalSince(asked) < 0.55 && runs().isEmpty, "\(said.all) \(Date().timeIntervalSince(asked))")
+  for _ in 0..<100 where await w.joiningName() != nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+  radio.direct = [:]
 
   // Names withheld.
   radio.set(details: WFDetails(power: true, transmitRate: 400, rssi: -52), current: .some("     "),

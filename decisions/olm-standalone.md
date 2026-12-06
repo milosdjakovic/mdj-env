@@ -3015,3 +3015,13 @@ already had. The app now says Joining on the toast, and gives macOS 4 s before a
   probe without the Location grant was refused with the same -3900, so it was not built. With the
   grant it may differ, and it is untried.
 - The Lua list keeps the old behaviour. Olm.app gains here, and no feature is lost.
+
+**2026-12-06 17:54, Wi-Fi's password dialog comes forward, and joins go through CoreWLAN.** Claude's
+trial found the dialog behind the app in front. `NSApp.activate(ignoringOtherApps:)` from an app
+behind does nothing on macOS 27. The dialog now takes key as a nonactivating panel, as the list
+does. A join of a network a scan kept goes through CoreWLAN and answers in about a second, against
+networksetup's 4 to 6 s scan first. The earlier rejection of CoreWLAN joining is corrected: the probe
+was refused for want of a name, and inside the app it behaves as networksetup does, minus the scan.
+- **Measured:** a saved WPA3 network still cannot join without its password from an app on macOS 27.
+  Auto-join prefers one network and joins only that one, so a switch to the other asks for the
+  password, now within about 2 s.

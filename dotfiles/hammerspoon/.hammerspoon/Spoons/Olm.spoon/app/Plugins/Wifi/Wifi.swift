@@ -17,8 +17,11 @@
 // - Every join says Joining and the name on the toast as it starts, since networksetup scans before it
 //   joins and the list has hidden. On macOS 27 networksetup cannot use a saved WPA3 network's
 //   password and is refused, and macOS's own auto-join then joins with it within a second, measured
-//   on 2026-12-06. So a refused join with no password waits a few seconds for macOS to land on the
-//   network before asking for its password.
+//   on 2026-12-06. So a refused join with no password waits up to a few seconds for macOS to land on
+//   the network, and asks for its password once it does not, or lands on another.
+// - A join goes through CoreWLAN with the network the last scan kept, which is refused or done in
+//   about half a second, and through networksetup, which scans for seconds first, only for a name no
+//   scan kept. The password dialog comes forward as a nonactivating panel, see WFTool.askPassword.
 // - Names need Location Services. Without it the list shows the Allow row, whose choosing asks for
 //   the app's own grant, step 7.4b.
 //
@@ -222,9 +225,13 @@ public actor Wifi: ListSource {
     }
     joining = name
     notify("Joining \(name)")
-    let tool = networksetup, args = WFModel.joinArgs(device: device, name: name, password: password)
+    let tool = networksetup, args = WFModel.joinArgs(device: device, name: name, password: password), radio = radio
     Task {
-      let run = await WFTool.run(tool, args)
+      // CoreWLAN with the network the last scan saw, about half a second, and networksetup, which
+      // scans for seconds first, only for a network no scan kept.
+      let direct = await Task.detached(priority: .userInitiated) { radio.associate(name, password: password) }.value
+      let run: WFRun?
+      if let direct { run = direct } else { run = await WFTool.run(tool, args) }
       self.joined(name, run: run, password: password, retried: retried)
     }
   }
@@ -252,10 +259,17 @@ public actor Wifi: ListSource {
       while Date().timeIntervalSince(start) < wait {
         try? await Task.sleep(nanoseconds: 100_000_000)
         if self.landedOn(name) { return self.stopJoining() }
+        // macOS's auto-join chose another network, so the password is asked at once.
+        if Date().timeIntervalSince(start) > min(1.5, wait / 2), self.landedElsewhere(name) { break }
       }
       self.stopJoining()
       self.askThenJoin(name)
     }
+  }
+
+  func landedElsewhere(_ name: String) -> Bool {
+    guard let now = WFModel.readable(radio.current()) else { return false }
+    return now != name && WFModel.associated(radio.details())
   }
 
   func landedOn(_ name: String) -> Bool { WFModel.readable(radio.current()) == name && WFModel.associated(radio.details()) }

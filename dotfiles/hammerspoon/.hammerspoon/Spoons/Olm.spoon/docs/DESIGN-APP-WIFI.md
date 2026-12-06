@@ -186,4 +186,18 @@ as location, since public databases place networks on a map.
 - A join with no password that is refused waits up to 4 s for macOS to land on that network, and
   asks for the password only when it does not. Auto-join picks its own preferred network, so a
   switch to a saved network it does not prefer still asks.
-- Three checks moved and one added in `runWifiList`. Not yet tried live.
+- Three checks moved and one added in `runWifiList`.
+
+**The password dialog in front, and a join in about a second, 2026-12-06.**
+- Tried live the same day, the dialog opened behind the app in front. `NSApp.activate` from behind
+  does nothing on macOS 27. It now takes key as a nonactivating panel at the modal level, the list
+  panel's way, and was seen in front 0.3 s after the choice, its field taking the keys.
+- A network the last scan or the cache kept joins through CoreWLAN's `associate(to:password:)`, which
+  answers in about a second, and `networksetup`, which scans for 4 to 6 s first, only joins a name
+  no scan kept. The CoreWLAN networks are kept by name in `WFSeen`.
+- A refused join asks for the password as soon as macOS lands on another network, after 1.5 s at
+  the earliest, rather than after the full 4 s.
+- Tried live switching between the two saved networks both ways. Each time the join was refused
+  about 1 s after the choice, macOS rejoined the network the switch started from 0.8 s later, and
+  the dialog asked. With the password typed, the switch landed. Two checks added in `runWifiList`.
+  The Joining toast was not captured, since the trial's frame came after its 1.2 s.
