@@ -28,6 +28,7 @@ import WifiPlugin
 import AudioPlugin
 import VolumePlugin
 import DockPlugin
+import SpeedTestPlugin
 import SystemSettingsPlugin
 import OlmLauncher
 import OlmConfig
@@ -1490,6 +1491,194 @@ func runDockModel(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+/// Speed Test's pure half, docs/DESIGN-APP-SPEEDTEST.md, test/speedtest-calls.lua's twin. A run's stamp is
+/// given in UTC here as the Lua calls give it.
+func stStamp(_ at: Int) -> String {
+  let f = DateFormatter()
+  f.locale = Locale(identifier: "en_US_POSIX")
+  f.timeZone = TimeZone(identifier: "UTC")
+  f.dateFormat = "d MMM HH:mm"
+  return f.string(from: Date(timeIntervalSince1970: TimeInterval(at)))
+}
+func stRecords(_ v: Any?) -> [STRecord] { ((v as? [Any]) ?? []).compactMap { ($0 as? [String: Any]).map(STRecord.init(json:)) } }
+func stSample(_ v: Any?) -> STSample? {
+  guard let d = v as? [String: Any] else { return nil }
+  return STSample(down: STJSONTest.num(d["down"]) ?? 0, up: STJSONTest.num(d["up"]) ?? 0, rpm: STJSONTest.num(d["rpm"]))
+}
+func stNet(_ v: Any?) -> STNetwork {
+  let d = v as? [String: Any] ?? [:]
+  return STNetwork(id: d["id"] as? String ?? "", label: d["label"] as? String ?? "", kind: d["kind"] as? String ?? "none",
+    iface: d["iface"] as? String, named: d["named"] as? Bool ?? false)
+}
+func stNames(_ v: Any?) -> [String: String] { (v as? [String: Any] ?? [:]).compactMapValues { $0 as? String } }
+enum STJSONTest {
+  static func num(_ v: Any?) -> Double? {
+    guard let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
+    return n.doubleValue
+  }
+}
+func stValue(_ v: STValue) -> Any {
+  switch v {
+  case .text(let s): return s
+  case .flag(let b): return b
+  case .number(let n): return n
+  }
+}
+func stRow(_ r: STRow) -> [String: Any] {
+  var item: [String: Any] = ["act": r.item.act, "pane": r.item.pane]
+  if let v = r.item.rid { item["rid"] = v }
+  if let v = r.item.help { item["help"] = v }
+  if let v = r.item.netId { item["netId"] = v }
+  if let v = r.item.name { item["name"] = v }
+  var d: [String: Any] = ["title": r.title, "icon": r.icon, "item": item, "enabled": r.enabled, "key": r.key]
+  if let s = r.subTitle { d["subTitle"] = s }
+  return d
+}
+func stItem(_ i: STPageItem) -> [String: Any] {
+  switch i {
+  case .heading(let l, let f): var d: [String: Any] = ["kind": "heading", "label": l]; if let f { d["facts"] = f }; return d
+  case .figures(let d0, let u):
+    var d: [String: Any] = ["kind": "figures"]; if let d0 { d["down"] = d0 }; if let u { d["up"] = u }; return d
+  case .title(let t, let m): var d: [String: Any] = ["kind": "title", "text": t]; if m { d["muted"] = true }; return d
+  case .body(let t): return ["kind": "body", "text": t]
+  case .meta(let t): return ["kind": "meta", "text": t]
+  case .paragraph(let t): return ["kind": "paragraph", "text": t]
+  case .curve(let v, let c, let h): return ["kind": "curve", "values": v, "color": c, "height": h]
+  case .bars(let v, let c, let h, let m): return ["kind": "bars", "values": v, "color": c, "height": h, "mark": m]
+  case .stack(let items): return ["kind": "stack", "items": items.map(stItem)]
+  case .spacer: return ["kind": "spacer"]
+  }
+}
+func stPage(_ p: STPage) -> [Any] { p.map { $0.map(stItem) } }
+func stLat(_ l: STLat?) -> Any? {
+  guard let l else { return nil }
+  var d: [String: Any] = [:]
+  for (k, v) in [("min", l.min), ("med", l.med), ("p95", l.p95), ("max", l.max)] { if let v { d[k] = v } }
+  return d
+}
+func stContext(_ v: Any?) -> STContext {
+  let d = v as? [String: Any] ?? [:]
+  var c = STContext()
+  c.available = d["available"] as? Bool ?? false
+  c.running = d["running"] as? Bool ?? false
+  c.live = d["live"] as? Bool ?? false
+  c.elapsed = (d["elapsed"] as? NSNumber)?.intValue ?? 0
+  c.latest = stSample(d["latest"])
+  c.lastReason = d["lastReason"] as? String
+  c.settings = STSettings(json: d["settings"] as? [String: Any])
+  c.net = stNet(d["net"])
+  c.names = stNames(d["names"])
+  c.runs = stRecords(d["runs"])
+  c.now = (d["now"] as? NSNumber)?.intValue ?? 0
+  c.stamp = stStamp
+  return c
+}
+func runSpeedTestModel(_ file: String, _ doc: [String: Any]) {
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    let i = c["input"] as? [String: Any] ?? [:]
+    func n(_ k: String) -> Double? { STJSONTest.num(i[k]) }
+    func int(_ k: String) -> Int? { n(k).map { Int($0) } }
+    func nums(_ k: String) -> [Double] { ((i[k] as? [Any]) ?? []).compactMap { STJSONTest.num($0) } }
+    func settings(_ k: String = "settings") -> STSettings { STSettings(json: i[k] as? [String: Any]) }
+    func record(_ k: String = "record") -> STRecord { STRecord(json: i[k] as? [String: Any] ?? [:]) }
+    var got: Any?
+    switch kind {
+    case "constants":
+      got = ["placeholder": STModel.placeholder, "networks": STModel.networksPlaceholder, "naming": STModel.namingPlaceholder,
+        "graph": STModel.graphH, "strip": STModel.stripH, "curvePoints": STModel.curvePoints, "defaults": STModel.defaults.json]
+    case "rate": got = STModel.rate(n("bits"))
+    case "mbpsText": got = STModel.mbpsText(n("value") ?? 0)
+    case "rating": got = STModel.rating(n("rpm"))
+    case "loadedMs": got = STModel.loadedMs(n("rpm"))
+    case "summarise": got = stLat(STModel.summarise(nums("samples")))
+    case "downsample": got = STModel.downsample(nums("samples"), int("buckets") ?? 0)
+    case "median": got = STModel.median(nums("values"))
+    case "peak": got = STModel.peak(nums("values"))
+    case "relative": got = STModel.relative(int("at"), now: int("now") ?? 0, stamp: stStamp)
+    case "settings": got = STModel.settings(STSettings(json: i["saved"] as? [String: Any])).json
+    case "ownsSetting": got = STModel.ownsSetting(i["key"] as? String ?? "")
+    case "describeRun": got = STModel.describeRun(settings())
+    case "choices":
+      got = STModel.choices(i["verb"] as? String ?? "", settings()).map { ch -> [String: Any] in
+        var d: [String: Any] = ["ref": ch.ref, "title": ch.title, "current": ch.current]
+        if let s = ch.subtitle { d["subtitle"] = s }
+        return d
+      }
+    case "choiceValue":
+      got = STModel.choiceValue(i["verb"] as? String ?? "", i["ref"] as? String ?? "").map { ["key": $0.key, "value": stValue($0.value)] }
+    case "nameOf": got = STModel.nameOf(stNames(i["names"]), i["netId"] as? String)
+    case "label": got = STModel.label(stNames(i["names"]), i["netId"] as? String, i["fallback"] as? String)
+    case "network":
+      let f = i["found"] as? [String: Any]
+      let found = f.map { STFound(iface: $0["iface"] as? String ?? "", wifi: $0["wifi"] as? Bool ?? false,
+        profile: $0["profile"] as? String, ssid: $0["ssid"] as? String) }
+      let net = STModel.network(found)
+      var d: [String: Any] = ["id": net.id, "label": net.label, "kind": net.kind, "named": net.named]
+      if let v = net.iface { d["iface"] = v }
+      got = d
+    case "add": got = STModel.add(stRecords(i["runs"]), record(), cap: int("cap") ?? 0).map(\.json)
+    case "forNetwork": got = STModel.forNetwork(stRecords(i["runs"]), i["netId"] as? String).map(\.json)
+    case "byId": got = STModel.byId(stRecords(i["runs"]), int("at"))?.json
+    case "networks":
+      got = STModel.networks(stRecords(i["runs"])).map { e -> [String: Any] in
+        var d: [String: Any] = ["id": e.id, "count": e.count, "latest": e.latest]
+        if let v = e.label { d["label"] = v }
+        if let v = e.kind { d["kind"] = v }
+        return d
+      }
+    case "clear": got = STModel.clear(stRecords(i["runs"]), i["netId"] as? String).map(\.json)
+    case "readProgress":
+      got = STModel.readProgress(i["chunk"] as? String).map { s -> [String: Any] in
+        var d: [String: Any] = ["down": s.down, "up": s.up]
+        if let r = s.rpm { d["rpm"] = r }
+        return d
+      }
+    case "args": got = STModel.args(settings(), outPath: i["outPath"] as? String ?? "")
+    case "parse":
+      let trail = ((i["trail"] as? [Any]) ?? []).compactMap(stSample)
+      switch STModel.parse(i["parsed"] as? [String: Any], net: stNet(i["net"]), settings: settings(),
+                           trail: i["trail"] == nil ? nil : trail, at: int("at") ?? 0) {
+      case .record(let r): got = ["record": r.json]
+      case .why(let w): got = ["why": w]
+      }
+    case "runningSubtitle":
+      got = STModel.runningSubtitle(elapsed: int("elapsed") ?? 0, live: i["live"] as? Bool ?? false, latest: stSample(i["latest"]))
+    case "resultTitle": got = STModel.resultTitle(record())
+    case "summaryLine": got = STModel.summaryLine(record(), label: i["label"] as? String ?? "", stamp: stStamp)
+    case "topRows": got = STModel.topRows(stContext(i["ctx"])).map(stRow)
+    case "networkRows": got = STModel.networkRows(stContext(i["ctx"])).map(stRow)
+    case "networkRunsRows":
+      got = STModel.networkRunsRows(stContext(i["ctx"]), netId: i["netId"] as? String ?? "", label: i["label"] as? String ?? "").map(stRow)
+    case "namingRows": got = STModel.namingRows(query: i["query"] as? String, net: stNet(i["net"]), names: stNames(i["names"])).map(stRow)
+    case "help": got = STModel.help(i["which"] as? String, app: i["app"] as? String ?? "").map { ["title": $0.title, "lines": $0.lines] }
+    case "nameNote": got = STModel.nameNote(stNet(i["net"]), names: stNames(i["names"]), app: i["app"] as? String ?? "")
+    case "runningPage":
+      let st = i["state"] as? [String: Any] ?? [:]
+      got = stPage(STModel.runningPage(samples: ((st["samples"] as? [Any]) ?? []).compactMap(stSample),
+        elapsed: (st["elapsed"] as? NSNumber)?.intValue ?? 0, limit: (st["limit"] as? NSNumber)?.intValue ?? 0,
+        live: st["live"] as? Bool ?? false))
+    case "resultPage": got = stPage(STModel.resultPage(record(), label: i["label"] as? String, history: stRecords(i["history"])))
+    case "trendPage": got = stPage(STModel.trendPage(stRecords(i["history"]), label: i["label"] as? String, note: i["note"] as? String))
+    case "textPage": got = stPage(STModel.textPage(i["title"] as? String, (i["lines"] as? [String]) ?? []))
+    case "standing": got = STModel.standing(record(), stRecords(i["history"]))
+    case "linkLine": got = STModel.linkLine(record())
+    case "stateLine": got = STModel.stateLine(record())
+    case "series":
+      let field: KeyPath<STRecord, Double?> = (i["field"] as? String) == "up" ? \.up : (i["field"] as? String) == "rpm" ? \.rpm : \.down
+      got = STModel.series(stRecords(i["history"]), field)
+    default:
+      skippedKinds.insert("speedtest " + kind)
+      continue
+    }
+    let wrapped: [String: Any] = got.map { ["value": $0] } ?? ["none": true]
+    if wsSame(wrapped, c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(wrapped))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
 /// The Text Case list's pure half, docs/DESIGN-APP-TEXT-CASE.md. Answers are compared by their JSON
 /// bytes, since Swift's == on strings is canonical equivalence and a case must answer the same bytes.
 func runTextCase(_ file: String, _ doc: [String: Any]) {
@@ -1908,6 +2097,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "audio.model": runAudio,
   "volume.model": runVolume,
   "dockautohide.model": runDockModel,
+  "speedtest.model": runSpeedTestModel,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,

@@ -3089,3 +3089,17 @@ own list with guarded keys. The delay row set 0 and cleared it, restarting the D
 hiding press raised the Automation prompt for System Events, which Milos allowed. After that, hiding
 went on, off and on, each change taken by the running Dock at once with no restart, read back through
 `defaults` and System Events' own live value. 7.6 done, Speed test next.
+
+**2026-12-06 23:48, Speed Test designed, step 7.7, and its pure half built, 7.7a.** `docs/DESIGN-APP-SPEEDTEST.md`.
+The app's preview pane had no graphs, so the model now describes each of the pane's four views as a
+page, plain data, which `pane-nodes.lua` turns into kit nodes and the app will draw through a new
+`Preview.Page`. The pane's unit case passed unchanged, so Hammerspoon's pane draws as before. Two
+changes in the shared model: a tie among the tool's counted facts, and among runs or networks of one
+moment, is settled by name, where Lua's table order settled it, so both sides agree. The note about a
+made-up network name names the app lacking Location Services rather than always Hammerspoon.
+
+Rejected, on 2026-12-06:
+- **A layout for Speed Test alone**, as Clipboard History's sheet is. A page of headings, figures,
+  curves and bars is general, so the next port with graphs draws through it too.
+- **Drawing the Lua pane through the bridge**, as step 3.3d did. The app has to run Speed Test with
+  Hammerspoon switched off.

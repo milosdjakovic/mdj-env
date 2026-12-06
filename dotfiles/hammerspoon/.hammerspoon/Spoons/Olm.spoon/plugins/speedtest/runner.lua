@@ -25,6 +25,9 @@
 --- attached to its value, -cPATH, since the spaced form is read as a missing argument and prints
 --- usage instead of running anything.
 
+local runnerPath = debug.getinfo(1, "S").source:sub(2):match("(.*/)")
+local model = assert(loadfile(runnerPath .. "model.lua"))()
+
 local M = {}
 
 local cfg = {}
@@ -42,13 +45,6 @@ local jsonPath = nil    -- where this run is writing its machine readable answer
 -- its measuring phases with -M but has setup either side of them, so a bound equal to -M would
 -- kill healthy runs. This is a backstop against a task that never returns at all.
 local GRACE_SECONDS = 25
-
--- How many points of the live trail a finished run keeps. The trail arrives at about four a
--- second, so a twenty second run takes eighty, and keeping every one of them would put the
--- largest thing in the whole record in a file bounded by a count of records. Forty is more than
--- a pane a few hundred points wide can draw distinctly and small enough that a record stays a
--- record.
-local CURVE_POINTS = 40
 
 local function log(message)
   if cfg.log and cfg.log.e then cfg.log.e(message) end
@@ -129,23 +125,9 @@ end
 -- Flags
 --------------------------------------------------------------------------------
 
--- Two of these read backwards at a glance and are worth naming, -u means run no upload test and
--- -d means run no download test, so a download only run passes -u.
+-- The tool's arguments are the model's, where -u and -d, which read backwards, are named.
 local function toolArgs(settings, outPath)
-  local args = { "-c" .. outPath, "-M", tostring(settings.maxSeconds or 10) }
-  if settings.sequential then args[#args + 1] = "-s" end
-  if settings.direction == "down" then args[#args + 1] = "-u" end
-  if settings.direction == "up" then args[#args + 1] = "-d" end
-  if settings.protocol and settings.protocol ~= "auto" then
-    args[#args + 1] = "-f"
-    args[#args + 1] = settings.protocol
-  end
-  if settings.privateRelay then args[#args + 1] = "-p" end
-  if settings.interface then
-    args[#args + 1] = "-I"
-    args[#args + 1] = settings.interface
-  end
-  return args
+  return model.args(settings, outPath)
 end
 
 -- The whole command, either wrapped in a pty or not. -q keeps script's own session chatter out,
@@ -167,176 +149,26 @@ end
 
 -- One progress line looks like
 --   Downlink: 15.465 Mbps, 138 RPM - Uplink: 29.262 Mbps, 138 RPM
--- redrawn in place, so a chunk carries carriage returns and terminal escapes around however many
--- lines arrived together. Matching the figures rather than splitting the chunk means none of that
--- has to be understood, and a partial line at the end of a chunk simply does not match and is
--- picked up whole in the next one.
-local PROGRESS = "Downlink:%s*([%d%.]+)%s*Mbps,%s*(%d+)%s*RPM%s*%-%s*Uplink:%s*([%d%.]+)%s*Mbps,%s*(%d+)%s*RPM"
+-- redrawn in place, and the model matches the figures rather than splitting the chunk, see
+-- model.readProgress.
 
 --- runner.readProgress(chunk) -> a list of readings, oldest first, possibly empty.
---- Split out so the parse can be checked against real captured output without a pty.
 function M.readProgress(chunk)
-  local found = {}
-  if type(chunk) ~= "string" then return found end
-  for down, downRpm, up, upRpm in chunk:gmatch(PROGRESS) do
-    -- The tool prints the same responsiveness figure on both halves of the line. Reading the
-    -- larger of the two rather than picking a side means a future version printing them
-    -- separately still gives the honest worst case rather than whichever half was hardcoded.
-    local rpm = math.max(tonumber(downRpm) or 0, tonumber(upRpm) or 0)
-    found[#found + 1] = {
-      down = tonumber(down) or 0,
-      up = tonumber(up) or 0,
-      rpm = rpm,
-    }
-  end
-  return found
+  return model.readProgress(chunk)
 end
 
 --------------------------------------------------------------------------------
 -- Reading the finished run
 --------------------------------------------------------------------------------
 
--- The tool reports several of its facts as a table of observed values against how many times each
--- was seen, so the answer is whichever was seen most rather than the only one present.
-local function dominant(counted)
-  if type(counted) ~= "table" then return nil end
-  local best, bestCount = nil, -1
-  for key, count in pairs(counted) do
-    if type(count) == "number" and count > bestCount then
-      best, bestCount = key, count
-    end
-  end
-  return best
-end
-
-local function shortEndpoint(host)
-  if type(host) ~= "string" then return nil end
-  return host:match("^([^.]+)") or host
-end
-
--- Latency measured while the link is loaded, the figure responsiveness is built from and the one
--- that decides how the network feels. The foreign samples are new connections opened during the
--- load, so they model a page opened while something else is downloading, which is the case a
--- person actually notices. The self samples are the test's own already open connections and are
--- the fallback when a direction was skipped and no foreign samples exist. A sequential run, or
--- one limited to a single direction, reports these per direction instead of combined, foreign
--- and self each split into a dl list and a ul list rather than one, so the parse has to read
--- both spellings to find them.
-local function combinedSamples(dl, ul)
-  local out = {}
-  if type(dl) == "table" then
-    for _, v in ipairs(dl) do out[#out + 1] = v end
-  end
-  if type(ul) == "table" then
-    for _, v in ipairs(ul) do out[#out + 1] = v end
-  end
-  return out
-end
-
-local function loadedSamples(parsed)
-  local foreign = parsed.lud_foreign_h2_req_resp
-  if type(foreign) == "table" and #foreign > 0 then return foreign end
-  local foreignDl = parsed.lud_foreign_dl_h2_req_resp
-  local foreignUl = parsed.lud_foreign_ul_h2_req_resp
-  if (type(foreignDl) == "table" and #foreignDl > 0) or (type(foreignUl) == "table" and #foreignUl > 0) then
-    return combinedSamples(foreignDl, foreignUl)
-  end
-  local own = parsed.lud_self_h2_req_resp
-  if type(own) == "table" and #own > 0 then return own end
-  local ownDl = parsed.lud_self_dl_h2_req_resp
-  local ownUl = parsed.lud_self_ul_h2_req_resp
-  if (type(ownDl) == "table" and #ownDl > 0) or (type(ownUl) == "table" and #ownUl > 0) then
-    return combinedSamples(ownDl, ownUl)
-  end
-  return nil
-end
-
--- The headline responsiveness figure, kept as one number however the run was shaped. A parallel
--- run reports it directly. A sequential or single direction run reports it once per direction
--- instead, and the smaller of the two is kept, since the headline figure is the honest worst
--- case of the directions this run actually measured. The tool itself reports whole RPM figures,
--- so the result is rounded to match.
-local function rpmOf(parsed)
-  if type(parsed.responsiveness) == "number" then return parsed.responsiveness end
-  local dl = type(parsed.dl_responsiveness) == "number" and parsed.dl_responsiveness or nil
-  local ul = type(parsed.ul_responsiveness) == "number" and parsed.ul_responsiveness or nil
-  if not dl and not ul then return nil end
-  local lower = math.min(dl or ul, ul or dl)
-  return math.floor(lower + 0.5)
-end
-
--- The seconds actually spent measuring. A parallel run has only one of these fields and the sum
--- reads the same as that one field. A sequential run spends both phases in turn, so reporting
--- only the first would halve the truth.
-local function secsOf(parsed)
-  local dl = type(parsed.dl_phase_duration) == "number" and parsed.dl_phase_duration or nil
-  local ul = type(parsed.ul_phase_duration) == "number" and parsed.ul_phase_duration or nil
-  if not dl and not ul then return nil end
-  return (dl or 0) + (ul or 0)
-end
-
--- The live trail as a finished run keeps it, three fixed width series rather than a list of
--- readings, since that is the shape a pane draws and it stores smaller.
-local function curveOf(trail)
-  if type(trail) ~= "table" or #trail == 0 then return nil end
-  local down, up, rpm = {}, {}, {}
-  for i, s in ipairs(trail) do
-    down[i], up[i], rpm[i] = s.down, s.up, s.rpm
-  end
-  return {
-    down = cfg.util.downsample(down, CURVE_POINTS),
-    up = cfg.util.downsample(up, CURVE_POINTS),
-    rpm = cfg.util.downsample(rpm, CURVE_POINTS),
-  }
-end
-
---- runner.parse(text, net, settings, trail) -> record or nil, reason
---- Split out from the callback so it can be read, and checked, against a real captured run
---- without launching anything.
+--- runner.parse(text, net, settings, trail) -> record or nil, reason. What the record holds and how
+--- each field is read from the tool's JSON is the model's, model.parse.
 function M.parse(text, net, settings, trail)
   if type(text) ~= "string" or text:match("^%s*$") then
     return nil, "the tool wrote no result"
   end
   local ok, parsed = pcall(hs.json.decode, text)
-  if not ok or type(parsed) ~= "table" then
-    return nil, "the tool wrote something this could not read"
-  end
-  if not (parsed.dl_throughput or parsed.ul_throughput) then
-    return nil, "the run finished without measuring anything"
-  end
-
-  local other = type(parsed.other) == "table" and parsed.other or {}
-  local latency = loadedSamples(parsed)
-  local interfaceType = dominant(other["interface-type"])
-
-  return {
-    at = os.time(),
-    net = net.id,
-    -- A snapshot of what this network was called, so a run still reads sensibly years later on a
-    -- machine nowhere near it. A name the person gives overrides this at read time.
-    label = net.label,
-    kind = interfaceType or net.kind,
-    iface = parsed.interface_name or net.iface,
-
-    down = parsed.dl_throughput,
-    up = parsed.ul_throughput,
-    rpm = rpmOf(parsed),
-    idleMs = parsed.base_rtt,
-
-    lat = cfg.util.summarise(latency),
-    strip = cfg.util.downsample(latency, 12),
-    -- The run's own shape over its own lifetime, which is the one graph that is never flat
-    -- however few runs a network has, since it is made of this run alone.
-    curve = curveOf(trail),
-
-    proto = dominant(other.protocols_seen),
-    l4s = dominant(other.l4s_enablement),
-    proxied = dominant(other.proxy_state),
-    endpoint = shortEndpoint(parsed.test_endpoint),
-    secs = secsOf(parsed),
-    direction = settings.direction,
-    sequential = settings.sequential and true or false,
-  }
+  return model.parse(ok and parsed or nil, net, settings, trail, os.time())
 end
 
 --------------------------------------------------------------------------------

@@ -815,6 +815,8 @@ local function replayer(name)
   end
 end
 local runAudio, runVolume, runDock = replayer("audio"), replayer("volume"), replayer("dockautohide")
+-- speedtest.model, the Speed Test plugin's pure half, docs/DESIGN-APP-SPEEDTEST.md.
+local runSpeedTest = replayer("speedtest")
 
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
@@ -902,6 +904,7 @@ local KINDS = {
   ["audio.model"] = runAudio,
   ["volume.model"] = runVolume,
   ["dockautohide.model"] = runDock,
+  ["speedtest.model"] = runSpeedTest,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,
