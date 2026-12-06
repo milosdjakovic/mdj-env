@@ -3083,3 +3083,9 @@ Rejected, both on 2026-12-06:
 - **CoreDock's private functions**, which need no grant. The app carries no private API, as decided
   for display profiles.
 - **Restarting the Dock for hiding too.** It needs no grant but flickers on every change.
+
+**2026-12-06 23:31, the Dock page tried and done.** Driven by Claude at Milos's word through the app's
+own list with guarded keys. The delay row set 0 and cleared it, restarting the Dock each time. The first
+hiding press raised the Automation prompt for System Events, which Milos allowed. After that, hiding
+went on, off and on, each change taken by the running Dock at once with no restart, read back through
+`defaults` and System Events' own live value. 7.6 done, Speed test next.
