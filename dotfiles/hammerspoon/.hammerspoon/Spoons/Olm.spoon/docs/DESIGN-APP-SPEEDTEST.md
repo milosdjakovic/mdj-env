@@ -45,17 +45,20 @@ Two changes, both in the shared model:
 
 ## How the app runs a measurement
 
-`app/Plugins/SpeedTest/Runner.swift`, behind `STRunner`.
+`app/Plugins/SpeedTest/System.swift`, behind `STTool`.
 - `/usr/bin/script -q /dev/null /usr/bin/networkQuality -c<file> -M <seconds> ...`, run as a child
   `Process` with arguments. `script` gives the tool a terminal, which is the only way it reports
   progress while it runs. The final figures come from the JSON it writes to the file, as in the Lua.
 - The progress lines are read from the pipe as they arrive and parsed by the model.
 - A run that has not answered after its maximum plus 25 seconds is ended, as in the Lua.
 - One run at a time, held by the list's actor, so it outlives the list.
+- The tool's input is a pipe held open, as `hs.task` gives it, rather than the app's own. Checked on
+  2026-12-06: under `script` with a piped input the tool printed 19 readings in a five second run and
+  wrote its JSON.
 
 ## Which network this is
 
-`app/Plugins/SpeedTest/Network.swift`.
+`app/Plugins/SpeedTest/System.swift`, behind `STNetworkReader`.
 - **The primary interface:** `SCDynamicStore`'s `State:/Network/Global/IPv4`, as `hs.network` reads it.
 - **Its identity:** the AirPort `ProfileID` under `State:/Network/Interface/<if>/AirPort`. It needs no
   permission. A wired link is `iface:<name>`, as in the Lua.
@@ -94,6 +97,9 @@ For the app this adds two things:
 - a stroked line among the pane's drawn items, for the curves and the baselines;
 - a symbol among the pane's nodes, for the arrows, drawn as a glyph of the text beside it, as every
   symbol beside text is.
+
+The pane is handed `stroke.border` and `stroke.graph` from the kit, beside the meter, so a graph the app
+draws is as heavy as the Lua's.
 
 Because the page is generic, a later port with graphs can draw through it too.
 

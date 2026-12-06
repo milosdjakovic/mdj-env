@@ -88,6 +88,20 @@ public enum PaneItem: Equatable, Sendable {
   case image(PaneImage, PaneRect, alpha: Double)
   /// A rectangle filled in one colour, rounded by radius when it is above zero, a meter's part.
   case fill(PaneRect, radius: Double, color: PaneColor)
+  /// A line through the points at a width, its ends round where round is set, a graph's curve or
+  /// baseline, docs/DESIGN-APP-SPEEDTEST.md.
+  case stroke([PanePoint], width: Double, color: PaneColor, round: Bool)
+  /// A symbol drawn as one more glyph of a text in this font, centred in its frame, an arrow before
+  /// a figure.
+  case symbol(String, PaneRect, font: String, size: Double, color: PaneColor)
+}
+
+public struct PanePoint: Equatable, Sendable {
+  public var x, y: Double
+  public init(x: Double, y: Double) {
+    self.x = x
+    self.y = y
+  }
 }
 
 /// The tokens a pane is laid out with, one half's, as pane.lua's tokens hands them over.
@@ -126,6 +140,10 @@ public struct PaneTokens: @unchecked Sendable {
   /// kit.meter's thickness and the colour roles of its track and its fill, lib/ui/style.lua's
   /// meter, the kit's shipped ones where the tokens carry none.
   public var meter = Meter()
+  /// The kit's border and graph strokes, lib/ui/style.lua's stroke, its shipped ones where the
+  /// tokens carry none.
+  public var strokeBorder = 1.0
+  public var strokeGraph = 1.5
 
   public struct Meter: Sendable, Equatable {
     public var height = 6.0
@@ -162,6 +180,10 @@ public struct PaneTokens: @unchecked Sendable {
       colors[name] = PaneColor(red: r, green: g, blue: b, alpha: number(c["alpha"]) ?? 1)
     }
     self.colors = colors
+    if let st = object["stroke"] as? [String: Any] {
+      if let b = number(st["border"]), b > 0 { strokeBorder = b }
+      if let g = number(st["graph"]), g > 0 { strokeGraph = g }
+    }
     if let m = object["meter"] as? [String: Any] {
       if let h = number(m["height"]), h > 0 { meter.height = h }
       if let t = m["track"] as? String, colors[t] != nil { meter.track = t }
@@ -337,10 +359,18 @@ indirect enum PaneNode {
   /// pane.lua's swatch, a copied colour across the width at this height, over a checkerboard where
   /// it is translucent.
   case swatch(PaneColor, h: Double)
+  /// A symbol as a glyph of the role's text, in a square of its line height, an arrow before a figure.
+  case symbol(String, role: String, color: String?)
+  /// kit.spacer, a space by name, its height in a stack and its width in a row.
+  case spacer(String)
+  /// pane-nodes.lua's curve, values joined as a line from zero to the peak over a baseline, at a height.
+  case curve([Double], color: String, h: Double)
+  /// pane-nodes.lua's bars, one bar a value over a baseline, the newest marked under it where mark is set.
+  case bars([Double], color: String, h: Double, mark: Bool)
 
   static func text(_ str: String, _ variant: String, color: String? = nil, align: String? = nil,
-                   lineBreak: String? = nil, wrap: Bool = false) -> PaneNode {
-    .text(Text(str: str, variant: variant, color: color, align: align, lineBreak: lineBreak, wrap: wrap))
+                   lineBreak: String? = nil, wrap: Bool = false, width: Double? = nil) -> PaneNode {
+    .text(Text(str: str, variant: variant, color: color, align: align, lineBreak: lineBreak, wrap: wrap, width: width))
   }
 
   static func codeBlock(_ lines: [String]) -> PaneNode { .code(lines.map(PaneMeasure.expandTabs)) }
@@ -444,8 +474,22 @@ struct PaneLayoutEngine {
       return (min(side, maxW), side)
     case .swatch(_, let h):
       return (maxW, h)
+    case .symbol(_, let role, _):
+      let side = T.role(role).lineHeight
+      return (min(side, maxW), side)
+    case .spacer(let name):
+      let v = spaceOf(name)
+      return (v, v)
+    case .curve(_, _, let h):
+      return (maxW, h)
+    case .bars(_, _, let h, let mark):
+      return (maxW, h + (mark ? Self.markRoom : 0))
     }
   }
+
+  // pane-nodes.lua's graph geometry, numbers rather than type.
+  static let markRoom = 6.0, markDrop = 2.0, markH = 2.0
+  static let barMinW = 2.0, barMaxW = 18.0, barGap = 3.0, minBarH = 1.5
 
   // layout.lua's glyphShift, the frame moved up so the font's cap height sits centred in its band.
   private func glyphShift(_ v: PaneTokens.Role) -> Double {
@@ -551,8 +595,48 @@ struct PaneLayoutEngine {
         }
       }
       ctx.items.append(.fill(frame, radius: r, color: color))
+    case .symbol(let name, let role, let color):
+      let v = T.role(role)
+      ctx.items.append(.symbol(name, PaneRect(x: x, y: y, w: v.lineHeight, h: v.lineHeight), font: v.font, size: v.size,
+        color: T.colors[color ?? v.color] ?? PaneColor(red: 0, green: 0, blue: 0, alpha: 1)))
+    case .spacer:
+      break
+    case .curve(let values, let color, let height):
+      // A baseline always, so a series too short to plot reads as waiting, then the line scaled from
+      // zero to the peak, oldest at the left.
+      let base = y + height
+      ctx.items.append(baseline(x, w, base))
+      let hi = values.max() ?? 0
+      guard values.count >= 2, hi > 0 else { break }
+      let step = w / Double(values.count - 1)
+      let points = values.enumerated().map { i, v in PanePoint(x: x + Double(i) * step, y: base - (v / hi) * (height - 1)) }
+      ctx.items.append(.stroke(points, width: T.strokeGraph, color: paint(color), round: true))
+    case .bars(let values, let color, let height, let mark):
+      let base = y + height
+      ctx.items.append(baseline(x, w, base))
+      let hi = values.max() ?? 0
+      guard !values.isEmpty, hi > 0 else { break }
+      let slot = w / Double(values.count)
+      let barW = max(Self.barMinW, min(Self.barMaxW, slot - Self.barGap))
+      for (i, v) in values.enumerated() {
+        let bh = max(Self.minBarH, (v / hi) * (height - 1))
+        ctx.items.append(.fill(PaneRect(x: x + Double(i) * slot + (slot - barW) / 2, y: base - bh, w: barW, h: bh),
+          radius: 0, color: paint(color)))
+      }
+      if mark, values.count >= 2 {
+        ctx.items.append(.fill(PaneRect(x: x + Double(values.count - 1) * slot + (slot - barW) / 2, y: base + Self.markDrop,
+          w: barW, h: Self.markH), radius: 0, color: paint(color)))
+      }
     }
   }
+
+  // A graph's baseline, the border role at the border stroke.
+  private func baseline(_ x: Double, _ w: Double, _ base: Double) -> PaneItem {
+    .stroke([PanePoint(x: x, y: base), PanePoint(x: x + w, y: base)], width: T.strokeBorder, color: paint("border"),
+      round: false)
+  }
+
+  private func paint(_ role: String) -> PaneColor { T.colors[role] ?? PaneColor(red: 0, green: 0, blue: 0, alpha: 1) }
 
   // pane.lua's checkerElements, the light ground and every other cell dark, a cell an eighth of the
   // shorter side and never under eight points.

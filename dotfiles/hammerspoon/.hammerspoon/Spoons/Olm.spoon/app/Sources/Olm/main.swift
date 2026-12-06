@@ -41,6 +41,7 @@ import WifiPlugin
 import AudioPlugin
 import VolumePlugin
 import DockPlugin
+import SpeedTestPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -194,7 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   /// What every core plugin keeps on this Mac, each declared beside its plugin, docs/DESIGN-APP-STORAGE.md.
   static let stored: [Stored] = Stored.olm + Clipboard.stored + Emoji.stored + FileSearchSource.stored + InputSources.stored
-    + KeepAwake.stored + MenuSearch.stored + Vpn.stored + Wifi.stored + Workspaces.stored
+    + KeepAwake.stored + MenuSearch.stored + Vpn.stored + Wifi.stored + Workspaces.stored + SpeedTest.stored
 
   /// Every permission the app uses, for the Permissions page of Olm Settings: Accessibility for
   /// bringing an app forward, Input Monitoring for hearing the keys, and the three folders file
@@ -492,6 +493,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Dock, step 7.6, docs/DESIGN-APP-DOCK.md, its launcher row, d and dock opening it here since
     // migration.toml's serves names dockAutoHide, step 7.6c.
     let dock = Dock()
+    // Speed Test, step 7.7b, docs/DESIGN-APP-SPEEDTEST.md, under olm://speedtest. Its history is the
+    // file under ~/.olm/data/speedtest that Hammerspoon's list reads and writes too.
+    let speedTest = SpeedTest()
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
@@ -522,7 +526,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
-      Audio.id: audio, Volume.id: volume, Dock.id: dock]
+      Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,

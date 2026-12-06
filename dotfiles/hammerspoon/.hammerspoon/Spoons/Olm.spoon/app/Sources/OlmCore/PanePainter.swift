@@ -57,6 +57,7 @@ public enum PanePainter {
     let engine = PaneLayoutEngine(T: tokens, measure: measure)
     let inner = innerBox(frame, tokens)
     if let sheet = preview.sheet { return paint(sheet, frame: frame, inner: inner, engine: engine, pictures: pictures) }
+    if let page = preview.page { return paint(page, frame: frame, inner: inner, engine: engine) }
     let (head, headH) = engine.layout(header(preview), inner, clip: true)
     let body = preview.body.map {
       self.body($0, inner.w, tokens, measure, image: image, shortcut: shortcut, progress: preview.progress)
@@ -116,6 +117,58 @@ public enum PanePainter {
     return PanePaint(items: items, height: frame.h + overflow)
   }
 
+  // A page, pane-nodes.lua's page, the sections a stack with the gap m and each section's items a
+  // stack with the gap xs, laid out in the padded box and grown past it when it overflows.
+  static func paint(_ page: Preview.Page, frame: PaneFrame, inner: PaneRect, engine: PaneLayoutEngine) -> PanePaint {
+    let T = engine.T
+    let node = PaneNode.stack(page.sections.map { .stack($0.map { pageNode($0, engine) }, gap: "xs") }, gap: gap)
+    let bw = T.interiorInset
+    let interior = PaneRect(x: bw, y: bw, w: frame.w - 2 * bw, h: frame.h - 2 * bw)
+    let contentH = engine.sizeOf(node, inner.w).1
+    let overflow = max(0, contentH - inner.h)
+    let viewport = PaneRect(x: interior.x, y: interior.y, w: interior.w, h: interior.h + overflow)
+    let (items, _) = engine.layout(node, inner, scrollY: 0, viewport: viewport)
+    return PanePaint(items: items, height: frame.h + overflow)
+  }
+
+  static func pageNode(_ item: Preview.Page.Item, _ engine: PaneLayoutEngine) -> PaneNode {
+    switch item {
+    case .heading(let label, let facts): return heading(label, facts)
+    case .figures(let list):
+      return .row(list.map { figure($0, engine) }, gap: "xl", align: "center", fill: false)
+    case .title(let t, let muted): return .text(t, "title", color: muted ? "subtext" : nil)
+    case .body(let t): return .text(t, "body")
+    case .meta(let t): return .text(t, "caption")
+    case .paragraph(let t): return .text(t, "caption", wrap: true)
+    case .curve(let v, let color, let h): return .curve(v, color: color, h: h)
+    case .bars(let v, let color, let h, let mark): return .bars(v, color: color, h: h, mark: mark)
+    case .stack(let items): return .stack(items.map { pageNode($0, engine) })
+    case .spacer: return .spacer(gap)
+    }
+  }
+
+  // pane-nodes.lua's figure, the symbol, the number right aligned in its slot and the unit in subtext.
+  static func figure(_ f: Preview.Page.Figure, _ engine: PaneLayoutEngine) -> PaneNode {
+    var kids: [PaneNode] = []
+    if let s = f.symbol { kids.append(.symbol(s, role: "title", color: nil)) }
+    kids.append(.text(f.number, "title", align: "right", width: figureSlot(f.number, engine)))
+    if let u = f.unit { kids.append(.text(u, "title", color: "subtext")) }
+    return .row(kids, gap: "s", align: "center", fill: false)
+  }
+
+  // pane-nodes.lua's figureSlot, the number's shape in the widest digit, so a live figure keeps its place.
+  static func figureSlot(_ number: String, _ engine: PaneLayoutEngine) -> Double {
+    let role = engine.T.role("title")
+    let own = engine.measure.exact(number, role).rounded(.up)
+    let parts = number.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+    guard parts.count >= 1, parts.allSatisfy({ $0.allSatisfy(\.isASCII) && $0.allSatisfy(\.isNumber) }),
+          !parts[0].isEmpty else { return own }
+    let digit = (0...9).map(String.init).max { engine.measure.exact($0, role) < engine.measure.exact($1, role) } ?? "0"
+    var shape = String(repeating: digit, count: parts[0].count)
+    if parts.count == 2, !parts[1].isEmpty { shape += "." + String(repeating: digit, count: parts[1].count) }
+    return max(engine.measure.exact(shape, role).rounded(.up), own)
+  }
+
   // pane.lua's header, the app's icon and name filling at the left and the facts flush right.
   static func sheetHeader(_ sheet: Preview.Sheet, _ T: PaneTokens, _ pictures: [String: PaneImage]) -> PaneNode {
     let facts = PaneNode.text(sheet.facts, "caption", color: "subtext", align: "right")
@@ -146,6 +199,10 @@ public enum PanePainter {
       return .image(img, PaneRect(x: r.x + dx, y: r.y + dy, w: r.w, h: r.h), alpha: alpha)
     case .fill(let r, let radius, let color):
       return .fill(PaneRect(x: r.x + dx, y: r.y + dy, w: r.w, h: r.h), radius: radius, color: color)
+    case .stroke(let points, let width, let color, let round):
+      return .stroke(points.map { PanePoint(x: $0.x + dx, y: $0.y + dy) }, width: width, color: color, round: round)
+    case .symbol(let name, let r, let font, let size, let color):
+      return .symbol(name, PaneRect(x: r.x + dx, y: r.y + dy, w: r.w, h: r.h), font: font, size: size, color: color)
     }
   }
 

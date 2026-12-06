@@ -370,6 +370,9 @@ func runPane(_ file: String, _ doc: [String: Any]) {
   // One element against the one the Lua drew, nil when they agree.
   func differs(_ want: [String: Any], _ got: PaneItem) -> String? {
     switch got {
+    case .stroke, .symbol:
+      // No recorded pane draws a graph or a symbol, the Lua's kinds of element have no such type.
+      return "wanted \(show(want["type"])), got \(got)"
     case .resetClip:
       return want["type"] as? String == "resetClip" ? nil : "wanted \(show(want["type"])), got resetClip"
     case .fill(let r, _, _):
@@ -3680,14 +3683,14 @@ func runStored() {
   }
   // The same list main.swift hands Olm Settings, kept in step by the count of declarations below.
   let all: [Stored] = Stored.olm + Clipboard.stored + Emoji.stored + FileSearchSource.stored + InputSources.stored
-    + KeepAwake.stored + MenuSearch.stored + Vpn.stored + Wifi.stored + Workspaces.stored
+    + KeepAwake.stored + MenuSearch.stored + Vpn.stored + Wifi.stored + Workspaces.stored + SpeedTest.stored
   let plugins = root.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("app/Plugins")
   var declaring = 0
   for case let f as URL in FileManager.default.enumerator(at: plugins, includingPropertiesForKeys: nil)?.allObjects ?? []
     where f.pathExtension == "swift" {
     if (try? String(contentsOf: f, encoding: .utf8))?.contains("public static let stored") == true { declaring += 1 }
   }
-  check("every plugin that declares storage is in the list", declaring == 9, "\(declaring) declare, the list names 9")
+  check("every plugin that declares storage is in the list", declaring == 10, "\(declaring) declare, the list names 10")
   check("each item has an id of its own", Set(all.map(\.id)).count == all.count)
   let home = URL(fileURLWithPath: "/Users/someone")
   let paths = all.compactMap { $0.url(home: home)?.path }
@@ -3696,14 +3699,14 @@ func runStored() {
   check("removing one item never removes another", nested.isEmpty, "\(nested)")
   check("what is shared with Olm for Hammerspoon says so", all.filter(\.shared).map(\.id).sorted()
     == ["clipboard.history", "emoji.recent", "fileSearch.index", "inputsources.recent", "olm.logs", "olm.settings",
-        "vpn.state", "workspaces.layouts"], "\(all.filter(\.shared).map(\.id).sorted())")
+        "speedtest.history", "vpn.state", "workspaces.layouts"], "\(all.filter(\.shared).map(\.id).sorted())")
 
   // What no declaration claims, over a made up home.
   let fm = FileManager.default
   let tmp = fm.temporaryDirectory.appendingPathComponent("olm-stored-\(getpid())")
   try? fm.removeItem(at: tmp)
   defer { try? fm.removeItem(at: tmp) }
-  for d in [".olm/data/clipboard", ".olm/data/speedtest", ".olm/state/filesearch/menusearch", ".olm/cache/icons", ".olm/run"] {
+  for d in [".olm/data/clipboard", ".olm/data/speedtest", ".olm/data/someplugin", ".olm/state/filesearch/menusearch", ".olm/cache/icons", ".olm/run"] {
     try? fm.createDirectory(at: tmp.appendingPathComponent(d), withIntermediateDirectories: true)
   }
   for f in [".olm/state/settings.json", ".olm/state/filesearch/frecency.json", ".olm/log/trace.log", ".olm/run/bridge.sock"] {
@@ -3711,9 +3714,9 @@ func runStored() {
   }
   let left = Stored.unclaimed(all, home: tmp)
   check("what nothing declares is listed, and nothing declared or under run is",
-    left.map(\.key) == ["~/.olm/data/speedtest", "~/.olm/cache/icons"], "\(left.map(\.key))")
+    left.map(\.key) == ["~/.olm/data/someplugin", "~/.olm/cache/icons"], "\(left.map(\.key))")
   check("an item not declared is a folder or a file as it is on disk, and counts as shared",
-    left.first?.place == .folder("~/.olm/data/speedtest") && left.allSatisfy(\.shared))
+    left.first?.place == .folder("~/.olm/data/someplugin") && left.allSatisfy(\.shared))
   let clip = all.first { $0.id == "clipboard.history" }!
   fm.createFile(atPath: tmp.appendingPathComponent(".olm/data/clipboard/history.json").path, contents: Data(count: 2048))
   let held = clip.amount(home: tmp)
@@ -3851,6 +3854,190 @@ func runDockList() async {
   let rows = (try? await dock.rows(Query(text: "", generation: 1)))?.rows ?? []
   check("the icons", rows.map { $0.icon } == [.symbol("dock.rectangle"), .symbol("timer")])
   check("the manifest", dock.manifest.name == "dockAutoHide" && dock.manifest.title == "Dock")
+}
+
+/// A stand-in networkQuality, each run's callbacks held for the check to drive.
+final class FakeSpeedTool: STTool, @unchecked Sendable {
+  final class Handle: STRun, @unchecked Sendable {
+    var stopped = false
+    func stop() { stopped = true }
+  }
+  let lock = NSLock()
+  var runs: [(settings: STSettings, out: String, output: @Sendable (String) -> Void, exit: @Sendable (Int32) -> Void, handle: Handle)] = []
+  var available: Bool { true }
+  var live: Bool { true }
+  func start(_ settings: STSettings, outPath: String, onOutput: @escaping @Sendable (String) -> Void,
+             onExit: @escaping @Sendable (Int32) -> Void) -> STRun? {
+    let h = Handle()
+    lock.withLock { runs.append((settings, outPath, onOutput, onExit, h)) }
+    return h
+  }
+  var last: (settings: STSettings, out: String, output: @Sendable (String) -> Void, exit: @Sendable (Int32) -> Void, handle: Handle)? {
+    lock.withLock { runs.last }
+  }
+}
+
+struct FakeSpeedNet: STNetworkReader {
+  func found() -> STFound? { STFound(iface: "en0", wifi: true, profile: "aaaa1111", ssid: "Hilltop Cafe") }
+}
+
+func runSpeedTestList() async {
+  let file = "speedtest list"
+  let fm = FileManager.default
+  let dir = fm.temporaryDirectory.appendingPathComponent("olm-speedtest-\(getpid())")
+  try? fm.removeItem(at: dir)
+  try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+  defer { try? fm.removeItem(at: dir) }
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let history = STHistoryFile(url: dir.appendingPathComponent("history.json"))
+  let tool = FakeSpeedTool()
+  let st = SpeedTest(file: history, reader: FakeSpeedNet(), tool: tool, workDir: dir.appendingPathComponent("work"),
+    log: { _ in })
+  func rows(_ source: any ListSource = st, _ text: String = "") async -> [Row] {
+    ((try? await source.rows(Query(text: text, generation: 1)))?.rows) ?? []
+  }
+  func settle(_ until: () async -> Bool) async {
+    for _ in 0..<100 where !(await until()) { try? await Task.sleep(nanoseconds: 20_000_000) }
+  }
+  _ = await st.open(query: "")
+  var r = await rows()
+  check("a fresh history offers a run and says there are none yet",
+    r.map(\.key) == ["start", "none"] && r[0].subtitle.hasSuffix("on Hilltop Cafe") && r[1].inert, "\(r.map(\.key))")
+  let started = await st.choose(Pick(key: "start", query: ""))
+  check("Run test starts a run and keeps the list up", started == [.rows(hold: true)] && tool.last != nil, "\(started)")
+  check("the tool is handed the settings' flags", tool.last?.settings.maxSeconds == 10 && tool.last?.out.hasSuffix(".json") == true)
+  let pending = try? await st.rows(Query(text: "", generation: 2))
+  check("while a run is on, the rows are pending and Stop leads", pending?.pending == true && pending?.rows.first?.key == "stop",
+    "\(String(describing: pending?.rows.map(\.key)))")
+  tool.last?.output("Downlink: 52.5 Mbps, 310 RPM - Uplink: 21.0 Mbps, 300 RPM\r")
+  await settle { await st.preview(Pick(key: "stop", query: ""))?.page?.sections.first?.count == 2 }
+  let live = await st.preview(Pick(key: "stop", query: ""))
+  check("the Stop row's pane draws the live figures, pending, with its progress",
+    live?.pending == true && live?.progress != nil
+      && live?.page?.sections.first?.last == .figures([.init(symbol: "arrow.down", number: "52.5", unit: "Mbps"),
+        .init(symbol: "arrow.up", number: "21.0", unit: "Mbps")]), "\(String(describing: live))")
+  r = await rows()
+  check("the Stop row says the live figures", r.first?.subtitle.hasPrefix("52.5 down, 21.0 up, 310 RPM") == true,
+    "\(String(describing: r.first?.subtitle))")
+  // The tool writes its answer and exits.
+  let answer = #"{"dl_throughput": 52500000, "ul_throughput": 21000000, "responsiveness": 310, "base_rtt": 18, "interface_name": "en0"}"#
+  if let out = tool.last?.out { try? answer.write(toFile: out, atomically: true, encoding: .utf8) }
+  tool.last?.exit(0)
+  await settle { !(await st.isRunning()) }
+  r = await rows()
+  let runKey = r.first(where: { $0.key.hasPrefix("run:") })?.key ?? ""
+  check("the finished run lands in the history and the list", r.first?.key == "start" && !runKey.isEmpty
+    && history.read().runs.count == 1 && !fm.fileExists(atPath: tool.last?.out ?? "/"), "\(r.map(\.key))")
+  check("its title reads the figures", r[1].title == "52.5 down   21.0 up   310 RPM", r[1].title)
+  let copied = await st.choose(Pick(key: runKey, query: ""))
+  if case .copyText(let line)? = copied.first {
+    check("Return on a run copies its summary and closes", copied.count == 2 && copied[1] == .hide
+      && line.hasPrefix("52.5 Mbps down, 21.0 Mbps up, 310 RPM, 194 ms under load, Hilltop Cafe, "), line)
+  } else { check("Return on a run copies its summary", false, "\(copied)") }
+  let result = await st.preview(Pick(key: runKey, query: ""))
+  check("a run's pane is its page", result?.page?.sections.first == [.figures([.init(symbol: "arrow.down", number: "52.5", unit: "Mbps"),
+    .init(symbol: "arrow.up", number: "21.0", unit: "Mbps")])], "\(String(describing: result?.page?.sections.first))")
+  let trend = await st.preview(Pick(key: "start", query: ""))
+  check("Run test's pane is the trend", trend?.page?.sections.first?.first == .heading("TREND", facts: "1 runs"),
+    "\(String(describing: trend?.page?.sections.first))")
+  // A run with no answer, and a run stopped.
+  _ = await st.choose(Pick(key: "start", query: ""))
+  tool.last?.exit(1)
+  await settle { !(await st.isRunning()) }
+  r = await rows()
+  check("a run that wrote nothing says why", r.contains { $0.key == "failed" && $0.subtitle == "the run did not finish" },
+    "\(r.map(\.key))")
+  _ = await st.choose(Pick(key: "start", query: ""))
+  _ = await st.choose(Pick(key: "stop", query: ""))
+  r = await rows()
+  let stillRunning = await st.isRunning()
+  check("Stop ends the run, keeps nothing and says nothing", tool.last?.handle.stopped == true && !stillRunning
+    && !r.contains { $0.key == "failed" } && history.read().runs.count == 1, "\(r.map(\.key))")
+  // The actions pane.
+  let choices = await st.choices("setRuntime", on: Pick(key: "start", query: ""))
+  check("a setting's choices mark the one in force", choices.map(\.ref) == ["10", "20", "30"] && choices[0].current,
+    "\(choices.map { ($0.ref, $0.current) })")
+  _ = await st.run("setRuntime", on: Pick(key: "start", query: ""), choice: "30")
+  _ = await st.run("setRelay", on: Pick(key: "start", query: ""), choice: "true")
+  check("choosing one writes it into the shared file", history.read().settings.maxSeconds == 30
+    && history.read().settings.privateRelay == true, "\(history.read().settings)")
+  r = await rows()
+  check("and the run's subtitle says it", r[0].subtitle.hasPrefix("both directions, one at a time, private relay, 30s"), r[0].subtitle)
+  let hasRuns = await st.applies("hasRuns", on: Pick(key: "start", query: ""))
+  let hasHistory = await st.applies("hasHistory", on: Pick(key: "start", query: ""))
+  check("the gates", hasRuns && hasHistory)
+  // Naming the network.
+  guard let naming = await st.pushed("name") else { return check("Name This Network opens a level", false) }
+  _ = await naming.open(query: "")
+  let named = await rows(naming, "  Home  ")
+  check("the naming level offers the typed name, trimmed", named.map(\.title) == ["Back", "Call it Home"], "\(named.map(\.title))")
+  let popped = await naming.choose(Pick(key: "nameSet", query: "Home"))
+  check("saving it steps back and keeps it", popped == [.pop] && history.read().names["wifi:aaaa1111"] == "Home",
+    "\(popped) \(history.read().names)")
+  r = await rows()
+  check("the list says the given name", r[0].subtitle.hasSuffix("on Home"), r[0].subtitle)
+  // Other networks.
+  history.change { h in
+    var other = STRecord()
+    other.at = 1_700_000_000
+    other.net = "iface:en7"
+    other.label = "en7"
+    other.kind = "wired"
+    other.down = 900_000_000
+    h.runs.append(other)
+  }
+  r = await rows()
+  check("a second network with runs shows Other networks", r.last?.key == "networks", "\(r.map(\.key))")
+  check("which opens its level", await st.choose(Pick(key: "networks", query: "")) == [.push("networks")])
+  guard let nets = await st.pushed("networks") else { return check("the networks level", false) }
+  let netRows = await rows(nets)
+  check("Back, then each network newest first", netRows.map(\.key) == ["back", "net:wifi:aaaa1111", "net:iface:en7"]
+    && netRows[1].subtitle.hasSuffix("connected now"), "\(netRows.map(\.key))")
+  check("a network opens its runs", await nets.choose(Pick(key: "net:iface:en7", query: "")) == [.push("net:iface:en7")])
+  guard let runsLevel = await nets.pushed("net:iface:en7") else { return check("the runs level", false) }
+  check("its runs, Back first", await rows(runsLevel).map(\.key) == ["back", "run:1700000000"])
+  check("Back pops", await runsLevel.choose(Pick(key: "back", query: "")) == [.pop])
+  // Clearing.
+  check("clearing asks first", await st.choices("clearNetwork", on: Pick(key: "start", query: "")).first?.cancel == true)
+  _ = await st.run("clearNetwork", on: Pick(key: "start", query: ""), choice: "clear")
+  let stillHasRuns = await st.applies("hasRuns", on: Pick(key: "start", query: ""))
+  check("Clear This Network keeps every other network", history.read().runs.map(\.net) == ["iface:en7"] && !stillHasRuns)
+  _ = await st.run("clearEverything", on: Pick(key: "start", query: ""), choice: "clear")
+  check("Clear Every Network empties it, names and settings kept", history.read().runs.isEmpty
+    && history.read().names["wifi:aaaa1111"] == "Home" && history.read().settings.maxSeconds == 30)
+  // A page laid out with the recorded pane tokens: the curve a line, the bars filled, the arrows symbols,
+  // every figure's number in a slot as wide as its widest digits.
+  if let data = try? Data(contentsOf: root.appendingPathComponent("chooser/pane.json")),
+    let tokens = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+    let T = PaneTokens((tokens["tokens"] as? [String: Any])?["dark"]) {
+    let page = OlmKit.Preview(name: "", page: .init([
+      [.figures([.init(symbol: "arrow.down", number: "52.5", unit: "Mbps"), .init(symbol: "arrow.up", number: "1.0", unit: "Mbps")])],
+      [.heading("DOWNLOAD", facts: "Peak 60 Mbps"), .curve([10, 60, 30], color: "primary", height: 30)],
+      [.bars([5, 10], color: "secondary", height: 30, mark: true), .paragraph("words")],
+    ]))
+    let paint = PanePainter.paint(page, frame: PaneFrame(w: 400, h: 300), tokens: T, measure: PaneMeasure())
+    let strokes = paint.items.compactMap { if case .stroke(let p, let w, _, let round) = $0 { return (p, w, round) } else { return nil } }
+    let symbols = paint.items.compactMap { if case .symbol(let n, _, _, _, _) = $0 { return n } else { return nil } }
+    let fills = paint.items.compactMap { if case .fill(let r, _, let c) = $0 { return (r, c) } else { return nil } }
+    let numbers = paint.items.compactMap { if case .text(let t) = $0, t.string.contains(".") { return t } else { return nil } }
+    check("a page draws its arrows as symbols", symbols == ["arrow.down", "arrow.up"], "\(symbols)")
+    check("a curve is a round line over a baseline, the bars two over another",
+      strokes.count == 3 && strokes[1].0.count == 3 && strokes[1].2 && !strokes[0].2 && !strokes[2].2,
+      "\(strokes.map { ($0.0.count, $0.2) })")
+    check("the peak reaches the top of the graph", strokes.count == 3 && abs((strokes[0].0[0].y - strokes[1].0[1].y) - 29) < 0.01)
+    check("two bars and the newest marked", fills.count == 3 && fills.allSatisfy { $0.1 == T.colors["secondary"] }, "\(fills.count)")
+    check("each number right aligned in its slot, 1.0 as wide as 52.5's shape is for its own",
+      numbers.count == 2 && numbers.allSatisfy { $0.align == "right" } && numbers[0].frame.w > numbers[1].frame.w,
+      "\(numbers.map(\.frame))")
+  } else {
+    fail(file, "the pane tokens", "chooser/pane.json has none")
+  }
+  // The file is the Lua's shape.
+  let doc = (try? JSONSerialization.jsonObject(with: Data(contentsOf: history.url))) as? [String: Any]
+  check("the file holds runs, names and settings", doc?["runs"] is [Any] && doc?["names"] is [String: Any]
+    && (doc?["settings"] as? [String: Any])?["maxSeconds"] as? Int == 30, "\(String(describing: doc))")
 }
 
 func runWifiList() async {
@@ -4434,6 +4621,7 @@ await runWifiList()
 await runAudioList()
 await runVolumeList()
 await runDockList()
+await runSpeedTestList()
 runStored()
 
 // Every default the app holds is one some recorded build shipped.

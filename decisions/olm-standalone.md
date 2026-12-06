@@ -3103,3 +3103,15 @@ Rejected, on 2026-12-06:
   curves and bars is general, so the next port with graphs draws through it too.
 - **Drawing the Lua pane through the bridge**, as step 3.3d did. The app has to run Speed Test with
   Hammerspoon switched off.
+
+**2026-12-07 00:04, Speed Test's list built in Olm.app, 7.7b.** The pane gained a page, `Preview.Page` in
+OlmKit, sections of headings, figures, lines, curves and bars, drawn by `PanePainter` with two new
+items, a stroked line and a symbol drawn as a glyph of the text beside it. The kit's stroke widths
+now reach the app with the pane tokens. The run is held on the list's actor so it outlives the list,
+and the tool runs under `script` with a piped input, checked to give 19 live readings in five seconds.
+
+Rejected, on 2026-12-07:
+- **A layout of Speed Test's own in the painter**, as Clipboard History's sheet is. The page carries
+  no Speed Test word, so the next list with graphs draws through it.
+- **Drawing the arrows as pictures**, as the Lua pane does through the icon engine. A symbol beside
+  text is a glyph of that text, the look's rule since 2026-11-19.

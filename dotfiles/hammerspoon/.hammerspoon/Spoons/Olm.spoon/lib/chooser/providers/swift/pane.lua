@@ -90,6 +90,9 @@ function M.tokens(T, interior)
     colors = colors,
     -- kit.meter's thickness and the two colour roles it is drawn in.
     meter = T.meter and { height = T.meter.height, track = T.meter.track, fill = T.meter.fill } or nil,
+    -- The outline and a graph line's widths, lib/ui/style.lua's stroke, so a graph the app draws
+    -- is as heavy as the one drawn here.
+    stroke = T.stroke and { border = T.stroke.border, graph = T.stroke.graph } or nil,
   }
 end
 

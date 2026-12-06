@@ -397,6 +397,50 @@ public struct Preview: Sendable, Equatable {
     }
   }
 
+  /// A preview laid out as a page of sections, docs/DESIGN-APP-SPEEDTEST.md: the sections set the gap
+  /// m apart, a section's items the gap xs apart. Drawn in place of the name, facts and body. Plain
+  /// data, so any list with graphs draws through it.
+  public struct Page: Sendable, Equatable {
+    public struct Figure: Sendable, Equatable {
+      /// A system symbol drawn as a glyph of the number beside it.
+      public var symbol: String?
+      public var number: String
+      public var unit: String?
+      public init(symbol: String? = nil, number: String, unit: String? = nil) {
+        self.symbol = symbol
+        self.number = number
+        self.unit = unit
+      }
+    }
+
+    public indirect enum Item: Sendable, Equatable {
+      /// A section label, its facts flush right, kit.heading.
+      case heading(String, facts: String?)
+      /// Figures side by side in the title role, each number in a slot as wide as its widest digits,
+      /// so a figure changing under a live run does not move the ones beside it.
+      case figures([Figure])
+      /// Words in the title role, in subtext where muted.
+      case title(String, muted: Bool)
+      /// A line in the body role.
+      case body(String)
+      /// A caption line, cut at the width.
+      case meta(String)
+      /// A caption, wrapped.
+      case paragraph(String)
+      /// Values joined as a line over a baseline, scaled from zero to the peak, a colour rank and a height.
+      case curve([Double], color: String, height: Double)
+      /// Values as bars over a baseline, the newest marked under it where mark is set.
+      case bars([Double], color: String, height: Double, mark: Bool)
+      /// Items with no gap between them.
+      case stack([Item])
+      /// The gap m.
+      case spacer
+    }
+
+    public var sections: [[Item]]
+    public init(_ sections: [[Item]]) { self.sections = sections }
+  }
+
   /// The row's name, in the title role.
   public var name: String
   /// Where it lives, said as a person reads it, empty for nowhere worth saying.
@@ -411,10 +455,13 @@ public struct Preview: Sendable, Equatable {
   public var progress: Double?
   /// Clipboard History's layout, drawn in place of everything above, nil for the name, facts and body.
   public var sheet: Sheet?
+  /// A page, drawn in place of everything above, nil for the name, facts and body.
+  public var page: Page?
 
   public init(name: String, dir: String = "", facts: [Fact] = [], body: Body? = nil, pending: Bool = false,
-              progress: Double? = nil, sheet: Sheet? = nil) {
+              progress: Double? = nil, sheet: Sheet? = nil, page: Page? = nil) {
     self.sheet = sheet
+    self.page = page
     self.name = name
     self.dir = dir
     self.facts = facts

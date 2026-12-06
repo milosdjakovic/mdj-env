@@ -88,6 +88,25 @@ final class PaneHost {
       let rect = NSRect(x: r.x, y: r.y, width: r.w, height: r.h)
       return .shape(path: NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius),
         fill: NSColor(srgbRed: c.red, green: c.green, blue: c.blue, alpha: c.alpha), stroke: nil, clip: false)
+    case .stroke(let points, let width, let c, let round):
+      let path = NSBezierPath()
+      for (i, p) in points.enumerated() {
+        if i == 0 { path.move(to: NSPoint(x: p.x, y: p.y)) } else { path.line(to: NSPoint(x: p.x, y: p.y)) }
+      }
+      path.lineWidth = CGFloat(width)
+      path.lineCapStyle = round ? .round : .butt
+      path.lineJoinStyle = round ? .round : .miter
+      return .shape(path: path, fill: nil, stroke: NSColor(srgbRed: c.red, green: c.green, blue: c.blue, alpha: c.alpha),
+        clip: false)
+    case .symbol(let name, let r, let font, let size, let c):
+      // One more glyph of the text beside it, at its font's size and weight, centred in its square.
+      let color = NSColor(srgbRed: c.red, green: c.green, blue: c.blue, alpha: c.alpha)
+      guard let img = Crisp.symbol(name, font: fontOf(name: font, size: CGFloat(size)), color: color) else {
+        return .image(NSImage(), NSRect(x: r.x, y: r.y, width: 0, height: 0), 0)
+      }
+      let s = img.size
+      return .image(img, NSRect(x: r.x + (r.w - s.width) / 2, y: r.y + (r.h - s.height) / 2, width: s.width, height: s.height),
+        CGFloat(c.alpha))
     case .image(let img, let r, let alpha):
       // The frame already holds the picture's aspect, imageFit's, so scaleProportionally at the top
       // left draws it to the frame, as PaneReader reads the Lua element.
