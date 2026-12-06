@@ -3367,7 +3367,7 @@ func runWifiList() async {
   func list() -> Wifi {
     Wifi(radio: radio, networksetup: tool.path, clock: { said.now },
       askPassword: { name in said.add("ask " + name); return said.password },
-      askLocation: { said.add("locate") }, notify: { said.add("notify " + $0) }, log: { _ in })
+      askLocation: { said.add("locate") }, notify: { said.add("notify " + $0) }, log: { _ in }, macOSJoinWait: 0.5)
   }
   func rows(_ w: Wifi) async -> [Row] { (try? await w.rows(Query(text: "", generation: 1)))?.rows ?? [] }
   func titles(_ r: [Row]) -> [String] { r.map(\.title) }
@@ -3472,19 +3472,23 @@ func runWifiList() async {
   said.clear()
   check("a saved network joins and hides", await w.choose(Pick(key: "join:Guest Hall", query: "")) == [.hide])
   await idle(w)
-  check("with no password asked", runs() == ["-setairportnetwork en0 Guest Hall"] && said.all.isEmpty, "\(runs()) \(said.all)")
+  check("with no password asked, Joining said at once", runs() == ["-setairportnetwork en0 Guest Hall"]
+    && said.all == ["notify Joining Guest Hall"], "\(runs()) \(said.all)")
 
   // An open one too.
   try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
+  said.clear()
   _ = await w.choose(Pick(key: "join:Library Free", query: ""))
   await idle(w)
-  check("an open network joins with no password", runs() == ["-setairportnetwork en0 Library Free"] && said.all.isEmpty, "\(runs())")
+  check("an open network joins with no password", runs() == ["-setairportnetwork en0 Library Free"]
+    && said.all == ["notify Joining Library Free"], "\(runs()) \(said.all)")
 
   // A secured one asks first.
   try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
+  said.clear()
   _ = await w.choose(Pick(key: "join:Cedar 5G", query: ""))
   await idle(w)
-  check("a secured network asks for its password, then joins with it", said.all == ["ask Cedar 5G"]
+  check("a secured network asks for its password, then joins with it", said.all == ["ask Cedar 5G", "notify Joining Cedar 5G"]
     && runs() == ["-setairportnetwork en0 Cedar 5G correct horse"], "\(said.all) \(runs())")
 
   // A cancelled password joins nothing.
@@ -3502,11 +3506,23 @@ func runWifiList() async {
   put("join.password", "Failed to join network Guest Hall.\n")
   try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
   _ = await w.choose(Pick(key: "join:Guest Hall", query: ""))
-  for _ in 0..<200 where !said.all.contains(where: { $0.hasPrefix("notify") }) { try? await Task.sleep(nanoseconds: 10_000_000) }
-  check("a failed saved join asks once, then says it could not join", said.all == ["ask Guest Hall", "notify Could not join Guest Hall"]
+  for _ in 0..<300 where !said.all.contains(where: { $0.hasPrefix("notify Could not") }) { try? await Task.sleep(nanoseconds: 10_000_000) }
+  check("a failed saved join asks once, then says it could not join", said.all == ["notify Joining Guest Hall", "ask Guest Hall",
+    "notify Joining Guest Hall", "notify Could not join Guest Hall"]
     && runs() == ["-setairportnetwork en0 Guest Hall", "-setairportnetwork en0 Guest Hall correct horse"], "\(said.all) \(runs())")
-  put("join.plain", "")
   put("join.password", "")
+
+  // A refused saved join that macOS's own auto-join completes asks nothing.
+  said.clear()
+  try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
+  _ = await w.choose(Pick(key: "join:Guest Hall", query: ""))
+  radio.set(current: .some("Guest Hall"))
+  for _ in 0..<100 where await w.joiningName() != nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+  try? await Task.sleep(nanoseconds: 200_000_000)
+  check("a refused saved join that macOS completes asks for no password", said.all == ["notify Joining Guest Hall"]
+    && runs() == ["-setairportnetwork en0 Guest Hall"], "\(said.all) \(runs())")
+  radio.set(current: .some("Harbor Lane"))
+  put("join.plain", "")
 
   // Names withheld.
   radio.set(details: WFDetails(power: true, transmitRate: 400, rssi: -52), current: .some("     "),

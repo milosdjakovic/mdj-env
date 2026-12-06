@@ -3006,3 +3006,12 @@ findings:
 - **Open:** how a saved WPA3 network joins with no prompt. Neither candidate is tried yet:
   CoreWLAN's `associate(to:password:)` with no password, or reading the saved password, which
   needs the System keychain. Each needs a disconnect, so Milos's go-ahead and a quiet moment.
+
+**2026-12-06 17:26, Wi-Fi joins say Joining at once and let macOS finish a refused one.** This follows Milos's report
+that choosing a network showed nothing until a password dialog appeared. The log showed macOS's
+auto-join completing each refused join 0.3 to 0.6 s later, so a dialog asked for a password macOS
+already had. The app now says Joining on the toast, and gives macOS 4 s before asking.
+- **Rejected for now: joining through CoreWLAN's `associate(to:password:)` with no password.** A
+  probe without the Location grant was refused with the same -3900, so it was not built. With the
+  grant it may differ, and it is untried.
+- The Lua list keeps the old behaviour. Olm.app gains here, and no feature is lost.

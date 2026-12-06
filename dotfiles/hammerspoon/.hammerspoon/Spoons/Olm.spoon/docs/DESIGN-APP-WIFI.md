@@ -176,3 +176,14 @@ as location, since public databases place networks on a map.
   opens read them inside the scan as before.
 - Four more checks in `runWifiList`. Seen live: the whole list at 0.5 s after a restart, and the
   password dialog for a secured network that is not saved, in front, cancelled without a join.
+
+**Joining says so at once, and waits for macOS before asking, 2026-12-06.**
+- Milos found that choosing a network left nothing on screen for seconds until a password dialog.
+  The log showed why. networksetup scans for about 6 s, is refused on macOS 27 for a saved WPA3
+  network ("missing password for upper auth"), and macOS's own auto-join then joins with the
+  password it keeps, within a second. So the dialog came after the network was already back.
+- Every join says Joining and the name on the toast as it starts.
+- A join with no password that is refused waits up to 4 s for macOS to land on that network, and
+  asks for the password only when it does not. Auto-join picks its own preferred network, so a
+  switch to a saved network it does not prefer still asks.
+- Three checks moved and one added in `runWifiList`. Not yet tried live.

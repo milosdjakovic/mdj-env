@@ -14,6 +14,11 @@
 // - Choosing the first row turns Wi-Fi on or disconnects. A saved or open network joins through
 //   networksetup with no password, a secured one asks for its password in a system dialog first, and
 //   a saved one whose join failed asks once. A failed join is said on the toast.
+// - Every join says Joining and the name on the toast as it starts, since networksetup scans before it
+//   joins and the list has hidden. On macOS 27 networksetup cannot use a saved WPA3 network's
+//   password and is refused, and macOS's own auto-join then joins with it within a second, measured
+//   on 2026-12-06. So a refused join with no password waits a few seconds for macOS to land on the
+//   network before asking for its password.
 // - Names need Location Services. Without it the list shows the Allow row, whose choosing asks for
 //   the app's own grant, step 7.4b.
 //
@@ -37,6 +42,7 @@ public actor Wifi: ListSource {
   let askLocation: @Sendable () async -> Void
   let notify: @Sendable (String) -> Void
   let log: @Sendable (String) -> Void
+  let macOSJoinWait: TimeInterval
 
   private var sightings: [String: WFNetwork] = [:]
   private var saved: Set<String> = []
@@ -52,7 +58,9 @@ public actor Wifi: ListSource {
               askPassword: @escaping @Sendable (String) async -> String? = { name in await MainActor.run { WFTool.askPassword(name) } },
               askLocation: @escaping @Sendable () async -> Void = { await MainActor.run { WFLocation.shared.ask() } },
               notify: @escaping @Sendable (String) -> Void = { _ in },
-              log: @escaping @Sendable (String) -> Void = { NSLog("Olm wifi: %@", $0) }) {
+              log: @escaping @Sendable (String) -> Void = { NSLog("Olm wifi: %@", $0) },
+              macOSJoinWait: TimeInterval = 4) {
+    self.macOSJoinWait = macOSJoinWait
     self.radio = radio
     self.networksetup = networksetup
     self.clock = clock
@@ -213,6 +221,7 @@ public actor Wifi: ListSource {
       return
     }
     joining = name
+    notify("Joining \(name)")
     let tool = networksetup, args = WFModel.joinArgs(device: device, name: name, password: password)
     Task {
       let run = await WFTool.run(tool, args)
@@ -226,12 +235,32 @@ public actor Wifi: ListSource {
       ?? (password == nil && !retried ? .ask : .failed, "networksetup did not answer")
     switch outcome {
     case .joined: return
-    case .ask: askThenJoin(name)
+    case .ask: askUnlessMacOSJoins(name)
     case .failed:
       log("joining \(name) failed, \(said)")
       notify("Could not join \(name)")
     }
   }
+
+  /// A join refused for want of a password, given the moment macOS's own auto-join takes to land on
+  /// the network with the password it keeps, then the password asked.
+  func askUnlessMacOSJoins(_ name: String) {
+    joining = name
+    let wait = macOSJoinWait
+    Task {
+      let start = Date()
+      while Date().timeIntervalSince(start) < wait {
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        if self.landedOn(name) { return self.stopJoining() }
+      }
+      self.stopJoining()
+      self.askThenJoin(name)
+    }
+  }
+
+  func landedOn(_ name: String) -> Bool { WFModel.readable(radio.current()) == name && WFModel.associated(radio.details()) }
+
+  func stopJoining() { joining = nil }
 
   /// Whether a join is under way, for the fixtures.
   public func joiningName() -> String? { joining }
