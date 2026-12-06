@@ -3053,3 +3053,9 @@ docs/DESIGN-APP-STORAGE.md.
   - the fixtures check that no item holds another's. That check found Olm's logs folder holding menu
     search's timings file.
 - **Rejected: an `olm uninstall` command.** Milos's call: Remove All in Settings is enough.
+
+**2026-12-06 21:50, Wi-Fi's list waits for macOS to name a joined network, and says Joined only when closed.**
+Milos reported that the list showed the old network until reopened. A join answers before the
+interface reports the new network, and the list stopped redrawing between the two. The joined row now
+keeps turning until the interface names the network, up to five seconds. The Joined toast follows the
+Joining rule: it is said only while the list is closed, since the row says it otherwise.

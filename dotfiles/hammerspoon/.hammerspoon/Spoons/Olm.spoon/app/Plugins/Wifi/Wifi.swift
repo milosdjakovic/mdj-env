@@ -65,6 +65,7 @@ public actor Wifi: ListSource {
   let log: @Sendable (String) -> Void
   let macOSJoinWait: TimeInterval
   let connectionHold: TimeInterval
+  let landingWait: TimeInterval
 
   private var sightings: [String: WFNetwork] = [:]
   private var saved: Set<String> = []
@@ -75,6 +76,10 @@ public actor Wifi: ListSource {
   private var scannedAt: Double = 0
   private var withheld = false
   private var joining: String?
+  /// A join that succeeded and the moment to stop waiting for macOS to report it, since the join
+  /// answers before the interface names the new network. The row turns until it does, so the list is
+  /// redrawn with it at the top, Milos's report on 2026-12-06.
+  private var landing: (name: String, until: Date)?
   private var scan: Task<Void, Never>?
 
   public init(radio: WFRadio = WFCoreWLAN(), networksetup: String = WFTool.networksetup,
@@ -84,7 +89,8 @@ public actor Wifi: ListSource {
               secrets: WFSecrets = WFKeychain(),
               notify: @escaping @Sendable (String) -> Void = { _ in },
               log: @escaping @Sendable (String) -> Void = { NSLog("Olm wifi: %@", $0) },
-              macOSJoinWait: TimeInterval = 4, connectionHold: TimeInterval = 3) {
+              macOSJoinWait: TimeInterval = 4, connectionHold: TimeInterval = 3, landingWait: TimeInterval = 5) {
+    self.landingWait = landingWait
     self.macOSJoinWait = macOSJoinWait
     self.connectionHold = connectionHold
     self.radio = radio
@@ -186,7 +192,15 @@ public actor Wifi: ListSource {
     return (h.details, h.name)
   }
 
+  /// Ends the wait for a join to show once the interface names the network, or the wait ran out.
+  func settleLanding() {
+    guard let l = landing, landedOn(l.name) || Date() >= l.until else { return }
+    landing = nil
+    if joining == l.name { joining = nil }
+  }
+
   func modelRows() -> [WFRow] {
+    settleLanding()
     guard radio.device() != nil else { return WFModel.rows(WFView(hardware: false)) }
     let (details, current) = steady()
     if let current { sight(WFNetwork(name: current, rssi: details.rssi)) }
@@ -356,7 +370,13 @@ public actor Wifi: ListSource {
     case .joined:
       // A password typed into the dialog is kept once it joined, so the next join asks nothing.
       if let password, !kept, !secrets.keep(name, password) { log("keeping the password for \(name) failed") }
-      notify("Joined \(name)")
+      // The row keeps turning until the interface names the network, then the list redraws with it.
+      if !landedOn(name) {
+        joining = name
+        landing = (name, Date().addingTimeInterval(landingWait))
+      }
+      // The list's row says it while the list is up, so the toast only speaks for a closed list.
+      if !shown { notify("Joined \(name)") }
     case .ask: askUnlessMacOSJoins(name)
     case .failed:
       log("joining \(name) failed, \(said)")
@@ -375,7 +395,8 @@ public actor Wifi: ListSource {
         try? await Task.sleep(nanoseconds: 100_000_000)
         if self.landedOn(name) {
           self.stopJoining()
-          return self.notify("Joined \(name)")
+          if !self.shown { self.notify("Joined \(name)") }
+          return
         }
         // macOS's auto-join chose another network, so the password is asked at once.
         if Date().timeIntervalSince(start) > min(1.5, wait / 2), self.landedElsewhere(name) { break }

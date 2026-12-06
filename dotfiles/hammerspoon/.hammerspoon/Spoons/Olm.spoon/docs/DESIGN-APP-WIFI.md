@@ -229,3 +229,8 @@ so any list may use it. One check added in `runWifiList`, one changed.
   once it joins, and used for that network's next join with no question. Forget Password in the
   actions pane removes one, and the Wi-Fi page and the Data page in Olm Settings show and remove
   them, docs/DESIGN-APP-STORAGE.md. Twelve checks added.
+- Milos found two things after the passwords landed:
+  - **The list kept showing the old network.** The join answered before macOS named the new
+    network, and the list stopped redrawing in that gap. Now the row keeps turning until the
+    interface names the network, up to five seconds, so the list leads with it without reopening.
+  - **The Joined toast repeated the row.** It is said only while the list is closed, like Joining.

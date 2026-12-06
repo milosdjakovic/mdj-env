@@ -3301,6 +3301,8 @@ final class FakeRadio: WFRadio, @unchecked Sendable {
   var direct: [String: String] = [:]
   /// Passwords the stand-in refuses, as a router refuses a wrong one.
   var refused: Set<String> = []
+  /// Seconds after a direct join lands before the interface names it, nil for never.
+  var reportsAfter: Double?
   private var _calls: [String] = []
   func set(device: String?? = nil, details: WFDetails? = nil, current: String?? = nil, found: [WFScanned]? = nil,
            cached: [WFScanned]? = nil) {
@@ -3321,6 +3323,10 @@ final class FakeRadio: WFRadio, @unchecked Sendable {
     guard let said = direct[name] else { return nil }
     _calls.append("associate \(name)" + (password.map { " " + $0 } ?? ""))
     if let password, refused.contains(password) { return WFRun(code: -3924, out: "", err: "-3924 wrong password") }
+    // A join that lands names the network once macOS reports it, where a check asks for that.
+    if said.isEmpty, let wait = reportsAfter {
+      DispatchQueue.global().asyncAfter(deadline: .now() + wait) { self.set(current: .some(name)) }
+    }
     return WFRun(code: said.isEmpty ? 0 : 1, out: "", err: said)
   }
   func cached() -> [WFScanned] { lock.lock(); defer { lock.unlock() }; _calls.append("cached"); return _cached }
@@ -3436,16 +3442,18 @@ func runWifiList() async {
 
   let radio = FakeRadio()
   let said = WifiSaid()
-  func list(_ secrets: FakeSecrets = FakeSecrets()) -> Wifi {
+  func list(_ secrets: FakeSecrets = FakeSecrets(), landing: TimeInterval = 0.2) -> Wifi {
     Wifi(radio: radio, networksetup: tool.path, clock: { said.now },
       askPassword: { name in said.add("ask " + name); return said.password },
-      askLocation: { said.add("locate") }, secrets: secrets, notify: { said.add("notify " + $0) }, log: { _ in }, macOSJoinWait: 0.5)
+      askLocation: { said.add("locate") }, secrets: secrets, notify: { said.add("notify " + $0) }, log: { _ in }, macOSJoinWait: 0.5,
+      landingWait: landing)
   }
   func rows(_ w: Wifi) async -> [Row] { (try? await w.rows(Query(text: "", generation: 1)))?.rows ?? [] }
   func titles(_ r: [Row]) -> [String] { r.map(\.title) }
   func idle(_ w: Wifi) async {
     for _ in 0..<200 {
-      if await w.joiningName() == nil, !said.all.isEmpty || runs().contains(where: { $0.hasPrefix("-setairportnetwork") }) { break }
+      if await w.joiningName() == nil, !said.all.isEmpty || runs().contains(where: { $0.hasPrefix("-setairportnetwork") })
+        || radio.calls.last?.hasPrefix("associate") == true { break }
       try? await Task.sleep(nanoseconds: 10_000_000)
     }
     for _ in 0..<100 where await w.joiningName() != nil { try? await Task.sleep(nanoseconds: 10_000_000) }
@@ -3574,7 +3582,7 @@ func runWifiList() async {
       && a.rows.filter(\.busy).count == 1 } ?? false, "\(String(describing: turning?.rows.map { ($0.key, $0.busy, $0.subtitle) }))")
   await idle(w)
   check("with no password asked, no Joining toast over the open list, Joined once it lands", runs() == ["-setairportnetwork en0 Guest Hall"]
-    && said.all == ["notify Joined Guest Hall"], "\(runs()) \(said.all)")
+    && said.all.isEmpty, "\(runs()) \(said.all)")
 
   // An open one too.
   try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
@@ -3582,14 +3590,14 @@ func runWifiList() async {
   _ = await w.choose(Pick(key: "join:Library Free", query: ""))
   await idle(w)
   check("an open network joins with no password", runs() == ["-setairportnetwork en0 Library Free"]
-    && said.all == ["notify Joined Library Free"], "\(runs()) \(said.all)")
+    && said.all.isEmpty, "\(runs()) \(said.all)")
 
   // A secured one asks first.
   try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
   said.clear()
   _ = await w.choose(Pick(key: "join:Cedar 5G", query: ""))
   await idle(w)
-  check("a secured network asks for its password, then joins with it", said.all == ["ask Cedar 5G", "notify Joined Cedar 5G"]
+  check("a secured network asks for its password, then joins with it", said.all == ["ask Cedar 5G"]
     && runs() == ["-setairportnetwork en0 Cedar 5G correct horse"], "\(said.all) \(runs())")
 
   check("and keeps the password it joined with", early.all == ["Cedar 5G": "correct horse"], "\(early.all)")
@@ -3622,7 +3630,7 @@ func runWifiList() async {
   radio.set(current: .some("Guest Hall"))
   for _ in 0..<100 where await w.joiningName() != nil { try? await Task.sleep(nanoseconds: 10_000_000) }
   try? await Task.sleep(nanoseconds: 200_000_000)
-  check("a refused saved join that macOS completes asks for no password, and says Joined", said.all == ["notify Joined Guest Hall"]
+  check("a refused saved join that macOS completes asks for no password and says nothing over the list", said.all.isEmpty
     && runs() == ["-setairportnetwork en0 Guest Hall"], "\(said.all) \(runs())")
   radio.set(current: .some("Harbor Lane"))
   put("join.plain", "")
@@ -3635,8 +3643,29 @@ func runWifiList() async {
   _ = await w.choose(Pick(key: "join:Guest Hall", query: ""))
   for _ in 0..<100 where await w.joiningName() != nil { try? await Task.sleep(nanoseconds: 10_000_000) }
   check("a scanned network joins through the radio, networksetup not run",
-    radio.calls.dropFirst(before).contains("associate Guest Hall") && runs().isEmpty && said.all == ["notify Joined Guest Hall"],
+    radio.calls.dropFirst(before).contains("associate Guest Hall") && runs().isEmpty && said.all.isEmpty,
     "\(radio.calls.dropFirst(before)) \(runs()) \(said.all)")
+
+  // The row turns until the interface names the joined network, then the list leads with it, with no
+  // reopening, and no toast over the open list.
+  radio.direct = ["Guest Hall": ""]
+  radio.reportsAfter = 0.3
+  let lands = list(landing: 3)
+  _ = await lands.open(query: "")
+  await lands.settle()
+  said.clear()
+  let chose = Date()
+  _ = await lands.choose(Pick(key: "join:Guest Hall", query: ""))
+  var landedAnswer = try? await lands.rowsLanded(Query(text: "", generation: 1))
+  for _ in 0..<30 where landedAnswer?.pending == true { landedAnswer = try? await lands.rowsLanded(Query(text: "", generation: 1)) }
+  let took = Date().timeIntervalSince(chose)
+  check("the list leads with the joined network once macOS names it, the row still and nothing said",
+    landedAnswer?.rows.first?.title == "Guest Hall" && landedAnswer?.rows.contains(where: \.busy) == false
+      && landedAnswer?.pending == false && took > 0.25 && took < 2 && said.all.isEmpty,
+    "\(String(describing: landedAnswer?.rows.map { ($0.title, $0.busy) })) \(took) \(said.all)")
+  radio.reportsAfter = nil
+  radio.set(current: .some("Harbor Lane"))
+  radio.direct = ["Guest Hall": ""]
 
   // With the list closed, nothing on screen says it, so the toast does.
   said.clear()
@@ -3671,18 +3700,19 @@ func runWifiList() async {
   _ = await w.choose(Pick(key: "join:Cedar 5G", query: ""))
   await idle(w)
   check("a typed password that joins is kept", kept.all == ["Cedar 5G": "correct horse"]
-    && said.all == ["ask Cedar 5G", "notify Joined Cedar 5G"], "\(kept.all) \(said.all)")
+    && said.all == ["ask Cedar 5G"], "\(kept.all) \(said.all)")
   said.clear()
   _ = await w.choose(Pick(key: "join:Cedar 5G", query: ""))
   await idle(w)
-  check("a kept password joins with no question", said.all == ["notify Joined Cedar 5G"]
+  check("a kept password joins with no question", said.all.isEmpty
     && radio.calls.last == "associate Cedar 5G correct horse", "\(said.all) \(radio.calls.suffix(2))")
   _ = kept.keep("Guest Hall", "stale")
   radio.refused = ["stale"]
   said.clear()
   _ = await w.choose(Pick(key: "join:Guest Hall", query: ""))
-  for _ in 0..<200 where !said.all.contains("notify Joined Guest Hall") { try? await Task.sleep(nanoseconds: 10_000_000) }
-  check("a kept password refused asks, and the new one replaces it", said.all == ["ask Guest Hall", "notify Joined Guest Hall"]
+  for _ in 0..<200 where kept.all["Guest Hall"] != "correct horse" { try? await Task.sleep(nanoseconds: 10_000_000) }
+  await idle(w)
+  check("a kept password refused asks, and the new one replaces it", said.all == ["ask Guest Hall"]
     && kept.all["Guest Hall"] == "correct horse" && Array(radio.calls.suffix(2)) == ["associate Guest Hall stale", "associate Guest Hall correct horse"],
     "\(said.all) \(kept.all) \(radio.calls.suffix(2))")
   kept.forget("Cedar 5G")
