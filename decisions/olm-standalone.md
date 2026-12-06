@@ -2991,3 +2991,18 @@ the Lua.
   literal `<redacted>` to a process without Location Services, and `networksetup
   -getairportnetwork` says not associated. So a trial reads association from the link rate,
   which needs no grant, and never from a name.
+
+**2026-12-06 17:16, Wi-Fi rejoin of a saved network fails on macOS 27, in both lists.** Claude's trial disconnected
+from a saved network through the app's list, macOS did not rejoin on its own, and choosing the
+network again ran `networksetup -setairportnetwork en0 <name>` with no password. airportd refused
+it at once: "Missing password for upper auth 4096", -3900. The Lua list runs the same command, so
+this is not a regression of the flip, and the feature was already lost in Hammerspoon on this
+macOS. The Mac was offline for about two minutes, and macOS rejoined on its own. Two more trial
+findings:
+- In an earlier round macOS joined the other saved network 0.3 s after the app's disconnect, so a
+  disconnect alone proves nothing about a rejoin.
+- A trial's backup join must keep the name in a variable it never overwrites. This one reread it
+  while offline, got an empty name, and its last join had no name.
+- **Open:** how a saved WPA3 network joins with no prompt. Neither candidate is tried yet:
+  CoreWLAN's `associate(to:password:)` with no password, or reading the saved password, which
+  needs the System keychain. Each needs a disconnect, so Milos's go-ahead and a quiet moment.

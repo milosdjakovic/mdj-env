@@ -31,6 +31,12 @@ seconds, so every key on the machine would wait with it. `networksetup -setairpo
 as a task instead. Given no password it joins a saved network with the password the system
 holds, which is why saved networks join with no prompt.
 
+Corrected on 2026-12-06: on macOS 27 that no longer holds for a WPA3 saved network.
+`networksetup -setairportnetwork` with no password was refused at once, airportd logging "Missing
+password for upper auth 4096" and -3900. So a saved network's join fails, and the list asks for its
+password, in the Lua and in Olm.app alike. Measured by Claude through Olm.app's list after a
+disconnect. A WPA2 network was not tried.
+
 ## The password prompt is a system dialog
 
 A password typed into the chooser field would sit there in plain text, and the field has no
