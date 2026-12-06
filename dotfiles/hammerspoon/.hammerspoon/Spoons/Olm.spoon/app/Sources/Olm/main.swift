@@ -465,9 +465,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // migration.toml's serves names vpn, step 7.3d. Its state and its order are the files under
     // ~/.olm/data/vpn that Hammerspoon's list reads and writes too.
     let vpn = Vpn()
+    // Wi-Fi, step 7.4c, docs/DESIGN-APP-WIFI.md, its launcher row, wi and wifi opening it here since
+    // migration.toml's serves names wifi, step 7.4d. A failed join is said on Hammerspoon's toast
+    // until stage 8, as Input Sources says its name.
+    let wifi = Wifi(notify: { [bridge] text in
+      Task {
+        do {
+          _ = try await bridge.request("notify", .object(["text": .string(text)]))
+        } catch {
+          NSLog("Olm wifi: %@ was not said on the toast, %@", text, String(describing: error))
+        }
+      }
+    })
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
-      InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn]
+      InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
@@ -491,18 +503,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       let claimed = await inUse.claimed
       await MainActor.run { CatalogCompare.shadow?.settled(query: query, keys: keys, status: answer.status, claimed: claimed) }
     }
-    // Wi-Fi, step 7.4c, docs/DESIGN-APP-WIFI.md, opened by olm://wifi and by nothing a person presses
-    // until migration.toml's serves names wifi and the natives hold it, step 7.4d. A failed join is
-    // said on Hammerspoon's toast until stage 8, as Input Sources says its name.
-    let wifi = Wifi(notify: { [bridge] text in
-      Task {
-        do {
-          _ = try await bridge.request("notify", .object(["text": .string(text)]))
-        } catch {
-          NSLog("Olm wifi: %@ was not said on the toast, %@", text, String(describing: error))
-        }
-      }
-    })
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi]

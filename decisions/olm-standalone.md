@@ -2970,3 +2970,14 @@ asking Hammerspoon for names would make the app depend on it.
   one `CLLocationManager` for its life. This is to be confirmed once the grant is given.
 - **Rejected:** asking at launch. The prompt comes from the Permissions page or the Wi-Fi list, when
   a person asks.
+
+**2026-12-06 11:09, Wi-Fi 7.4d, the flip and a first trial.** Milos gave the grant, and the app read
+it from Core Location at once, which settles 7.4b's changed belief. `wifi` joined `serves`. Claude's
+trial showed the names and a working Disconnect. The rejoin is not settled.
+- **Finding, the trial's own fault:** reading the network through `hs` from a backgrounded call that
+  is killed after three seconds gave a wrong answer once. The fallback join then ran while a join
+  was already under way, so the run cannot say whose join brought the network back. A trial that
+  takes the network away should read it with one call per step and wait for an answer, never a
+  kill race.
+- **Rejected for the trial:** a second network to join. None other was saved in range, and an
+  unknown one would need a password Claude does not have.

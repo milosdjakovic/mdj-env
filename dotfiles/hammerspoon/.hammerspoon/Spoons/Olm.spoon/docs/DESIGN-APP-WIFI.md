@@ -1,7 +1,7 @@
 # Wi-Fi in Olm.app
 
 Step 7.4 of `docs/PLAN-STANDALONE.md`: `plugins/wifi` ported into Olm.app as a core plugin. Claude
-took it up on 2026-12-05 after VPN. Designed on 2026-12-05, 7.4a to 7.4c built on 2026-12-06. Milos took the grant on 2026-12-06.
+took it up on 2026-12-05 after VPN. Designed on 2026-12-05, 7.4a to 7.4d built on 2026-12-06. Milos took the grant on 2026-12-06.
 
 Today the list is Hammerspoon's, hosted in the app's launcher over the bridge. After the flip the
 list, its typed words and the scans belong to the app. Hammerspoon's side stays as it is for a
@@ -143,3 +143,23 @@ as location, since public databases place networks on a map.
   with the Allow row.
 - Looked at live by Claude the same day, with the grant not yet given: `olm://wifi` showed Connected,
   Name hidden, and Allow Location Services, in the chooser's look, and Escape closed it.
+
+**7.4d, 2026-12-06.**
+- Milos gave the grant from Olm Settings' Permissions page. `grants.json` said `"location":true` and
+  the probe answered granted, so the app read it straight from Core Location as 7.4b expected.
+- `wifi` joined `migration.toml`'s `serves` and the app's natives, so the launcher row and the
+  words `wi` and `wifi` open the app's list. Nothing of Hammerspoon's has to stand aside, since the
+  list keeps no watch. Taking it out of `serves` and restarting the app is the way back.
+- Tried by Claude the same day, at Milos's word:
+  - **Names:** the list showed the joined network with its signal and every network in range by
+    name, by signal.
+  - **Disconnect:** Return on the first row disconnected. The next open listed the network as
+    Saved, strong signal.
+  - **Rejoin, not settled:** typing its name and Return closed the list, and the network was back.
+    It is not known whether the app's join brought it back or macOS's own. The trial script read
+    the network through `hs` wrongly, then ran its fallback `networksetup` join, which failed with
+    -3900, the answer a join already under way gives.
+  - **Side effect:** the network change raised macOS's local network prompt for Visual Studio Code,
+    which was left for Milos.
+- Still to try: a join the app alone makes, a secured network's password dialog, and `wi ` in the
+  launcher.
