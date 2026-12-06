@@ -201,3 +201,5 @@ as location, since public databases place networks on a map.
   about 1 s after the choice, macOS rejoined the network the switch started from 0.8 s later, and
   the dialog asked. With the password typed, the switch landed. Two checks added in `runWifiList`.
   The Joining toast was not captured, since the trial's frame came after its 1.2 s.
+- Milos saw the Joining toast, and asked for one when the join lands too. Joined and the name now
+  follow, whether the app's join or macOS's own landed it.

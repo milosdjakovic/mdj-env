@@ -14,7 +14,7 @@
 // - Choosing the first row turns Wi-Fi on or disconnects. A saved or open network joins through
 //   networksetup with no password, a secured one asks for its password in a system dialog first, and
 //   a saved one whose join failed asks once. A failed join is said on the toast.
-// - Every join says Joining and the name on the toast as it starts, since networksetup scans before it
+// - Every join says Joining and the name on the toast as it starts, and Joined once it landed, since networksetup scans before it
 //   joins and the list has hidden. On macOS 27 networksetup cannot use a saved WPA3 network's
 //   password and is refused, and macOS's own auto-join then joins with it within a second, measured
 //   on 2026-12-06. So a refused join with no password waits up to a few seconds for macOS to land on
@@ -241,7 +241,7 @@ public actor Wifi: ListSource {
     let (outcome, said) = run.map { WFModel.joinOutcome(code: $0.code, out: $0.out, err: $0.err, password: password, retried: retried) }
       ?? (password == nil && !retried ? .ask : .failed, "networksetup did not answer")
     switch outcome {
-    case .joined: return
+    case .joined: notify("Joined \(name)")
     case .ask: askUnlessMacOSJoins(name)
     case .failed:
       log("joining \(name) failed, \(said)")
@@ -258,7 +258,10 @@ public actor Wifi: ListSource {
       let start = Date()
       while Date().timeIntervalSince(start) < wait {
         try? await Task.sleep(nanoseconds: 100_000_000)
-        if self.landedOn(name) { return self.stopJoining() }
+        if self.landedOn(name) {
+          self.stopJoining()
+          return self.notify("Joined \(name)")
+        }
         // macOS's auto-join chose another network, so the password is asked at once.
         if Date().timeIntervalSince(start) > min(1.5, wait / 2), self.landedElsewhere(name) { break }
       }
