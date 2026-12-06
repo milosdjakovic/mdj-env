@@ -3290,6 +3290,213 @@ final class VPLines: @unchecked Sendable {
 /// The VPN list over stand-in CLIs, step 7.3c, docs/DESIGN-APP-VPN.md: shell scripts named mullvad and
 /// ivpn that print the text each CLI prints, invented hosts and documentation addresses, and write
 /// down every run, so the list's reads, connects and files are the ones the live list makes.
+/// A stand-in Wi-Fi interface, set by the checks as they go.
+final class FakeRadio: WFRadio, @unchecked Sendable {
+  private let lock = NSLock()
+  private var _device: String? = "en0"
+  private var _details = WFDetails(power: true, transmitRate: 400, rssi: -52)
+  private var _current: String? = "Harbor Lane"
+  private var _found: [WFScanned] = []
+  private var _calls: [String] = []
+  func set(device: String?? = nil, details: WFDetails? = nil, current: String?? = nil, found: [WFScanned]? = nil) {
+    lock.lock(); defer { lock.unlock() }
+    if let device { _device = device }
+    if let details { _details = details }
+    if let current { _current = current }
+    if let found { _found = found }
+  }
+  var calls: [String] { lock.lock(); defer { lock.unlock() }; return _calls }
+  func device() -> String? { lock.lock(); defer { lock.unlock() }; return _device }
+  func details() -> WFDetails { lock.lock(); defer { lock.unlock() }; return _details }
+  func current() -> String? { lock.lock(); defer { lock.unlock() }; return _current }
+  func scan() -> [WFScanned] { lock.lock(); defer { lock.unlock() }; _calls.append("scan"); return _found }
+  func setPower(_ on: Bool) { lock.lock(); defer { lock.unlock() }; _calls.append("power \(on)") }
+  func disassociate() { lock.lock(); defer { lock.unlock() }; _calls.append("disassociate") }
+}
+
+/// Things the list said or asked, kept for the checks.
+final class WifiSaid: @unchecked Sendable {
+  private let lock = NSLock()
+  private var items: [String] = []
+  var password: String? = "correct horse"
+  var now: Double = 1000
+  func add(_ s: String) { lock.lock(); items.append(s); lock.unlock() }
+  var all: [String] { lock.lock(); defer { lock.unlock() }; return items }
+  func clear() { lock.lock(); items = []; lock.unlock() }
+}
+
+/// The Wi-Fi list, step 7.4c, docs/DESIGN-APP-WIFI.md, over a stand-in radio and a networksetup script
+/// that prints what the checks put beside it and writes down every run.
+func runWifiList() async {
+  let file = "wifi list"
+  let fm = FileManager.default
+  let dir = fm.temporaryDirectory.appendingPathComponent("olm-wifi-\(getpid())")
+  try? fm.removeItem(at: dir)
+  try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+  defer { try? fm.removeItem(at: dir) }
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  func put(_ name: String, _ text: String) { try? text.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8) }
+  func runs() -> [String] {
+    ((try? String(contentsOf: dir.appendingPathComponent("calls"), encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+  }
+  let tool = dir.appendingPathComponent("networksetup")
+  try? """
+    #!/bin/sh
+    d="$(dirname "$0")"
+    echo "$*" >> "$d/calls"
+    case "$1" in
+      -listpreferredwirelessnetworks) cat "$d/saved" ;;
+      -setairportnetwork) if [ -n "$4" ]; then cat "$d/join.password"; else cat "$d/join.plain"; fi ;;
+    esac
+    exit 0
+
+    """.write(to: tool, atomically: true, encoding: .utf8)
+  _ = try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tool.path)
+  put("saved", "Preferred networks on en0:\n\tHarbor Lane\n\tGuest Hall\n")
+  put("join.plain", "")
+  put("join.password", "")
+
+  let radio = FakeRadio()
+  let said = WifiSaid()
+  func list() -> Wifi {
+    Wifi(radio: radio, networksetup: tool.path, clock: { said.now },
+      askPassword: { name in said.add("ask " + name); return said.password },
+      askLocation: { said.add("locate") }, notify: { said.add("notify " + $0) }, log: { _ in })
+  }
+  func rows(_ w: Wifi) async -> [Row] { (try? await w.rows(Query(text: "", generation: 1)))?.rows ?? [] }
+  func titles(_ r: [Row]) -> [String] { r.map(\.title) }
+  func idle(_ w: Wifi) async {
+    for _ in 0..<200 {
+      if await w.joiningName() == nil, !said.all.isEmpty || runs().contains(where: { $0.hasPrefix("-setairportnetwork") }) { break }
+      try? await Task.sleep(nanoseconds: 10_000_000)
+    }
+    for _ in 0..<100 where await w.joiningName() != nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+  }
+
+  // No interface.
+  radio.set(device: .some(nil))
+  var w = list()
+  _ = await w.open(query: "")
+  var r = await rows(w)
+  check("no interface is one inert row", titles(r) == ["No Wi-Fi hardware"] && r[0].inert && r[0].pinned, "\(titles(r))")
+
+  // Off, and turning it on.
+  radio.set(device: .some("en0"), details: WFDetails(power: false))
+  w = list()
+  _ = await w.open(query: "")
+  r = await rows(w)
+  check("off is the turn on row alone", titles(r) == ["Wi-Fi is off"] && r[0].subtitle == "Turn it on"
+    && r[0].icon == .symbol("wifi.slash"), "\(titles(r))")
+  check("an off radio is not scanned", !radio.calls.contains("scan"))
+  check("choosing it turns Wi-Fi on and hides", await w.choose(Pick(key: "power", query: "")) == [.hide]
+    && radio.calls.contains("power true"))
+
+  // Joined, a scan in flight, then landed.
+  radio.set(details: WFDetails(power: true, transmitRate: 400, rssi: -52), current: .some("Harbor Lane"), found: [
+    WFScanned(ssid: "Harbor Lane", rssi: -50, security: ["Personal"]),
+    WFScanned(ssid: "Cedar 5G", rssi: -58, security: ["Personal"]),
+    WFScanned(ssid: "Guest Hall", rssi: -75, security: ["Personal"]),
+    WFScanned(ssid: "Library Free", rssi: -66, security: ["None"]),
+    WFScanned(ssid: "Campus Wide", rssi: -62, security: ["Enterprise"]),
+    WFScanned(ssid: "   ", rssi: -40, security: ["None"]),
+  ])
+  w = list()
+  _ = await w.open(query: "")
+  let first = (try? await w.rows(Query(text: "", generation: 1)))
+  check("the first answer waits on the scan", first?.pending == true
+    && titles(first?.rows ?? []) == ["Harbor Lane", "Looking for networks"], "\(titles(first?.rows ?? []))")
+  let landed = (try? await w.rowsLanded(Query(text: "", generation: 1)))??.rows ?? []
+  check("the landed rows, saved first, then by signal, the joined one and the nameless left out",
+    titles(landed) == ["Harbor Lane", "Guest Hall", "Cedar 5G", "Campus Wide", "Library Free"], "\(titles(landed))")
+  check("the joined row says its signal and disconnects", landed.first?.subtitle == "Connected, strong signal, choose to disconnect"
+    && landed.first?.key == "disconnect")
+  check("a saved network wears the star", landed[1].subtitle == "Saved, fair signal" && landed[1].icon == .symbol("star"))
+  check("an enterprise network is inert and says where to join it", landed[3].inert
+    && landed[3].subtitle == "Enterprise, join it in System Settings, good signal")
+  check("the saved networks were read from the interface first", runs().first == "-listpreferredwirelessnetworks en0", "\(runs())")
+  check("the scan ran once", radio.calls.filter { $0 == "scan" }.count == 1)
+
+  // A nameless scan after it keeps the named list.
+  radio.set(found: [WFScanned(ssid: " ", rssi: -60)])
+  _ = await w.open(query: "")
+  await w.settle()
+  r = await rows(w)
+  check("a nameless scan never replaces a named list", titles(r) == titles(landed), "\(titles(r))")
+
+  // The sightings fade after two minutes, the joined one staying.
+  said.now = 1000 + 121
+  r = await rows(w)
+  check("a network not seen for two minutes leaves the list", titles(r) == ["Harbor Lane", "No other networks in range"], "\(titles(r))")
+  said.now = 1000
+
+  // Disconnect.
+  check("choosing the joined row disconnects", await w.choose(Pick(key: "disconnect", query: "")) == [.hide]
+    && radio.calls.contains("disassociate"))
+
+  // Joining a saved network, with no password.
+  radio.set(found: [WFScanned(ssid: "Guest Hall", rssi: -75, security: ["Personal"]),
+    WFScanned(ssid: "Cedar 5G", rssi: -58, security: ["Personal"]), WFScanned(ssid: "Library Free", rssi: -66, security: ["None"])])
+  w = list()
+  _ = await w.open(query: "")
+  await w.settle()
+  try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
+  said.clear()
+  check("a saved network joins and hides", await w.choose(Pick(key: "join:Guest Hall", query: "")) == [.hide])
+  await idle(w)
+  check("with no password asked", runs() == ["-setairportnetwork en0 Guest Hall"] && said.all.isEmpty, "\(runs()) \(said.all)")
+
+  // An open one too.
+  try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
+  _ = await w.choose(Pick(key: "join:Library Free", query: ""))
+  await idle(w)
+  check("an open network joins with no password", runs() == ["-setairportnetwork en0 Library Free"] && said.all.isEmpty, "\(runs())")
+
+  // A secured one asks first.
+  try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
+  _ = await w.choose(Pick(key: "join:Cedar 5G", query: ""))
+  await idle(w)
+  check("a secured network asks for its password, then joins with it", said.all == ["ask Cedar 5G"]
+    && runs() == ["-setairportnetwork en0 Cedar 5G correct horse"], "\(said.all) \(runs())")
+
+  // A cancelled password joins nothing.
+  said.clear()
+  said.password = nil
+  try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
+  _ = await w.choose(Pick(key: "join:Cedar 5G", query: ""))
+  try? await Task.sleep(nanoseconds: 400_000_000)
+  check("a cancelled password joins nothing", said.all == ["ask Cedar 5G"] && runs().isEmpty, "\(said.all) \(runs())")
+  said.password = "correct horse"
+
+  // A saved network whose join failed asks once, and a second failure is said.
+  said.clear()
+  put("join.plain", "Could not find network Guest Hall.\n")
+  put("join.password", "Failed to join network Guest Hall.\n")
+  try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
+  _ = await w.choose(Pick(key: "join:Guest Hall", query: ""))
+  for _ in 0..<200 where !said.all.contains(where: { $0.hasPrefix("notify") }) { try? await Task.sleep(nanoseconds: 10_000_000) }
+  check("a failed saved join asks once, then says it could not join", said.all == ["ask Guest Hall", "notify Could not join Guest Hall"]
+    && runs() == ["-setairportnetwork en0 Guest Hall", "-setairportnetwork en0 Guest Hall correct horse"], "\(said.all) \(runs())")
+  put("join.plain", "")
+  put("join.password", "")
+
+  // Names withheld.
+  radio.set(details: WFDetails(power: true, transmitRate: 400, rssi: -52), current: .some("     "),
+    found: [WFScanned(ssid: " ", rssi: -60), WFScanned(ssid: "  ", rssi: -70)])
+  w = list()
+  _ = await w.open(query: "")
+  await w.settle()
+  r = await rows(w)
+  check("joined with no name and a nameless scan asks for the grant",
+    titles(r) == ["Connected", "Allow Location Services"] && r[1].icon == .symbol("hand.raised")
+      && r[1].subtitle.contains("turn Olm on"), "\(titles(r))")
+  said.clear()
+  check("choosing Allow asks for the app's own grant", await w.choose(Pick(key: "locate", query: "")) == [.hide]
+    && said.all == ["locate"])
+  check("a state row does nothing", await w.choose(Pick(key: "none:Not connected", query: "")).isEmpty)
+}
+
 func runVpnList() async {
   let file = "vpn list"
   let fm = FileManager.default
@@ -3522,6 +3729,7 @@ await runSystemSettings()
 await runDisplayShadow()
 await runDisplayProfilesList()
 await runVpnList()
+await runWifiList()
 
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {

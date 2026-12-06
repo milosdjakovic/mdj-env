@@ -1,7 +1,7 @@
 # Wi-Fi in Olm.app
 
 Step 7.4 of `docs/PLAN-STANDALONE.md`: `plugins/wifi` ported into Olm.app as a core plugin. Claude
-took it up on 2026-12-05 after VPN. Designed on 2026-12-05, 7.4a and 7.4b built on 2026-12-06. Milos took the grant on 2026-12-06.
+took it up on 2026-12-05 after VPN. Designed on 2026-12-05, 7.4a to 7.4c built on 2026-12-06. Milos took the grant on 2026-12-06.
 
 Today the list is Hammerspoon's, hosted in the app's launcher over the bridge. After the flip the
 list, its typed words and the scans belong to the app. Hammerspoon's side stays as it is for a
@@ -120,3 +120,26 @@ as location, since public databases place networks on a map.
   module's `grants-probe` reads it for `olmapp-location`, declared in `dependencies-module` and
   mapped in `DEPENDENCIES.map` beside the other two Olm.app grants.
 - After the reinstall the file said `"location":false` and the probe answered notDetermined.
+
+**7.4c, 2026-12-06.**
+- `app/Plugins/Wifi/Wifi.swift` is the list, under `olm://wifi` and nothing a person presses until the
+  flip. Every row is `WFModel.rows`, its icons the Lua manifest's sf entries, and a row the Lua draws
+  disabled is inert, since the list has no actions pane.
+- An open scans. The rows answer at once from the sightings, with Looking for networks while the scan
+  is in flight, and again through `rowsLanded` once it lands. One scan runs at a time, given up after
+  twenty seconds, the saved networks read from `networksetup` just before it, as in the Lua.
+- `Radio.swift` holds CoreWLAN behind `WFRadio`, read afresh at every call, with the scan run off the
+  main thread. A network's security is given hs.wifi's words, None, Enterprise or Personal, which is
+  all the model reads. `networksetup` runs with arguments for thirty seconds at most, and the password
+  is an `NSAlert` with a secure field, asked once the list has hidden.
+- Choosing follows `WFModel.choice` and a join's run follows `WFModel.joinOutcome`. A failed join is
+  said on Hammerspoon's toast through the bridge's `notify` until stage 8, as Input Sources says its
+  name. The Allow row asks for the app's own grant, 7.4b.
+- `olm-fixtures`' `runWifiList`, 23 checks over a stand-in radio and a stand-in `networksetup`: no
+  interface, off and turning on, the scan in flight and landed, saved first and by signal, an
+  enterprise network inert, a nameless scan keeping the named list, sightings leaving after two
+  minutes, disconnect, saved and open joins with no password, a secured join asking first, a
+  cancelled password, a failed saved join asking once and then saying so, and the withheld names
+  with the Allow row.
+- Looked at live by Claude the same day, with the grant not yet given: `olm://wifi` showed Connected,
+  Name hidden, and Allow Location Services, in the chooser's look, and Escape closed it.

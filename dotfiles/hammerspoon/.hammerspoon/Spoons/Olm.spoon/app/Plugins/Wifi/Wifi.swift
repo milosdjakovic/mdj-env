@@ -1,0 +1,215 @@
+// Wi-Fi, a core list built into Olm.app, step 7.4c of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-WIFI.md,
+// the port of plugins/wifi/init.lua. Every row and every rule is WFModel's, held to the fixtures the
+// Lua model records, so this file keeps the interface, the scan in flight and the runs.
+//
+// - An open scans, and the rows answer at once from what recent scans saw, the Looking for networks
+//   row standing while a scan is in flight with nothing else listed, and again through rowsLanded
+//   once it landed. One scan runs at a time, given up after twenty seconds, its saved networks read
+//   from networksetup first, and a nameless scan never replaces a named list.
+// - Choosing the first row turns Wi-Fi on or disconnects. A saved or open network joins through
+//   networksetup with no password, a secured one asks for its password in a system dialog first, and
+//   a saved one whose join failed asks once. A failed join is said on the toast.
+// - Names need Location Services. Without it the list shows the Allow row, whose choosing asks for
+//   the app's own grant, step 7.4b.
+//
+// The list keeps no watch, so nothing stands aside while Hammerspoon serves the tool.
+
+import Foundation
+import OlmKit
+
+public actor Wifi: ListSource {
+  public static let id = "wifi"
+  public nonisolated let manifest = Manifest(name: Wifi.id, title: "Wi-Fi")
+
+  /// The Lua manifest's icons, by key, their sf entries.
+  static let symbols = ["off": "wifi.slash", "connected": "wifi", "network": "antenna.radiowaves.left.and.right",
+    "saved": "star", "permission": "hand.raised", "loading": "clock", "warn": "exclamationmark.triangle", "wifi": "wifi"]
+
+  let radio: WFRadio
+  let networksetup: String
+  let clock: @Sendable () -> Double
+  let askPassword: @Sendable (String) async -> String?
+  let askLocation: @Sendable () async -> Void
+  let notify: @Sendable (String) -> Void
+  let log: @Sendable (String) -> Void
+
+  private var sightings: [String: WFNetwork] = [:]
+  private var saved: Set<String> = []
+  private var scannedOnce = false
+  private var scannedAt: Double = 0
+  private var withheld = false
+  private var joining: String?
+  private var scan: Task<Void, Never>?
+
+  public init(radio: WFRadio = WFCoreWLAN(), networksetup: String = WFTool.networksetup,
+              clock: @escaping @Sendable () -> Double = { Date().timeIntervalSince1970 },
+              askPassword: @escaping @Sendable (String) async -> String? = { name in await MainActor.run { WFTool.askPassword(name) } },
+              askLocation: @escaping @Sendable () async -> Void = { await MainActor.run { WFLocation.shared.ask() } },
+              notify: @escaping @Sendable (String) -> Void = { _ in },
+              log: @escaping @Sendable (String) -> Void = { NSLog("Olm wifi: %@", $0) }) {
+    self.radio = radio
+    self.networksetup = networksetup
+    self.clock = clock
+    self.askPassword = askPassword
+    self.askLocation = askLocation
+    self.notify = notify
+    self.log = log
+  }
+
+  // MARK: Scanning
+
+  func sight(_ entry: WFNetwork) {
+    sightings[entry.name] = WFModel.sighting(sightings[entry.name], entry, now: clock())
+  }
+
+  func nearby() -> [WFNetwork] {
+    let now = clock()
+    for (name, n) in sightings where !WFModel.fresh(n, now: now) { sightings[name] = nil }
+    return Array(sightings.values)
+  }
+
+  /// Starts a scan unless one is in flight. Its answer lands once, given up on after the time limit.
+  func startScan() {
+    guard scan == nil else { return }
+    guard let device = radio.device(), radio.details().power else {
+      scannedOnce = true
+      return
+    }
+    let radio = radio, tool = networksetup
+    scan = Task {
+      let names = await WFTool.run(tool, ["-listpreferredwirelessnetworks", device], limit: WFModel.scanTimeout)
+      let found: [WFScanned]? = await withTaskGroup(of: [WFScanned]?.self) { group in
+        group.addTask { await Task.detached(priority: .userInitiated) { radio.scan() }.value }
+        group.addTask {
+          try? await Task.sleep(nanoseconds: UInt64(WFModel.scanTimeout * 1_000_000_000))
+          return nil
+        }
+        let first = await group.next() ?? nil
+        group.cancelAll()
+        return first
+      }
+      self.landed(saved: names.map { WFModel.savedNames($0.out) }, found: found)
+    }
+  }
+
+  /// A scan landed, or ran past its limit with found nil. A nameless scan never replaces a named list
+  /// and counts as a withheld grant only when the joined network is nameless too.
+  func landed(saved names: Set<String>?, found: [WFScanned]?) {
+    scan = nil
+    scannedOnce = true
+    if let names { saved = names }
+    guard let found else { return }
+    scannedAt = clock()
+    let (list, said) = WFModel.landed(found, current: radio.current())
+    for n in list { sight(n) }
+    if let said { withheld = said }
+  }
+
+  // MARK: Rows
+
+  func modelRows() -> [WFRow] {
+    guard radio.device() != nil else { return WFModel.rows(WFView(hardware: false)) }
+    let details = radio.details()
+    let current = WFModel.readable(radio.current())
+    if let current { sight(WFNetwork(name: current, rssi: details.rssi)) }
+    withheld = WFModel.judge(withheld, current: current, details: details)
+    return WFModel.rows(WFView(hardware: true, details: details, current: current, withheld: withheld,
+      nearby: nearby(), saved: saved, joining: joining, scanning: scan != nil, scannedOnce: scannedOnce, app: "Olm"))
+  }
+
+  static func key(_ r: WFRow) -> String {
+    switch r.item {
+    case .join(let name, _): return "join:" + name
+    case .none: return "none:" + r.title
+    default: return r.item.id
+    }
+  }
+
+  static func row(_ r: WFRow) -> Row {
+    Row(key: key(r), title: r.title, subtitle: r.subtitle ?? "", icon: .symbol(symbols[r.icon] ?? symbols["wifi"]!),
+        pinned: r.pinned, inert: r.inert)
+  }
+
+  func answer() -> RowsAnswer { RowsAnswer(rows: modelRows().map(Self.row), pending: scan != nil) }
+
+  // MARK: ListSource
+
+  public func open(query: String) async -> Level {
+    startScan()
+    return Level(placeholder: "Search Wi-Fi networks")
+  }
+
+  public func rows(_ query: Query) async throws -> RowsAnswer { answer() }
+
+  public func rowsLanded(_ query: Query) async throws -> RowsAnswer? {
+    guard let scan else { return nil }
+    await scan.value
+    return answer()
+  }
+
+  public func choose(_ pick: Pick) async -> [Effect] {
+    guard let row = modelRows().first(where: { Self.key($0) == pick.key }) else { return [] }
+    switch WFModel.choice(row.item, saved: saved, joining: joining) {
+    case .disconnect?: radio.disassociate()
+    case .locate?: await askLocation()
+    case .power?:
+      radio.setPower(true)
+      sightings = [:]
+      scannedOnce = false
+    case .join?:
+      if case .join(let name, _) = row.item { join(name, password: nil, retried: false) }
+    case .ask?:
+      if case .join(let name, _) = row.item { askThenJoin(name) }
+    case nil: return []
+    }
+    return [.hide]
+  }
+
+  public func run(_ action: String, on pick: Pick) async -> [Effect] { [] }
+
+  /// The password asked once the list has hidden, then the join, init.lua's deferred prompt.
+  func askThenJoin(_ name: String) {
+    let ask = askPassword
+    Task {
+      try? await Task.sleep(nanoseconds: 150_000_000)
+      if let typed = await ask(name) { self.join(name, password: typed, retried: true) }
+    }
+  }
+
+  /// A join through networksetup, off the actor. Its outcome is WFModel's: any output is a failure,
+  /// and a join with no password that failed asks for one once.
+  func join(_ name: String, password: String?, retried: Bool) {
+    guard let device = radio.device() else {
+      notify("Wi-Fi cannot join without a Wi-Fi interface")
+      return
+    }
+    joining = name
+    let tool = networksetup, args = WFModel.joinArgs(device: device, name: name, password: password)
+    Task {
+      let run = await WFTool.run(tool, args)
+      self.joined(name, run: run, password: password, retried: retried)
+    }
+  }
+
+  func joined(_ name: String, run: WFRun?, password: String?, retried: Bool) {
+    joining = nil
+    let (outcome, said) = run.map { WFModel.joinOutcome(code: $0.code, out: $0.out, err: $0.err, password: password, retried: retried) }
+      ?? (password == nil && !retried ? .ask : .failed, "networksetup did not answer")
+    switch outcome {
+    case .joined: return
+    case .ask: askThenJoin(name)
+    case .failed:
+      log("joining \(name) failed, \(said)")
+      notify("Could not join \(name)")
+    }
+  }
+
+  /// Whether a join is under way, for the fixtures.
+  public func joiningName() -> String? { joining }
+
+  /// Waits for the scan in flight, for the fixtures.
+  public func settle() async { await scan?.value }
+
+  /// Nothing to let go of, the sightings kept for the next open as the Lua list keeps them.
+  public func close() async {}
+}

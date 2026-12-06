@@ -491,9 +491,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       let claimed = await inUse.claimed
       await MainActor.run { CatalogCompare.shadow?.settled(query: query, keys: keys, status: answer.status, claimed: claimed) }
     }
+    // Wi-Fi, step 7.4c, docs/DESIGN-APP-WIFI.md, opened by olm://wifi and by nothing a person presses
+    // until migration.toml's serves names wifi and the natives hold it, step 7.4d. A failed join is
+    // said on Hammerspoon's toast until stage 8, as Input Sources says its name.
+    let wifi = Wifi(notify: { [bridge] text in
+      Task {
+        do {
+          _ = try await bridge.request("notify", .object(["text": .string(text)]))
+        } catch {
+          NSLog("Olm wifi: %@ was not said on the toast, %@", text, String(describing: error))
+        }
+      }
+    })
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
-      InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn]
+      InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,

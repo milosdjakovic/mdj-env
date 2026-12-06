@@ -96,8 +96,8 @@ let package = Package(
     // its list, the CLIs run with arguments and the state it shares with Hammerspoon, 7.3c.
     .target(name: "VpnPlugin", dependencies: ["OlmKit"], path: "Plugins/Vpn"),
     // Wi-Fi, the port of plugins/wifi, docs/DESIGN-APP-WIFI.md, step 7.4, its pure half first, 7.4a,
-    // and Olm.app's own Location Services grant, 7.4b.
-    .target(name: "WifiPlugin", path: "Plugins/Wifi"),
+    // Olm.app's own Location Services grant, 7.4b, and the list, 7.4c.
+    .target(name: "WifiPlugin", dependencies: ["OlmKit"], path: "Plugins/Wifi"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
