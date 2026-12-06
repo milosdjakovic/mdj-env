@@ -3120,3 +3120,5 @@ Rejected, on 2026-12-07:
 and speed open the app's list. One run taken through it by Claude landed in the shared history file
 beside the ten Hammerspoon had kept, and both the live page and the trend drew in the app's pane.
 Taking it out of `serves` and restarting the app is the way back.
+
+**2026-12-07 00:24, Speed Test tried and done.** Milos tried the app's list and it works. Processes is next.
