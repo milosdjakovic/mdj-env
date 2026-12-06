@@ -210,3 +210,6 @@ row a spinner in place of its icon with the subtitle Joining, the answer pending
 `rowsLanded` for each change until the join ends. The password dialog opens over the list. The
 spinner is a shared part, `busy` on OlmKit's `Row` and on the swift list's row, drawn by `RowCell`,
 so any list may use it. One check added in `runWifiList`, one changed.
+- Milos tried it. The Joining toast repeated the row while the list was up, so it is said only when
+  the list is closed. The password dialog stood under the list, which is at the pop up menu level,
+  so the dialog now stands one level above it.

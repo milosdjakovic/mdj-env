@@ -164,7 +164,8 @@ public enum WFTool {
       panel.styleMask.insert(.nonactivatingPanel)
       panel.becomesKeyOnlyIfNeeded = false
     }
-    window.level = .modalPanel
+    // Above the list, which stands at the pop up menu level, so the dialog is never under it.
+    window.level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue + 1)
     window.collectionBehavior.insert(.moveToActiveSpace)
     window.center()
     window.initialFirstResponder = field

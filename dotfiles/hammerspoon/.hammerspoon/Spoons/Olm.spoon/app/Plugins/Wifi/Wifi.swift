@@ -18,7 +18,8 @@
 // - Choosing the first row turns Wi-Fi on or disconnects. A saved or open network joins through
 //   networksetup with no password, a secured one asks for its password in a system dialog first, and
 //   a saved one whose join failed asks once. A failed join is said on the toast.
-// - Every join says Joining and the name on the toast as it starts, and Joined once it landed, since networksetup scans before it
+// - Every join says Joining and the name on the toast as it starts, unless the list is up, whose row
+//   says it, Milos's call on 2026-12-06, and Joined once it landed, since networksetup scans before it
 //   joins and the list has hidden. On macOS 27 networksetup cannot use a saved WPA3 network's
 //   password and is refused, and macOS's own auto-join then joins with it within a second, measured
 //   on 2026-12-06. So a refused join with no password waits up to a few seconds for macOS to land on
@@ -55,6 +56,8 @@ public actor Wifi: ListSource {
   private var saved: Set<String> = []
   private var scannedOnce = false
   private var savedRead = false
+  /// Whether the list is up, where the turning row already says Joining and the toast would repeat it.
+  private var shown = false
   private var scannedAt: Double = 0
   private var withheld = false
   private var joining: String?
@@ -183,6 +186,7 @@ public actor Wifi: ListSource {
   // MARK: ListSource
 
   public func open(query: String) async -> Level {
+    shown = true
     var fresh = false
     if !savedRead, scan == nil, let device = radio.device(), radio.details().power {
       await readSaved(device)
@@ -257,7 +261,7 @@ public actor Wifi: ListSource {
       return
     }
     joining = name
-    notify("Joining \(name)")
+    if !shown { notify("Joining \(name)") }
     let tool = networksetup, args = WFModel.joinArgs(device: device, name: name, password: password), radio = radio
     Task {
       // CoreWLAN with the network the last scan saw, about half a second, and networksetup, which
@@ -318,5 +322,5 @@ public actor Wifi: ListSource {
   public func settle() async { await scan?.value }
 
   /// Nothing to let go of, the sightings kept for the next open as the Lua list keeps them.
-  public func close() async {}
+  public func close() async { shown = false }
 }

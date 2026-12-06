@@ -3483,8 +3483,8 @@ func runWifiList() async {
     turning.map { a in a.pending && a.rows.contains { $0.key == "join:Guest Hall" && $0.busy && $0.subtitle == "Joining" }
       && a.rows.filter(\.busy).count == 1 } ?? false, "\(String(describing: turning?.rows.map { ($0.key, $0.busy, $0.subtitle) }))")
   await idle(w)
-  check("with no password asked, Joining said at once", runs() == ["-setairportnetwork en0 Guest Hall"]
-    && said.all == ["notify Joining Guest Hall", "notify Joined Guest Hall"], "\(runs()) \(said.all)")
+  check("with no password asked, no Joining toast over the open list, Joined once it lands", runs() == ["-setairportnetwork en0 Guest Hall"]
+    && said.all == ["notify Joined Guest Hall"], "\(runs()) \(said.all)")
 
   // An open one too.
   try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
@@ -3492,14 +3492,14 @@ func runWifiList() async {
   _ = await w.choose(Pick(key: "join:Library Free", query: ""))
   await idle(w)
   check("an open network joins with no password", runs() == ["-setairportnetwork en0 Library Free"]
-    && said.all == ["notify Joining Library Free", "notify Joined Library Free"], "\(runs()) \(said.all)")
+    && said.all == ["notify Joined Library Free"], "\(runs()) \(said.all)")
 
   // A secured one asks first.
   try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
   said.clear()
   _ = await w.choose(Pick(key: "join:Cedar 5G", query: ""))
   await idle(w)
-  check("a secured network asks for its password, then joins with it", said.all == ["ask Cedar 5G", "notify Joining Cedar 5G", "notify Joined Cedar 5G"]
+  check("a secured network asks for its password, then joins with it", said.all == ["ask Cedar 5G", "notify Joined Cedar 5G"]
     && runs() == ["-setairportnetwork en0 Cedar 5G correct horse"], "\(said.all) \(runs())")
 
   // A cancelled password joins nothing.
@@ -3518,8 +3518,7 @@ func runWifiList() async {
   try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
   _ = await w.choose(Pick(key: "join:Guest Hall", query: ""))
   for _ in 0..<300 where !said.all.contains(where: { $0.hasPrefix("notify Could not") }) { try? await Task.sleep(nanoseconds: 10_000_000) }
-  check("a failed saved join asks once, then says it could not join", said.all == ["notify Joining Guest Hall", "ask Guest Hall",
-    "notify Joining Guest Hall", "notify Could not join Guest Hall"]
+  check("a failed saved join asks once, then says it could not join", said.all == ["ask Guest Hall", "notify Could not join Guest Hall"]
     && runs() == ["-setairportnetwork en0 Guest Hall", "-setairportnetwork en0 Guest Hall correct horse"], "\(said.all) \(runs())")
   put("join.password", "")
 
@@ -3530,7 +3529,7 @@ func runWifiList() async {
   radio.set(current: .some("Guest Hall"))
   for _ in 0..<100 where await w.joiningName() != nil { try? await Task.sleep(nanoseconds: 10_000_000) }
   try? await Task.sleep(nanoseconds: 200_000_000)
-  check("a refused saved join that macOS completes asks for no password, and says Joined", said.all == ["notify Joining Guest Hall", "notify Joined Guest Hall"]
+  check("a refused saved join that macOS completes asks for no password, and says Joined", said.all == ["notify Joined Guest Hall"]
     && runs() == ["-setairportnetwork en0 Guest Hall"], "\(said.all) \(runs())")
   radio.set(current: .some("Harbor Lane"))
   put("join.plain", "")
@@ -3543,8 +3542,18 @@ func runWifiList() async {
   _ = await w.choose(Pick(key: "join:Guest Hall", query: ""))
   for _ in 0..<100 where await w.joiningName() != nil { try? await Task.sleep(nanoseconds: 10_000_000) }
   check("a scanned network joins through the radio, networksetup not run",
-    radio.calls.dropFirst(before).contains("associate Guest Hall") && runs().isEmpty && said.all == ["notify Joining Guest Hall", "notify Joined Guest Hall"],
+    radio.calls.dropFirst(before).contains("associate Guest Hall") && runs().isEmpty && said.all == ["notify Joined Guest Hall"],
     "\(radio.calls.dropFirst(before)) \(runs()) \(said.all)")
+
+  // With the list closed, nothing on screen says it, so the toast does.
+  said.clear()
+  await w.close()
+  _ = await w.choose(Pick(key: "join:Guest Hall", query: ""))
+  for _ in 0..<100 where await w.joiningName() != nil { try? await Task.sleep(nanoseconds: 10_000_000) }
+  check("a join with the list closed says Joining on the toast", said.all == ["notify Joining Guest Hall", "notify Joined Guest Hall"], "\(said.all)")
+  _ = await w.open(query: "")
+  await w.settle()
+  try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
 
   // Refused, and macOS's auto-join lands on another network: the password is asked without the full wait.
   said.clear()
