@@ -203,3 +203,10 @@ as location, since public databases place networks on a map.
   The Joining toast was not captured, since the trial's frame came after its 1.2 s.
 - Milos saw the Joining toast, and asked for one when the join lands too. Joined and the name now
   follow, whether the app's join or macOS's own landed it.
+
+**The list stays up through a join, 2026-12-06.** Milos found the list closing at once on a choice
+and nothing on screen while the join was under way. Choosing a network now keeps the list up, its
+row a spinner in place of its icon with the subtitle Joining, the answer pending so the stage asks
+`rowsLanded` for each change until the join ends. The password dialog opens over the list. The
+spinner is a shared part, `busy` on OlmKit's `Row` and on the swift list's row, drawn by `RowCell`,
+so any list may use it. One check added in `runWifiList`, one changed.

@@ -3025,3 +3025,7 @@ was refused for want of a name, and inside the app it behaves as networksetup do
 - **Measured:** a saved WPA3 network still cannot join without its password from an app on macOS 27.
   Auto-join prefers one network and joins only that one, so a switch to the other asks for the
   password, now within about 2 s.
+
+**2026-12-06 18:30, Wi-Fi's list stays up while a network joins.** Milos's call: closing at once and waiting in
+silence read as broken. The chosen row turns a spinner and says Joining until the join ends, and a
+row's `busy` is a shared part of OlmKit and the swift list rather than Wi-Fi's own drawing.

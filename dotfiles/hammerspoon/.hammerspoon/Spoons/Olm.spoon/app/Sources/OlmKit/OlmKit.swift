@@ -62,11 +62,15 @@ public struct Row: Sendable, Equatable {
   public var names: [String]?
   /// A smaller tier sorts first among ranked rows.
   public var tier: Double
+  /// Something the row started is under way, a network being joined, drawn as a spinner in place of
+  /// its icon. A shared part, so any list may use it.
+  public var busy: Bool
 
   public init(key: String, title: String, subtitle: String = "", icon: Icon? = nil,
               filterText: String? = nil, bonus: Double = 0, pinned: Bool = false, fromQuery: Bool = false,
               pathLead: String? = nil, inert: Bool = false, keywords: [String] = [], names: [String]? = nil,
-              tier: Double = 0, fallback: Bool = false, dimmed: Bool = false) {
+              tier: Double = 0, fallback: Bool = false, dimmed: Bool = false, busy: Bool = false) {
+    self.busy = busy
     self.dimmed = dimmed
     self.fallback = fallback
     self.keywords = keywords

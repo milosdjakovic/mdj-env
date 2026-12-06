@@ -11,6 +11,10 @@
 //   running for days, always has its sightings. The saved networks are read before that first
 //   answer, about 45 ms, so a saved network is starred from the start rather than moving to the top
 //   when the scan lands.
+// - Choosing a network keeps the list up, its row turning a spinner and saying Joining until the join
+//   ends, the rows redrawn as it goes through rowsLanded, so nothing closes while Olm is waiting,
+//   Milos's call on 2026-12-06. The password dialog opens over the list. Joined, the network leads
+//   the list as Connected.
 // - Choosing the first row turns Wi-Fi on or disconnects. A saved or open network joins through
 //   networksetup with no password, a secured one asks for its password in a system dialog first, and
 //   a saved one whose join failed asks once. A failed join is said on the toast.
@@ -159,12 +163,22 @@ public actor Wifi: ListSource {
     }
   }
 
-  static func row(_ r: WFRow) -> Row {
+  static func row(_ r: WFRow, busy: Bool = false) -> Row {
     Row(key: key(r), title: r.title, subtitle: r.subtitle ?? "", icon: .symbol(symbols[r.icon] ?? symbols["wifi"]!),
-        pinned: r.pinned, inert: r.inert)
+        pinned: r.pinned, inert: r.inert, busy: busy)
   }
 
-  func answer() -> RowsAnswer { RowsAnswer(rows: modelRows().map(Self.row), pending: scan != nil) }
+  /// The rows, the one being joined turning, pending while a scan or a join is under way.
+  func answer() -> RowsAnswer {
+    let turning = joining.map { "join:" + $0 }
+    return RowsAnswer(rows: modelRows().map { r in
+        guard Self.key(r) == turning else { return Self.row(r) }
+        var row = Self.row(r, busy: true)
+        row.subtitle = "Joining"
+        return row
+      },
+      pending: scan != nil || joining != nil)
+  }
 
   // MARK: ListSource
 
@@ -181,9 +195,22 @@ public actor Wifi: ListSource {
 
   public func rows(_ query: Query) async throws -> RowsAnswer { answer() }
 
+  /// The scan's landing, or the next change while a join is under way, looked for five times a
+  /// second for a minute at most.
   public func rowsLanded(_ query: Query) async throws -> RowsAnswer? {
-    guard let scan else { return nil }
-    await scan.value
+    if let scan {
+      await scan.value
+      return answer()
+    }
+    guard joining != nil else { return nil }
+    let before = answer()
+    for _ in 0..<300 {
+      try? await Task.sleep(nanoseconds: 200_000_000)
+      if Task.isCancelled { return nil }
+      let now = answer()
+      if now != before { return now }
+    }
+    joining = nil
     return answer()
   }
 
@@ -198,8 +225,13 @@ public actor Wifi: ListSource {
       scannedOnce = false
     case .join?:
       if case .join(let name, _) = row.item { join(name, password: nil, retried: false) }
+      return [.rows(hold: true)]
     case .ask?:
-      if case .join(let name, _) = row.item { askThenJoin(name) }
+      if case .join(let name, _) = row.item {
+        joining = name
+        askThenJoin(name)
+      }
+      return [.rows(hold: true)]
     case nil: return []
     }
     return [.hide]
@@ -207,12 +239,13 @@ public actor Wifi: ListSource {
 
   public func run(_ action: String, on pick: Pick) async -> [Effect] { [] }
 
-  /// The password asked once the list has hidden, then the join, init.lua's deferred prompt.
+  /// The password asked over the list, then the join, the row turning the whole time. Cancelled,
+  /// nothing is joined and the row is still.
   func askThenJoin(_ name: String) {
     let ask = askPassword
     Task {
       try? await Task.sleep(nanoseconds: 150_000_000)
-      if let typed = await ask(name) { self.join(name, password: typed, retried: true) }
+      if let typed = await ask(name) { self.join(name, password: typed, retried: true) } else { self.stopJoining() }
     }
   }
 
@@ -265,7 +298,6 @@ public actor Wifi: ListSource {
         // macOS's auto-join chose another network, so the password is asked at once.
         if Date().timeIntervalSince(start) > min(1.5, wait / 2), self.landedElsewhere(name) { break }
       }
-      self.stopJoining()
       self.askThenJoin(name)
     }
   }

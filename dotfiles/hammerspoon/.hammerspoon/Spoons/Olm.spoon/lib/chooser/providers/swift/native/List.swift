@@ -158,6 +158,15 @@ final class LitRowView: NSTableRowView {
 final class RowCell: NSView {
   static let identifier = NSUserInterfaceItemIdentifier("olm.swiftchooser.row")
   let icon = NSImageView()
+  // Turns in the icon's place while the row is busy, see Row.busy.
+  let spinner: NSProgressIndicator = {
+    let s = NSProgressIndicator()
+    s.style = .spinning
+    s.controlSize = .small
+    s.isIndeterminate = true
+    s.isDisplayedWhenStopped = false
+    return s
+  }()
   let title = NSTextField(labelWithString: "")
   let subtitle = NSTextField(labelWithString: "")
   // The row's shortcut, a bare KeyCap, see Bar.swift, Return on the selected row and Command with
@@ -178,7 +187,7 @@ final class RowCell: NSView {
     super.init(frame: frame)
     identifier = Self.identifier
     icon.imageScaling = .scaleProportionallyUpOrDown
-    for view in [icon, title, subtitle] as [NSView] { addSubview(view) }
+    for view in [icon, spinner, title, subtitle] as [NSView] { addSubview(view) }
   }
 
   required init?(coder: NSCoder) { nil }
@@ -231,6 +240,8 @@ final class RowCell: NSView {
       shortcutFor = (spelled, ink, style.rowKeyFont)
     }
     iconTint = row.tint ? ink.icon : nil
+    icon.isHidden = row.busy
+    if row.busy { spinner.startAnimation(nil) } else { spinner.stopAnimation(nil) }
     needsLayout = true
   }
 
@@ -245,6 +256,9 @@ final class RowCell: NSView {
     let side = p.iconFrame
     icon.frame = Crisp.align(NSRect(x: p.iconPadLeft - (side - p.iconSize) / 2,
       y: p.iconPad - (side - p.iconSize) / 2, width: side, height: side), in: self)
+    let turn = min(p.iconSize, 16)
+    spinner.frame = Crisp.align(NSRect(x: p.iconPadLeft + (p.iconSize - turn) / 2,
+      y: p.iconPad + (p.iconSize - turn) / 2, width: turn, height: turn), in: self)
     if let source {
       let scale = Crisp.scale(of: self)
       let size = icon.frame.size

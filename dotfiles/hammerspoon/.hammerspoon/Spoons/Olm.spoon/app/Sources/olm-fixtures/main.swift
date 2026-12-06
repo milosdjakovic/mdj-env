@@ -3477,7 +3477,11 @@ func runWifiList() async {
   await w.settle()
   try? "".write(to: dir.appendingPathComponent("calls"), atomically: true, encoding: .utf8)
   said.clear()
-  check("a saved network joins and hides", await w.choose(Pick(key: "join:Guest Hall", query: "")) == [.hide])
+  check("a saved network joins with the list kept up, its rows asked again", await w.choose(Pick(key: "join:Guest Hall", query: "")) == [.rows(hold: true)])
+  let turning = try? await w.rows(Query(text: "", generation: 0))
+  check("the row being joined turns and says Joining, the answer pending",
+    turning.map { a in a.pending && a.rows.contains { $0.key == "join:Guest Hall" && $0.busy && $0.subtitle == "Joining" }
+      && a.rows.filter(\.busy).count == 1 } ?? false, "\(String(describing: turning?.rows.map { ($0.key, $0.busy, $0.subtitle) }))")
   await idle(w)
   check("with no password asked, Joining said at once", runs() == ["-setairportnetwork en0 Guest Hall"]
     && said.all == ["notify Joining Guest Hall", "notify Joined Guest Hall"], "\(runs()) \(said.all)")

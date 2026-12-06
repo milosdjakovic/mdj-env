@@ -164,6 +164,9 @@ struct Row {
   var symbol: String?
   // The heading an actions pane row is listed under, nil for a list row.
   var section: String?
+  // Something the row started is under way, a network being joined, drawn as a spinner in place of
+  // its icon. Olm.app's rows set it, through OlmKit's Row.
+  var busy = false
 }
 
 // The bottom bar's model as lib/hints.lua's bottomBarModel shapes it, a chord as kbd's wire.

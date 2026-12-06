@@ -1004,6 +1004,7 @@ public final class Stage {
     row.title = r.title
     row.subtitle = fitted(r)
     row.enabled = !r.inert && !r.dimmed
+    row.busy = r.busy
     switch Optional(r.icon ?? (r.inert ? Icon.says : Icon.none)) {
     case .file(let path)?: row.image = icons.object(forKey: path as NSString)
     case .symbol?:
