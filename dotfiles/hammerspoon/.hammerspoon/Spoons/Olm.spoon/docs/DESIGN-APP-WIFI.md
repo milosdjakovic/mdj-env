@@ -1,7 +1,7 @@
 # Wi-Fi in Olm.app
 
 Step 7.4 of `docs/PLAN-STANDALONE.md`: `plugins/wifi` ported into Olm.app as a core plugin. Claude
-took it up on 2026-12-05 after VPN. Designed only. One question is Milos's, below, before 7.4c.
+took it up on 2026-12-05 after VPN. Designed on 2026-12-05, 7.4a built on 2026-12-06. One question is Milos's, below, before 7.4b.
 
 Today the list is Hammerspoon's, hosted in the app's launcher over the bridge. After the flip the
 list, its typed words and the scans belong to the app. Hammerspoon's side stays as it is for a
@@ -83,3 +83,22 @@ which the plan forbids.
    `olm-fixtures` drives it over a stand-in, `networksetup` over a stand-in script.
 4. **7.4d, the flip.** `wifi` joins `serves` and the app's natives. Then a trial: the list, a join
    to a saved network, a disconnect, and the network rejoined.
+
+## As built
+
+**7.4a, 2026-12-06.**
+- `plugins/wifi/model.lua` holds the pure half and `init.lua` calls it, so no rule is written twice.
+  `init.lua` keeps `hs.wifi`, the scan in flight with its waiters and its time limit, the task runs
+  and the dialog.
+- The grant's two judgements are the model's: `landed` for a scan, which answers nothing when a
+  nameless scan meets a named current network, and `judge` for the interface as the rows are drawn.
+  The Allow row names the app whose switch to turn on, Hammerspoon in the Lua and Olm in the app.
+- `choice` says what a row asks for and `joinOutcome` reads a join's run, so the app asks for the
+  password and retries once by the same rule.
+- One change of behaviour: two networks of one signal list by name. The Lua sorted the sightings
+  table in the order `pairs` gave, so such a pair could swap between two opens.
+- `test/wifi-calls.lua` is the one place a case calls the model, shared by the recorder and the
+  replay, and `olm-fixtures`' `runWifi` is its Swift twin. Every network name in the fixture is
+  invented.
+- The live plugin was read through `hs` after the reload: Looking for networks while the scan ran,
+  then the joined network, the saved one and the rest by signal.

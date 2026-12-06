@@ -95,6 +95,8 @@ let package = Package(
     // VPN, the port of plugins/vpn, docs/DESIGN-APP-VPN.md, step 7.3, its pure half first, 7.3a, and
     // its list, the CLIs run with arguments and the state it shares with Hammerspoon, 7.3c.
     .target(name: "VpnPlugin", dependencies: ["OlmKit"], path: "Plugins/Vpn"),
+    // Wi-Fi, the port of plugins/wifi, docs/DESIGN-APP-WIFI.md, step 7.4, its pure half first, 7.4a.
+    .target(name: "WifiPlugin", path: "Plugins/Wifi"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
@@ -103,7 +105,7 @@ let package = Package(
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",
-      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "VpnPlugin", "OlmLauncher", "OlmConfig", "OlmKeys"],
+      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "VpnPlugin", "WifiPlugin", "OlmLauncher", "OlmConfig", "OlmKeys"],
       path: "Sources/olm-fixtures", swiftSettings: v5),
     // The bridge checked over a socket of its own, a fake Hammerspoon answering it.
     .executableTarget(name: "olm-bridge-check", dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings"],

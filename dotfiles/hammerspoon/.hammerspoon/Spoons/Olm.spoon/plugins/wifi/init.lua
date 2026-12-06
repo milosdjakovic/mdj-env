@@ -20,18 +20,17 @@ local M = { name = "Wifi", version = "1.0", author = "Milos Djakovic", license =
 
 local cfg = {}
 
--- How long a scan may take before it is given up on, so a scan that never answers cannot
--- leave the list waiting forever. A scan measured at about eight seconds on this machine.
-local SCAN_TIMEOUT = 20
+-- The pure half, every rule the rows and the scans follow, held to the fixtures Olm.app's port is
+-- held to, step 7.4a of docs/PLAN-STANDALONE.md. This file keeps hs.wifi, the scan in flight, the
+-- task runs and the dialog.
+local here = debug.getinfo(1, "S").source:sub(2):match("(.*/)")
+local model = assert(loadfile(here .. "model.lua"))()
 
--- How long a landed scan counts as current for the launcher scope, which is asked for rows on
--- every keystroke and every redraw and so cannot start a scan each time it is asked.
-local SCAN_FRESH = 30
-
--- How long a network stays listed after it was last seen. A scan reports only part of what is
--- in range, measured as a 5 GHz network a few metres away missing from one scan and present
--- in the one before, so the list is what recent scans saw together rather than the last one.
-local SEEN_FOR = 120
+-- How long a scan may take, how long a landed scan counts as current for the launcher scope, which
+-- is asked for rows on every keystroke and so cannot start a scan each time, and how long a network
+-- stays listed after it was last seen, since a scan reports only part of what is in range. The
+-- numbers are model.lua's.
+local SCAN_TIMEOUT = model.SCAN_TIMEOUT
 
 -- Every network seen recently, one entry per name, each stamped with when it was last seen.
 local sightings = {}
@@ -59,39 +58,13 @@ local function iface()
   return all and all[1] or nil
 end
 
--- A name, or nil when macOS withheld it. Without Location Services the answer is a string of
--- spaces rather than nil, so an all blank string counts as no name.
-local function readable(name)
-  if type(name) ~= "string" or not name:find("%S") then return nil end
-  return name
-end
-
-local function associated(details)
-  return details.power and (details.transmitRate or 0) > 0
-end
-
-local function strength(rssi)
-  if type(rssi) ~= "number" or rssi == 0 then return nil end
-  if rssi >= -60 then return "strong signal" end
-  if rssi >= -70 then return "good signal" end
-  if rssi >= -80 then return "fair signal" end
-  return "weak signal"
-end
+local readable = model.readable
 
 local function has(list, word)
   for _, v in ipairs(list or {}) do
     if v == word then return true end
   end
   return false
-end
-
--- How a network is joined, judged from the security modes a scan reports. Open needs nothing,
--- personal needs a password, and enterprise needs a login networksetup cannot give, so that
--- one is left to System Settings.
-local function security(modes)
-  if has(modes, "Enterprise") then return "enterprise" end
-  if has(modes, "None") or #(modes or {}) == 0 then return "open" end
-  return "personal"
 end
 
 --------------------------------------------------------------------------------
@@ -106,40 +79,14 @@ local function settle()
   for _, fn in ipairs(callbacks) do fn() end
 end
 
--- One entry per name, keeping the strongest sighting, since a network with several access
--- points answers once per access point.
-local function reduce(found)
-  local byName, out = {}, {}
-  for _, n in ipairs(found or {}) do
-    local name = readable(n.ssid)
-    if name then
-      local seen = byName[name]
-      if not seen then
-        seen = { name = name, rssi = n.rssi, kind = security(n.security) }
-        byName[name] = seen
-        out[#out + 1] = seen
-      elseif (n.rssi or -999) > (seen.rssi or -999) then
-        seen.rssi = n.rssi
-      end
-    end
-  end
-  return out
-end
-
 local function sight(entry)
-  local prior = sightings[entry.name]
-  sightings[entry.name] = {
-    name = entry.name,
-    rssi = entry.rssi or (prior and prior.rssi),
-    kind = entry.kind or (prior and prior.kind) or "personal",
-    at = hs.timer.secondsSinceEpoch(),
-  }
+  sightings[entry.name] = model.sighting(sightings[entry.name], entry, hs.timer.secondsSinceEpoch())
 end
 
 local function nearby()
   local now, out = hs.timer.secondsSinceEpoch(), {}
   for name, n in pairs(sightings) do
-    if now - n.at <= SEEN_FOR then out[#out + 1] = n else sightings[name] = nil end
+    if model.fresh(n, now) then out[#out + 1] = n else sightings[name] = nil end
   end
   return out
 end
@@ -148,12 +95,7 @@ local function readSaved(device, done)
   local tool = cfg.deps and cfg.deps.path("networksetup")
   if not tool then return done({}) end
   local task = hs.task.new(tool, function(_, out)
-    local names = {}
-    for line in (out or ""):gmatch("[^\n]+") do
-      local name = line:match("^%s+(.-)%s*$")
-      if name and name ~= "" then names[name] = true end
-    end
-    done(names)
+    done(model.savedNames(out))
   end, { "-listpreferredwirelessnetworks", device })
   if not task:start() then done({}) end
 end
@@ -186,15 +128,11 @@ local function scan(onDone)
       -- measured as dozens of nameless networks within milliseconds, even with the grant
       -- held. So a scan with no names never replaces a list that has them. It means the grant
       -- is missing only when the current network is nameless too.
-      local list = reduce(found)
+      local list, said = model.landed(found, hs.wifi.currentNetwork(device))
       scannedAt = hs.timer.secondsSinceEpoch()
       scannedOnce = true
-      if #list > 0 then
-        for _, n in ipairs(list) do sight(n) end
-        withheld = false
-      else
-        if #(found or {}) > 0 and not readable(hs.wifi.currentNetwork(device)) then withheld = true end
-      end
+      for _, n in ipairs(list) do sight(n) end
+      if said ~= nil then withheld = said end
       settle()
     end, device)
   end)
@@ -204,98 +142,18 @@ end
 -- Rows
 --------------------------------------------------------------------------------
 
-local function currentRow(device, current)
-  local details = hs.wifi.interfaceDetails(device)
-  if not details.power then
-    return { title = "Wi-Fi is off", subTitle = "Turn it on",
-             icon = "off", item = { id = "power" } }
-  end
-  if not current then
-    -- Joined but nameless means the name was withheld, not that nothing is joined.
-    if associated(details) then
-      withheld = true
-      return { title = "Connected", subTitle = "Name hidden, choose to disconnect",
-               icon = "connected", item = { id = "disconnect" } }
-    end
-    return { title = "Not connected", subTitle = "Pick a network below",
-             icon = "network", enabled = false, item = { id = "none" } }
-  end
-  local signal = strength(details.rssi)
-  return { title = current, subTitle = "Connected" .. (signal and (", " .. signal) or "") .. ", choose to disconnect",
-           icon = "connected", item = { id = "disconnect", name = current } }
-end
-
-local function networkRow(n)
-  local parts = {}
-  if joining == n.name then
-    parts[#parts + 1] = "joining"
-  elseif saved[n.name] then
-    parts[#parts + 1] = "saved"
-  elseif n.kind == "open" then
-    parts[#parts + 1] = "open"
-  elseif n.kind == "enterprise" then
-    parts[#parts + 1] = "enterprise, join it in System Settings"
-  else
-    parts[#parts + 1] = "secured"
-  end
-  parts[#parts + 1] = strength(n.rssi)
-  local sub = table.concat(parts, ", ")
-  sub = sub:sub(1, 1):upper() .. sub:sub(2)
-  local usable = saved[n.name] or n.kind ~= "enterprise"
-  return { title = n.name, subTitle = sub, icon = saved[n.name] and "saved" or "network",
-           enabled = usable and true or false,
-           item = { id = "join", name = n.name, kind = n.kind } }
-end
-
+-- The rows are model.lua's. The current network counts as a sighting, since it is in range by
+-- definition, and leaving it keeps it listed for as long as any other recent sighting.
 local function rows()
   local device = iface()
-  if not device then
-    return { { title = "No Wi-Fi hardware", subTitle = "This Mac reports no wireless interface",
-               icon = "warn", enabled = false, pinned = true, item = { id = "none" } } }
-  end
-
+  if not device then return model.rows({ hardware = false }) end
+  local details = hs.wifi.interfaceDetails(device)
   local current = readable(hs.wifi.currentNetwork(device))
-  -- The network this Mac is on is in range by definition, so it counts as a sighting, and
-  -- leaving it keeps it listed for as long as any other recent sighting.
-  if current then
-    withheld = false
-    sight({ name = current, rssi = hs.wifi.interfaceDetails(device).rssi })
-  end
-  local out = { currentRow(device, current) }
-
-  if withheld then
-    out[#out + 1] = { title = "Allow Location Services",
-      subTitle = "macOS hides network names without it. If nothing asks, turn Hammerspoon on in " ..
-                 "System Settings, Privacy and Security, Location Services",
-      icon = "permission", pinned = true, item = { id = "locate" } }
-    return out
-  end
-
-  if not hs.wifi.interfaceDetails(device).power then return out end
-
-  local list = {}
-  for _, n in ipairs(nearby()) do
-    if n.name ~= current then list[#list + 1] = n end
-  end
-  table.sort(list, function(a, b)
-    local sa, sb = saved[a.name] and 1 or 0, saved[b.name] and 1 or 0
-    if sa ~= sb then return sa > sb end
-    return (a.rssi or -999) > (b.rssi or -999)
-  end)
-  for _, n in ipairs(list) do out[#out + 1] = networkRow(n) end
-
-  -- An empty list says whether a scan is still coming, since a scan after moving somewhere new
-  -- takes seconds and a list showing only the current network reads as finished.
-  if #list == 0 then
-    if scanning or not scannedOnce then
-      out[#out + 1] = { title = "Looking for networks", subTitle = "One moment",
-                        icon = "loading", enabled = false, pinned = true, item = { id = "none" } }
-    else
-      out[#out + 1] = { title = "No other networks in range", icon = "network",
-                        enabled = false, pinned = true, item = { id = "none" } }
-    end
-  end
-  return out
+  if current then sight({ name = current, rssi = details.rssi }) end
+  withheld = model.judge(withheld, current, details)
+  return model.rows({ hardware = true, details = details, current = current, withheld = withheld,
+    nearby = nearby(), saved = saved, joining = joining, scanning = scanning, scannedOnce = scannedOnce,
+    app = "Hammerspoon" })
 end
 
 --------------------------------------------------------------------------------
@@ -311,8 +169,6 @@ local function askPassword(name)
   return text
 end
 
--- networksetup prints nothing when the join worked and a sentence when it did not, and exits
--- zero either way, so any output at all is the failure.
 -- A failed join said on the core's shared message, never on a surface of this plugin's own.
 local function say(text)
   if cfg.notify then cfg.notify(text) end
@@ -325,19 +181,18 @@ local function join(name, password, retried)
     say("Wi-Fi cannot join without networksetup")
     return
   end
-  local args = { "-setairportnetwork", device, name }
-  if password then args[#args + 1] = password end
+  local args = model.joinArgs(device, name, password)
   joining = name
   local task = hs.task.new(tool, function(code, out, err)
     joining = nil
-    local said = ((out or "") .. (err or "")):gsub("^%s+", ""):gsub("%s+$", "")
-    if code == 0 and said == "" then
+    -- networksetup exits zero either way, so model.lua reads any output as the failure, and a
+    -- network the system could not find a password for gets asked once.
+    local outcome, said = model.joinOutcome(code, out, err, password, retried)
+    if outcome == "joined" then
       if cfg.redrawPresented then cfg.redrawPresented("wifi") end
       return
     end
-    -- A saved network the system could not find a password for gets asked once, rather than
-    -- failing on a password the person could simply type.
-    if not password and not retried then
+    if outcome == "ask" then
       cfg.after(0, function()
         local typed = askPassword(name)
         if typed then join(name, typed, true) end
@@ -356,27 +211,25 @@ end
 local function onSelect(sel)
   if not sel then return end
   local device = iface()
-  if sel.id == "disconnect" then
+  local what = model.choice(sel, saved, joining)
+  if what == "disconnect" then
     hs.wifi.disassociate(device)
-  elseif sel.id == "locate" then
+  elseif what == "locate" then
     -- Starting location updates is what raises the prompt. Nothing here wants a location, so
     -- updates stop again once the prompt has had time to be answered, and the grant stays.
     hs.location.start()
     cfg.after(60, function() hs.location.stop() end)
-  elseif sel.id == "power" then
+  elseif what == "power" then
     hs.wifi.setPower(true, device)
     sightings, scannedOnce = {}, false
-  elseif sel.id == "join" then
-    if joining then return end
-    if saved[sel.name] or sel.kind == "open" then
-      join(sel.name)
-    else
-      -- Deferred so the list is gone before the prompt takes the screen.
-      cfg.after(0, function()
-        local typed = askPassword(sel.name)
-        if typed then join(sel.name, typed, true) end
-      end)
-    end
+  elseif what == "join" then
+    join(sel.name)
+  elseif what == "ask" then
+    -- Deferred so the list is gone before the prompt takes the screen.
+    cfg.after(0, function()
+      local typed = askPassword(sel.name)
+      if typed then join(sel.name, typed, true) end
+    end)
   end
 end
 
@@ -407,12 +260,8 @@ end
 -- made from what was typed, so pinned rather than fromQuery, and Not connected, which sits above
 -- the networks, trails them under a typed query so Enter takes the network that matched.
 function M.scopeRows(_, redraw)
-  if hs.timer.secondsSinceEpoch() - scannedAt > SCAN_FRESH then scan(redraw) end
-  local out = rows()
-  for _, r in ipairs(out) do
-    if r.item and r.item.id == "none" then r.pinned = true end
-  end
-  return out
+  if model.stale(hs.timer.secondsSinceEpoch(), scannedAt) then scan(redraw) end
+  return model.scoped(rows())
 end
 
 function M:configure(opts)

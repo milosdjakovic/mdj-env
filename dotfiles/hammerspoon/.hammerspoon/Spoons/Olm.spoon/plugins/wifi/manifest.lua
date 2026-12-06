@@ -2,7 +2,8 @@
 --
 -- Native Lua over hs.wifi for reading and scanning, plus the system networksetup for joining,
 -- since joining through hs.wifi blocks the main thread for as long as the association takes
--- and a task does not. One backend, so no engine and no contract, the whole plugin is init.lua.
+-- and a task does not. One backend, so no engine and no contract. init.lua reads and acts, and
+-- model.lua is the pure half Olm.app's port is held to, docs/DESIGN-APP-WIFI.md.
 return {
   -- The contract this manifest was written against, see apiVersion in docs/PLUGIN-CONTRACT.md.
   apiVersion = 1,

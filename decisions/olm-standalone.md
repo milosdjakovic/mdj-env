@@ -2954,3 +2954,9 @@ close started it, the pane still shown, over a one second close, and waits for t
 condition. Six runs alone and two full dry gates passed.
 
 Corrected 2026-12-05 19:53: the entry above was written at 19:52, not 19:05 as its heading says.
+
+**2026-12-06 09:42, Wi-Fi 7.4a, the pure half.** Milos said proceed after the design. The grant
+question does not touch this step, so it was built first. `plugins/wifi/model.lua` holds every rule
+that decides a row or reads an answer, `init.lua` calls it, and `app/Plugins/Wifi/Model.swift` passes
+the 93 recorded cases. One behaviour changed on purpose: the Lua sorted networks of one signal in the
+order `pairs` gave, so two such networks could swap between opens, and they now list by name.

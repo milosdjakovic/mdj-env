@@ -2,6 +2,10 @@
 
 Measured on macOS 27 on 2026-10-10, recorded so nobody has to find them again.
 
+Every rule below that decides a row or reads an answer lives in `model.lua` since 2026-12-06, the
+pure half Olm.app's port is held to through `test/fixtures/wifi/model.json`, so a change to one is
+a change to the model and a new recording, `docs/DESIGN-APP-WIFI.md`.
+
 ## Network names, and how the grant is judged
 
 macOS hands a network name only to an application holding Location Services, and without it

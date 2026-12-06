@@ -24,6 +24,7 @@ import InputSourcesPlugin
 import TextCasePlugin
 import DisplayProfilesPlugin
 import VpnPlugin
+import WifiPlugin
 import SystemSettingsPlugin
 import OlmLauncher
 import OlmConfig
@@ -1416,6 +1417,129 @@ func runTextCase(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+/// The Wi-Fi plugin's pure half, docs/DESIGN-APP-WIFI.md, the twin of test/wifi-calls.lua. Each answer
+/// is turned back into the shape the Lua answers, wrapped as { value } or { none: true }, and compared
+/// by its JSON bytes.
+func runWifi(_ file: String, _ doc: [String: Any]) {
+  func str(_ v: Any?) -> String? { v as? String }
+  func int(_ v: Any?) -> Int? { (v as? NSNumber)?.intValue }
+  func flag(_ v: Any?) -> Bool { v as? Bool ?? false }
+  func details(_ v: Any?) -> WFDetails {
+    let d = v as? [String: Any] ?? [:]
+    return WFDetails(power: flag(d["power"]), transmitRate: (d["transmitRate"] as? NSNumber)?.doubleValue, rssi: int(d["rssi"]))
+  }
+  func network(_ v: Any?) -> WFNetwork? {
+    guard let d = v as? [String: Any], let name = str(d["name"]) else { return nil }
+    return WFNetwork(name: name, rssi: int(d["rssi"]), kind: str(d["kind"]), at: (d["at"] as? NSNumber)?.doubleValue)
+  }
+  func networks(_ v: Any?) -> [WFNetwork] { ((v as? [Any]) ?? []).compactMap(network) }
+  func scanned(_ v: Any?) -> [WFScanned] {
+    ((v as? [Any]) ?? []).compactMap { $0 as? [String: Any] }.map {
+      WFScanned(ssid: str($0["ssid"]), rssi: int($0["rssi"]), security: ($0["security"] as? [String]) ?? [])
+    }
+  }
+  // A set of names, which the Lua writes as [] when empty.
+  func saved(_ v: Any?) -> Set<String> {
+    Set(((v as? [String: Any]) ?? [:]).filter { flag($0.value) }.keys)
+  }
+  func savedAny(_ s: Set<String>) -> Any {
+    s.isEmpty ? [Any]() as Any : Dictionary(uniqueKeysWithValues: s.map { ($0, true) }) as Any
+  }
+  func networkAny(_ n: WFNetwork) -> [String: Any] {
+    var d: [String: Any] = ["name": n.name]
+    if let v = n.rssi { d["rssi"] = v }
+    if let v = n.kind { d["kind"] = v }
+    if let v = n.at { d["at"] = v }
+    return d
+  }
+  func item(_ v: Any?) -> WFItem? {
+    guard let d = v as? [String: Any] else { return nil }
+    switch str(d["id"]) {
+    case "power": return .power
+    case "disconnect": return .disconnect(str(d["name"]))
+    case "locate": return .locate
+    case "none": return WFItem.none
+    case "join": return .join(str(d["name"]) ?? "", str(d["kind"]) ?? "")
+    default: return nil
+    }
+  }
+  func itemAny(_ i: WFItem) -> [String: Any] {
+    switch i {
+    case .disconnect(let name): return name.map { ["id": "disconnect", "name": $0] } ?? ["id": "disconnect"]
+    case .join(let name, let kind): return ["id": "join", "name": name, "kind": kind]
+    default: return ["id": i.id]
+    }
+  }
+  func rowAny(_ r: WFRow) -> [String: Any] {
+    var d: [String: Any] = ["title": r.title, "icon": r.icon, "item": itemAny(r.item)]
+    if let v = r.subtitle { d["subTitle"] = v }
+    if let v = r.enabled { d["enabled"] = v }
+    if r.pinned { d["pinned"] = true }
+    return d
+  }
+  func row(_ v: Any?) -> WFRow? {
+    guard let d = v as? [String: Any], let it = item(d["item"]) else { return nil }
+    return WFRow(title: str(d["title"]) ?? "", subtitle: str(d["subTitle"]), icon: str(d["icon"]) ?? "",
+                 enabled: d["enabled"] as? Bool, pinned: flag(d["pinned"]), item: it)
+  }
+  func wrap(_ v: Any?) -> [String: Any] { v.map { ["value": $0] } ?? ["none": true] }
+  func bytes(_ v: Any?) -> Data? {
+    guard let v else { return nil }
+    return try? JSONSerialization.data(withJSONObject: ["v": v], options: [.sortedKeys, .fragmentsAllowed])
+  }
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    let i = c["input"] as? [String: Any] ?? [:]
+    let got: [String: Any]
+    switch kind {
+    case "constants":
+      got = wrap(["SCAN_TIMEOUT": Int(WFModel.scanTimeout), "SCAN_FRESH": Int(WFModel.scanFresh), "SEEN_FOR": Int(WFModel.seenFor)])
+    case "readable": got = wrap(WFModel.readable(str(i["name"])))
+    case "associated": got = wrap(WFModel.associated(details(i["details"])))
+    case "strength": got = wrap(WFModel.strength(int(i["rssi"])))
+    case "security": got = wrap(WFModel.security((i["modes"] as? [String]) ?? []))
+    case "reduce": got = wrap(WFModel.reduce(scanned(i["found"])).map(networkAny))
+    case "sighting":
+      got = wrap(network(i["entry"]).map { networkAny(WFModel.sighting(network(i["prior"]), $0, now: (i["now"] as? NSNumber)?.doubleValue ?? 0)) })
+    case "fresh":
+      got = wrap(network(i["sighting"]).map { WFModel.fresh($0, now: (i["now"] as? NSNumber)?.doubleValue ?? 0) })
+    case "landed":
+      let r = WFModel.landed(scanned(i["found"]), current: str(i["current"]))
+      var d: [String: Any] = ["list": r.list.map(networkAny)]
+      if let w = r.withheld { d["withheld"] = w }
+      got = wrap(d)
+    case "judge": got = wrap(WFModel.judge(flag(i["withheld"]), current: str(i["current"]), details: details(i["details"])))
+    case "savedNames": got = wrap(savedAny(WFModel.savedNames(str(i["out"]))))
+    case "stale":
+      got = wrap(WFModel.stale(now: (i["now"] as? NSNumber)?.doubleValue ?? 0, scannedAt: (i["scannedAt"] as? NSNumber)?.doubleValue ?? 0))
+    case "currentRow": got = wrap(rowAny(WFModel.currentRow(details(i["details"]), current: str(i["current"]))))
+    case "networkRow":
+      got = wrap(network(i["n"]).map { rowAny(WFModel.networkRow($0, saved: saved(i["saved"]), joining: str(i["joining"]))) })
+    case "order": got = wrap(WFModel.order(networks(i["list"]), saved: saved(i["saved"])).map(networkAny))
+    case "rows":
+      let v = WFView(hardware: flag(i["hardware"]), details: details(i["details"]), current: str(i["current"]),
+                     withheld: flag(i["withheld"]), nearby: networks(i["nearby"]), saved: saved(i["saved"]),
+                     joining: str(i["joining"]), scanning: flag(i["scanning"]), scannedOnce: flag(i["scannedOnce"]),
+                     app: str(i["app"]) ?? "")
+      got = wrap(WFModel.rows(v).map(rowAny))
+    case "scoped": got = wrap(WFModel.scoped(((i["rows"] as? [Any]) ?? []).compactMap(row)).map(rowAny))
+    case "choice": got = wrap(WFModel.choice(item(i["item"]), saved: saved(i["saved"]), joining: str(i["joining"]))?.rawValue)
+    case "joinArgs": got = wrap(WFModel.joinArgs(device: str(i["device"]) ?? "", name: str(i["name"]) ?? "", password: str(i["password"])))
+    case "joinOutcome":
+      let r = WFModel.joinOutcome(code: Int32(int(i["code"]) ?? 0), out: str(i["out"]), err: str(i["err"]),
+                                  password: str(i["password"]), retried: flag(i["retried"]))
+      got = wrap(["outcome": r.outcome.rawValue, "said": r.said])
+    default:
+      skippedKinds.insert("wifi " + kind)
+      continue
+    }
+    if let g = bytes(got), g == bytes(c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(got))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
 /// The VPN plugin's pure half, docs/DESIGN-APP-VPN.md, the twin of test/vpn-calls.lua. Each answer is
 /// turned back into the shape the Lua answers, wrapped as { value } or { none: true }, and compared by
 /// its JSON bytes.
@@ -1658,6 +1782,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "textcase.model": runTextCase,
   "displayprofiles.model": runDisplayProfiles,
   "vpn.model": runVpn,
+  "wifi.model": runWifi,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,

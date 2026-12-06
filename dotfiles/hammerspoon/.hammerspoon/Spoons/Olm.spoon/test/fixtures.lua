@@ -788,6 +788,18 @@ local function runVpn(case)
   return {}
 end
 
+-- wifi.model, the Wi-Fi plugin's pure half, recorded by test/wifi-record.lua,
+-- docs/DESIGN-APP-WIFI.md, replayed through the same calls.
+local wifiModel = assert(loadfile(spoon .. "plugins/wifi/model.lua"))()
+local wifiCalls = assert(loadfile(here .. "wifi-calls.lua"))()
+local function runWifi(case)
+  local got = wifiCalls.answer(wifiModel, case.kind, plain(case.input))
+  if not near(got, plain(case.expect)) then
+    return { case.kind .. " " .. tostring(case.name) .. ", wanted " .. show(case.expect) .. ", got " .. show(got) }
+  end
+  return {}
+end
+
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
 local typedSources = assert(loadfile(here .. "typedrows-sources.lua"))()
@@ -870,6 +882,7 @@ local KINDS = {
   ["textcase.model"] = runTextCase,
   ["displayprofiles.model"] = runDisplayProfiles,
   ["vpn.model"] = runVpn,
+  ["wifi.model"] = runWifi,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,
