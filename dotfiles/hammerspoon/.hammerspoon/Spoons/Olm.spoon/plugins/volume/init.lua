@@ -14,7 +14,8 @@ local M = { name = "Volume", version = "1.0", author = "Milos Djakovic", license
 
 local cfg = {}
 
-local ACCEPTS = "Type a number from 0 to 100, mute, or unmute"
+local here = debug.getinfo(1, "S").source:sub(2):match("(.*/)")
+local model = assert(loadfile(here .. "model.lua"))()
 
 -- The device sound goes to right now, read on every call, since headphones or a display can
 -- take over between two openings.
@@ -22,84 +23,23 @@ local function device()
   return hs.audiodevice.defaultOutputDevice()
 end
 
--- The level rounded to a whole percentage, or nil when the device has no volume control of its
--- own, which is how some displays and digital outputs answer.
-local function level(dev)
-  local v = dev and dev:outputVolume()
-  if type(v) ~= "number" then return nil end
-  return math.floor(v + 0.5)
-end
-
--- The level now, worn by every row as its subtitle lead, so the field always says what it is
--- about to change.
-local function now(dev)
-  return "Now " .. level(dev) .. "%" .. (dev:outputMuted() and ", muted" or "")
-end
-
-local function muteRow(dev)
-  return { title = "Mute", subTitle = now(dev), icon = "muted", item = { id = "mute" } }
-end
-
-local function unmuteRow(dev)
-  return { title = "Unmute", subTitle = now(dev), icon = "loud", item = { id = "unmute" } }
-end
-
-local function invalidRow(title, dev)
-  return { title = title, subTitle = now(dev) .. ". " .. ACCEPTS, icon = "warn",
-           enabled = false, item = { id = "none" } }
-end
-
--- What the typed text asks for, as one row. Digits alone are a level, and only a whole number
--- from 0 to 100 earns a row that acts. A word acts only while it is the start of mute or of
--- unmute, a prefix test rather than a fuzzy one, so a stray letter never lands on either. An
--- empty field is a disabled row saying what to type.
-local function queryRow(q, dev)
-  if q == "" then
-    return { title = "Volume " .. level(dev) .. "%" .. (dev:outputMuted() and ", muted" or ""),
-             subTitle = ACCEPTS, icon = dev:outputMuted() and "muted" or "loud",
-             enabled = false, item = { id = "none" } }
-  end
-
-  if q:match("^%d+$") then
-    local n = tonumber(q)
-    if n > 100 then return invalidRow(q .. " is above 100", dev) end
-    return { title = "Set Volume to " .. n .. "%", subTitle = now(dev),
-             icon = n == 0 and "quiet" or "loud", item = { id = "set", level = n } }
-  end
-
-  local word = q:lower()
-  if ("mute"):sub(1, #word) == word then return muteRow(dev) end
-  if ("unmute"):sub(1, #word) == word then return unmuteRow(dev) end
-
-  if q:match("^%-%d") then return invalidRow(q .. " is below 0", dev) end
-  if q:match("^%d*[.,]%d*$") then return invalidRow(q .. " is not a whole number", dev) end
-  return invalidRow("Not a volume", dev)
+-- The device as the plain { name, volume, muted } the model takes, nil when there is none.
+local function plain(dev)
+  if not dev then return nil end
+  return { name = dev:name(), volume = dev:outputVolume(), muted = dev:outputMuted() and true or false }
 end
 
 -- One row rather than a status line above an action, since this field has no highlight to
 -- move and a disabled first row would hold Return on a row that does nothing.
 local function rows(query)
-  local q = (query or ""):gsub("^%s+", ""):gsub("%s+$", "")
-  local dev = device()
-  if not level(dev) then
-    local name = dev and dev:name() or "No output device"
-    return { { title = name .. " has no volume control", subTitle = "Choose another output in Sound settings",
-               icon = "warn", enabled = false, item = { id = "none" } } }
-  end
-  return { queryRow(q, dev) }
+  return { model.row(query, plain(device())) }
 end
 
 local function select(sel)
-  if not sel then return end
   local dev = device()
-  if not level(dev) then return end
-  if sel.id == "mute" then
-    dev:setOutputMuted(true)
-  elseif sel.id == "unmute" then
-    dev:setOutputMuted(false)
-  elseif sel.id == "set" and type(sel.level) == "number" and sel.level >= 0 and sel.level <= 100 then
-    dev:setOutputVolume(sel.level)
-    if sel.level > 0 then dev:setOutputMuted(false) end
+  if not (dev and model.level(dev:outputVolume())) then return end
+  for _, step in ipairs(model.steps(sel)) do
+    if step.what == "volume" then dev:setOutputVolume(step.level) else dev:setOutputMuted(step.on) end
   end
 end
 
@@ -111,7 +51,7 @@ M.rows = rows
 M.select = select
 
 function M.placeholder()
-  return "Volume"
+  return model.PLACEHOLDER
 end
 
 function M:configure(opts)

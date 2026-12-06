@@ -38,6 +38,8 @@ import SystemSettingsPlugin
 import DisplayProfilesPlugin
 import VpnPlugin
 import WifiPlugin
+import AudioPlugin
+import VolumePlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -482,9 +484,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
       }
     })
+    // Audio Devices and Volume, step 7.5, docs/DESIGN-APP-AUDIO.md, their launcher rows, au, audio and
+    // vol opening them here since migration.toml's serves names audio and volume, step 7.5d.
+    let audio = Audio()
+    let volume = Volume()
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
-      InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi]
+      InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
+      Audio.id: audio, Volume.id: volume]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
@@ -510,7 +517,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
-      InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi]
+      InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
+      Audio.id: audio, Volume.id: volume]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,

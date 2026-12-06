@@ -25,6 +25,8 @@ import TextCasePlugin
 import DisplayProfilesPlugin
 import VpnPlugin
 import WifiPlugin
+import AudioPlugin
+import VolumePlugin
 import SystemSettingsPlugin
 import OlmLauncher
 import OlmConfig
@@ -1368,6 +1370,95 @@ func runInputSources(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+/// The Audio list's pure half, docs/DESIGN-APP-AUDIO.md, answers wrapped as the recorder wraps them.
+func runAudio(_ file: String, _ doc: [String: Any]) {
+  func devices(_ v: Any?) -> [AUDevice] {
+    ((v as? [Any]) ?? []).compactMap { $0 as? [String: Any] }.compactMap { d in
+      guard let uid = d["uid"] as? String, let name = d["name"] as? String else { return nil }
+      return AUDevice(uid: uid, name: name)
+    }
+  }
+  func entries(_ v: Any?) -> [AUEntry] {
+    ((v as? [Any]) ?? []).compactMap { $0 as? [String: Any] }.compactMap { d in
+      guard let uid = d["uid"] as? String, let name = d["name"] as? String, let kind = d["kind"] as? String else { return nil }
+      return AUEntry(uid: uid, name: name, kind: kind, current: d["current"] as? Bool ?? false)
+    }
+  }
+  func entryAny(_ e: AUEntry) -> [String: Any] { ["uid": e.uid, "name": e.name, "kind": e.kind, "current": e.current] }
+  func rowAny(_ r: AURow) -> [String: Any] {
+    var d: [String: Any] = ["title": r.title, "subTitle": r.subtitle, "icon": r.icon]
+    if r.none { d["none"] = true; return d }
+    if r.chosen { d["chosen"] = true }
+    if let v = r.filterText { d["filterText"] = v }
+    if let v = r.kind { d["kind"] = v }
+    if let v = r.uid { d["uid"] = v }
+    return d
+  }
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    let i = c["input"] as? [String: Any] ?? [:]
+    var got: Any?
+    switch kind {
+    case "constants": got = ["PLACEHOLDER": AUModel.placeholder]
+    case "side": got = AUModel.side(devices(i["devices"]), current: i["current"] as? String, kind: i["kind"] as? String ?? "").map(entryAny)
+    case "list":
+      got = AUModel.list(outputs: devices(i["outputs"]), inputs: devices(i["inputs"]),
+        currentOutput: i["currentOutput"] as? String, currentInput: i["currentInput"] as? String).map(entryAny)
+    case "rows": got = AUModel.rows(entries(i["list"])).map(rowAny)
+    default:
+      skippedKinds.insert("audio " + kind)
+      continue
+    }
+    let wrapped: [String: Any] = got.map { ["value": $0] } ?? ["none": true]
+    if wsSame(wrapped, c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(wrapped))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
+/// The Volume field's pure half, docs/DESIGN-APP-AUDIO.md.
+func runVolume(_ file: String, _ doc: [String: Any]) {
+  func device(_ v: Any?) -> VODevice? {
+    guard let d = v as? [String: Any], let name = d["name"] as? String else { return nil }
+    return VODevice(name: name, volume: (d["volume"] as? NSNumber)?.doubleValue, muted: d["muted"] as? Bool ?? false)
+  }
+  func rowAny(_ r: VORow) -> [String: Any] {
+    var d: [String: Any] = ["title": r.title, "subTitle": r.subtitle, "icon": r.icon]
+    if !r.enabled { d["enabled"] = false }
+    var item: [String: Any] = ["id": r.id]
+    if let l = r.level { item["level"] = l }
+    d["item"] = item
+    return d
+  }
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    let i = c["input"] as? [String: Any] ?? [:]
+    var got: Any?
+    switch kind {
+    case "constants": got = ["ACCEPTS": VOModel.accepts, "PLACEHOLDER": VOModel.placeholder]
+    case "level": got = VOModel.level((i["volume"] as? NSNumber)?.doubleValue)
+    case "row": got = rowAny(VOModel.row(i["query"] as? String ?? "", device(i["dev"])))
+    case "steps":
+      let item = i["item"] as? [String: Any]
+      got = VOModel.steps(id: item?["id"] as? String, level: (item?["level"] as? NSNumber)?.intValue).map { s -> [String: Any] in
+        switch s {
+        case .volume(let n): return ["what": "volume", "level": n]
+        case .mute(let on): return ["what": "mute", "on": on]
+        }
+      }
+    default:
+      skippedKinds.insert("volume " + kind)
+      continue
+    }
+    let wrapped: [String: Any] = got.map { ["value": $0] } ?? ["none": true]
+    if wsSame(wrapped, c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(wrapped))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
 /// The Text Case list's pure half, docs/DESIGN-APP-TEXT-CASE.md. Answers are compared by their JSON
 /// bytes, since Swift's == on strings is canonical equivalence and a case must answer the same bytes.
 func runTextCase(_ file: String, _ doc: [String: Any]) {
@@ -1783,6 +1874,8 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "displayprofiles.model": runDisplayProfiles,
   "vpn.model": runVpn,
   "wifi.model": runWifi,
+  "audio.model": runAudio,
+  "volume.model": runVolume,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,
@@ -3409,6 +3502,95 @@ func runStored() {
 
 /// The Wi-Fi list, step 7.4c, docs/DESIGN-APP-WIFI.md, over a stand-in radio and a networksetup script
 /// that prints what the checks put beside it and writes down every run.
+/// A stand-in for CoreAudio, its calls recorded.
+final class FakeAudio: AUSystem, @unchecked Sendable {
+  let lock = NSLock()
+  var outs: [AUDevice]
+  var ins: [AUDevice]
+  var curOut: String?
+  var curIn: String?
+  var state: VOState?
+  var calls: [String] = []
+  init(outs: [AUDevice], ins: [AUDevice], curOut: String?, curIn: String?, state: VOState?) {
+    self.outs = outs; self.ins = ins; self.curOut = curOut; self.curIn = curIn; self.state = state
+  }
+  func outputs() -> [AUDevice] { lock.withLock { outs } }
+  func inputs() -> [AUDevice] { lock.withLock { ins } }
+  func current(output: Bool) -> String? { lock.withLock { output ? curOut : curIn } }
+  func setDefault(_ uid: String, output: Bool) -> Bool {
+    lock.withLock {
+      calls.append("default \(output ? "output" : "input") \(uid)")
+      guard (output ? outs : ins).contains(where: { $0.uid == uid }) else { return false }
+      if output { curOut = uid } else { curIn = uid }
+      return true
+    }
+  }
+  func output() -> VOState? { lock.withLock { state } }
+  func setVolume(_ level: Int) { lock.withLock { calls.append("volume \(level)"); state?.volume = Double(level) } }
+  func setMuted(_ muted: Bool) { lock.withLock { calls.append("muted \(muted)"); state?.muted = muted } }
+  var log: [String] { lock.withLock { calls } }
+}
+
+func runAudioList() async {
+  let file = "audio list"
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let sys = FakeAudio(outs: [AUDevice(uid: "spk", name: "MacBook Pro Speakers"), AUDevice(uid: "cans-o", name: "Studio Cans")],
+    ins: [AUDevice(uid: "mic", name: "MacBook Pro Microphone"), AUDevice(uid: "cans-i", name: "Studio Cans")],
+    curOut: "spk", curIn: "mic", state: nil)
+  let audio = Audio(system: sys)
+  let level = await audio.open(query: "")
+  check("the placeholder", level.placeholder == "Search audio devices", level.placeholder)
+  let rows = (try? await audio.rows(Query(text: "", generation: 1)))?.rows ?? []
+  check("outputs then inputs, the one in use first on each side", rows.map(\.key) == ["output:spk", "output:cans-o", "input:mic", "input:cans-i"],
+    "\(rows.map(\.key))")
+  check("the one in use wears the ring, the others their side", rows.map { $0.icon } == [.symbol("circle.inset.filled"), .symbol("speaker.wave.3"),
+    .symbol("circle.inset.filled"), .symbol("mic")], "\(rows.map { $0.icon })")
+  check("the side said and searched", rows[1].subtitle == "Output" && rows[1].filterText == "Studio Cans Output"
+    && rows[0].subtitle == "Output, in use", "\(rows[1])")
+  let effects = await audio.choose(Pick(key: "output:cans-o", query: ""))
+  check("choosing a row switches that side and keeps the list up", sys.log == ["default output cans-o"] && effects == [.rows(hold: true)],
+    "\(sys.log) \(effects)")
+  let after = (try? await audio.rows(Query(text: "", generation: 2)))?.rows ?? []
+  check("the ring moves at once", after.first?.key == "output:cans-o" && after.first?.subtitle == "Output, in use", "\(after.map(\.key))")
+  check("an unknown row does nothing", (await audio.choose(Pick(key: "output:gone", query: ""))).isEmpty && sys.log.count == 1, "\(sys.log)")
+  let empty = Audio(system: FakeAudio(outs: [], ins: [], curOut: nil, curIn: nil, state: nil))
+  _ = await empty.open(query: "")
+  let none = (try? await empty.rows(Query(text: "", generation: 1)))?.rows ?? []
+  check("no devices is one inert pinned row", none.count == 1 && none[0].inert && none[0].pinned && none[0].title == "No audio devices", "\(none)")
+  check("the manifest", audio.manifest.name == "audio" && audio.manifest.title == "Audio Devices")
+}
+
+func runVolumeList() async {
+  let file = "volume list"
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let sys = FakeAudio(outs: [], ins: [], curOut: nil, curIn: nil, state: VOState(name: "Studio Cans", volume: 30, muted: true))
+  let vol = Volume(system: sys)
+  let level = await vol.open(query: "")
+  check("a value field, one row tall", level.placeholder == "Volume" && level.ranking == .source && level.fit)
+  func row(_ q: String) async -> Row? { (try? await vol.rows(Query(text: q, generation: 1)))?.rows.first }
+  let empty = await row("")
+  check("the empty field says the level", empty?.title == "Volume 30%, muted" && empty?.inert == true
+    && empty?.icon == .symbol("speaker.slash"), "\(String(describing: empty))")
+  let set = await row("55")
+  check("a level is a row that acts", set?.title == "Set Volume to 55%" && set?.inert == false && set?.key == "set", "\(String(describing: set))")
+  check("a bad value is inert", await row("140")?.inert == true)
+  let effects = await vol.choose(Pick(key: "set", query: "55"))
+  check("choosing a level sets it, unmutes and closes", sys.log == ["volume 55", "muted false"] && effects == [.hide], "\(sys.log) \(effects)")
+  check("an inert row does nothing", (await vol.choose(Pick(key: "none", query: "140"))).isEmpty && sys.log.count == 2, "\(sys.log)")
+  _ = await vol.choose(Pick(key: "mute", query: "mu"))
+  check("mute", sys.log.last == "muted true", "\(sys.log)")
+  let stale = await vol.choose(Pick(key: "set", query: "mu"))
+  check("a pick whose key no longer matches its text does nothing", stale.isEmpty && sys.log.count == 3, "\(sys.log)")
+  let fixed = Volume(system: FakeAudio(outs: [], ins: [], curOut: nil, curIn: nil, state: VOState(name: "Desk Display", volume: nil, muted: false)))
+  let r = (try? await fixed.rows(Query(text: "40", generation: 1)))?.rows.first
+  check("a device with no volume control", r?.title == "Desk Display has no volume control" && r?.inert == true, "\(String(describing: r))")
+  check("the manifest", vol.manifest.name == "volume" && vol.manifest.title == "Volume")
+}
+
 func runWifiList() async {
   let file = "wifi list"
   let fm = FileManager.default
@@ -3987,6 +4169,8 @@ await runDisplayShadow()
 await runDisplayProfilesList()
 await runVpnList()
 await runWifiList()
+await runAudioList()
+await runVolumeList()
 runStored()
 
 // Every default the app holds is one some recorded build shipped.

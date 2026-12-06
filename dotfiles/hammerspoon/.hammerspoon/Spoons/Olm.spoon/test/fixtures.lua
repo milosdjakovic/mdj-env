@@ -800,6 +800,22 @@ local function runWifi(case)
   return {}
 end
 
+-- audio.model and volume.model, the Audio and Volume plugins' pure halves, recorded by
+-- test/audio-record.lua and test/volume-record.lua, docs/DESIGN-APP-AUDIO.md, replayed through the
+-- same calls.
+local function replayer(name)
+  local model = assert(loadfile(spoon .. "plugins/" .. name .. "/model.lua"))()
+  local callsOf = assert(loadfile(here .. name .. "-calls.lua"))()
+  return function(case)
+    local got = callsOf.answer(model, case.kind, plain(case.input))
+    if not near(got, plain(case.expect)) then
+      return { case.kind .. " " .. tostring(case.name) .. ", wanted " .. show(case.expect) .. ", got " .. show(got) }
+    end
+    return {}
+  end
+end
+local runAudio, runVolume = replayer("audio"), replayer("volume")
+
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
 local typedSources = assert(loadfile(here .. "typedrows-sources.lua"))()
@@ -883,6 +899,8 @@ local KINDS = {
   ["displayprofiles.model"] = runDisplayProfiles,
   ["vpn.model"] = runVpn,
   ["wifi.model"] = runWifi,
+  ["audio.model"] = runAudio,
+  ["volume.model"] = runVolume,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,

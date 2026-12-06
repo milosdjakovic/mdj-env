@@ -3059,3 +3059,12 @@ Milos reported that the list showed the old network until reopened. A join answe
 interface reports the new network, and the list stopped redrawing between the two. The joined row now
 keeps turning until the interface names the network, up to five seconds. The Joined toast follows the
 Joining rule: it is said only while the list is closed, since the row says it otherwise.
+
+**2026-12-06 22:05, Audio Devices and Volume ported to Olm.app and flipped, step 7.5.** Neither list
+keeps state or runs a watch, so the pure half, the lists and the flip landed as one step, 7.5a to
+7.5c, `docs/DESIGN-APP-AUDIO.md`. CoreAudio is read directly, behind `AUSystem`: a device counts as
+an output or an input when it has streams in that scope, and the level is the virtual main volume
+where the device has one, as `hs.audiodevice` reads them. Two changes, both in the shared model:
+devices of one name sort by uid, and the row for no output device reads No output device. The
+launcher scope differs in one way. The Lua scope switched and closed, and the app's list stays up
+after a switch wherever it is opened, as the Lua's own list did. Milos's trial is next.

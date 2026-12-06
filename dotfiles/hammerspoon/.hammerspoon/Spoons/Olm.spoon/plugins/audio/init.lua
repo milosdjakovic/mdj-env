@@ -16,55 +16,38 @@ local cfg = {}
 -- keystroke and has no onPresent to read them once.
 local FRESH = 2
 
+local here = debug.getinfo(1, "S").source:sub(2):match("(.*/)")
+local model = assert(loadfile(here .. "model.lua"))()
+
 local held = {}
 local readAt = 0
 
-local function side(devices, current, kind)
-  local currentUID = current and current:uid()
+-- hs.audiodevice's devices as the plain { uid, name } the model takes.
+local function plain(devices)
   local out = {}
-  for _, dev in ipairs(devices or {}) do
-    out[#out + 1] = { uid = dev:uid(), name = dev:name(), kind = kind, current = dev:uid() == currentUID }
-  end
-  -- The device in use first, then the rest by name, so the answer to what is playing now sits
-  -- at the top of its side.
-  table.sort(out, function(a, b)
-    if a.current ~= b.current then return a.current end
-    return a.name:lower() < b.name:lower()
-  end)
+  for _, dev in ipairs(devices or {}) do out[#out + 1] = { uid = dev:uid(), name = dev:name() } end
   return out
 end
 
+local function uidOf(dev) return dev and dev:uid() or nil end
+
 local function read()
-  local list = {}
-  for _, d in ipairs(side(hs.audiodevice.allOutputDevices(), hs.audiodevice.defaultOutputDevice(), "output")) do
-    list[#list + 1] = d
-  end
-  for _, d in ipairs(side(hs.audiodevice.allInputDevices(), hs.audiodevice.defaultInputDevice(), "input")) do
-    list[#list + 1] = d
-  end
-  held = list
+  held = model.list(plain(hs.audiodevice.allOutputDevices()), plain(hs.audiodevice.allInputDevices()),
+    uidOf(hs.audiodevice.defaultOutputDevice()), uidOf(hs.audiodevice.defaultInputDevice()))
   readAt = hs.timer.secondsSinceEpoch()
 end
 
+-- The model's rows as the stage's, the device's side and uid on the item.
 local function rows()
   local out = {}
-  for _, d in ipairs(held) do
-    local label = d.kind == "output" and "Output" or "Input"
-    local icon = d.kind == "output" and "output" or "input"
-    out[#out + 1] = {
-      title = d.name,
-      subTitle = label .. (d.current and ", in use" or ""),
-      icon = icon,
-      -- The device in use wears Olm's filled ring, the others keep the picture of their side.
-      chosen = d.current or nil,
-      -- The side is part of what a search matches, so typing input narrows to inputs.
-      filterText = d.name .. " " .. label,
-      item = { id = "device", kind = d.kind, uid = d.uid, name = d.name },
-    }
-  end
-  if #out == 0 then
-    out[1] = { title = "No audio devices", subTitle = "CoreAudio reported none",
-               icon = "warn", enabled = false, pinned = true, item = { id = "none" } }
+  for _, r in ipairs(model.rows(held)) do
+    if r.none then
+      out[#out + 1] = { title = r.title, subTitle = r.subTitle, icon = r.icon, enabled = false, pinned = true,
+                        item = { id = "none" } }
+    else
+      out[#out + 1] = { title = r.title, subTitle = r.subTitle, icon = r.icon, chosen = r.chosen,
+                        filterText = r.filterText, item = { id = "device", kind = r.kind, uid = r.uid, name = r.title } }
+    end
   end
   return out
 end
@@ -111,7 +94,7 @@ function M.intercept(item)
 end
 
 function M.placeholder()
-  return "Search audio devices"
+  return model.PLACEHOLDER
 end
 
 function M:configure(opts)
