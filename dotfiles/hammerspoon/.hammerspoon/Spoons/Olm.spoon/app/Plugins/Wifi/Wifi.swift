@@ -206,7 +206,9 @@ public actor Wifi: ListSource {
       await scan.value
       return answer()
     }
-    guard joining != nil else { return nil }
+    // A scan or a join that ended before the stage asked, the rows as they are now, never nil,
+    // which would leave the list on the answer that said it was waiting.
+    guard joining != nil else { return answer() }
     let before = answer()
     for _ in 0..<300 {
       try? await Task.sleep(nanoseconds: 200_000_000)

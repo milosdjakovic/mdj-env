@@ -3029,3 +3029,8 @@ was refused for want of a name, and inside the app it behaves as networksetup do
 **2026-12-06 18:30, Wi-Fi's list stays up while a network joins.** Milos's call: closing at once and waiting in
 silence read as broken. The chosen row turns a spinner and says Joining until the join ends, and a
 row's `busy` is a shared part of OlmKit and the swift list rather than Wi-Fi's own drawing.
+
+**2026-12-06 18:49, NSAlert's runModal resets its window level.** Measured with a probe: a level set before
+`runModal` reads 8, the modal panel level, inside the session, and a level set inside it holds. So
+Wi-Fi's password dialog sets its level, one above the list's pop up menu level, once the session
+runs. A level set beforehand, tried first, left the dialog under the list, as Milos saw.

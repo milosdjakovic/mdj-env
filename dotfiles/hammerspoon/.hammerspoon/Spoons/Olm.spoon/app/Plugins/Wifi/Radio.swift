@@ -165,12 +165,21 @@ public enum WFTool {
       panel.becomesKeyOnlyIfNeeded = false
     }
     // Above the list, which stands at the pop up menu level, so the dialog is never under it.
-    window.level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue + 1)
+    // runModal sets the modal panel level as it starts, measured on 2026-12-06, so the level is set
+    // again once the modal session runs, and holds from there.
+    let above = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue + 1)
+    window.level = above
     window.collectionBehavior.insert(.moveToActiveSpace)
     window.center()
     window.initialFirstResponder = field
     window.makeKeyAndOrderFront(nil)
     window.makeFirstResponder(field)
+    RunLoop.main.perform(inModes: [.modalPanel]) {
+      window.level = above
+      window.orderFrontRegardless()
+      window.makeKey()
+      window.makeFirstResponder(field)
+    }
     guard alert.runModal() == .alertFirstButtonReturn, !field.stringValue.isEmpty else { return nil }
     return field.stringValue
   }

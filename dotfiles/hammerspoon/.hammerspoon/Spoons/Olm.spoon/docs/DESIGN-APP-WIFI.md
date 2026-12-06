@@ -213,3 +213,9 @@ so any list may use it. One check added in `runWifiList`, one changed.
 - Milos tried it. The Joining toast repeated the row while the list was up, so it is said only when
   the list is closed. The password dialog stood under the list, which is at the pop up menu level,
   so the dialog now stands one level above it.
+- The dialog still stood under the list. A probe measured `NSAlert.runModal` setting the window
+  back to the modal panel level, 8, as it starts, under the list's 101, so the level is set again
+  once the modal session runs, where it holds.
+- A scan that landed before the stage asked `rowsLanded` was answered nil, leaving the list on
+  Looking for networks. It answers the rows as they are now. Found as a fixture crash about one run
+  in five.
