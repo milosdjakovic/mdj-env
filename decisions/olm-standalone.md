@@ -3068,3 +3068,7 @@ where the device has one, as `hs.audiodevice` reads them. Two changes, both in t
 devices of one name sort by uid, and the row for no output device reads No output device. The
 launcher scope differs in one way. The Lua scope switched and closed, and the app's list stays up
 after a switch wherever it is opened, as the Lua's own list did. Milos's trial is next.
+
+**2026-12-06 22:15, Audio and volume tried and done.** Driven by Claude at Milos's word through the app's
+own lists with guarded keys, each result read back from `hs.audiodevice`: the order and rings, an
+input switched and back with the list kept up, a level set, mute, unmute and an inert 140. 7.5 done.

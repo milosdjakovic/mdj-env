@@ -76,3 +76,5 @@ No grant is needed. Setting the default device and the volume are open to any ap
 - Volume acts only when the picked key still matches what the field means, so a pick that raced a
   keystroke does nothing.
 - `audio` and `volume` joined `serves`, `config.golden` refreshed for the two lines.
+- Tried by Claude on 2026-12-06 at Milos's word, every step of the trial good and read back through
+  `hs.audiodevice`. There was one output on the Mac, so the switch was tried on the inputs.
