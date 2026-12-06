@@ -12,6 +12,7 @@
 --- since a line of it is a line and a wrapped one would break the box drawing it exists to show.
 
 local M = {}
+local model = loadfile((debug.getinfo(1, "S").source:sub(2):match("(.*/)")) .. "model.lua")()
 
 -- The one gap between one block and the next, in the live block and in the static half.
 M.GAP = "m"
@@ -31,7 +32,7 @@ M.SPARK_STEP = 7
 -- The CPU strip is scaled from zero to the window's peak, floored here, so a server
 -- idling at a fraction of a percent draws along the bottom instead of having its noise
 -- blown up into a mountain range.
-M.CPU_FLOOR = 5
+M.CPU_FLOOR = model.CPU_FLOOR
 
 --------------------------------------------------------------------------------
 -- The live block
@@ -109,79 +110,16 @@ end
 
 local HOME = os.getenv("HOME") or ""
 
--- Home shortened to a tilde. The pane is read, not copied from, and the first thirty
--- characters of every path being identical costs width the project part needs.
-local function tildePath(path)
-  if HOME ~= "" and path:sub(1, #HOME) == HOME then return "~" .. path:sub(#HOME + 1) end
-  return path
-end
-
--- What a section's tone is drawn in, a colour name of the kit. The tones are this file's own
--- words for three emphases, so a section says how loud it is and not which colour.
-local TONES = { fg = "foreground", path = "subtext", meta = "subtext" }
-
--- The sections, in reading order. Each one names its heading, the tone its value is drawn
--- in, and a builder that returns the text or nothing at all. Returning nothing drops the
--- whole section including its heading, which is the single rule that keeps every shape of row
--- free of empty labelled space, rather than a branch per source that this file would have to
--- grow.
---
--- A heading is a function where the row decides the wording. A row carrying a container id is
--- a container, so its command field holds an image name rather than a command line, and it is
--- labelled for what it is. That tests a field the row carries rather than the name of the
--- source that produced it, which is the same way the rest of the pane decides what to draw.
-M.SECTIONS = {
-  {
-    label = "PORTS",
-    tone = "fg",
-    -- Joined with the dot the row subtitle already separates facts by, so the two read alike.
-    text = function(row)
-      local parts = {}
-      for _, port in ipairs(row.ports or {}) do parts[#parts + 1] = ":" .. port end
-      return table.concat(parts, " · ")
-    end,
-  },
-  {
-    label = "DIRECTORY",
-    tone = "path",
-    text = function(row) return row.cwd and tildePath(row.cwd) end,
-  },
-  {
-    label = function(row) return row.containerId and "IMAGE" or "COMMAND" end,
-    tone = "fg",
-    -- The untruncated form when the source carries one, since reading the whole
-    -- invocation is most of the reason this section exists and the elided copy on
-    -- the row was cut to fit a single subtitle line. Falling back rather than
-    -- requiring it, so a source that carries only the one form still renders.
-    text = function(row) return row.commandFull or row.command end,
-  },
-  {
-    label = "CONTAINER",
-    tone = "meta",
-    -- The short id docker itself prints, which is what any follow up command takes.
-    -- The container's NAME is already the row's title, so repeating it here would
-    -- spend a section on something the eye is resting on anyway.
-    text = function(row) return row.containerId and row.containerId:sub(1, 12) end,
-  },
-}
-
-local function headingOf(section, row)
-  if type(section.label) == "function" then return section.label(row) end
-  return section.label
-end
-
---- M.sections(ui, row) -> a list of nodes, one per section the row has text for, in reading
---- order, empty when it has none. Each is a heading over its text in the code role, wrapped.
+-- The static sections are the model's, `sections` in model.lua: Ports, Directory, Command or Image,
+-- and Container, each dropped whole when it has nothing to say. Each is a heading over code text in
+-- the colour role the model names.
 function M.sections(ui, row)
   local out = {}
-  for _, section in ipairs(M.SECTIONS) do
-    local text = section.text(row)
-    if text and text ~= "" then
-      out[#out + 1] = ui.stack({
-        ui.heading(headingOf(section, row)),
-        ui.text(text, "code", { wrap = true, color = TONES[section.tone] }),
-      }, { gap = M.HEADING_GAP })
-    end
+  for _, section in ipairs(model.sections(row, HOME)) do
+    out[#out + 1] = ui.stack({
+      ui.heading(section.heading),
+      ui.text(section.text, "code", { wrap = true, color = section.color }),
+    }, { gap = M.HEADING_GAP })
   end
   return out
 end
@@ -201,34 +139,7 @@ end
 ---
 --- A label is never cut here. The code block cuts each line at the pane width, the pid sits
 --- before the label, so a cut only ever takes the end of a label and the column stays lined up.
-function M.treeLines(tree, pidWidth)
-  local lines, prefix = {}, {}
-  for i, member in ipairs(tree) do
-    local depth = member.depth or 0
-    local last = true
-    for j = i + 1, #tree do
-      local other = tree[j].depth or 0
-      if other < depth then break end
-      if other == depth then
-        last = false
-        break
-      end
-    end
-    local drawn = table.concat(prefix, "", 1, depth)
-    if depth > 0 then drawn = drawn .. (last and "└─ " or "├─ ") end
-    -- A root carries no bar past it even when another root follows, because a root
-    -- draws no connector of its own for a bar to descend from, so one there would hang
-    -- in the air beside a line that starts at the margin.
-    prefix[depth + 1] = (depth > 0 and not last) and "│  " or "   "
-
-    -- Padded on the right rather than the left, so the number sits against the corner
-    -- that points at it instead of being pushed away from it by its own padding, while
-    -- the fixed width still lines the labels up down the block.
-    local pid = string.format("%-" .. pidWidth .. "s ", tostring(member.pid or "?"))
-    lines[#lines + 1] = drawn .. pid .. (member.label or "")
-  end
-  return lines
-end
+M.treeLines = model.treeLines
 
 --- M.tree(ui, row, w, availH) -> node or nil, the tree section given whatever vertical room
 --- the sections above it left, availH, at the width w.
@@ -247,22 +158,19 @@ function M.tree(ui, row, w, availH)
   local tree = row.tree or {}
   if #tree == 0 then return nil end
 
-  local facts = string.format("stops %d process%s", #tree, #tree == 1 and "" or "es")
+  local facts = model.treeFacts(tree)
   local heading = ui.heading("TREE", facts)
   local _, headH = ui.layout(heading, { x = 0, y = 0, w = w, h = availH })
   local T = ui.tokens()
   local room = availH - headH - T.space[M.HEADING_GAP]
   if room < T.text.code.lineHeight then return nil end
 
-  local widest = 0
-  for _, member in ipairs(tree) do
-    widest = math.max(widest, #tostring(member.pid or "?"))
-  end
+  local widest = model.pidWidth(tree)
   return ui.stack({
     heading,
     ui.code(M.treeLines(tree, widest), {
       maxHeight = room,
-      more = function(count) return string.format("… %d more", count) end,
+      more = model.moreLine,
     }),
   }, { gap = M.HEADING_GAP })
 end

@@ -17,6 +17,19 @@ Processes promised a system monitor this deliberately is not. The spoon keeps th
 Processes because that one is an internal identifier and nobody reads it, so the two
 names differing is intentional rather than drift.
 
+## The pure half is model.lua, shared with Olm.app
+
+Every rule that turns what `ps`, `lsof` and `docker` print, the policy and the sampler's readings
+into rows, labels, a stop's verdict and the pane's text lives in `model.lua`, with no hs in it, since
+step 7.8a of `docs/PLAN-STANDALONE.md` on 2026-12-07. The sources, the engine, the sampler, the
+chooser, the icons and the pane call it and keep only the shellouts, the timers and the drawing.
+`test/processes-record.lua` records it into `test/fixtures/processes/model.json`, the dry gate
+replays the cases, and Olm.app's `app/Plugins/Processes/Model.swift` passes the same ones, so a rule
+changed here is recorded again and ported there in the same change. Both process sources stop a
+group through `util.stopGroup`, one copy of the escalation where each source carried its own. Two rows
+the merge places alike, of one tier, start and title, are settled by key, so both sides agree.
+`docs/DESIGN-APP-PROCESSES.md` has the port.
+
 ## Why the port and the working directory are the identity
 
 These are the two fields a process list normally throws away and the two you

@@ -29,6 +29,7 @@ import AudioPlugin
 import VolumePlugin
 import DockPlugin
 import SpeedTestPlugin
+import ProcessesPlugin
 import SystemSettingsPlugin
 import OlmLauncher
 import OlmConfig
@@ -1682,6 +1683,249 @@ func runSpeedTestModel(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+// MARK: Processes
+
+/// The Processes plugin's pure half, docs/DESIGN-APP-PROCESSES.md, test/processes-calls.lua's twin.
+func prInt(_ v: Any?) -> Int? { STJSONTest.num(v).map { Int($0) } }
+func prMember(_ v: Any?) -> PRMember {
+  let d = v as? [String: Any] ?? [:]
+  return PRMember(pid: prInt(d["pid"]), ppid: prInt(d["ppid"]), depth: prInt(d["depth"]) ?? 0, label: d["label"] as? String)
+}
+func prRow(_ v: Any?) -> PRRow {
+  let d = v as? [String: Any] ?? [:]
+  var r = PRRow()
+  r.source = d["source"] as? String; r.key = d["key"] as? String; r.title = d["title"] as? String
+  r.runtime = d["runtime"] as? String; r.pid = prInt(d["pid"]); r.pgid = prInt(d["pgid"])
+  r.ports = ((d["ports"] as? [Any]) ?? []).compactMap(prInt); r.cwd = d["cwd"] as? String
+  r.command = d["command"] as? String; r.commandFull = d["commandFull"] as? String; r.status = d["status"] as? String
+  r.startedAt = prInt(d["startedAt"]); r.rss = prInt(d["rss"]); r.tier = prInt(d["tier"])
+  r.tree = ((d["tree"] as? [Any]) ?? []).map(prMember)
+  r.containerId = d["containerId"] as? String; r.containerName = d["containerName"] as? String
+  return r
+}
+func prMemberJSON(_ m: PRMember) -> [String: Any] {
+  var d: [String: Any] = ["depth": m.depth]
+  if let v = m.pid { d["pid"] = v }
+  if let v = m.ppid { d["ppid"] = v }
+  if let v = m.label { d["label"] = v }
+  return d
+}
+func prRowJSON(_ r: PRRow) -> [String: Any] {
+  var d: [String: Any] = ["ports": r.ports, "tree": r.tree.map(prMemberJSON)]
+  let pairs: [(String, Any?)] = [("source", r.source), ("key", r.key), ("title", r.title), ("runtime", r.runtime),
+    ("pid", r.pid), ("pgid", r.pgid), ("cwd", r.cwd), ("command", r.command), ("commandFull", r.commandFull),
+    ("status", r.status), ("startedAt", r.startedAt), ("rss", r.rss), ("tier", r.tier), ("containerId", r.containerId),
+    ("containerName", r.containerName)]
+  for (k, v) in pairs { if let v { d[k] = v } }
+  return d
+}
+func prReading(_ v: Any?) -> PRReading? {
+  guard let d = v as? [String: Any] else { return nil }
+  return PRReading(cpu: STJSONTest.num(d["cpu"]), rss: prInt(d["rss"]), score: STJSONTest.num(d["score"]) ?? 0,
+    at: STJSONTest.num(d["at"]) ?? 0)
+}
+func prReadingJSON(_ r: PRReading, key: String? = nil) -> [String: Any] {
+  var d: [String: Any] = ["score": r.score, "at": r.at]
+  if let v = r.cpu { d["cpu"] = v }
+  if let v = r.rss { d["rss"] = v }
+  if let key { d["key"] = key }
+  return d
+}
+func prReadings(_ v: Any?) -> [String: PRReading] {
+  var out: [String: PRReading] = [:]
+  for case let d as [String: Any] in (v as? [Any]) ?? [] {
+    if let k = d["key"] as? String { out[k] = PRReading(cpu: STJSONTest.num(d["cpu"]), rss: prInt(d["rss"]),
+      score: STJSONTest.num(d["score"]) ?? -1, at: STJSONTest.num(d["at"]) ?? 0) }
+  }
+  return out
+}
+func prOptions(_ v: Any?) -> PRPolicyOptions { PRPolicyOptions(json: v as? [String: Any]) }
+func prMetricConfig(_ v: Any?) -> PRMetricConfig { PRMetricConfig(json: v as? [String: Any]) }
+func prProcJSON(_ p: PRProc) -> [String: Any] {
+  ["pid": p.pid, "ppid": p.ppid, "pgid": p.pgid, "rss": p.rss, "uptime": p.uptime, "args": p.args]
+}
+func prStripJSON(_ s: PRStrip) -> [String: Any] { ["facts": s.facts, "values": s.values, "lo": s.lo, "hi": s.hi] }
+
+func runProcessesModel(_ file: String, _ doc: [String: Any]) {
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    let i = c["input"] as? [String: Any] ?? [:]
+    func n(_ k: String) -> Double? { STJSONTest.num(i[k]) }
+    func int(_ k: String) -> Int? { prInt(i[k]) }
+    func str(_ k: String) -> String? { i[k] as? String }
+    func row(_ k: String = "row") -> PRRow { prRow(i[k]) }
+    func rows(_ k: String = "rows") -> [PRRow] { ((i[k] as? [Any]) ?? []).map(prRow) }
+    func policy() -> PRPolicy { PRModel.policy(prOptions(i["opts"]), home: str("home")) }
+    func set(_ k: String) -> Set<String> { Set((i[k] as? [String]) ?? []) }
+    var got: Any?
+    switch kind {
+    case "constants":
+      var glyphs: [String: Any] = [:]
+      for (k, g) in PRModel.glyphs { glyphs[k] = g.system ? [g.glyph, g.tint, "system"] : [g.glyph, g.tint] }
+      got = ["commandMax": PRModel.commandMax, "subtitleMax": PRModel.subtitleMax, "cpuFloor": PRModel.cpuFloor,
+        "warmup": PRModel.warmupSeconds, "placeholder": PRModel.placeholder,
+        "defaults": ["intervalSeconds": PRModel.defaultInterval, "historySamples": PRModel.defaultHistory,
+          "cpuWeight": PRModel.defaultCpuWeight, "memWeight": PRModel.defaultMemWeight, "memReferenceMb": PRModel.defaultMemReferenceMb],
+        "procsArgs": PRModel.procsArgs, "groupsArgs": PRModel.groupsArgs, "sampleArgs": PRModel.sampleArgs,
+        "dockerArgs": PRModel.dockerArgs, "glyphs": glyphs, "light": PRModel.light, "emoji": PRModel.emoji,
+        "runtime": PRModel.runtime]
+    case "etimeSeconds": got = PRModel.etimeSeconds(str("s"))
+    case "humanDuration": got = PRModel.humanDuration(n("seconds"))
+    case "humanBytes": got = PRModel.humanBytes(n("kb"))
+    case "basename": got = PRModel.basename(str("path"))
+    case "dirname": got = PRModel.dirname(str("path"))
+    case "elide": got = PRModel.elide(str("s"), int("max"))
+    case "parseProcs":
+      let (procs, groups) = PRModel.parseProcs(str("out") ?? "")
+      got = ["procs": procs.keys.sorted().map { prProcJSON(procs[$0]!) },
+        "groups": groups.keys.sorted().map { ["pgid": $0, "pids": groups[$0]!.map(\.pid)] }]
+    case "orderGroup":
+      let (_, groups) = PRModel.parseProcs(str("out") ?? "")
+      got = PRModel.orderGroup(groups[int("pgid") ?? -1] ?? [], int("max")).map(prMemberJSON)
+    case "policy":
+      let p = policy()
+      got = ["runtimes": p.runtimes.sorted(), "ignore": p.ignore, "devRoots": p.devRoots,
+        "genericDirs": p.genericDirs.sorted(), "grace": p.grace, "confirmAbove": p.confirmAbove, "timeout": p.timeout]
+    case "unconfigured": got = PRModel.unconfigured(str("source") ?? "", policy())
+    case "ignored": got = PRModel.ignored(policy(), str("command"))
+    case "underDevRoot": got = PRModel.underDevRoot(policy(), str("cwd"))
+    case "listenArgs": got = PRModel.listenArgs(str("user"))
+    case "cwdArgs": got = PRModel.cwdArgs(((i["pids"] as? [Any]) ?? []).compactMap(prInt))
+    case "namesArgs": got = PRModel.namesArgs(str("user"))
+    case "parseListeners":
+      let l = PRModel.parseListeners(str("out") ?? "")
+      got = l.keys.sorted().map { pid -> [String: Any] in
+        var d: [String: Any] = ["pid": pid, "ports": l[pid]!.ports]
+        if let c = l[pid]!.command { d["command"] = c }
+        return d
+      }
+    case "parseCwds":
+      let m = PRModel.parseCwds(str("out") ?? "")
+      got = m.keys.sorted().map { ["pid": $0, "cwd": m[$0]!] }
+    case "parseNames":
+      let m = PRModel.parseNames(str("out") ?? "")
+      got = m.keys.sorted().map { ["pid": $0, "name": m[$0]!] }
+    case "publishedPorts": got = PRModel.publishedPorts(str("field"))
+    case "portScan":
+      let p = policy()
+      let listeners = PRModel.parseListeners(str("listenOut") ?? "")
+      let (procs, groups) = PRModel.parseProcs(str("procsOut") ?? "")
+      let pids = PRModel.listenerPids(listeners, p)
+      got = ["pids": pids, "rows": PRModel.portRows(pids, listeners, procs, groups, PRModel.parseCwds(str("cwdOut") ?? ""), p,
+        now: int("now") ?? 0).map(prRowJSON)]
+    case "runtimeScan":
+      let p = policy()
+      let (procs, groups) = PRModel.parseProcs(str("procsOut") ?? "")
+      let (cands, pids) = PRModel.runtimeCandidates(PRModel.parseNames(str("namesOut") ?? ""), procs, p)
+      got = ["pids": pids, "rows": PRModel.runtimeRows(cands, procs, groups, PRModel.parseCwds(str("cwdOut") ?? ""), p,
+        now: int("now") ?? 0).map(prRowJSON)]
+    case "containerRows": got = PRModel.containerRows(str("out") ?? "").map(prRowJSON)
+    case "label": got = PRModel.label(row(), set("genericDirs"))
+    case "merge":
+      let per = ((i["perSource"] as? [Any]) ?? []).map { (($0 as? [Any]) ?? []).map(prRow) }
+      got = PRModel.merge(per, set("genericDirs")).map(prRowJSON)
+    case "refuseTarget": got = PRModel.refuseTarget(row())
+    case "stopVerdict":
+      let (procs, groups) = PRModel.parseProcs(str("procsOut") ?? "")
+      let opts = i["opts"] as? [String: Any] ?? [:]
+      let protected = ((i["protected"] as? [Any]) ?? []).compactMap { $0 as? [String: Any] }
+        .map { (pid: prInt($0["pid"]), name: $0["name"] as? String ?? "") }
+      switch PRModel.stopVerdict(row(), procs, groups, force: opts["force"] as? Bool ?? false,
+                                 confirmed: opts["confirmed"] as? Bool ?? false, protected: protected,
+                                 confirmAbove: int("confirmAbove") ?? 8) {
+      case .done(let m): got = ["done": true, "message": m]
+      case .refused(let m): got = ["refused": m]
+      case .confirm(let m): got = ["confirm": m]
+      case .signal(let s, let t, let l): got = ["signal": s, "target": t, "label": l]
+      }
+    case "survivors": got = PRModel.survivors(str("out") ?? "", pgid: int("pgid"))
+    case "stopMessage":
+      got = PRModel.stopMessage(str("step") ?? "", label: str("label") ?? "", err: str("err"), grace: int("grace") ?? 0)
+    case "dockerStop":
+      got = PRModel.dockerStop(row(), force: i["force"] as? Bool ?? false, grace: int("grace") ?? 0, timeout: n("timeout") ?? 0)
+        .map { ["args": $0.args, "budget": $0.budget] }
+    case "dockerMessage": got = PRModel.dockerMessage(row(), force: i["force"] as? Bool ?? false, err: str("err"))
+    case "cpuSeconds": got = PRModel.cpuSeconds(str("s"))
+    case "sample":
+      var state = PRSampleState()
+      let cfg = prMetricConfig(i["cfg"])
+      var steps: [Any] = []
+      for case let s as [String: Any] in (i["steps"] as? [Any]) ?? [] {
+        let targets = ((s["targets"] as? [Any]) ?? []).compactMap { $0 as? [String: Any] }
+          .map { PRTarget(key: $0["key"] as? String, pid: prInt($0["pid"]), pgid: prInt($0["pgid"])) }
+        let r = PRModel.sample(&state, PRModel.snapshot(s["out"] as? String ?? "", at: STJSONTest.num(s["at"]) ?? 0), targets, cfg)
+        steps.append(r.keys.sorted().map { prReadingJSON(r[$0]!, key: $0) })
+      }
+      got = ["steps": steps, "samples": state.samples,
+        "history": state.history.keys.sorted().map { ["key": $0, "readings": state.history[$0]!.map { prReadingJSON($0) }] }]
+    case "score": got = PRModel.score(cpu: n("cpu"), rss: int("rss"), prMetricConfig(i["cfg"]))
+    case "nextDelay": got = PRModel.nextDelay(int("samples") ?? 0, prMetricConfig(i["cfg"]))
+    case "targets":
+      got = PRModel.targets(rows()).map { t -> [String: Any] in
+        var d: [String: Any] = [:]
+        if let v = t.key { d["key"] = v }
+        if let v = t.pid { d["pid"] = v }
+        if let v = t.pgid { d["pgid"] = v }
+        return d
+      }
+    case "classify":
+      let (l, k) = PRModel.classify(row())
+      var d: [String: Any] = [:]
+      if let l { d["label"] = l }
+      if let k { d["key"] = k }
+      got = d
+    case "iconFor":
+      let (k, l) = PRModel.iconFor(row())
+      var d: [String: Any] = ["key": k]
+      if let l { d["label"] = l }
+      got = d
+    case "titleFor": got = PRModel.titleFor(row())
+    case "staticSubtitle": got = PRModel.staticSubtitle(row(), str("label"))
+    case "formatCpu": got = PRModel.formatCpu(n("pct") ?? 0)
+    case "liveSubtitle": got = PRModel.liveSubtitle(row(), prReading(i["reading"]))
+    case "subtitleFor": got = PRModel.subtitleFor(row(), str("label"), prReading(i["reading"]))
+    case "keywordsFor": got = PRModel.keywordsFor(row(), str("label"))
+    case "listRows":
+      let scan = i["scan"] != nil ? rows("scan") : rows()
+      got = PRModel.listRows(rows(), places: PRModel.places(scan), readings: prReadings(i["readings"])).map { r -> [String: Any] in
+        var d: [String: Any] = ["title": r.title, "subtitle": r.subtitle]
+        if r.inert { d["inert"] = true }
+        if let v = r.key { d["key"] = v }
+        if let v = r.glyph { d["glyph"] = v }
+        if let v = r.icon { d["icon"] = v }
+        if let v = r.filterText { d["filterText"] = v }
+        if !r.inert { d["keywords"] = r.keywords }
+        if let v = r.bonus { d["bonus"] = v }
+        return d
+      }
+    case "confirmRows":
+      got = PRModel.confirmRows(str("message")).map { ["title": $0.title, "subtitle": $0.subtitle, "icon": $0.icon, "confirm": $0.confirm] }
+    case "byLoad": got = PRModel.byLoad(rows(), prReadings(i["readings"])).compactMap(\.key)
+    case "extremes":
+      let (lo, hi) = PRModel.extremes(((i["values"] as? [Any]) ?? []).compactMap { STJSONTest.num($0) })
+      got = ["lo": lo, "hi": hi]
+    case "liveSpec":
+      let history = (i["history"] as? [Any])?.compactMap(prReading)
+      let (cpu, mem) = PRModel.liveSpec(row(), prReading(i["reading"]), history)
+      got = ["cpu": prStripJSON(cpu), "mem": prStripJSON(mem)]
+    case "sections":
+      got = PRModel.sections(row(), home: str("home")).map { ["heading": $0.heading, "text": $0.text, "color": $0.color] }
+    case "treeFacts": got = PRModel.treeFacts(((i["tree"] as? [Any]) ?? []).map(prMember))
+    case "pidWidth": got = PRModel.pidWidth(((i["tree"] as? [Any]) ?? []).map(prMember))
+    case "treeLines": got = PRModel.treeLines(((i["tree"] as? [Any]) ?? []).map(prMember), width: int("width") ?? 0)
+    case "moreLine": got = PRModel.moreLine(int("count") ?? 0)
+    default:
+      skippedKinds.insert("processes " + kind)
+      continue
+    }
+    let wrapped: [String: Any] = got.map { ["value": $0] } ?? ["none": true]
+    if wsSame(wrapped, c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(wrapped))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
 /// The Text Case list's pure half, docs/DESIGN-APP-TEXT-CASE.md. Answers are compared by their JSON
 /// bytes, since Swift's == on strings is canonical equivalence and a case must answer the same bytes.
 func runTextCase(_ file: String, _ doc: [String: Any]) {
@@ -2101,6 +2345,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "volume.model": runVolume,
   "dockautohide.model": runDockModel,
   "speedtest.model": runSpeedTestModel,
+  "processes.model": runProcessesModel,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,

@@ -104,6 +104,7 @@ let package = Package(
     // Dock, step 7.6 of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-DOCK.md.
     .target(name: "DockPlugin", dependencies: ["OlmKit"], path: "Plugins/Dock"),
     .target(name: "SpeedTestPlugin", dependencies: ["OlmKit"], path: "Plugins/SpeedTest"),
+    .target(name: "ProcessesPlugin", dependencies: ["OlmKit"], path: "Plugins/Processes"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
@@ -113,7 +114,7 @@ let package = Package(
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",
-      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "VpnPlugin", "WifiPlugin", "AudioPlugin", "VolumePlugin", "DockPlugin", "SpeedTestPlugin", "OlmLauncher", "OlmConfig", "OlmKeys"],
+      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "VpnPlugin", "WifiPlugin", "AudioPlugin", "VolumePlugin", "DockPlugin", "SpeedTestPlugin", "ProcessesPlugin", "OlmLauncher", "OlmConfig", "OlmKeys"],
       path: "Sources/olm-fixtures", swiftSettings: v5),
     // The bridge checked over a socket of its own, a fake Hammerspoon answering it.
     .executableTarget(name: "olm-bridge-check", dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings"],

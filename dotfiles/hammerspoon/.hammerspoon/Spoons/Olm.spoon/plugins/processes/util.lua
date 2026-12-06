@@ -152,134 +152,59 @@ end
 --- Parse the elapsed time ps prints into seconds. BSD ps has no etimes keyword, so
 --- the three width dependent forms it does print have to be parsed by hand. They
 --- are MM:SS, HH:MM:SS, and DD-HH:MM:SS. Anything unrecognised reads as 0.
-function M.etimeSeconds(s)
-  if not s then return 0 end
-  s = s:gsub("%s", "")
-  local d, h, m, sec = s:match("^(%d+)%-(%d+):(%d+):(%d+)$")
-  if d then return d * 86400 + h * 3600 + m * 60 + sec end
-  h, m, sec = s:match("^(%d+):(%d+):(%d+)$")
-  if h then return h * 3600 + m * 60 + sec end
-  m, sec = s:match("^(%d+):(%d+)$")
-  if m then return m * 60 + sec end
-  return 0
+-- The pure helpers live in model.lua, docs/DESIGN-APP-PROCESSES.md, handed on here so every
+-- caller keeps reading them from util.
+local model = loadfile((debug.getinfo(1, "S").source:sub(2):match("(.*/)")) .. "model.lua")()
+for _, name in ipairs({ "etimeSeconds", "humanDuration", "humanBytes", "basename", "dirname", "elide",
+  "parseProcs", "orderGroup" }) do
+  M[name] = model[name]
+end
+M.model = model
+
+local PS, KILL = "/bin/ps", "/bin/kill"
+
+-- Stops a process row's group, the group re-read now, the verdict the model's, TERM then KILL after
+-- the grace period when anything survives, or KILL at once when forced. Both process sources call it.
+function M.stopGroup(row, opts, policy, cb)
+  opts = opts or {}
+  local why = model.refuseTarget(row)
+  if why then cb(false, why) return end
+  M.run(PS, model.PROCS_ARGS, policy.timeout, function(out)
+    local byPid, byPgid = model.parseProcs(out or "")
+    local protected = { { pid = hs.processInfo and hs.processInfo.processID, name = "Hammerspoon" } }
+    local v = model.stopVerdict(row, byPid, byPgid, opts, protected, policy.confirmAbove)
+    if v.done then cb(true, v.message) return end
+    if v.refused then cb(false, v.refused) return end
+    if v.confirm then cb(false, v.confirm) return end
+    local function signal(name, after)
+      M.run(KILL, { "-" .. name, "--", v.target }, policy.timeout, function(_, err) after(err) end)
+    end
+    if v.signal == "KILL" then
+      signal("KILL", function(err)
+        cb(not err, model.stopMessage(err and "killFailed" or "killed", v.label, err))
+      end)
+      return
+    end
+    signal("TERM", function(err)
+      if err then cb(false, model.stopMessage("stopFailed", v.label, err)) return end
+      M.after(policy.grace, function()
+        M.run(PS, model.GROUPS_ARGS, policy.timeout, function(out2)
+          if model.survivors(out2 or "", row.pgid) == 0 then
+            cb(true, model.stopMessage("stopped", v.label))
+            return
+          end
+          signal("KILL", function(err2)
+            if err2 then cb(false, model.stopMessage("wouldNotDie", v.label, err2))
+            else cb(true, model.stopMessage("forced", v.label, nil, policy.grace)) end
+          end)
+        end)
+      end)
+    end)
+  end)
 end
 
---- util.humanDuration(seconds) -> string
---- A compact uptime, "19h", "2d", "4m". Coarse on purpose, the row is answering
---- whether something is from this morning or from last week, not timing anything.
-function M.humanDuration(seconds)
-  seconds = math.floor(tonumber(seconds) or 0)
-  if seconds < 60 then return seconds .. "s" end
-  if seconds < 3600 then return math.floor(seconds / 60) .. "m" end
-  if seconds < 86400 then return math.floor(seconds / 3600) .. "h" end
-  return math.floor(seconds / 86400) .. "d"
-end
-
---- util.humanBytes(kilobytes) -> string
---- Format an rss reading, which ps reports in kilobytes.
-function M.humanBytes(kb)
-  kb = tonumber(kb) or 0
-  if kb < 1024 then return string.format("%d KB", kb) end
-  if kb < 1024 * 1024 then return string.format("%d MB", math.floor(kb / 1024 + 0.5)) end
-  return string.format("%.1f GB", kb / 1024 / 1024)
-end
-
---- util.basename(path) / util.dirname(path)
-function M.basename(path)
-  if not path or path == "" then return nil end
-  return (path:gsub("/+$", ""):match("([^/]+)$"))
-end
-
-function M.dirname(path)
-  if not path or path == "" then return nil end
-  return (path:gsub("/+$", ""):match("^(.*)/[^/]+$"))
-end
-
---- util.elide(s, max) -> string
---- Collapse whitespace and cut a long command down to one tidy line. Display only,
---- the untruncated value stays on the row for the preview pane to show in full.
-function M.elide(s, max)
-  if not s then return nil end
-  s = s:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
-  if max and #s > max then s = s:sub(1, max - 1) .. "…" end
-  return s
-end
-
---- util.split(s) -> iterator over non empty lines
 function M.lines(s)
   return (s or ""):gmatch("[^\r\n]+")
-end
-
---- util.parseProcs(out) -> byPid, byPgid
---- One full process table keyed by pid, plus a pgid index.
----
---- Expects the five fixed width numerics first and the command line last, which is the
---- only ps layout that survives a command line containing arbitrary spaces. The pattern
---- takes five leading fields and then the whole remainder, so a Java invocation with
---- twenty space separated flags parses the same as `nginx`. A source asking for a
---- different set of columns cannot use this, and should say so rather than reordering
---- the ps call to fit.
----
---- Both sources that read the process table want exactly this, which is what moved it
---- here. Two byte identical copies is the case the second consumer rule is about.
-function M.parseProcs(out)
-  local byPid, byPgid = {}, {}
-  for line in M.lines(out) do
-    local pid, ppid, pgid, rss, etime, args =
-      line:match("^%s*(%d+)%s+(%d+)%s+(%d+)%s+(%d+)%s+(%S+)%s*(.*)$")
-    if pid then
-      local p = {
-        pid = tonumber(pid), ppid = tonumber(ppid), pgid = tonumber(pgid),
-        rss = tonumber(rss), uptime = M.etimeSeconds(etime), args = args,
-      }
-      byPid[p.pid] = p
-      byPgid[p.pgid] = byPgid[p.pgid] or {}
-      table.insert(byPgid[p.pgid], p)
-    end
-  end
-  return byPid, byPgid
-end
-
---- util.orderGroup(members, commandMax) -> list of { pid, ppid, depth, label }
---- Order a process group the way it was built, roots first then children beneath them,
---- carrying a depth so the preview pane can indent it rather than print a flat list.
----
---- Sorting by pid would be wrong. Pids wrap around, and in a real dev server tree the
---- leaf server routinely holds a lower pid than the shell that started it, so pid order
---- prints the tree upside down often enough to notice. Parentage is the only ordering
---- that is always right.
----
---- A member whose parent is outside the group is a root, which is what makes this
---- correct for a group whose leader has already exited. There is no single root to find
---- and looking for one would return nothing.
----
---- commandMax is the caller's, not ours. How wide a label may be is a display decision
---- belonging to the source that will show it, and baking one number in here would make
---- this mechanism carry a policy it has no business knowing.
-function M.orderGroup(members, commandMax)
-  local inGroup, children, roots = {}, {}, {}
-  for _, p in ipairs(members) do inGroup[p.pid] = p end
-  for _, p in ipairs(members) do
-    if inGroup[p.ppid] then
-      children[p.ppid] = children[p.ppid] or {}
-      table.insert(children[p.ppid], p)
-    else
-      table.insert(roots, p)
-    end
-  end
-  table.sort(roots, function(a, b) return a.pid < b.pid end)
-  local ordered = {}
-  local function walk(p, depth)
-    ordered[#ordered + 1] = {
-      pid = p.pid, ppid = p.ppid, depth = depth,
-      label = M.elide(p.args, commandMax) or "?",
-    }
-    local kids = children[p.pid] or {}
-    table.sort(kids, function(a, b) return a.pid < b.pid end)
-    for _, kid in ipairs(kids) do walk(kid, depth + 1) end
-  end
-  for _, root in ipairs(roots) do walk(root, 0) end
-  return ordered
 end
 
 return M

@@ -86,27 +86,12 @@ function obj:configure(opts)
   local policy = opts.policy or {}
   local stop = policy.stop or {}
 
-  obj.sources.ports.configure({
-    runtimes = policy.runtimes,
-    ignoreCommands = policy.ignoreCommands,
-    devRoots = policy.devRoots,
-    graceSeconds = stop.graceSeconds,
-    confirmAbove = stop.confirmAbove,
-    timeoutSeconds = policy.scanTimeoutSeconds,
-  })
-
-  -- The same slice the ports source reads, because the two apply the same policy to
-  -- different evidence. Ports treats a runtime or a dev root as enough on its own,
-  -- since holding a socket is already strong evidence, while runtimes needs both,
-  -- see its own header for why either half alone is far too loose without a port.
-  obj.sources.runtimes.configure({
-    runtimes = policy.runtimes,
-    ignoreCommands = policy.ignoreCommands,
-    devRoots = policy.devRoots,
-    graceSeconds = stop.graceSeconds,
-    confirmAbove = stop.confirmAbove,
-    timeoutSeconds = policy.scanTimeoutSeconds,
-  })
+  -- Both process sources read the whole policy, through the model's reading of it, because the two
+  -- apply the same policy to different evidence. Ports treats a runtime or a dev root as enough on
+  -- its own, since holding a socket is already strong evidence, while runtimes needs both, see its
+  -- own header for why either half alone is far too loose without a port.
+  obj.sources.ports.configure(policy)
+  obj.sources.runtimes.configure(policy)
 
   -- Docker is the one source here whose tool is not a fixed system path, so it is the one
   -- that gets handed a resolved location. It is looked up by the name the source itself

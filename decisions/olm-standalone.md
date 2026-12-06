@@ -3122,3 +3122,7 @@ beside the ten Hammerspoon had kept, and both the live page and the trend drew i
 Taking it out of `serves` and restarting the app is the way back.
 
 **2026-12-07 00:24, Speed Test tried and done.** Milos tried the app's list and it works. Processes is next.
+
+**2026-12-07 00:46, Processes designed, 7.8a built.** `docs/DESIGN-APP-PROCESSES.md`. The pure half is `plugins/processes/model.lua`, 179 cases passed by the Swift port. Two changes so both sides agree: each source walks its pids in order, and a merge tie of one tier, start and title is settled by key. The two process sources now share one group stop. The tinted Nerd Font glyphs are the one open question before 7.8b: a glyph icon kind in OlmKit is recommended over SF Symbols, which would lose the framework marks.
+
+**2026-12-07 00:48, Processes' icons in the app.** Milos chose a glyph icon kind in OlmKit: the glyph, a tint for each half, drawn in the Nerd Font, emoji where none is installed, held to a rule and a check rather than left a one off. SF Symbols alone was turned down, since the framework marks would be lost.

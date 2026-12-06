@@ -70,203 +70,9 @@ end
 
 local FONT = resolveFont()
 
---------------------------------------------------------------------------------
--- The glyphs
---------------------------------------------------------------------------------
-
--- glyph, tint, and an optional font override. A nil font means the Nerd Font, and
--- "system" means draw it in the normal UI font, which is how a plain Unicode shape
--- gets in. Next has no glyph in any Nerd Font block but its actual mark is a filled
--- triangle, so the ordinary character is not a substitute, it is the right symbol.
--- theme-exempt, brand colours of the languages and frameworks these icons stand for, never the palette's
-local NERD = {
-  -- Runtimes.
-  node       = { "\u{e718}", "#6CC24A" },
-  -- Neither Bun nor Deno has a mark in the font, and both are JavaScript runtimes, so
-  -- they share the language badge rather than borrowing Node's hexagon, which would
-  -- say something untrue about what is running.
-  bun        = { "\u{e781}", "#F2E4C8" },
-  deno       = { "\u{e781}", "#A6C8FF" },
-  python     = { "\u{e606}", "#4B8BBE" },
-  ruby       = { "\u{e739}", "#E04A42" },
-  php        = { "\u{e608}", "#8B92D4" },
-  java       = { "\u{e738}", "#F89820" },
-  go         = { "\u{e626}", "#00ADD8" },
-  rust       = { "\u{e7a8}", "#E5A176" },
-  perl       = { "\u{e67e}", "#B39DDB" },
-  dotnet     = { "\u{f013}", "#B98EE0" },
-
-  -- Containers.
-  docker     = { "\u{e650}", "#2496ED" },
-  compose    = { "\u{e64f}", "#2496ED" },
-
-  -- Servers and stores, where the technology is the whole identity.
-  web        = { "\u{f0ac}", "#22B455" },
-  database   = { "\u{e64d}", "#7FB3D5" },
-
-  -- Frameworks.
-  next       = { "\u{25b2}", "#EDEDED", "system" },
-  nuxt       = { "\u{e643}", "#00DC82" },
-  vite       = { "\u{f0e7}", "#FFC848" },
-  react      = { "\u{e625}", "#61DAFB" },
-  vue        = { "\u{e6a0}", "#42B883" },
-  angular    = { "\u{e753}", "#DD1B16" },
-  svelte     = { "\u{e697}", "#FF3E00" },
-  webpack    = { "\u{e7b2}", "#8DD6F9" },
-  typescript = { "\u{e628}", "#3178C6" },
-  rails      = { "\u{e604}", "#E0402B" },
-  django     = { "\u{e606}", "#44B78B" },
-  laravel    = { "\u{e73f}", "#F05340" },
-
-  -- Neither a runtime nor a framework, the two ends of the range.
-  terminal   = { "\u{e795}", "#9AA0A6" },
-  fallback   = { "\u{f013}", "#9AA0A6" },
-}
-
--- Tints that fail on a light chooser, and only those. The native chooser follows the
--- system appearance, so half the time these are drawn on near white rather than on the
--- dark row every brand palette assumes. Most of the colours above survive the swap and
--- are deliberately absent here, since duplicating a working value into a second table
--- would mean two places to keep in step for no gain. What does not survive is anything
--- pale, Next being the clearest case, a near white triangle on a near white row is an
--- empty slot. Vercel draws that mark black on light backgrounds, so this table is
--- following each brand's own guidance rather than inventing a second palette.
-local LIGHT = {
-  next       = "#1A1A1A",
-  bun        = "#8A7355",
-  deno       = "#2B5EA8",
-  vite       = "#C98A00",
-  nuxt       = "#00A862",
-  react      = "#0B96C2",
-  webpack    = "#3D8FC7",
-  node       = "#4E9635",
-  database   = "#4A7FA5",
-  php        = "#6B72B4",
-  rust       = "#9C6644",
-  java       = "#D97706",
-}
-
--- The degradation path, used whole when no Nerd Font is installed. Deliberately not a
--- per key fallback, because a row of crisp glyphs with one stray emoji in it looks
--- worse than a consistent set of emoji.
-local EMOJI = {
-  node = "🟩", bun = "🥟", deno = "🦕",
-  python = "🐍", ruby = "💎", php = "🐘", java = "☕", go = "🐹",
-  rust = "🦀", perl = "🐫", dotnet = "🟪",
-  docker = "🐳", compose = "🐳",
-  web = "🌐", database = "🗄️",
-  next = "▲", nuxt = "⛰️", vite = "⚡", react = "⚛️", vue = "🟩",
-  angular = "🅰️", svelte = "🟧", webpack = "📦", typescript = "🔷",
-  rails = "💎", django = "🐍", laravel = "🐘",
-  terminal = "⌨️", fallback = "⚙️",
-}
-
--- Runtime names the sources actually report, folded onto a glyph key. The left side is
--- whatever ps or lsof printed, so the versioned and aliased spellings all belong here.
-local RUNTIME = {
-  node = "node", nodejs = "node", ["node.js"] = "node",
-  bun = "bun", deno = "deno",
-  python = "python", python2 = "python", python3 = "python", pypy = "python",
-  ruby = "ruby", irb = "ruby",
-  php = "php", ["php-fpm"] = "php",
-  java = "java", kotlin = "java", scala = "java",
-  go = "go", golang = "go",
-  rust = "rust", cargo = "rust",
-  perl = "perl",
-  dotnet = "dotnet",
-  docker = "docker",
-  nginx = "web", httpd = "web", apache2 = "web", caddy = "web", traefik = "web",
-  postgres = "database", mysqld = "database", ["redis-server"] = "database",
-  mongod = "database",
-  bash = "terminal", zsh = "terminal", sh = "terminal", fish = "terminal",
-}
-
---------------------------------------------------------------------------------
--- Framework detection
---------------------------------------------------------------------------------
-
--- An ordered chain, first match wins, and the order is the whole design. Every needle
--- is a plain substring rather than a pattern, so nothing here has to be escaped and a
--- stray dash or dot in a tool name cannot quietly become a wildcard.
---
--- The signals cost nothing, which is the reason this is worth doing at all. The full
--- argv and the working directory are already on the row from the scan, so classifying
--- is string work over data in hand, with no extra shellout, no file read, and no
--- second pass over the process table.
---
--- Needles are chosen to be things a tool prints about itself rather than things that
--- merely appear near it. Next and Puma rewrite their own process titles, so
--- "next-server" and "puma" are the tool announcing what it is. Where the only signal
--- is a path, the needle carries enough of the path to be unambiguous, which is why
--- Vite looks for "/vite" and not "vite", so a project directory named "invite" is not
--- suddenly a dev server.
---
--- An entry is { label, iconKey, needles }. A nil iconKey means the word is corrected
--- and the runtime's own icon is kept, which is the right answer whenever the font has
--- no mark for that framework.
-local RULES = {
-  -- Node, most specific first, since half of these run through the same wrapper and a
-  -- loose rule higher up would swallow the ones below it.
-  { "next",       "next",       { "next-server", "/next/dist/bin", "next dev", "next start" } },
-  { "nuxt",       "nuxt",       { "nuxt dev", "/nuxt/bin", "nuxi" } },
-  { "vite",       "vite",       { "/vite", "vite.config", "vite dev", "vite build" } },
-  { "astro",      nil,          { "/astro/", "astro dev" } },
-  { "remix",      nil,          { "remix-serve", "remix vite" } },
-  { "gatsby",     nil,          { "gatsby develop", "/gatsby/" } },
-  { "storybook",  nil,          { "storybook" } },
-  { "nest",       nil,          { "@nestjs", "nest start" } },
-  { "angular",    "angular",    { "@angular/cli", "ng serve" } },
-  { "vue",        "vue",        { "vue-cli-service", "@vue/cli" } },
-  { "svelte",     "svelte",     { "svelte-kit", "sveltekit", "/svelte" } },
-  { "react",      "react",      { "react-scripts" } },
-  { "webpack",    "webpack",    { "webpack" } },
-  { "ts-node",    "typescript", { "ts-node", "tsx watch" } },
-
-  -- Ruby.
-  { "rails",      "rails",      { "rails server", "bin/rails", "/rails" } },
-  { "puma",       nil,          { "puma" } },
-  { "sidekiq",    nil,          { "sidekiq" } },
-  { "jekyll",     nil,          { "jekyll serve" } },
-
-  -- Python.
-  { "django",     "django",     { "manage.py runserver", "manage.py", "django" } },
-  { "flask",      nil,          { "flask run" } },
-  { "uvicorn",    nil,          { "uvicorn" } },
-  { "gunicorn",   nil,          { "gunicorn" } },
-  { "celery",     nil,          { "celery" } },
-
-  -- PHP.
-  { "laravel",    "laravel",    { "artisan serve", "artisan" } },
-  { "symfony",    nil,          { "symfony serve", "bin/console" } },
-
-  -- Everything else worth naming.
-  { "hugo",       nil,          { "hugo server" } },
-  { "spring",     nil,          { "spring-boot", "springboot" } },
-  { "compose",    "compose",    { "docker-compose", "docker compose" } },
-}
-
--- Everything the rules may look at, as one lowercased string. The full argv first
--- because that is where a tool names itself, then the working directory, which catches
--- a project laid out conventionally even when the invocation says nothing useful.
-local function haystackFor(row)
-  local parts = {}
-  if row.commandFull and row.commandFull ~= "" then parts[#parts + 1] = row.commandFull end
-  if row.command and row.command ~= "" then parts[#parts + 1] = row.command end
-  if row.cwd and row.cwd ~= "" then parts[#parts + 1] = row.cwd end
-  return table.concat(parts, " "):lower()
-end
-
-local function classify(row)
-  local hay = haystackFor(row)
-  if hay == "" then return nil, nil end
-  for _, rule in ipairs(RULES) do
-    for _, needle in ipairs(rule[3]) do
-      -- Plain find, the fourth argument, so the needle is text and never a pattern.
-      if hay:find(needle, 1, true) then return rule[1], rule[2] end
-    end
-  end
-  return nil, nil
-end
+-- The glyphs, their tints for each half, the emoji fallbacks, the runtime map and the framework
+-- rules are the model's, model.lua, which Olm.app reads the same way. This file keeps the drawing.
+local model = loadfile((debug.getinfo(1, "S").source:sub(2):match("(.*/)")) .. "model.lua")()
 
 --------------------------------------------------------------------------------
 -- Rendering
@@ -318,13 +124,13 @@ end
 local function imageFor(key)
   key = key or "fallback"
   if not FONT then
-    return render(EMOJI[key] or EMOJI.fallback, nil, nil)
+    return render(model.EMOJI[key] or model.EMOJI.fallback, nil, nil)
   end
-  local entry = NERD[key] or NERD.fallback
+  local entry = model.GLYPHS[key] or model.GLYPHS.fallback
   local font = entry[3]
   if font == "system" then font = nil else font = FONT end
   local tint = entry[2]
-  if not appearanceIsDark() then tint = LIGHT[key] or tint end
+  if not appearanceIsDark() then tint = model.LIGHT[key] or tint end
   return render(entry[1], tint, font)
 end
 
@@ -341,17 +147,14 @@ end
 --- and the whale is the one thing that says at a glance which rows are containers.
 --- Compose is the exception, because that is still a container fact.
 function M.badge(row)
-  local runtime = (row.runtime or ""):lower()
-  local runtimeKey = RUNTIME[runtime]
+  local key, label = model.iconFor(row)
+  return imageFor(key), label
+end
 
-  if runtimeKey == "docker" then
-    local hay = haystackFor(row)
-    if hay:find("compose", 1, true) then return imageFor("compose"), nil end
-    return imageFor("docker"), nil
-  end
-
-  local label, iconKey = classify(row)
-  return imageFor(iconKey or runtimeKey), label
+--- icons.imageFor(key) -> hs.image
+--- The picture for one of the model's icon keys, as model.listRows names it.
+function M.imageFor(key)
+  return imageFor(key)
 end
 
 --- icons.refresh()

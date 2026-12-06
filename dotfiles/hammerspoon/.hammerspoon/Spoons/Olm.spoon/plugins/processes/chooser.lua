@@ -41,6 +41,7 @@ local util = loadfile(chooserPath .. "util.lua")()
 local metrics = loadfile(chooserPath .. "metrics.lua")()
 local preview = loadfile(chooserPath .. "preview.lua")()
 local icons = loadfile(chooserPath .. "icons.lua")()
+local model = util.model
 
 local cfg = {}         -- injected, api from the spoon root, view deps from the main root
 local rows = {}        -- rows from the most recent scan, read by the supplier
@@ -122,97 +123,10 @@ local ENTER_TIMEOUT = 5
 -- Row text
 --------------------------------------------------------------------------------
 
--- Ports sit in the TITLE rather than the subtitle, next to the name, because the
--- port is half the identity of a development server and the thing you scan the list
--- for. The native chooser has no second column to right align them into, so they
--- trail the name instead of sitting at the edge.
-local function titleFor(row)
-  local ports = row.ports or {}
-  if #ports == 0 then return row.title end
-  local parts = {}
-  for _, p in ipairs(ports) do parts[#parts + 1] = ":" .. p end
-  return row.title .. "   " .. table.concat(parts, " ")
-end
-
--- The half of the subtitle that does not move.
---
--- The resident memory the scan reported used to sit here and no longer does. The live
--- figure below supersedes it and says more, since it covers the whole process group
--- rather than the one listener, so keeping both would have been the same fact twice
--- and a longer line. Everything else stays as it was, because the line already earns
--- its width, and the room for the live figures came out of that removal rather than
--- out of the end of the line.
---
--- The leading word is the framework when one was recognised and the runtime otherwise,
--- and it replaces rather than joins. Three rows reading node tell you nothing, and next
--- next node would be the same fact twice on a line that is already full. The runtime it
--- displaced is not lost, it is one of the row's keywords below, so a query of node still
--- finds every one of them.
-local function staticSubtitle(row, label)
-  local bits = {}
-  bits[#bits + 1] = label or row.runtime
-  if row.pid then bits[#bits + 1] = "pid " .. row.pid end
-  if row.status and row.status ~= "" then bits[#bits + 1] = row.status:lower() end
-  if row.command and row.command ~= "" and row.command ~= row.title then
-    bits[#bits + 1] = row.command
-  end
-  return table.concat(bits, " · ")
-end
-
--- One decimal below ten and none above it. A busy tree swings between 40 and 90 and
--- the tenth is noise there, while the difference between an idle server at 0.2 and one
--- quietly polling at 4 is the whole question at the bottom of the range. Anything under
--- a twentieth of a percent reads as a flat zero rather than a distracting 0.0.
-local function formatCpu(pct)
-  if pct < 0.05 then return "0%" end
-  if pct < 10 then return string.format("%.1f%%", pct) end
-  return string.format("%.0f%%", pct)
-end
-
--- The half that moves, and it leads the line on purpose. These are the two numbers you
--- came to compare across rows, and a figure that changes under the eye has to sit in
--- one fixed place or reading down the column becomes a hunt. Memory falls back to the
--- listener's own reading from the scan until the first sample lands, so the line is
--- never briefly missing a number it is about to have.
-local function liveSubtitle(row)
-  local reading = metrics.reading(row.key)
-  local bits = {}
-  if reading and reading.cpu then bits[#bits + 1] = formatCpu(reading.cpu) end
-  local kb = (reading and reading.rss) or row.rss
-  if kb then bits[#bits + 1] = util.humanBytes(kb) end
-  return table.concat(bits, " · ")
-end
-
-local function subtitleFor(row, static)
-  local live = liveSubtitle(row)
-  if live == "" then return util.elide(static, 150) end
-  if static == "" then return util.elide(live, 150) end
-  return util.elide(live .. " · " .. static, 150)
-end
-
--- What a row answers to beyond its title, as keywords, each matched by the shared search at the
--- start of one of its words and below any match in the title. The title already carries the
--- ports after a colon, which starts a word, so a half remembered 3000 or :3000 finds its
--- listener there and no further name is needed. The framework label and the runtime it
--- displaced, the command, the working directory's own folder, so a project name that never
--- reaches the label still hits, and a container's name.
---
--- Never a live figure. A query of 3 is asking about port 3000, never about a row that happens to
--- be at three percent this second, and a moving number would mean the set of matching rows
--- changed on its own every tick with nobody having typed anything. That is also why filterText
--- is the title, since the shown subtitle leads with those figures.
-local function keywordsFor(row, label)
-  local out = {}
-  local function add(v)
-    if type(v) == "string" and v ~= "" then out[#out + 1] = v end
-  end
-  add(label)
-  if row.runtime ~= label then add(row.runtime) end
-  if row.command ~= row.title then add(row.command) end
-  add(util.basename(row.cwd))
-  add(row.containerName)
-  return out
-end
+-- The title, the subtitles and the keywords are the model's, `titleFor`, `subtitleFor` and
+-- `keywordsFor` in model.lua. The ports sit in the title, the live figures lead the subtitle and are
+-- never searched, and the label a framework gives is the first keyword, AGENTS.md has why.
+local formatCpu = model.formatCpu
 
 --------------------------------------------------------------------------------
 -- Row suppliers
@@ -224,8 +138,7 @@ end
 -- what an empty field shows and never what a typed query prefers.
 local function setRows(result)
   rows = result or {}
-  scanPlace = {}
-  for i, row in ipairs(rows) do scanPlace[row] = i end
+  scanPlace = model.places(rows)
 end
 
 -- Every row, for the shared search to filter and rank, in the order in hand, which an empty
@@ -236,33 +149,14 @@ end
 -- folder, while two rows matching alike keep the group order. A tier would have put the group
 -- ahead of the match, which is the opposite of what was decided.
 local function listRows()
-  if #rows == 0 then
-    return { { title = "Nothing running", enabled = false, pinned = true,
-               subTitle = "No development servers or containers found",
-               icon = "empty" } }
-  end
   local out = {}
-  local count = #rows
-  for _, row in ipairs(rows) do
-    local title = titleFor(row)
-    -- Classified once and read twice. The picture and the word come from the same
-    -- decision, so asking for them separately would run the rules over every row on
-    -- every keystroke a second time for no new answer.
-    local image, label = icons.badge(row)
-    local static = staticSubtitle(row, label)
-    local place = scanPlace[row]
-    out[#out + 1] = {
-      title = title,
-      subTitle = subtitleFor(row, static),
-      image = image,
-      filterText = title,
-      keywords = keywordsFor(row, label),
-      bonus = place and (count - place + 1) / count or nil,
-      -- Serializable only. hs.chooser drops a function off a row, which is why
-      -- every list tool here carries a descriptor and looks the real thing up on
-      -- select rather than closing over it.
-      item = { key = row.key },
-    }
+  for i, r in ipairs(model.listRows(rows, scanPlace, metrics.readings())) do
+    if r.inert then
+      out[i] = { title = r.title, subTitle = r.subtitle, icon = r.icon, enabled = false, pinned = true }
+    else
+      out[i] = { title = r.title, subTitle = r.subtitle, image = icons.imageFor(r.glyph),
+        filterText = r.filterText, keywords = r.keywords, bonus = r.bonus, item = { key = r.key } }
+    end
   end
   return out
 end
@@ -271,12 +165,11 @@ end
 -- both leave the thing running. Both are pinned, so whatever is typed into the field the
 -- search never drops either answer.
 local function confirmRows()
-  return {
-    { title = "Keep It Running", subTitle = "", icon = "keep",
-      item = { confirm = false }, pinned = true },
-    { title = "Stop Anyway", subTitle = pending.message or "",
-      icon = "stop", item = { confirm = true }, pinned = true },
-  }
+  local out = {}
+  for i, r in ipairs(model.confirmRows(pending.message)) do
+    out[i] = { title = r.title, subTitle = r.subtitle, icon = r.icon, item = { confirm = r.confirm }, pinned = true }
+  end
+  return out
 end
 
 local function supplier()
@@ -294,13 +187,7 @@ end
 -- stats is a second shellout costing more than the whole scan, for rows that are
 -- already named and already the thing you would stop, so it is deliberately not done.
 local function metricTargets()
-  local targets = {}
-  for _, row in ipairs(rows) do
-    if row.key and row.pid then
-      targets[#targets + 1] = { key = row.key, pid = row.pid, pgid = row.pgid }
-    end
-  end
-  return targets
+  return model.targets(rows)
 end
 
 -- Redraw in place. The visible ORDER is untouched, only the text of each row changes,
@@ -677,22 +564,9 @@ end
 --- there is no row to stay on, and the point of asking was to see what is at the top.
 function M.sortByLoad()
   if not showing or pending or #rows == 0 then return end
-  local score, order = {}, {}
-  for i, row in ipairs(rows) do
-    local reading = metrics.reading(row.key)
-    -- Keyed by the row itself rather than by its key, so a row that somehow carries
-    -- none still sorts rather than throwing. Below zero for a row with no reading at
-    -- all, so containers and anything sampled too recently sink beneath a genuine
-    -- idle zero instead of mixing into the quiet end of the list.
-    score[row] = reading and reading.score or -1
-    order[row] = i
-  end
-  -- table.sort is not stable, so the incoming position breaks every tie and the rows
-  -- that share a score keep the order they already had rather than being shuffled.
-  table.sort(rows, function(a, b)
-    if score[a] ~= score[b] then return score[a] > score[b] end
-    return order[a] < order[b]
-  end)
+  -- The model's order, highest score first, a row with no reading below a genuine idle zero, ties
+  -- keeping the place they had.
+  rows = model.byLoad(rows, metrics.readings())
   -- resetRow true, the trickle migration's own addition to the published redraw word,
   -- since every row has moved and the point of asking was to see what is at the top.
   if cfg.redrawPresented then cfg.redrawPresented("processes", true) end

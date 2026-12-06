@@ -244,8 +244,8 @@ end
 -- Processes
 --------------------------------------------------------------------------------
 
--- The chooser loads util, metrics, preview and icons beside it. It is loaded into an environment
--- of its own where those loads answer stand ins, except util, which is pure and loaded for real,
+-- The chooser loads util, metrics, preview and icons beside it, and util the model. It is loaded into an environment
+-- of its own where those loads answer stand ins, except util and the model, loaded for real,
 -- so no canvas is drawn, no sampler runs and the live hs is never touched.
 do
   local manifest = load("plugins/processes/manifest.lua")
@@ -255,10 +255,14 @@ do
   local noop = function() end
   local heat = {}
   local stubs = {
-    ["icons.lua"] = { badge = function() return nil, nil end, emoji = function() return nil end, refresh = noop },
+    ["icons.lua"] = { badge = function() return nil, nil end, imageFor = function() return nil end,
+      emoji = function() return nil end, refresh = noop },
     -- Every row reads thirty three percent, so a query of 33 would match a live figure if one
     -- were searched. score is what a heat sort orders by.
     ["metrics.lua"] = { reading = function(key) return { cpu = 33, rss = 2048, score = heat[key] } end,
+      readings = function()
+        return setmetatable({}, { __index = function(_, key) return { cpu = 33, rss = 2048, score = heat[key] } end })
+      end,
       configure = noop, start = noop, stop = noop },
     ["preview.lua"] = { show = noop, hide = noop, dock = noop, destroy = noop, refresh = noop,
       configure = noop, isEnabled = function() return false end },

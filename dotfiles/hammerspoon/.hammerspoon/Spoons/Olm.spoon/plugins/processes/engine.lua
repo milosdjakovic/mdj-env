@@ -122,32 +122,14 @@ end
 -- a cwd falls back to its runtime and pid, which is still better than nothing and
 -- makes the gap visible rather than silent.
 function obj:_label(row)
-  if row.title and row.title ~= "" then return row.title end
-  local base = util.basename(row.cwd)
-  if base then
-    if self._genericDirs[base:lower()] then
-      local parent = util.basename(util.dirname(row.cwd))
-      if parent then return parent .. " / " .. base end
-    end
-    return base
-  end
-  if row.runtime and row.pid then return row.runtime .. " " .. row.pid end
-  return row.runtime or ("pid " .. tostring(row.pid))
+  return util.model.label(row, self._genericDirs)
 end
 
 -- The claim tokens a row carries, one list per namespace. Ports are the resource a
 -- row occupies. Pids are the processes it stands for, and a row that stands for a
 -- whole tree carries every member of it, not just its own pid, because a source
 -- that reported the tree has already accounted for each process in it.
-local function tokensOf(row)
-  local ports, pids = {}, {}
-  for _, port in ipairs(row.ports or {}) do ports[#ports + 1] = port end
-  if row.pid then pids[#pids + 1] = row.pid end
-  for _, member in ipairs(row.tree or {}) do
-    if member.pid then pids[#pids + 1] = member.pid end
-  end
-  return ports, pids
-end
+-- The rule is the model's, `tokensOf` and `merge` in model.lua.
 
 -- Drop any row an earlier source has already accounted for, then label and order
 -- what survives.
@@ -188,40 +170,7 @@ end
 -- nothing. That is also why each test starts from the token count rather than from
 -- true.
 function obj:_merge(perSource)
-  local claimedPorts, claimedPids, kept = {}, {}, {}
-  for _, rows in ipairs(perSource) do
-    for _, row in ipairs(rows) do
-      local ports, pids = tokensOf(row)
-      local suppressed
-      if #ports > 0 then
-        suppressed = true
-        for _, port in ipairs(ports) do
-          if not claimedPorts[port] then suppressed = false end
-        end
-      else
-        suppressed = false
-        for _, pid in ipairs(pids) do
-          if claimedPids[pid] then suppressed = true end
-        end
-      end
-      if not suppressed then
-        for _, port in ipairs(ports) do claimedPorts[port] = true end
-        for _, pid in ipairs(pids) do claimedPids[pid] = true end
-        row.title = self:_label(row)
-        kept[#kept + 1] = row
-      end
-    end
-  end
-  -- Tier order first, so the things holding a port sit above the containers and
-  -- both sit above whatever holds neither. Then newest first inside a tier, with
-  -- the title breaking the remaining ties so the order is stable between scans
-  -- rather than dependent on whatever order the shellouts happened to return in.
-  table.sort(kept, function(a, b)
-    if (a.tier or 0) ~= (b.tier or 0) then return (a.tier or 0) < (b.tier or 0) end
-    if (a.startedAt or 0) ~= (b.startedAt or 0) then return (a.startedAt or 0) > (b.startedAt or 0) end
-    return tostring(a.title) < tostring(b.title)
-  end)
-  return kept
+  return util.model.merge(perSource, self._genericDirs or {})
 end
 
 --- Processes:scan(cb)

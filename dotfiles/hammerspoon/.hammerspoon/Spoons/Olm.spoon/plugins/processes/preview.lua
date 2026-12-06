@@ -57,67 +57,11 @@ local model = nil -- the cached static half of the row on screen, see buildModel
 -- One field of the sampler's trail for a row, oldest first. The sampler only remembers
 -- a reading once it carries a CPU figure, so the two trails always have the same length
 -- and neither can contain a hole.
-local function trail(key, field)
-  local history = cfg.metrics and cfg.metrics.history(key)
-  if not history then return {} end
-  local out = {}
-  for i, reading in ipairs(history) do out[i] = reading[field] or 0 end
-  return out
-end
-
-local function extremes(values)
-  if #values == 0 then return 0, 0 end
-  local lo, hi = values[1], values[1]
-  for _, v in ipairs(values) do
-    if v < lo then lo = v end
-    if v > hi then hi = v end
-  end
-  return lo, hi
-end
-
--- What the live block shows for a row right now, the two headings' facts and the two trails
--- with the range each strip stands for, rebuilt on every paint. The block is built from this
--- by pane-nodes.lua, and a row that cannot be sampled never reaches here.
---
--- A container is never sampled. Asking the docker daemon for stats costs more than the whole
--- scan, so those rows carry no live figures by design, and a strip drawn for them would be a
--- permanently empty one.
---
--- The two strips are scaled differently on purpose. CPU is an absolute question, is
--- this thing busy, so it runs from zero to the window's peak with a floor under it.
--- Memory is a relative one, is this thing growing, so it runs across the window's own
--- range, where a leak climbs and a steady server sits flat down the middle. The figures
--- beside each heading carry the absolute anchor either way.
+-- The two live blocks' figures and scales are the model's, `liveSpec` in model.lua, over the
+-- sampler's latest reading and its history for the row.
 local function liveSpec(row)
-  local reading = cfg.metrics and cfg.metrics.reading(row.key)
-  local cpuTrail = trail(row.key, "cpu")
-  local memTrail = trail(row.key, "rss")
-  -- A plain percentage if nothing was injected, so a missed wiring costs the rounding
-  -- rather than throwing inside the highlight poll on every fire.
-  local formatCpu = cfg.formatCpu or function(pct) return string.format("%.1f%%", pct) end
-
-  -- The peak is printed only when it is above the figure beside it. A peak that IS the
-  -- current reading is the same number written twice, which costs the line's width and
-  -- tells you nothing, and it is exactly the case a quiet steady process is always in.
-  local facts = {}
-  local cpu = reading and reading.cpu
-  if cpu then facts[#facts + 1] = formatCpu(cpu) end
-  local _, cpuPeak = extremes(cpuTrail)
-  if cpuPeak > (cpu or 0) then facts[#facts + 1] = "peak " .. formatCpu(cpuPeak) end
-  local cpuStrip = { facts = table.concat(facts, "   "), values = cpuTrail,
-                     lo = 0, hi = math.max(cpuPeak, nodes.CPU_FLOOR) }
-
-  facts = {}
-  -- The scan's own reading stands in until the first sample lands, the same fallback
-  -- the row subtitle takes, so the pane is never briefly missing a figure it is about
-  -- to have.
-  local rss = (reading and reading.rss) or row.rss
-  if rss then facts[#facts + 1] = util.humanBytes(rss) end
-  local memLo, memHi = extremes(memTrail)
-  if memHi > (rss or 0) then facts[#facts + 1] = "peak " .. util.humanBytes(memHi) end
-  local memStrip = { facts = table.concat(facts, "   "), values = memTrail, lo = memLo, hi = memHi }
-
-  return { cpu = cpuStrip, mem = memStrip }
+  local m = cfg.metrics
+  return util.model.liveSpec(row, m and m.reading(row.key), m and m.history(row.key))
 end
 
 --------------------------------------------------------------------------------
