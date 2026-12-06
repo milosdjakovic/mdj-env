@@ -3297,9 +3297,12 @@ final class FakeRadio: WFRadio, @unchecked Sendable {
   private var _details = WFDetails(power: true, transmitRate: 400, rssi: -52)
   private var _current: String? = "Harbor Lane"
   private var _found: [WFScanned] = []
+  private var _cached: [WFScanned] = []
   private var _calls: [String] = []
-  func set(device: String?? = nil, details: WFDetails? = nil, current: String?? = nil, found: [WFScanned]? = nil) {
+  func set(device: String?? = nil, details: WFDetails? = nil, current: String?? = nil, found: [WFScanned]? = nil,
+           cached: [WFScanned]? = nil) {
     lock.lock(); defer { lock.unlock() }
+    if let cached { _cached = cached }
     if let device { _device = device }
     if let details { _details = details }
     if let current { _current = current }
@@ -3310,6 +3313,7 @@ final class FakeRadio: WFRadio, @unchecked Sendable {
   func details() -> WFDetails { lock.lock(); defer { lock.unlock() }; return _details }
   func current() -> String? { lock.lock(); defer { lock.unlock() }; return _current }
   func scan() -> [WFScanned] { lock.lock(); defer { lock.unlock() }; _calls.append("scan"); return _found }
+  func cached() -> [WFScanned] { lock.lock(); defer { lock.unlock() }; _calls.append("cached"); return _cached }
   func setPower(_ on: Bool) { lock.lock(); defer { lock.unlock() }; _calls.append("power \(on)") }
   func disassociate() { lock.lock(); defer { lock.unlock() }; _calls.append("disassociate") }
 }
@@ -3417,6 +3421,29 @@ func runWifiList() async {
     && landed[3].subtitle == "Enterprise, join it in System Settings, good signal")
   check("the saved networks were read from the interface first", runs().first == "-listpreferredwirelessnetworks en0", "\(runs())")
   check("the scan ran once", radio.calls.filter { $0 == "scan" }.count == 1)
+  check("the saved networks were read once on the first open", runs().filter { $0.hasPrefix("-listpreferred") }.count == 1, "\(runs())")
+
+  // A cold open lists what macOS last saw at once, saved starred, while the scan is still to land.
+  let coldFound = radio.calls.count
+  radio.set(found: [], cached: [
+    WFScanned(ssid: "Guest Hall", rssi: -70, security: ["Personal"]),
+    WFScanned(ssid: "Quiet Room", rssi: -60, security: ["Personal"]),
+    WFScanned(ssid: "  ", rssi: -50, security: ["None"]),
+  ])
+  let cold = list()
+  _ = await cold.open(query: "")
+  let coldRows = await rows(cold)
+  check("a cold open lists the cache at once, saved first, the nameless left out",
+    titles(coldRows) == ["Harbor Lane", "Guest Hall", "Quiet Room"] && coldRows[1].subtitle == "Saved, good signal",
+    "\(titles(coldRows))")
+  check("the cache was read once", radio.calls.dropFirst(coldFound).filter { $0 == "cached" }.count == 1)
+  await cold.settle()
+  radio.set(cached: [WFScanned(ssid: "Cedar 5G", rssi: -55, security: ["Personal"])])
+  _ = await cold.open(query: "")
+  let warmRows = await rows(cold)
+  check("an open that has seen networks does not read the cache again",
+    radio.calls.dropFirst(coldFound).filter { $0 == "cached" }.count == 1 && !titles(warmRows).contains("Cedar 5G"))
+  radio.set(cached: [])
 
   // A nameless scan after it keeps the named list.
   radio.set(found: [WFScanned(ssid: " ", rssi: -60)])

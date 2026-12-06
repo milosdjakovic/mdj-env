@@ -18,6 +18,8 @@ public protocol WFRadio: Sendable {
   func current() -> String?
   /// Every network in range, once per access point. It blocks, so it is called off the main thread.
   func scan() -> [WFScanned]
+  /// What macOS's own last scan found, at once and without scanning, names withheld as a scan's are.
+  func cached() -> [WFScanned]
   func setPower(_ on: Bool)
   func disassociate()
 }
@@ -41,6 +43,10 @@ public struct WFCoreWLAN: WFRadio {
   public func scan() -> [WFScanned] {
     guard let i = iface(), let found = try? i.scanForNetworks(withName: nil) else { return [] }
     return found.map { WFScanned(ssid: $0.ssid, rssi: $0.rssiValue, security: Self.modes($0)) }
+  }
+
+  public func cached() -> [WFScanned] {
+    (iface()?.cachedScanResults() ?? []).map { WFScanned(ssid: $0.ssid, rssi: $0.rssiValue, security: Self.modes($0)) }
   }
 
   /// The words hs.wifi gives a network's security, which the model reads for None and Enterprise.

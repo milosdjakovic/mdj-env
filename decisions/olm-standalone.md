@@ -2981,3 +2981,13 @@ trial showed the names and a working Disconnect. The rejoin is not settled.
   kill race.
 - **Rejected for the trial:** a second network to join. None other was saved in range, and an
   unknown one would need a password Claude does not have.
+
+**2026-12-06 17:12, Wi-Fi's first open lists macOS's last scan.** Milos found the app's list slow on its first
+open. A cold scan measured 3.4 s, so the app now fills that open from CoreWLAN's
+`cachedScanResults()` and reads the saved networks before answering. Hammerspoon has no such API
+and needs none, since it keeps its sightings across days. That is a gain in the app, not a loss in
+the Lua.
+- **Finding, a trial's own fault again:** `ipconfig getsummary` answers the joined network as the
+  literal `<redacted>` to a process without Location Services, and `networksetup
+  -getairportnetwork` says not associated. So a trial reads association from the link rate,
+  which needs no grant, and never from a name.

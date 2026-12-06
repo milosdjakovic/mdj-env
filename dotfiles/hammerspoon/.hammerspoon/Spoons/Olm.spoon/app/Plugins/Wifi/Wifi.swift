@@ -6,6 +6,11 @@
 //   row standing while a scan is in flight with nothing else listed, and again through rowsLanded
 //   once it landed. One scan runs at a time, given up after twenty seconds, its saved networks read
 //   from networksetup first, and a nameless scan never replaces a named list.
+// - An open with nothing seen yet, the first after the app starts, lists what macOS's own last scan
+//   found at once, since a cold scan takes seconds, measured 3.4 on 2026-12-06, where Hammerspoon,
+//   running for days, always has its sightings. The saved networks are read before that first
+//   answer, about 45 ms, so a saved network is starred from the start rather than moving to the top
+//   when the scan lands.
 // - Choosing the first row turns Wi-Fi on or disconnects. A saved or open network joins through
 //   networksetup with no password, a secured one asks for its password in a system dialog first, and
 //   a saved one whose join failed asks once. A failed join is said on the toast.
@@ -36,6 +41,7 @@ public actor Wifi: ListSource {
   private var sightings: [String: WFNetwork] = [:]
   private var saved: Set<String> = []
   private var scannedOnce = false
+  private var savedRead = false
   private var scannedAt: Double = 0
   private var withheld = false
   private var joining: String?
@@ -68,8 +74,25 @@ public actor Wifi: ListSource {
     return Array(sightings.values)
   }
 
+  /// The saved networks, from networksetup.
+  func readSaved(_ device: String) async {
+    guard let run = await WFTool.run(networksetup, ["-listpreferredwirelessnetworks", device], limit: WFModel.scanTimeout)
+    else { return }
+    saved = WFModel.savedNames(run.out)
+    savedRead = true
+  }
+
+  /// Lists what macOS last saw while nothing but the joined network has been seen, the nameless left
+  /// out and saying nothing about the grant, the scan in flight replacing it as it lands.
+  func seedFromCache() {
+    guard radio.device() != nil, radio.details().power else { return }
+    let current = WFModel.readable(radio.current())
+    guard nearby().allSatisfy({ $0.name == current }) else { return }
+    for n in WFModel.reduce(radio.cached()) { sight(n) }
+  }
+
   /// Starts a scan unless one is in flight. Its answer lands once, given up on after the time limit.
-  func startScan() {
+  func startScan(readSaved: Bool = true) {
     guard scan == nil else { return }
     guard let device = radio.device(), radio.details().power else {
       scannedOnce = true
@@ -77,7 +100,7 @@ public actor Wifi: ListSource {
     }
     let radio = radio, tool = networksetup
     scan = Task {
-      let names = await WFTool.run(tool, ["-listpreferredwirelessnetworks", device], limit: WFModel.scanTimeout)
+      let names = readSaved ? await WFTool.run(tool, ["-listpreferredwirelessnetworks", device], limit: WFModel.scanTimeout) : nil
       let found: [WFScanned]? = await withTaskGroup(of: [WFScanned]?.self) { group in
         group.addTask { await Task.detached(priority: .userInitiated) { radio.scan() }.value }
         group.addTask {
@@ -135,7 +158,13 @@ public actor Wifi: ListSource {
   // MARK: ListSource
 
   public func open(query: String) async -> Level {
-    startScan()
+    var fresh = false
+    if !savedRead, scan == nil, let device = radio.device(), radio.details().power {
+      await readSaved(device)
+      fresh = savedRead
+    }
+    seedFromCache()
+    startScan(readSaved: !fresh)
     return Level(placeholder: "Search Wi-Fi networks")
   }
 

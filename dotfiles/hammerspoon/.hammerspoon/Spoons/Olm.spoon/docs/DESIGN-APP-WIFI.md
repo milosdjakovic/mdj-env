@@ -163,3 +163,16 @@ as location, since public databases place networks on a map.
     which was left for Milos.
 - Still to try: a join the app alone makes, a secured network's password dialog, and `wi ` in the
   launcher.
+
+**The first open after the app starts, 2026-12-06.**
+- Milos found the first open slow. Measured in the app, a cold scan took 3.4 s and the next one 35 ms,
+  and the list showed Looking for networks the whole time, since it had seen nothing yet.
+  Hammerspoon never shows this because it has been running for days and keeps its sightings.
+- `WFRadio.cached()` reads CoreWLAN's `cachedScanResults()`, macOS's own last scan, 13 ms and named
+  under the grant. An open that has seen nothing but the joined network lists it at once, the
+  nameless left out and saying nothing about the grant, and the scan in flight lands over it.
+- The saved networks are read before the first open's first answer, about 45 ms, so a saved
+  network is starred from the start rather than moving to the top when the scan lands. Later
+  opens read them inside the scan as before.
+- Four more checks in `runWifiList`. Seen live: the whole list at 0.5 s after a restart, and the
+  password dialog for a secured network that is not saved, in front, cancelled without a join.
