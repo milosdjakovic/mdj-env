@@ -216,9 +216,11 @@ defect, not a choice.
    by Milos on 2026-12-07, replacing the Back button that named its page. The capsule is
    `Space.barHeight` tall on the window's buttons' centre line. An arrow under the pointer stands on
    a circle, deeper while pressed, and the hairline between the arrows goes while either is lit.
-   Holding an arrow for `HistoryButtons.hold` opens a menu of the places that way, the nearest
-   first, as Safari's does, under the capsule with its left edge on Back's, through `MenuAnchor`.
-   Each row is a small sidebar row, its section's symbol in the accent and its name.
+   Holding an arrow for `HistoryButtons.hold`, a quarter second, opens `HistoryMenu`, the places
+   that way, the nearest first, a related gap under the capsule with its left edge on Back's. It is a
+   small sidebar on a glass card, each row its section's symbol in the accent, its name, and the
+   sidebar's highlight under the pointer. Choosing a row walks there, and Escape, a click outside or
+   any move closes it.
 26. **A page's title is in the top bar, `TopBar`,** after Back and Forward as System Settings has it,
    and its note at the bar's right. A page names both through `PageHeader`, read as a preference, and
    draws no picture and no large title. What stays on the page is the line under the title, in the

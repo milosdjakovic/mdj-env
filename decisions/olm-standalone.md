@@ -3163,3 +3163,5 @@ Rejected, on 2026-12-07:
 
 Rejected, on 2026-12-07: a SwiftUI `Menu` with a primary action for the held arrow. Its label on macOS is drawn as the system's menu button, which drops the circle highlight, so the arrow is a view taking a click and a held press, and the menu is AppKit's own `NSMenu`.
 
+**2026-12-07 17:31, Olm Settings: the held arrow's list drawn by Olm, a quarter second to open.** Milos found the menu under the capsule with no icons and almost no gap. The `NSMenu` items were given their section's symbol, and a test outside the app built the same image, but the menu drew none. The cause was not found. Milos asked for the list to be a small sidebar anyway, so it is `HistoryMenu` now: sidebar rows on a glass card, its own layer over the pane a related gap under the capsule, closed by Escape, a click outside or any move. The hold is 0.25 seconds, down from 0.4.
+

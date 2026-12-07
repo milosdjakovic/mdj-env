@@ -48,18 +48,18 @@ struct PageButton: View {
 /// on 2026-12-07. It replaced the Back button that named its page. It is on every page. An arrow
 /// with nowhere to go is greyed, one under the pointer stands on a circle, deeper while pressed, and
 /// the hairline between them goes while either is lit. A click walks one place, SettingsModel's
-/// history, and holding an arrow opens the menu of the places that way, as Safari's does. Command [
-/// and Command ] walk too.
+/// history, and holding an arrow opens the list of the places that way under the capsule,
+/// `HistoryMenu`. Command [ and Command ] walk too.
 struct HistoryButtons: View {
   @ObservedObject var model: SettingsModel
-  /// The pointer's state alone, so moving over the arrows redraws them and no page.
+  /// The pointer's state and the open list alone, so moving over the arrows redraws them and no page.
   @ObservedObject var lit: HistoryLit
 
   /// The circle under one arrow, and the room around it inside the capsule.
   static let circle: CGFloat = Space.rowHeight - Space.row
   static let inset: CGFloat = (Space.barHeight - circle) / 2
-  /// How long an arrow is held before its menu opens.
-  static let hold = 0.4
+  /// How long an arrow is held before its list opens.
+  static let hold = 0.25
 
   var body: some View {
     HStack(spacing: 0) {
@@ -67,18 +67,17 @@ struct HistoryButtons: View {
       Rectangle()
         .fill(Color.primary.opacity(0.15))
         .frame(width: 1, height: Space.barHeight / 2)
-        .opacity(lit.over == nil ? 1 : 0)
+        .opacity(lit.over == nil && lit.menu == nil ? 1 : 0)
       arrow(back: false)
     }
     .frame(height: Space.barHeight)
     .glassCapsule()
-    .background(MenuAnchor(lit: lit))
   }
 
   private func arrow(back: Bool) -> some View {
     let to = back ? model.backTitle : model.forwardTitle
     let enabled = to != nil
-    let over = enabled && lit.over == back
+    let over = enabled && (lit.over == back || lit.menu == back)
     let pressed = enabled && lit.pressed == back
     let name = back ? "Back" : "Forward"
     return Image(systemName: back ? "chevron.left" : "chevron.right")
@@ -91,10 +90,13 @@ struct HistoryButtons: View {
       .onHover { inside in
         if inside { lit.over = back } else if lit.over == back { lit.over = nil }
       }
-      .onTapGesture { if enabled { back ? model.goBack() : model.goForward() } }
+      .onTapGesture {
+        lit.close()
+        if enabled { back ? model.goBack() : model.goForward() }
+      }
       .onLongPressGesture(minimumDuration: Self.hold) {
         lit.pressed = nil
-        if enabled { showMenu(back: back) }
+        if enabled { lit.open(back) }
       } onPressingChanged: { pressing in
         lit.pressed = pressing ? back : nil
       }
@@ -104,82 +106,138 @@ struct HistoryButtons: View {
       .accessibilityAddTraits(.isButton)
       .accessibilityAction { back ? model.goBack() : model.goForward() }
   }
+}
 
-  /// The places one way, the nearest first, each a small sidebar row, its section's symbol in the
-  /// accent and its name, opened under the capsule with its left edge on Back's, asked by Milos on
-  /// 2026-12-07.
-  private func showMenu(back: Bool) {
-    let menu = NSMenu()
-    menu.autoenablesItems = false
+/// The places one way, the nearest first, a small sidebar under the capsule: each row its section's
+/// symbol in the accent and its name, lit under the pointer as a sidebar row is, on a glass card,
+/// asked by Milos on 2026-12-07. Choosing one walks there, and Escape, a click outside it or any
+/// move closes it.
+struct HistoryMenu: View {
+  @ObservedObject var model: SettingsModel
+  @ObservedObject var lit: HistoryLit
+  let back: Bool
+
+  private struct Entry: Identifiable {
+    let id: Int
+    let title: String
+    let symbol: String?
+    let go: () -> Void
+  }
+
+  private var entries: [Entry] {
+    var out: [Entry] = []
     if back, let leaving = model.leaving {
-      menu.addItem(ActionMenuItem(title: leaving.title, image: Self.symbol(model.current?.symbol)) { [model] in
-        model.goBack()
-      })
+      out.append(Entry(id: -1, title: leaving.title, symbol: model.current?.symbol) { [model] in model.goBack() })
     }
-    let places = back ? model.backward.reversed() : model.forward.reversed()
+    let places = back ? Array(model.backward.reversed()) : Array(model.forward.reversed())
     for (i, place) in places.enumerated() {
-      let symbol = model.sections.first { $0.id == place.section }?.symbol
-      menu.addItem(ActionMenuItem(title: model.title(place), image: Self.symbol(symbol)) { [model] in
+      out.append(Entry(id: i, title: model.title(place),
+        symbol: model.sections.first { $0.id == place.section }?.symbol) { [model] in
         back ? model.goBack(i + 1) : model.goForward(i + 1)
       })
     }
-    guard !menu.items.isEmpty else { return }
-    if let anchor = lit.anchor {
-      // The menu's top left at the capsule's bottom left, a related gap under it.
-      let y = anchor.isFlipped ? anchor.bounds.maxY + Space.related : anchor.bounds.minY - Space.related
-      menu.popUp(positioning: nil, at: NSPoint(x: anchor.bounds.minX, y: y), in: anchor)
-    } else if let window = NSApp.keyWindow, let view = window.contentView {
-      menu.popUp(positioning: nil, at: view.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil), in: view)
-    }
+    return out
   }
 
-  /// A section's symbol as the sidebar draws it, in the accent, at a menu row's size.
-  private static func symbol(_ name: String?) -> NSImage? {
-    guard let name, let image = NSImage(systemSymbolName: name, accessibilityDescription: nil) else { return nil }
-    // look-exempt, the sidebar's symbols are the system accent, .tint, which a menu takes as AppKit's.
-    let accent = NSImage.SymbolConfiguration(paletteColors: [NSColor.controlAccentColor])
-    return image.withSymbolConfiguration(NSImage.SymbolConfiguration(textStyle: .body).applying(accent))
+  /// A row's highlight corner, the sidebar's, and the card's, that less the padding around it.
+  static let rowCorner: CGFloat = 8
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Space.row) {
+      ForEach(entries) { entry in
+        Button {
+          lit.close()
+          entry.go()
+        } label: {
+          HStack(spacing: Space.pad) {
+            Image(systemName: entry.symbol ?? "circle")
+              .foregroundStyle(.tint)
+              .frame(width: 20)
+            Text(entry.title).lineLimit(1)
+            Spacer(minLength: 0)
+          }
+          .padding(.horizontal, Space.pad)
+          .frame(height: Space.rowHeight)
+          .contentShape(Rectangle())
+          .background(
+            RoundedRectangle(cornerRadius: Self.rowCorner, style: .continuous)
+              .fill(lit.menuOver == entry.id ? Color.primary.opacity(0.09) : .clear)
+          )
+        }
+        .buttonStyle(.plain)
+        .onHover { inside in
+          if inside { lit.menuOver = entry.id } else if lit.menuOver == entry.id { lit.menuOver = nil }
+        }
+      }
+    }
+    .padding(Space.related)
+    .fixedSize()
+    .frame(minWidth: SettingsSplit.sidebarWidth * 0.75, alignment: .leading)
+    .glassCard(cornerRadius: Self.rowCorner + Space.related)
   }
 }
 
-/// Which arrow the pointer is over and which is held, kept apart from SettingsModel so a hover
-/// redraws the capsule alone.
+/// The open list over the pane, its own layer so every row takes a click, its left edge on Back's
+/// and a related gap under the capsule, which stands on the window's buttons' centre line.
+struct HistoryMenuLayer: View {
+  @ObservedObject var model: SettingsModel
+  @ObservedObject var lit: HistoryLit
+
+  var body: some View {
+    if let back = lit.menu {
+      HistoryMenu(model: model, lit: lit, back: back)
+        .padding(.leading, Space.edge)
+        .padding(.top, model.buttonsMid + Space.barHeight / 2 + Space.related)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .ignoresSafeArea(.container, edges: .top)
+    }
+  }
+}
+
+/// A click anywhere over the pane outside the open list closes it.
+struct HistoryMenuCatcher: View {
+  @ObservedObject var lit: HistoryLit
+
+  var body: some View {
+    if lit.menu != nil {
+      Color.clear
+        .contentShape(Rectangle())
+        .onTapGesture { lit.close() }
+        .ignoresSafeArea()
+    }
+  }
+}
+
+/// Which arrow the pointer is over and which is held, and which list is open, kept apart from
+/// SettingsModel so a hover redraws the capsule alone.
+@MainActor
 final class HistoryLit: ObservableObject {
   /// true for Back, false for Forward, nil for neither.
   @Published var over: Bool?
   @Published var pressed: Bool?
-  /// The view behind the capsule, which a held arrow's menu opens under.
-  weak var anchor: NSView?
-}
+  /// The list open under the capsule, Back's or Forward's, and the row under the pointer.
+  @Published var menu: Bool?
+  @Published var menuOver: Int?
+  private var escape: Any?
 
-/// An AppKit view behind the capsule, as large as it, handing itself to HistoryLit so a menu opens
-/// at the capsule's own edge.
-struct MenuAnchor: NSViewRepresentable {
-  let lit: HistoryLit
-
-  func makeNSView(context: Context) -> NSView {
-    let view = NSView()
-    lit.anchor = view
-    return view
+  func open(_ back: Bool) {
+    menu = back
+    menuOver = nil
+    if escape == nil {
+      escape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        guard event.keyCode == 53, let self, self.menu != nil else { return event }
+        self.close()
+        return nil
+      }
+    }
   }
 
-  func updateNSView(_ view: NSView, context: Context) { lit.anchor = view }
-}
-
-/// A menu item that runs a closure, for a menu built in code.
-final class ActionMenuItem: NSMenuItem {
-  private let run: () -> Void
-
-  init(title: String, image: NSImage?, run: @escaping () -> Void) {
-    self.run = run
-    super.init(title: title, action: #selector(fire), keyEquivalent: "")
-    self.target = self
-    self.image = image
+  func close() {
+    if menu != nil { menu = nil }
+    menuOver = nil
+    if let escape { NSEvent.removeMonitor(escape) }
+    escape = nil
   }
-
-  required init(coder: NSCoder) { fatalError("not built from a nib") }
-
-  @objc private func fire() { run() }
 }
 
 /// The window's top bar over the pane, on the window's buttons' centre line: Back and Forward, the

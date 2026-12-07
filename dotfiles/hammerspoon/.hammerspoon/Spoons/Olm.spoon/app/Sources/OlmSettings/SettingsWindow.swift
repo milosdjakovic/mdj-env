@@ -207,6 +207,7 @@ final class SettingsModel: ObservableObject {
     DispatchQueue.main.async { [weak self] in
       guard let self else { return }
       noting = false
+      historyLit.close()
       let now = place
       defer { settled = now }
       guard let was = settled, was != now, !travelling else { return }
@@ -776,7 +777,11 @@ struct SettingsDetail: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .overlayPreferenceValue(PageTitleKey.self, alignment: .top) { page in
-      TopBar(model: model, page: page)
+      ZStack(alignment: .top) {
+        HistoryMenuCatcher(lit: model.historyLit)
+        TopBar(model: model, page: page)
+        HistoryMenuLayer(model: model, lit: model.historyLit)
+      }
     }
   }
 }
