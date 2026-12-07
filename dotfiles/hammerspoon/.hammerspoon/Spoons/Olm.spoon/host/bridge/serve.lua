@@ -71,6 +71,8 @@ local SF, GLYPH = "sf", "emoji"
 --- opts.report      function(model), a titled list of rows on Olm's report toast, a list of the
 ---                  app's own reporting, Workspaces' apply, step 6.4b, optional, report refused
 ---                  without it
+--- opts.color       function(hex), a colour Olm.app's Color Picker picked, on Olm's colour toast,
+---                  step 7.12, optional, color refused without it
 --- opts.facade      host/bridge/facade.lua's, the stage words a hosted list's code calls during a
 ---                  request recorded as effects, optional
 function M.new(opts)
@@ -860,6 +862,17 @@ function M.new(opts)
     if type(params.text) ~= "string" then rpc.fail(rpc.PARAMS, "notify needs text") end
     if type(opts.notify) ~= "function" then rpc.fail(rpc.PARAMS, "no message surface") end
     opts.notify(params.text)
+    return {}
+  end }
+
+  -- A colour the app's Color Picker picked, #RRGGBB, drawn on the colour toast a pick uses, step
+  -- 7.12, docs/DESIGN-APP-EYEDROPPER.md.
+  methods.color = { run = function(params)
+    if type(params.hex) ~= "string" or not params.hex:match("^#%x%x%x%x%x%x$") then
+      rpc.fail(rpc.PARAMS, "color needs a hex as #RRGGBB")
+    end
+    if type(opts.color) ~= "function" then rpc.fail(rpc.PARAMS, "no colour surface") end
+    opts.color(params.hex)
     return {}
   end }
 

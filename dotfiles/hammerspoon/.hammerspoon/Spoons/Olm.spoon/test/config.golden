@@ -101,6 +101,7 @@ start.plugins.bridge.data.serves[17] = "processes"
 start.plugins.bridge.data.serves[18] = "obsidian"
 start.plugins.bridge.data.serves[19] = "browserTabs"
 start.plugins.bridge.data.serves[20] = "capture"
+start.plugins.bridge.data.serves[21] = "colorPicker"
 start.plugins.bridge.data.shadows[1] = "fileSearch"
 start.plugins.bridge.data.shadows[2] = "launcher"
 start.plugins.bridge.data.shares.filesearch.limits.debounceMs = 70

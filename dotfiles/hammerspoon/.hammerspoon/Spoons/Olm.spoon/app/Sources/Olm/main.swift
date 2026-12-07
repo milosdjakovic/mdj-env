@@ -46,6 +46,7 @@ import ProcessesPlugin
 import ObsidianPlugin
 import BrowserTabsPlugin
 import CapturePlugin
+import ColorPickerPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -127,6 +128,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       else { try? data.write(to: file) }
     },
     say: { [bridge] text in Task { _ = try? await bridge.request("notify", .object(["text": .string(text)])) } })
+  /// Color Picker, step 7.12, docs/DESIGN-APP-EYEDROPPER.md, macOS's sampler shown by the app while
+  /// it serves colorPicker, the colour copied and shown on Hammerspoon's colour toast.
+  private lazy var colorPicker = ColorPicker(
+    log: { line in
+      NSLog("Olm colorpicker: %@", line)
+      let file = olm.appendingPathComponent("log/colorpicker.log")
+      let data = Data((ISO8601DateFormatter().string(from: Date()) + " " + line + "\n").utf8)
+      if let h = try? FileHandle(forWritingTo: file) { h.seekToEndOfFile(); h.write(data); try? h.close() }
+      else { try? data.write(to: file) }
+    },
+    show: { [bridge] hex in Task { _ = try? await bridge.request("color", .object(["hex": .string(hex)])) } })
   /// The attached displays read by the app beside displayplacer's list, step 7.1b,
   /// docs/DESIGN-APP-DISPLAY-PROFILES.md, logged and never applied.
   private let displayShadow = DPShadow(log: olm.appendingPathComponent("log"))
@@ -1027,6 +1039,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The check, the whole screen read and only logged, for reading why OCR found nothing.
         else if act == "check" { capture.check() }
         else { NSLog("Olm capture: no action %@", act) }
+      } else if url.host == ColorPicker.id {
+        // Color Picker's open key and launcher row, step 7.12, sent by Hammerspoon while the app
+        // serves colorPicker, host/bridge's serves.
+        colorPicker.pick()
       } else if url.host == InputSources.id, item("do") == "previous" {
         // Previous Input Source, step 6.8c, its launcher row run here.
         let sources = inputSources

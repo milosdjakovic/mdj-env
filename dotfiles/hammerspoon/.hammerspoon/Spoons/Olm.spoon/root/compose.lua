@@ -3368,6 +3368,11 @@ function obj.run(olm, cfg)
           if type(run) == "function" then
             row.run = run
             keymap.servedByApp[#keymap.servedByApp + 1] = tostring(row.owner)
+            -- A served tool with no list, Color Picker, its launcher row sent to the app with its
+            -- key, its own open the fallback, step 7.12, docs/DESIGN-APP-EYEDROPPER.md.
+            if wiredRegistry and type(wiredRegistry.serveOpen) == "function" then
+              wiredRegistry.serveOpen(row.owner, function(open) return bridgeModule:serves(row.owner, open) end)
+            end
           end
           -- The launcher's own open key, step 3.5, the app's launcher while its socket is up and
           -- the Lua one otherwise, asked at every press. Not a served tool, since serves also warms
@@ -3649,6 +3654,8 @@ function obj.run(olm, cfg)
             end
             report(model)
           end,
+          -- A colour Olm.app's Color Picker picked, drawn on the colour toast, step 7.12.
+          color = showColor,
           launcher = {
             rows = function(query) return launcher:bridgeRows(query) end,
             -- The typed rows alone, for the catalog the app builds itself, step 6.1.

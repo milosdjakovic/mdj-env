@@ -31,6 +31,7 @@ import AudioPlugin
 import VolumePlugin
 import DockPlugin
 import CapturePlugin
+import ColorPickerPlugin
 import SpeedTestPlugin
 import ProcessesPlugin
 import ObsidianPlugin
@@ -4636,6 +4637,52 @@ final class FakeCapture: CPSystem, @unchecked Sendable {
   var log: [String] { lock.withLock { calls } }
 }
 
+/// Color Picker's run, step 7.12, docs/DESIGN-APP-EYEDROPPER.md, over a sampler that answers what
+/// the check sets and holds its answer until released, so a second press while it is up is seen.
+final class FakeSampler: EPSystem, @unchecked Sendable {
+  let lock = NSLock()
+  var answer: (Double, Double, Double)? = (1, 0.5, 0)
+  var shown = 0
+  var copied: [String] = []
+  var pending: (@Sendable ((Double, Double, Double)?) -> Void)?
+  func sample(_ done: @escaping @Sendable ((Double, Double, Double)?) -> Void) {
+    lock.withLock { shown += 1; pending = done }
+  }
+  func release() {
+    let (done, answer) = lock.withLock { (pending, self.answer) }
+    lock.withLock { pending = nil }
+    done?(answer)
+  }
+  func copy(_ text: String) { lock.withLock { copied.append(text) } }
+}
+
+func runColorPickerRun() {
+  let file = "colorpicker run"
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  check("hex of white", ColorPicker.hex(1, 1, 1) == "#FFFFFF")
+  check("hex of black", ColorPicker.hex(0, 0, 0) == "#000000")
+  check("hex rounds each channel", ColorPicker.hex(0.5, 0.2, 0.998) == "#8033FE", ColorPicker.hex(0.5, 0.2, 0.998))
+  check("hex holds a channel past the ends", ColorPicker.hex(1.2, -0.1, 0.5) == "#FF0080", ColorPicker.hex(1.2, -0.1, 0.5))
+  let sys = FakeSampler()
+  nonisolated(unsafe) var logged: [String] = [], shown: [String] = []
+  let picker = ColorPicker(system: sys, log: { logged.append($0) }, show: { shown.append($0) })
+  picker.pick()
+  check("the sampler shown and up", sys.shown == 1 && picker.isActive)
+  picker.pick()
+  check("a second press while it is up does nothing", sys.shown == 1 && logged.last?.contains("nothing done") == true, "\(logged)")
+  sys.release()
+  check("the colour copied as hex", sys.copied == ["#FF8000"], "\(sys.copied)")
+  check("and shown", shown == ["#FF8000"] && !picker.isActive, "\(shown)")
+  sys.answer = nil
+  picker.pick(); sys.release()
+  check("Escape copies nothing and shows nothing", sys.copied.count == 1 && shown.count == 1, "\(sys.copied) \(shown)")
+  check("and is logged", logged.last == "sampler left, nothing copied", "\(logged)")
+  picker.pick()
+  check("it opens again after Escape", sys.shown == 3)
+}
+
 func runCaptureRun() async {
   let file = "capture run"
   func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
@@ -5704,6 +5751,7 @@ await runAudioList()
 await runVolumeList()
 await runDockList()
 await runCaptureRun()
+runColorPickerRun()
 await runSpeedTestList()
 await runProcessesList()
 await runObsidianList()

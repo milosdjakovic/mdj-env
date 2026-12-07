@@ -448,6 +448,23 @@ function M.new(opts)
     return true
   end
 
+  --- instance.serveOpen(name, wrap) -> true when swapped
+  --- Replaces the open of a tool with no list of its own by wrap(open), the function Olm.app's
+  --- bridge answers while the app serves the tool, which runs that open while the app does not,
+  --- step 7.12 of docs/PLAN-STANDALONE.md, so the tool's launcher row follows its key. A tool with a
+  --- list is left alone, since the app opens its own list for its row, and so is a wrap answering
+  --- no function.
+  function instance.serveOpen(name, wrap)
+    local entry = flatIndex[name]
+    if not entry or entry.presentation ~= nil or type(entry.fn) ~= "function" or type(wrap) ~= "function" then
+      return false
+    end
+    local fn = wrap(entry.fn)
+    if type(fn) ~= "function" then return false end
+    entry.fn = fn
+    return true
+  end
+
   --- instance.get(name)
   --- The descriptor of an active tool, or nil.
   function instance.get(name)
