@@ -825,6 +825,16 @@ local runObsidian = replayer("obsidian")
 local runBrowserTabs = replayer("browsertabs")
 -- capture.model, Screen Capture's pure half, docs/DESIGN-APP-CAPTURE.md.
 local runCapture = replayer("capture")
+-- settings.model, Olm Settings' pure half in lib/settings.lua, step 8.4a, docs/DESIGN-APP-SETTINGS.md.
+local settingsModel = assert(loadfile(spoon .. "lib/settings.lua"))()
+local settingsCalls = assert(loadfile(here .. "settings-calls.lua"))()
+local function runSettings(case)
+  local got = settingsCalls.answer(settingsModel, case.kind, plain(case.input))
+  if not near(got, plain(case.expect)) then
+    return { case.kind .. " " .. tostring(case.name) .. ", wanted " .. show(case.expect) .. ", got " .. show(got) }
+  end
+  return {}
+end
 
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
@@ -917,6 +927,7 @@ local KINDS = {
   ["obsidian.model"] = runObsidian,
   ["browsertabs.model"] = runBrowserTabs,
   ["capture.model"] = runCapture,
+  ["settings.model"] = runSettings,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,

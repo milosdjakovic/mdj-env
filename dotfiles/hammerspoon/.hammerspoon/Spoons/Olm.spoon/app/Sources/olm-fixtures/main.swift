@@ -16,6 +16,7 @@ import OlmCore
 import OlmKit
 import OlmLook
 import OlmSearch
+import OlmSettingsModel
 import FileSearchPlugin
 import KeepAwakePlugin
 import MenuSearchPlugin
@@ -1471,6 +1472,43 @@ func runVolume(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+/// Olm Settings' pure half, step 8.4a, docs/DESIGN-APP-SETTINGS.md.
+func runSettingsModel(_ file: String, _ doc: [String: Any]) {
+  func verdict(_ r: (ok: Bool, why: String?)) -> [String: Any] {
+    r.ok ? ["ok": true] : ["ok": false, "why": r.why ?? ""]
+  }
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    let i = c["input"] as? [String: Any] ?? [:]
+    var got: Any?
+    switch kind {
+    case "declared":
+      got = ["version": SettingsModel.version, "sections": SettingsModel.sections, "declared": SettingsModel.declared,
+        "legacy": SettingsModel.legacy] as [String: Any]
+    case "legacy":
+      got = SettingsModel.fromLegacy(i["key"] as? String ?? "", i["old"]).map { r -> [String: Any] in
+        var d: [String: Any] = ["id": r.id]
+        if let v = r.value { d["value"] = v }
+        return d
+      }
+    case "check":
+      let decl = (i["decl"] as? [String: Any]) ?? SettingsModel.declared.first { $0["id"] as? String == i["id"] as? String } ?? [:]
+      got = verdict(SettingsModel.check(decl, i["value"]))
+    case "checkPlace": got = verdict(SettingsModel.checkPlace(i["place"]))
+    case "fromManifest":
+      let r = SettingsModel.fromManifest(i["identity"] as? String ?? "", i["specs"])
+      got = ["declared": r.declared, "problems": r.problems] as [String: Any]
+    default:
+      skippedKinds.insert("settings " + kind)
+      continue
+    }
+    let wrapped: [String: Any] = got.map { ["value": $0] } ?? ["none": true]
+    if wsSame(wrapped, c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(wrapped))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
 /// Screen Capture's pure half, docs/DESIGN-APP-CAPTURE.md.
 func runCaptureModel(_ file: String, _ doc: [String: Any]) {
   for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
@@ -2581,6 +2619,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "volume.model": runVolume,
   "dockautohide.model": runDockModel,
   "capture.model": runCaptureModel,
+  "settings.model": runSettingsModel,
   "speedtest.model": runSpeedTestModel,
   "processes.model": runProcessesModel,
   "obsidian.model": runObsidianModel,

@@ -280,6 +280,50 @@ person would only set once with a text editor. Each can join later as one declar
 
 Each step ends with Milos's trial, as 3.8 and 3.9 did.
 
+## Step 8.4, the app decides its settings
+
+Started on 2026-12-08, after stage 7 put every tool a setting reaches into the app, tmux sessions
+aside, which has no setting. Milos decided the stores on 2026-12-02,
+`decisions/olm-standalone.md`. Olm.app keeps `~/.olm/settings.json`, filled once from
+`~/.olm/state/settings.json` and written by the app alone. Hammerspoon's Olm keeps
+`~/.hammerspoon/olm/settings.json`, written by its four settings lists alone, and stops applying
+what Olm Settings saved. The old file is left for Milos to remove.
+
+**What the window does today, all of it kept.** Every row the share lists, with its default, its
+value, the reset and the line saying it applies on close. Live settings applied at once, and the
+others applied by one reload when the window closes. A refused value shown with its reason. Each
+plugin's switch, its abilities, its own page and its Shortcuts card. The Applications and Window
+Management pages drawn with what their plugin knows, through `extra`. A handler and picks read
+from the Mac. Export and import of the whole config.
+
+**The pieces,** each one its own commit and each changing nothing a person sees until the flip.
+
+- **8.4a, the pure half.** The sections, the fixed declarations, the old keys, every check and a
+  manifest's settings read into declarations, ported line for line into
+  `app/Sources/OlmSettingsModel/Declarations.swift`, with no AppKit. `test/settings-record.lua`
+  records 178 cases from `lib/settings.lua` into `test/fixtures/settings/model.json`. The dry gate
+  replays them through `test/settings-calls.lua`, and `olm-fixtures`' `runSettingsModel` passes
+  them.
+- **8.4b, the app's store and its share.** `~/.olm/settings.json`, filled once from the old file
+  on the first launch that finds no store, and the instance `lib/settings.lua`'s `new` builds,
+  value, saved, default, change and share, ported over it. The defaults are read from
+  `~/.config/olm` through OlmConfig, and the choices of the theme, the highlight and the icon sets
+  from the files that list them. Each time the window opens, the app's share is compared with the
+  one Hammerspoon writes, and a difference is a line in `~/.olm/log/shadow-settings.jsonl`. The
+  window still draws Hammerspoon's share.
+- **8.4c, Hammerspoon's own store.** `~/.hammerspoon/olm/settings.json`, filled once from the old
+  file, read and written only by Hammerspoon's four settings lists and the readers behind them,
+  with its config watcher skipping that folder. Hammerspoon's Olm looks and works as before.
+- **8.4d, the flip.** The window draws the app's share and saves into the app's store, and the
+  app applies each change: the placement, the leaders, the keys, the abilities and every
+  plugin setting. A setting that reaches the look waits for 8.5, below.
+
+**The look comes before the flip.** The theme, the highlight, the fonts and sizes, the corners,
+the padding, the motion and the row limit all reach Olm.app through `chooser.json`, which
+Hammerspoon writes until 8.5. Flipping them in 8.4d would mean telling Hammerspoon each value over
+the bridge, and that wiring would go again in 8.5. So the recommendation is 8.4a to 8.4c now, then
+8.5, then 8.4d, the reasoning Milos applied on 2026-11-29 and 2026-12-02.
+
 ## Open questions
 
 1. The trim of the table above, and any setting to add.
