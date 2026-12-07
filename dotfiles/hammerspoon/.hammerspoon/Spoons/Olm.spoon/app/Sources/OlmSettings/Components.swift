@@ -72,6 +72,7 @@ struct HistoryButtons: View {
     }
     .frame(height: Space.barHeight)
     .glassCapsule()
+    .background(MenuAnchor(lit: lit))
   }
 
   private func arrow(back: Bool) -> some View {
@@ -104,25 +105,40 @@ struct HistoryButtons: View {
       .accessibilityAction { back ? model.goBack() : model.goForward() }
   }
 
-  /// The places one way, the nearest first, each with its section's symbol, under the pointer.
+  /// The places one way, the nearest first, each a small sidebar row, its section's symbol in the
+  /// accent and its name, opened under the capsule with its left edge on Back's, asked by Milos on
+  /// 2026-12-07.
   private func showMenu(back: Bool) {
-    guard let window = NSApp.keyWindow, let view = window.contentView else { return }
     let menu = NSMenu()
     menu.autoenablesItems = false
     if back, let leaving = model.leaving {
-      menu.addItem(ActionMenuItem(title: leaving.title, image: nil) { [model] in model.goBack() })
+      menu.addItem(ActionMenuItem(title: leaving.title, image: Self.symbol(model.current?.symbol)) { [model] in
+        model.goBack()
+      })
     }
     let places = back ? model.backward.reversed() : model.forward.reversed()
     for (i, place) in places.enumerated() {
       let symbol = model.sections.first { $0.id == place.section }?.symbol
-      let image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
-      menu.addItem(ActionMenuItem(title: model.title(place), image: image) { [model] in
+      menu.addItem(ActionMenuItem(title: model.title(place), image: Self.symbol(symbol)) { [model] in
         back ? model.goBack(i + 1) : model.goForward(i + 1)
       })
     }
     guard !menu.items.isEmpty else { return }
-    let at = view.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
-    menu.popUp(positioning: nil, at: at, in: view)
+    if let anchor = lit.anchor {
+      // The menu's top left at the capsule's bottom left, a related gap under it.
+      let y = anchor.isFlipped ? anchor.bounds.maxY + Space.related : anchor.bounds.minY - Space.related
+      menu.popUp(positioning: nil, at: NSPoint(x: anchor.bounds.minX, y: y), in: anchor)
+    } else if let window = NSApp.keyWindow, let view = window.contentView {
+      menu.popUp(positioning: nil, at: view.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil), in: view)
+    }
+  }
+
+  /// A section's symbol as the sidebar draws it, in the accent, at a menu row's size.
+  private static func symbol(_ name: String?) -> NSImage? {
+    guard let name, let image = NSImage(systemSymbolName: name, accessibilityDescription: nil) else { return nil }
+    // look-exempt, the sidebar's symbols are the system accent, .tint, which a menu takes as AppKit's.
+    let accent = NSImage.SymbolConfiguration(paletteColors: [NSColor.controlAccentColor])
+    return image.withSymbolConfiguration(NSImage.SymbolConfiguration(textStyle: .body).applying(accent))
   }
 }
 
@@ -132,6 +148,22 @@ final class HistoryLit: ObservableObject {
   /// true for Back, false for Forward, nil for neither.
   @Published var over: Bool?
   @Published var pressed: Bool?
+  /// The view behind the capsule, which a held arrow's menu opens under.
+  weak var anchor: NSView?
+}
+
+/// An AppKit view behind the capsule, as large as it, handing itself to HistoryLit so a menu opens
+/// at the capsule's own edge.
+struct MenuAnchor: NSViewRepresentable {
+  let lit: HistoryLit
+
+  func makeNSView(context: Context) -> NSView {
+    let view = NSView()
+    lit.anchor = view
+    return view
+  }
+
+  func updateNSView(_ view: NSView, context: Context) { lit.anchor = view }
 }
 
 /// A menu item that runs a closure, for a menu built in code.
