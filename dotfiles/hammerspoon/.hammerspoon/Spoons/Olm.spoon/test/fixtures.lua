@@ -823,6 +823,8 @@ local runProcesses = replayer("processes")
 local runObsidian = replayer("obsidian")
 -- browsertabs.model, the Browser tabs plugin's pure half, docs/DESIGN-APP-BROWSERTABS.md.
 local runBrowserTabs = replayer("browsertabs")
+-- capture.model, Screen Capture's pure half, docs/DESIGN-APP-CAPTURE.md.
+local runCapture = replayer("capture")
 
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
@@ -914,6 +916,7 @@ local KINDS = {
   ["processes.model"] = runProcesses,
   ["obsidian.model"] = runObsidian,
   ["browsertabs.model"] = runBrowserTabs,
+  ["capture.model"] = runCapture,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,

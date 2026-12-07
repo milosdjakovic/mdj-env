@@ -18,15 +18,14 @@
 --- scheme switched off inside macshot may still read as available if macshot
 --- leaves a statically declared handler in place.
 
+-- The URLs, the bundle id and the reasons are model.lua's, shared with Olm.app,
+-- docs/DESIGN-APP-CAPTURE.md.
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "../model.lua"))()
+
 return {
   name = "macshot",
-  bundleID = "com.sw33tlie.macshot.macshot",
-  scheme = "macshot",
-  urls = {
-    captureArea = "macshot://capture",
-    captureAreaClipboard = "macshot://quick-capture",
-    recordArea = "macshot://record",
-  },
+  bundleID = model.macshotBundleID,
+  scheme = model.macshotScheme,
 
   -- Absolute path to open, handed over by available() and consumed by trigger(), the
   -- same seam macocr keeps for its own tool. open is what delivers the URL in the
@@ -35,40 +34,25 @@ return {
   _resolvedOpen = nil,
 
   available = function(self, deps)
-    if not deps then
-      self._resolvedOpen = nil
-      return false, "no dependency adapter injected"
-    end
-    if not deps.have(self.name) then
-      self._resolvedOpen = nil
-      return false, "not installed"
-    end
-    local handler = hs.urlevent.getDefaultHandler(self.scheme)
-    if not handler then
-      self._resolvedOpen = nil
-      return false, self.scheme .. ":// URLs not available (enable the URL scheme in macshot settings)"
-    end
-    if handler:lower() ~= self.bundleID:lower() then
-      self._resolvedOpen = nil
-      return false, "the " .. self.scheme .. ":// scheme is handled by " .. handler .. ", not macshot"
-    end
-    if #hs.application.applicationsForBundleID(self.bundleID) == 0 then
-      self._resolvedOpen = nil
-      return false, "not running"
-    end
-    local openPath = deps.path("open")
-    if not openPath then
-      self._resolvedOpen = nil
-      return false, "open is not resolved, so the url cannot be delivered in the background"
-    end
+    self._resolvedOpen = nil
+    if not deps then return false, "no dependency adapter injected" end
+    local installed = deps.have(self.name) and true or false
+    local openPath = installed and deps.path("open") or nil
+    local reason = model.macshotReason({
+      installed = installed,
+      handler = installed and hs.urlevent.getDefaultHandler(self.scheme) or nil,
+      running = installed and #hs.application.applicationsForBundleID(self.bundleID) > 0,
+      open = openPath ~= nil,
+    })
+    if reason then return false, reason end
     self._resolvedOpen = openPath
     return true
   end,
   supports = function(self, action)
-    return self.urls[action] ~= nil
+    return model.supports(self.name, action)
   end,
   trigger = function(self, action)
-    local url = self.urls[action]
+    local url = model.url(action)
     if not url then
       return false
     end

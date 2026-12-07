@@ -16,13 +16,15 @@
 --- for the whole config, no path or Homebrew prefix is hardcoded, and this file
 --- names no way to install anything. It steps aside cleanly when the tool is absent.
 
+-- What it supports is model.lua's, shared with Olm.app, docs/DESIGN-APP-CAPTURE.md.
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "../model.lua"))()
+
 return {
   name = "macocr",
   -- The name this tool is declared under in the plugin's manifest, with unit naming
   -- macocr. Both the declaration and this lookup use it, so a rename is caught by the
   -- adapter rather than failing silently.
   tool = "ocr",
-  actions = { ocrArea = true },
 
   -- Absolute path handed over by available() and consumed by trigger(). Dispatch
   -- always calls available() immediately before trigger(), so this field is the
@@ -45,7 +47,7 @@ return {
   end,
 
   supports = function(self, action)
-    return self.actions[action] == true
+    return model.supports(self.name, action)
   end,
 
   trigger = function(self)

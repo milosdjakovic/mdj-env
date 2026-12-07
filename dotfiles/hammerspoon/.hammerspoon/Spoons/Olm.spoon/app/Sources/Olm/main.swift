@@ -45,6 +45,7 @@ import SpeedTestPlugin
 import ProcessesPlugin
 import ObsidianPlugin
 import BrowserTabsPlugin
+import CapturePlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -113,6 +114,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var textCase: TextCase?
   /// System Settings' panes and search field, step 6.11, sent by Hammerspoon while the app serves them.
   private let systemSettings = SystemSettings()
+  /// Screen Capture's four actions, step 7.11, docs/DESIGN-APP-CAPTURE.md, sent by Hammerspoon while the
+  /// app serves capture, the chain in settings.toml's capture.providers order, read on every press.
+  private let capture = Capture(names: { (AppDelegate.configTOML("settings.toml")?["capture"] as? [String: Any])?["providers"] as? [String] })
   /// The attached displays read by the app beside displayplacer's list, step 7.1b,
   /// docs/DESIGN-APP-DISPLAY-PROFILES.md, logged and never applied.
   private let displayShadow = DPShadow(log: olm.appendingPathComponent("log"))
@@ -1004,6 +1008,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           if let source = sources[Clipboard.id] { stage.open(source, query: "", screen: item("screen"), push: "prune") }
         default: NSLog("Olm clipboard: no action %@", act)
         }
+      } else if url.host == Capture.id, let act = item("do") {
+        // OCR, a screenshot, one to the clipboard or a recording, step 7.11, sent by Hammerspoon's keys
+        // and rows once the leader is released, host/bridge's servesAction. Off the main thread, since
+        // reading which app owns a scheme asks Launch Services.
+        let capture = capture
+        if Capture.actions.contains(act) { DispatchQueue.global().async { capture.run(act) } }
+        else { NSLog("Olm capture: no action %@", act) }
       } else if url.host == InputSources.id, item("do") == "previous" {
         // Previous Input Source, step 6.8c, its launcher row run here.
         let sources = inputSources

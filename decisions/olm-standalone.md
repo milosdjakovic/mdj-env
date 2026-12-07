@@ -3165,3 +3165,7 @@ Rejected, on 2026-12-07: a SwiftUI `Menu` with a primary action for the held arr
 
 **2026-12-07 17:31, Olm Settings: the held arrow's list drawn by Olm, a quarter second to open.** Milos found the menu under the capsule with no icons and almost no gap. The `NSMenu` items were given their section's symbol, and a test outside the app built the same image, but the menu drew none. The cause was not found. Milos asked for the list to be a small sidebar anyway, so it is `HistoryMenu` now: sidebar rows on a glass card, its own layer over the pane a related gap under the capsule, closed by Escape, a click outside or any move. The hold is 0.25 seconds, down from 0.4.
 
+**2026-12-07 19:57, Screen Capture served by Olm.app, step 7.11.** Four actions and no list, so ported as the clipboard's Append Copy was: the descriptors say `inApp`, Hammerspoon still waits for the leader's release and then sends `olm://capture?do=<action>`, and the app runs the same chain of macshot, the macOS shortcuts and the `ocr` tool in `settings.toml`'s order, each backend read on every press. The shared pure half is `plugins/capture/model.lua`. `docs/DESIGN-APP-CAPTURE.md` has the parity list, nothing dropped.
+
+Rejected, on 2026-12-07: `screencapture -i` for the native backend, which writes where it is told rather than where the person set screenshots to go and has no recording toolbar; and `NSWorkspace.open` for macshot's URLs, which brings macshot forward where `open -g` does not.
+

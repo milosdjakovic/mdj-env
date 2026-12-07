@@ -30,6 +30,7 @@ import WifiPlugin
 import AudioPlugin
 import VolumePlugin
 import DockPlugin
+import CapturePlugin
 import SpeedTestPlugin
 import ProcessesPlugin
 import ObsidianPlugin
@@ -1469,6 +1470,37 @@ func runVolume(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+/// Screen Capture's pure half, docs/DESIGN-APP-CAPTURE.md.
+func runCaptureModel(_ file: String, _ doc: [String: Any]) {
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    let i = c["input"] as? [String: Any] ?? [:]
+    let action = i["action"] as? String ?? ""
+    var got: Any?
+    switch kind {
+    case "chain":
+      let (chain, unknown) = CPModel.chain(i["names"] as? [String])
+      got = ["chain": chain, "unknown": unknown]
+    case "supports": got = CPModel.supports(i["provider"] as? String ?? "", action)
+    case "url": got = CPModel.url(action)
+    case "chord": got = CPModel.chord(action).map { ["mods": $0.mods, "key": $0.key] }
+    case "macshotReason":
+      let st = i["state"] as? [String: Any] ?? [:]
+      got = CPModel.macshotReason(CPMacshotState(installed: st["installed"] as? Bool ?? false,
+        handler: st["handler"] as? String, running: st["running"] as? Bool ?? false, open: st["open"] as? Bool ?? false))
+    case "pick":
+      got = CPModel.pick(action, i["chain"] as? [String] ?? [], i["reasons"] as? [String: String] ?? [:])
+    default:
+      skippedKinds.insert("capture " + kind)
+      continue
+    }
+    let wrapped: [String: Any] = got.map { ["value": $0] } ?? ["none": true]
+    if wsSame(wrapped, c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(wrapped))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
 /// The Dock page's pure half, docs/DESIGN-APP-DOCK.md.
 func runDockModel(_ file: String, _ doc: [String: Any]) {
   for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
@@ -2547,6 +2579,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "audio.model": runAudio,
   "volume.model": runVolume,
   "dockautohide.model": runDockModel,
+  "capture.model": runCaptureModel,
   "speedtest.model": runSpeedTestModel,
   "processes.model": runProcessesModel,
   "obsidian.model": runObsidianModel,
@@ -4573,6 +4606,60 @@ func runVolumeList() async {
   check("the manifest", vol.manifest.name == "volume" && vol.manifest.title == "Volume")
 }
 
+/// A stand-in machine for Screen Capture, what it would do recorded.
+final class FakeCapture: CPSystem, @unchecked Sendable {
+  let lock = NSLock()
+  var macshot = true, macshotRunning = true, schemeOwner: String? = CPModel.macshotBundleID, ocr = true
+  var calls: [String] = []
+  func installed(_ bundleID: String) -> Bool { lock.withLock { macshot } }
+  func running(_ bundleID: String) -> Bool { lock.withLock { macshotRunning } }
+  func handler(_ scheme: String) -> String? { lock.withLock { schemeOwner } }
+  func canOpen() -> Bool { true }
+  func openInBackground(_ url: String) -> Bool { lock.withLock { calls.append("open " + url) }; return true }
+  func keystroke(_ chord: CPChord) -> Bool {
+    lock.withLock { calls.append("key " + (chord.mods + [chord.key]).joined(separator: "+")) }; return true
+  }
+  func ocrTool() -> String? { lock.withLock { ocr ? "/opt/homebrew/bin/ocr" : nil } }
+  func launch(_ path: String) -> Bool { lock.withLock { calls.append("run " + path) }; return true }
+  var log: [String] { lock.withLock { calls } }
+}
+
+func runCaptureRun() {
+  let file = "capture run"
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let sys = FakeCapture()
+  var order: [String]? = nil
+  var said: [String] = []
+  let capture = Capture(system: sys, names: { order }, log: { said.append($0) })
+  check("a screenshot through macshot", capture.run("captureArea") == "macshot" && sys.log == ["open macshot://capture"], "\(sys.log)")
+  check("to the clipboard", capture.run("captureAreaClipboard") == "macshot" && sys.log.last == "open macshot://quick-capture")
+  check("recording", capture.run("recordArea") == "macshot" && sys.log.last == "open macshot://record")
+  check("OCR through the tool", capture.run("ocrArea") == "macocr" && sys.log.last == "run /opt/homebrew/bin/ocr")
+  check("nothing said while every backend is up", said.isEmpty, "\(said)")
+  sys.macshotRunning = false
+  check("macshot quit falls to the shortcut", capture.run("captureArea") == "native" && sys.log.last == "key cmd+shift+4", "\(sys.log)")
+  check("the clipboard shortcut", capture.run("captureAreaClipboard") == "native" && sys.log.last == "key cmd+ctrl+shift+4")
+  check("the recording toolbar", capture.run("recordArea") == "native" && sys.log.last == "key cmd+shift+5")
+  check("its reason said once", said == ["macshot unavailable, not running"], "\(said)")
+  sys.macshotRunning = true
+  _ = capture.run("captureArea")
+  check("and its return said", said.last == "macshot available", "\(said)")
+  sys.schemeOwner = "com.example.other"
+  _ = capture.run("captureArea")
+  check("another app owning the scheme", said.last == "macshot unavailable, the macshot:// scheme is handled by com.example.other, not macshot", "\(said)")
+  sys.schemeOwner = CPModel.macshotBundleID
+  order = ["native", "macshot", "screenshotter"]
+  check("the person's order", capture.run("captureArea") == "native", "\(sys.log)")
+  check("an unknown name said", said.contains("no capture provider answers to 'screenshotter'"), "\(said)")
+  check("OCR gone with macocr left out", capture.run("ocrArea") == nil && said.last == "no provider handled action 'ocrArea'", "\(said)")
+  order = nil
+  sys.ocr = false
+  check("no OCR tool", capture.run("ocrArea") == nil, "\(sys.log)")
+  check("an unknown action", capture.run("nothing") == nil)
+}
+
 /// A stand-in Dock, its calls recorded.
 final class FakeDock: DKSystem, @unchecked Sendable {
   let lock = NSLock()
@@ -5575,6 +5662,7 @@ await runWifiList()
 await runAudioList()
 await runVolumeList()
 await runDockList()
+runCaptureRun()
 await runSpeedTestList()
 await runProcessesList()
 await runObsidianList()

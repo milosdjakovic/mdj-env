@@ -12,22 +12,20 @@
 ---                                            shortcut that starts an area
 ---                                            recording directly
 
+-- The chords are model.lua's, shared with Olm.app, docs/DESIGN-APP-CAPTURE.md.
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "../model.lua"))()
+
 return {
   name = "native",
-  chords = {
-    captureArea = { mods = { "cmd", "shift" }, key = "4" },
-    captureAreaClipboard = { mods = { "cmd", "ctrl", "shift" }, key = "4" },
-    recordArea = { mods = { "cmd", "shift" }, key = "5" },
-  },
   -- The baseline: the OS shortcuts are always present, so this is always true.
   available = function()
     return true
   end,
   supports = function(self, action)
-    return self.chords[action] ~= nil
+    return model.supports(self.name, action)
   end,
   trigger = function(self, action)
-    local chord = self.chords[action]
+    local chord = model.chord(action)
     if not chord then
       return false
     end
