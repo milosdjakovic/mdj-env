@@ -57,7 +57,9 @@ records() {
     ' "$1"
 }
 
-field() { echo "$1" | cut -d'|' -f"$2"; }
+# Field N of a record, split in the shell, since it runs thousands of times and a pipe through cut
+# for each was a large part of this check's time. A record has no field past the last bar.
+field() { local IFS='|' f; read -ra f <<<"$1"; printf '%s\n' "${f[$(($2 - 1))]:-}"; }
 
 # A module this machine switched off under machines/ is not expected here, so what it declares is
 # neither missing nor ungranted. Asked through src/machine.sh, the one reader of machines/, and
@@ -74,6 +76,11 @@ module_off() { [[ "$("$SCRIPT_DIR/machine.sh" get "$1" 2>/dev/null)" == "off" ]]
 # git cannot answer, outside a checkout say, check-ignore exits nonzero and the path counts as
 # ours, which only ever restores the older unfiltered behaviour and never hides a tracked file.
 ignored() { git -C "$ROOT" check-ignore -q "$1" 2>/dev/null; }
+
+# Every recursive scan below goes through mdj_scan, which reads only the files git lists, so an
+# ignored folder is never walked at all. ignored() above stays for paths that arrive some other way.
+# shellcheck source=lib/scan.sh
+source "$SCRIPT_DIR/lib/scan.sh"
 
 #-------------------------------------------------------------------------------
 # Regenerate every module manifest, so a stale one cannot pass unnoticed
@@ -373,8 +380,8 @@ while IFS= read -r hit; do
     # ${MULLVAD:-/usr/local/bin/mullvad} is the same leak and an earlier quote anchored version
     # of this pattern walked straight past one. Every configuration language here is covered,
     # not just the scripted ones, since a path in a conf file is no better.
-done < <(grep -rnE '/(opt/homebrew|usr/local)/bin/[A-Za-z0-9._-]+' "$DOTFILES" \
-    --include='*.lua' --include='*.sh' --include='*.conf' --include='lfrc' --include='.zshrc*' 2>/dev/null)
+done < <(mdj_scan '/(opt/homebrew|usr/local)/bin/[A-Za-z0-9._-]+' ':(glob)dotfiles/**/*.lua' \
+    ':(glob)dotfiles/**/*.sh' ':(glob)dotfiles/**/*.conf' ':(glob)dotfiles/**/lfrc' ':(glob)dotfiles/**/.zshrc*')
 
 while IFS= read -r hit; do
     [[ -z "$hit" ]] && continue
@@ -383,7 +390,7 @@ while IFS= read -r hit; do
     ignored "$path" && continue
     err "${path#"$ROOT"/} probes for a tool with command -v, which is its module's door's job"
     bypass=$((bypass + 1))
-done < <(grep -rnE 'hs\.execute\("command -v' "$DOTFILES" --include='*.lua' 2>/dev/null)
+done < <(mdj_scan 'hs\.execute\("command -v' ':(glob)dotfiles/**/*.lua')
 
 # Every tool a module actually runs, against what it declares. This is the check the two above
 # were reaching for and kept missing, because a line that runs a tool looks like ordinary code
@@ -442,7 +449,7 @@ while IFS= read -r hit; do
         warn "${path#"$ROOT"/} runs $tool by name rather than asking the door for it"
         reached=$((reached + 1))
     fi
-done < <(grep -rnE '(hs\.execute|hs\.task\.new)\("[^"]' "$DOTFILES" --include='*.lua' 2>/dev/null)
+done < <(mdj_scan '(hs\.execute|hs\.task\.new)\("[^"]' ':(glob)dotfiles/**/*.lua')
 
 # A module naming an install command is the leak this whole split exists to prevent, and it is
 # worse than a hardcoded path because it also duplicates an answer this layer already holds
@@ -472,7 +479,7 @@ while IFS= read -r hit; do
     printf '%s' "$content" | sed 's/`[^`]*`//g' | grep -qE "$INSTALL_VERB" || continue
     err "${path#"$ROOT"/} names an install command, only DEPENDENCIES.map and the Brewfile may"
     bypass=$((bypass + 1))
-done < <(grep -rnE "$INSTALL_VERB" "$DOTFILES" "$SCRIPT_DIR" 2>/dev/null | grep -v "^$SELF:")
+done < <(mdj_scan "$INSTALL_VERB" dotfiles src | grep -v "^$SELF:")
 [[ $bypass -eq 0 && $reached -eq 0 ]] && say "  no code reaches around a declared door"
 [[ $bypass -eq 0 && $reached -gt 0 ]] && say "  every tool that is run is declared, and $reached of those runs reach around the door"
 
@@ -505,7 +512,7 @@ while IFS= read -r hit; do
     lineno="${rest%%:*}"
     err "${path#"$ROOT"/} line $lineno reaches for spoon.Olm directly, a plugin takes what it needs through its own configure and never opens that door itself"
     door_leak=$((door_leak + 1))
-done < <(grep -rnE 'spoon\.Olm\b' "$OLM_SPOON/plugins" 2>/dev/null)
+done < <(mdj_scan 'spoon\.Olm\b' "${OLM_SPOON#"$ROOT"/}/plugins")
 [[ $door_leak -eq 0 ]] && say "  no plugin file reaches for spoon.Olm on its own"
 
 #-------------------------------------------------------------------------------
@@ -728,7 +735,7 @@ for key in "${named_keys[@]}"; do
             | head -1 | sed -E "s/^${key}[[:space:]]*=[[:space:]]*//")"
         err "${path#"$ROOT"/} line $lineno gives $key the bare string $value, hand it the owning module's named value"
         named_bad=$((named_bad + 1))
-    done < <(grep -rnE "\b${key}[[:space:]]*=[[:space:]]*[\"']" "$named_scope" 2>/dev/null)
+    done < <(mdj_scan "\b${key}[[:space:]]*=[[:space:]]*[\"']" "${named_scope#"$ROOT"/}")
 done
 [[ $named_bad -eq 0 ]] && say "  every named value is assigned by reference"
 

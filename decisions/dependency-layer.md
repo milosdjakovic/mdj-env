@@ -79,3 +79,9 @@ is why the processes plugin already refuses to ask it. And a VPN login is not re
 the Mullvad side, which reports unavailable rather than logged out, so there is nothing to check
 short of trying to connect.
 
+- 2026-12-07 17:20, the dependency check took two minutes, almost all of it grep -r walking
+  Olm.app's 884 MB Swift build folder, which git ignores. The existing ignored() filter dropped
+  those hits only after grep had read them. Every recursive scan in both checkers now goes
+  through `mdj_scan` in `src/lib/scan.sh`, which greps only the files `git ls-files -co
+  --exclude-standard` lists, and `field` splits a record in the shell instead of a pipe through
+  cut. The check takes under thirty seconds, with the same output, compared scan by scan.

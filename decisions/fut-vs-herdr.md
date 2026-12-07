@@ -1,7 +1,8 @@
 # fut beside herdr
 
 Status. fut was dropped on 2026-09-24, its module, map line and Brewfile lines removed, since
-nothing ran it. herdr stays the multiplexer in use. The config lives on in git history.
+nothing ran it. herdr stayed the multiplexer in use until Rex replaced it on 2026-12-07,
+decisions/terminal-stack.md. The config lives on in git history.
 Three things herdr does have no equivalent in fut 0.24 and
 each one is recorded below with the test that proves it, so a later version can be rechecked
 rather than re-argued.

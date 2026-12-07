@@ -15,12 +15,9 @@ search and lf, to the same `alt+z` keys, each opened by one action in a floating
 current tab. The tools are copies of herdr's for now. A float gives the calling pane its focus
 back when its tool exits, and its zoom when it was zoomed, through `tools/return-to-caller`.
 
-Hyper and backtick opens Rex in place of Ghostty on Miloss-MacBook-Pro-Vicert only, set in that
-machine's `hammerspoon-apps.lua` with Rex's bundle id beside it, while every other machine keeps
-Ghostty. It stays there until Rex leaves beta for alpha, and then the key, the bundle id and
-the key are decided for every machine that has the `rex` piece. Rex takes Ghostty's popup style,
-shown centred at a fixed size and hidden by a second press, and its id is in the shared
-`config/apps.lua`, which binds no key, so other machines are unchanged.
+Hyper and backtick opens Rex on every machine, through `machines/default/hammerspoon-apps.toml`
+since 2026-12-07, in Ghostty's popup style, shown centred at a fixed size and hidden by a second
+press. Rex's id is in the shared Olm `apps.toml`.
 The settings in `SETTINGS` are not tied to this machine and apply wherever the piece is on.
 
 Since 2026-12-07 Rex is the main terminal and on by default, and it owns its colours. Its own
