@@ -9,9 +9,9 @@ set -e
 # which the step says once.
 #
 # The themes go through Rex's own import action, the only stable way in, since the stored form
-# is Rex's internal JSON and moves with its beta. An import needs the running app with Remote
-# Control on and the rex CLI, which Rex puts on PATH only inside its own terminals. Without any
-# of those the step leaves a closing note and still applies the settings. An import of a file
+# is Rex's internal JSON and can change in any release. An import needs the running app with
+# Remote Control on and the rex CLI, which Rex puts on PATH only inside its own terminals. Without
+# any of those the step leaves a closing note and still applies the settings. An import of a file
 # already imported replaces it in place rather than adding a copy, but it also reselects themes
 # on its own, once putting the light slot back on Rex's stock theme, so after importing the step
 # points both slots at the imported themes by name. A hash of the two files is kept in Rex's
@@ -85,7 +85,7 @@ fi
 echo "==> Rex settings and themes"
 
 if [[ -z "$(mdfind -count "kMDItemCFBundleIdentifier == '$DOMAIN'" 2>/dev/null | grep -v '^0$')" ]]; then
-    mdj_note "Rex is not installed, so its settings were not applied. Install it from superlogical.com/rex and run src/setup-rex.sh."
+    mdj_note "Rex is not installed, so its settings were not applied. The Brewfile brings it from the rex-app cask, so run ./setup.sh --only rex."
     exit 0
 fi
 
