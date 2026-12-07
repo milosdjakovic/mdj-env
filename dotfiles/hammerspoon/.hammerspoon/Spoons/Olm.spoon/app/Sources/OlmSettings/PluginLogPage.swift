@@ -81,7 +81,6 @@ struct PluginLogPage: View {
     }
     .ignoresSafeArea(.container, edges: .top)
     .softTopEdge()
-    .backBar(title, model: model) { model.logPage = false }
     .onAppear { model.readLog(plugin, first: true) }
     .onReceive(tick) { _ in model.readLog(plugin) }
   }

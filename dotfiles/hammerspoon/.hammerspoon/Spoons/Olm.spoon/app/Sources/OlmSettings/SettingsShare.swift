@@ -278,6 +278,15 @@ public struct WindowSize: Equatable, Sendable, Identifiable {
 
 /// One window action as the Window Management page lists it, the window manager's catalog: its name,
 /// its title, the part of the page it belongs to and, for a named size, the size's id.
+/// One shortcut a plugin declares, its action id, its words and the key its manifest suggests, listed
+/// on the plugin's page, docs/DESIGN-APP-SETTINGS.md Shortcuts.
+public struct PluginShortcut: Equatable, Sendable, Identifiable {
+  public let action: String
+  public let title: String
+  public let chord: String?
+  public var id: String { action }
+}
+
 public struct WindowAction: Equatable, Sendable, Identifiable {
   public let action: String
   public let title: String
@@ -315,6 +324,8 @@ public struct Setting: Equatable, Sendable, Identifiable {
   public var catalog: [CatalogApp] = []
   /// The window manager's actions, for the Window Management page, empty for every other setting.
   public var windowActions: [WindowAction] = []
+  /// A plugin switch's shortcuts, as its manifest declares them, empty for every other setting.
+  public var shortcuts: [PluginShortcut] = []
   /// The plugin whose own page draws this setting, nil for a setting on its section's page.
   public var page: String?
   /// The plugin a switch in Plugins turns on and off, which leads to that plugin's page.
@@ -465,6 +476,14 @@ public struct SettingsShare: Equatable, Sendable {
     made.scheme = r["scheme"] as? String
     made.source = r["source"] as? String
     made.fixed = r["fixed"] as? [String] ?? []
+    // The app toggler's keys are the Applications page's and the window manager's the Window
+    // Management page's, so neither plugin's page lists them again.
+    let ownPage: Set<String> = ["apptoggler", "windowmanager"]
+    made.shortcuts = ownPage.contains(made.plugin ?? "") ? [] : ((r["shortcuts"] as? [Any]) ?? []).compactMap { any -> PluginShortcut? in
+      guard let e = any as? [String: Any], let action = e["action"] as? String else { return nil }
+      let words = action.split(separator: ".").last.map(String.init) ?? action
+      return PluginShortcut(action: action, title: e["title"] as? String ?? words, chord: e["chord"] as? String)
+    }
     if kind == .ability, let use = r["ability"] as? String, let owner = r["owner"] as? String {
       made.ability = Ability(use: use, owner: owner, permission: r["permission"] as? String ?? "",
         permissionTitle: r["permissionTitle"] as? String ?? "", olmGate: r["olmGate"] as? Bool ?? false,

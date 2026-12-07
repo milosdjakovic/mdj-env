@@ -171,6 +171,7 @@ struct DataView: View {
           }
         }
         .padding(Space.edge)
+        .padding(.top, model.buttonsBottom)
         .frame(maxWidth: .infinity, alignment: .leading)
       }
     }

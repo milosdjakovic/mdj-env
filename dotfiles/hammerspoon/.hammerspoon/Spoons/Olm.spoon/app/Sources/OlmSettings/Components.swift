@@ -43,40 +43,62 @@ struct PageButton: View {
   }
 }
 
-/// Back, at the top left of a page a gear opened, naming the page it returns to, a glass button as
-/// the system draws one, asked by Milos on 2026-11-24, the bordered one before macOS 26.
-struct BackButton: View {
-  let title: String
-  let action: () -> Void
+/// Back and Forward, one glass capsule holding both arrows with a hairline between them, at the
+/// pane's top left in the window's top bar, centred on the window's buttons, the way System Settings
+/// draws them, asked by Milos on 2026-12-07. It replaced the Back button that named its page, asked
+/// on 2026-11-24. It is on every page, an arrow greyed when there is nowhere to go, and it walks the
+/// pages visited, SettingsModel's history, Command [ and Command ] doing the same.
+struct HistoryButtons: View {
+  @ObservedObject var model: SettingsModel
 
   var body: some View {
-    if #available(macOS 26, *) {
-      button.buttonStyle(.glass)
-    } else {
-      button.buttonStyle(.bordered)
+    HStack(spacing: 0) {
+      arrow("chevron.left", help: model.backTitle.map { "Back to \($0)" } ?? "Back",
+        enabled: model.backTitle != nil) { model.goBack() }
+      Rectangle()
+        .fill(Color.primary.opacity(0.15))
+        .frame(width: 1, height: Space.rowHeight / 2)
+      arrow("chevron.right", help: model.forwardTitle.map { "Forward to \($0)" } ?? "Forward",
+        enabled: model.forwardTitle != nil) { model.goForward() }
     }
+    .glassCapsule()
   }
 
-  private var button: some View {
-    Button(action: action) { Label(title, systemImage: "chevron.left") }
-      .help("Back to \(title)")
+  private func arrow(_ symbol: String, help: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      Image(systemName: symbol)
+        .font(.title3.weight(.medium))
+        .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.5))
+        .frame(width: Space.rowHeight + Space.related, height: Space.rowHeight)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .disabled(!enabled)
+    .help(help)
+  }
+}
+
+/// A page that is not a place of its own, an application's Customize page or a plugin's install
+/// page, standing over the page it came from. Back leaves it by its own step, which keeps what it
+/// holds, and any other move runs that step first, rule 3 of Parts.
+struct LeaveStep: ViewModifier {
+  let title: String
+  @ObservedObject var model: SettingsModel
+  let action: () -> Void
+
+  // Matched by the page it returns to, since the two such pages return to different ones.
+  func body(content: Content) -> some View {
+    content
+      .onAppear { model.leaving = SettingsModel.Leaving(title: title, action: action) }
+      .onDisappear { if model.leaving?.title == title { model.leaving = nil } }
   }
 }
 
 extension View {
-  /// Back for a page a gear opened, title the page it returns to, at the pane's top left in the
-  /// window's top bar, centred on the window's buttons, asked by Milos on 2026-11-24. Nothing when
-  /// title is nil, the page being a section's own. The page leaves the top bar's height free above
-  /// its header.
-  func backBar(_ title: String?, model: SettingsModel, action: @escaping () -> Void) -> some View {
-    overlay(alignment: .topLeading) {
-      if let title {
-        BackButton(title: title, action: action)
-          .frame(height: model.buttonsMid * 2)
-          .padding(.leading, Space.edge)
-          .ignoresSafeArea(.container, edges: .top)
-      }
-    }
+  /// Back on a page that stands over title's page, leaving it by action. A page that is a place of
+  /// its own needs nothing, since Back walks the history.
+  func leaves(to title: String, model: SettingsModel, action: @escaping () -> Void) -> some View {
+    modifier(LeaveStep(title: title, model: model, action: action))
   }
 }
 

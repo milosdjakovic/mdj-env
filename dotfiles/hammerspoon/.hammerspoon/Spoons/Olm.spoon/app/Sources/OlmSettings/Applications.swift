@@ -191,6 +191,14 @@ final class AppsPageModel: ObservableObject {
     return out
   }
 
+  /// Reads the keymap Hammerspoon wrote again, after a reload moved a key.
+  func refreshKeys() {
+    Task.detached(priority: .userInitiated) {
+      let keys = AppsPageModel.readKeys()
+      await MainActor.run { if self.keys != keys { self.keys = keys } }
+    }
+  }
+
   /// Hears one key for action, Escape cancelling, Delete answering none, any other its name.
   func record(_ action: String, _ done: @escaping (String?, Bool) -> Void) {
     stop()
@@ -361,6 +369,7 @@ struct AppsView: View {
         }
       }
       .padding(Space.edge)
+      .padding(.top, model.buttonsBottom)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .ignoresSafeArea(.container, edges: .top)
@@ -901,7 +910,7 @@ struct CustomizePage: View {
       }
       .softTopEdge()
       .ignoresSafeArea(.container, edges: .top)
-      .backBar("Applications", model: model) { done() }
+      .leaves(to: "Applications", model: model) { done() }
       .onDisappear { if page.customizing != nil { done() } }
     }
   }

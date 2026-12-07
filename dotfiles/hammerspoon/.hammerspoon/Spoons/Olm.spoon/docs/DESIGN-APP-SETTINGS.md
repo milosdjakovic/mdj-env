@@ -129,16 +129,14 @@ looks and behaves the same in every other. These are rules, and a change that br
 defect, not a choice.
 
 1. **One part per job.** Undo is `UndoButton`, a row's own page is `PageButton`, the gear, the way
-   back is `BackButton`, and a page's top is `PageHeader`. A page never draws its own copy of one.
+   back and forward is `HistoryButtons`, and a page's top is `PageHeader`. A page never draws its own copy of one.
    A need none of them meets adds a part to `Components.swift` and a line to this list, never a one
    off in the page's file.
 2. **A row's right group is undo, gear, control, in that order.** Undo first, the gear after it when
    the row has a page of its own, the control last at the right edge. Each keeps its column while
    hidden, so a row with no undo showing or no gear lines its control up with the rest.
 3. **A row's details open as a page in the window, never a sheet or a window of its own.** The gear opens it,
-   `BackButton`, a glass button in the window's top bar at the pane's left, centred on the window's
-   buttons through `backBar`, names the page it returns to, and leaving it, by Back or any other
-   way, keeps what it holds. What cannot be kept stays on the page with the reason in its header. A
+   and leaving it, by Back or any other way, keeps what it holds. What cannot be kept stays on the page with the reason in its header. A
    plugin's settings and an application's mode and place both work this way.
 4. **What is set is drawn in the accent.** A value moved off the config files wears the tint, and the
    rest is muted, so a scroll down a list catches what is set. The gear is always muted, Milos on
@@ -208,6 +206,24 @@ defect, not a choice.
    page draws its description in `DescriptionBox` under the header, the long one or else the short
    one, and its switch there reads Enabled, Milos on 2026-12-04. The box grows to 15.5 lines of its
    text at most and scrolls past that, the half line showing there is more below.
+24. **Back and Forward are one glass capsule on every page, `HistoryButtons`,** both chevrons with a
+   hairline between them at the pane's top left in the window's top bar, centred on the window's
+   buttons, as System Settings draws them, and Command [ and Command ] in the Go menu. They walk the
+   places visited, a section, a plugin's page, its log and a layout's page, `SettingsModel.Place`,
+   fifty kept. An arrow with nowhere to go is greyed and its help names where it goes. A page that is
+   not a place, an application's Customize page and an install page, says so with `leaves(to:)`, and
+   Back runs its own step, which keeps what it holds, and any other move runs that step first. Every
+   page keeps the top bar's height free above its header. Asked by Milos on 2026-12-07, replacing
+   the Back button that named its page.
+25. **A plugin's shortcuts are a Shortcuts card on its page, `ShortcutsCard`,** one row for each
+   shortcut its manifest declares in `defaults.bindings`, the key it has now in the recorder, undo
+   going back to the key the plugin suggests, and Suggested and that key under the title once it has
+   another. A key recorded there goes into the `keys` setting, as the Applications and Window
+   Management pages record theirs. A suggested key another action holds says so under the title,
+   naming the holder, with the two ways out, record another key or Remove, and a key recorded that
+   another action holds is refused with its holder named in the header, so no key is taken from
+   another action unseen. A plugin with shortcuts has a page for them. The app toggler's and the window
+   manager's are on their own pages. Asked by Milos on 2026-12-07.
 
 ## What it holds, for Milos to trim
 

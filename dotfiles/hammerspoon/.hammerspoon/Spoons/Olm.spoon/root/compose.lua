@@ -3413,12 +3413,28 @@ function obj.run(olm, cfg)
       bridgeModule:share("settings", function()
         local rows = switchLib.catalog({ manifests = allManifests, directories = directories,
           switchable = isSwitchable, disabled = disabled, lockedBy = locks, offBecause = offBecause })
+        -- Each plugin's shortcuts as its manifest declares them, the action id, its words and the key
+        -- it suggests, listed on its page where a person sets or clears each one, saved in the keys
+        -- setting.
+        local shortcuts = {}
+        for _, d in ipairs(keymap and keymap.declared or {}) do
+          local list = shortcuts[d.owner] or {}
+          shortcuts[d.owner] = list
+          local id = d.owner .. "." .. d.action
+          local seen = false
+          for _, s in ipairs(list) do if s.action == id then seen = true end end
+          if not seen then
+            list[#list + 1] = { action = id, title = d.action == "open" and "Open" or d.description,
+              chord = d.chord }
+          end
+        end
         for _, row in ipairs(rows) do
           olmSettings.declare("plugin." .. row.identity, { section = "plugins", kind = "switch",
             applies = "reload", title = row.about.title or row.identity, detail = row.about.description,
             details = row.about.details,
             keywords = { row.identity, "plugin", "enable", "disable" },
             member = { list = "plugins.off", name = row.identity },
+            shortcuts = shortcuts[row.identity],
             locked = row.lockedBy and ("set in plugins.toml") or nil })
         end
         return olmSettings.share()

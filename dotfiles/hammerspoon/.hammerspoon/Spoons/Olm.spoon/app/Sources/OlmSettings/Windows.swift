@@ -82,6 +82,7 @@ struct WindowsView: View {
         stepsCard
       }
       .padding(Space.edge)
+      .padding(.top, model.buttonsBottom)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .ignoresSafeArea(.container, edges: .top)

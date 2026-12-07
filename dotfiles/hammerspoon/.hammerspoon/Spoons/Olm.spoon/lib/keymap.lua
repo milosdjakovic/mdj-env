@@ -1654,6 +1654,21 @@ function obj.build(inputs)
     return dropped
   end
 
+  -- Every global row the manifests declared, before the person's keys are laid over them, so each
+  -- plugin's shortcuts with the key it suggests, which Olm Settings lists on the plugin's page and
+  -- names a holder by. A default the person's keys displace below stays here.
+  local declared = {}
+  for _, row in ipairs(rows) do
+    if row.layer == GLOBAL and row.owner and row.action then
+      local parts = {}
+      if row.leader then parts[#parts + 1] = row.leader end
+      for _, m in ipairs(row.mods or {}) do parts[#parts + 1] = m end
+      parts[#parts + 1] = row.key
+      declared[#declared + 1] = { owner = row.owner, action = row.action, description = row.description,
+        chord = table.concat(parts, "+") }
+    end
+  end
+
   local person = inputs.personKeys or {}
   if #person > 0 then
     local dirOf, hostIndexOf = {}, {}
@@ -1849,7 +1864,7 @@ function obj.build(inputs)
   local problems = obj.collisions(rows, modifierLeaders, inputs.compositeLeaders)
   for _, problem in ipairs(rowProblems) do problems[#problems + 1] = problem end
   for _, problem in ipairs(sourceProblems) do problems[#problems + 1] = problem end
-  return { rows = rows, bound = bound, problems = problems, notes = notes, roles = roles }
+  return { rows = rows, bound = bound, problems = problems, notes = notes, roles = roles, declared = declared }
 end
 
 --------------------------------------------------------------------------------

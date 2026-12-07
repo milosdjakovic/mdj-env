@@ -264,7 +264,7 @@ struct InstallPage: View {
     }
     .ignoresSafeArea(.container, edges: .top)
     .softTopEdge()
-    .backBar("Plugins", model: model) { model.leaveOffer() }
+    .leaves(to: "Plugins", model: model) { model.leaveOffer() }
   }
 
   private var subtitle: String {

@@ -521,6 +521,10 @@ with `chord = false` is no person setting. A moved binding names its entry, and 
 the person's. `test/keymap-person.lua` pins the layer, and `test/keymap-fixture-lists.lua`,
 `test/keymap-fixture-listrole.lua` and `test/keymap-fixture-listleaders.lua` with their goldens
 prove it through the real root.
+`build` also answers `declared`, every global row the manifests gave before the person's keys are
+laid over them, each with its owner, action, words and chord, so a default the person displaced is
+still there. The root shares it per plugin on that plugin's switch in the settings share, and Olm
+Settings lists it on the plugin's page as its Shortcuts card, docs/DESIGN-APP-SETTINGS.md rule 25.
 `test/keymap-person.lua` pins every rule in plain Lua, and `test/keymap-fixture.lua` and
 `test/keymap-fixture-roles.lua` with their goldens prove the person's case through the real root.
 

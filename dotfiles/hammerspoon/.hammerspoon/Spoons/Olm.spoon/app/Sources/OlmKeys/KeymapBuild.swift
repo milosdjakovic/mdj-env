@@ -337,6 +337,16 @@ public enum KeymapBuild {
       return dropped
     }
 
+    // Every global row the manifests declared, before the person's keys are laid over them, each
+    // plugin's shortcuts with the key it suggests, lib/keymap.lua's declared.
+    var declared: [[String: Any]] = []
+    for row in rows where row.layer == KeymapBuild.global && truthy(row.owner) && truthy(row.action) {
+      let parts = (row.leader.map { [$0] } ?? []) + row.mods + [row.key]
+      var d: [String: Any] = ["owner": row.owner as Any, "action": row.action as Any, "chord": parts.joined(separator: "+")]
+      if let description = row.f["description"] { d["description"] = description }
+      declared.append(d)
+    }
+
     let person = inputs.personKeys as? [Any] ?? []
     if !person.isEmpty {
       var dirOf: [String: String] = [:], hostIndexOf: [String: Int] = [:]
@@ -492,7 +502,7 @@ public enum KeymapBuild {
     problems += rowProblems
     problems += sourceProblems
     return ["rows": sorted.map(\.f), "bound": bound.map(\.f), "problems": problems, "notes": notes,
-      "roles": roles ?? [String: Any]()]
+      "roles": roles ?? [String: Any](), "declared": declared]
   }
 
   // MARK: collisions

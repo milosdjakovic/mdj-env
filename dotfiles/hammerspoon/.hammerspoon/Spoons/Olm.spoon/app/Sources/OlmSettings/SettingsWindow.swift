@@ -38,6 +38,7 @@ final class SettingsModel: ObservableObject {
       guard oldValue != selection else { return }
       pluginPage = nil
       leaveOffer()
+      noteMove()
     }
   }
   /// The plugin the install page shows, nil for no page, InstallPage.swift.
@@ -51,13 +52,17 @@ final class SettingsModel: ObservableObject {
   let installer: PluginInstaller?
   /// The plugin whose own page is open inside Plugins, nil for the Plugins list itself.
   @Published var pluginPage: String? {
-    didSet { if oldValue != pluginPage { logPage = false; workspace = nil } }
+    didSet { if oldValue != pluginPage { logPage = false; workspace = nil; noteMove() } }
   }
   /// The layout whose page is open over the Workspaces plugin's page, WorkspacesPage.swift.
-  @Published var workspace: String?
+  @Published var workspace: String? {
+    didSet { if oldValue != workspace { noteMove() } }
+  }
   let workspaces = WorkspacesModel()
   /// That plugin's log is open over its page, PluginLogPage.swift, and what it held last.
-  @Published var logPage = false
+  @Published var logPage = false {
+    didSet { if oldValue != logPage { noteMove() } }
+  }
   @Published var logEntries: [PluginLog.Entry] = []
   var logMoved: Date?
   @Published var query = ""
@@ -163,6 +168,91 @@ final class SettingsModel: ObservableObject {
     selection = share?.sections.first?.id ?? (permissions.isEmpty ? nil : PermissionsPage.id)
     appsPage.warm(share)
     markRunning()
+    settled = place
+  }
+
+  // MARK: The pages visited, walked by Back and Forward, HistoryButtons in Components.swift.
+
+  /// Where the window stands, the section, the plugin's page, its log and a layout's page. A page
+  /// standing over one of these, Customize or an install page, is not a place, see leaving.
+  struct Place: Equatable {
+    var section: String?
+    var plugin: String?
+    var log = false
+    var workspace: String?
+  }
+
+  /// The step that leaves a page standing over a place, run by Back in place of walking the history
+  /// and before any move, so what the page holds is kept.
+  struct Leaving {
+    let title: String
+    let action: () -> Void
+  }
+  @Published var leaving: Leaving?
+
+  var place: Place { Place(section: selection, plugin: pluginPage, log: logPage, workspace: workspace) }
+  @Published private(set) var backward: [Place] = []
+  @Published private(set) var forward: [Place] = []
+  /// The place last recorded, which a move pushes onto backward.
+  private var settled: Place?
+  private var travelling = false
+  private var noting = false
+  /// How many places Back keeps.
+  private static let kept = 50
+
+  /// One move, recorded once its fields have all landed, since a section chosen also resets its page.
+  private func noteMove() {
+    guard !noting else { return }
+    noting = true
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
+      noting = false
+      let now = place
+      defer { settled = now }
+      guard let was = settled, was != now, !travelling else { return }
+      backward.append(was)
+      if backward.count > Self.kept { backward.removeFirst(backward.count - Self.kept) }
+      forward.removeAll()
+    }
+  }
+
+  var backTitle: String? { leaving?.title ?? backward.last.map(title) }
+  var forwardTitle: String? { forward.last.map(title) }
+
+  /// What a place is called, its plugin's name or its section's.
+  func title(_ place: Place) -> String {
+    if let plugin = place.plugin { return pluginTitle(plugin) }
+    return sections.first { $0.id == place.section }?.title ?? "Settings"
+  }
+
+  func goBack() {
+    if let leaving { leaving.action(); return }
+    guard let to = backward.popLast() else { return }
+    forward.append(place)
+    travel(to)
+  }
+
+  func goForward() {
+    guard let to = forward.popLast() else { return }
+    leaving?.action()
+    backward.append(place)
+    travel(to)
+  }
+
+  private func travel(_ to: Place) {
+    // A field being typed in commits before its page goes.
+    NSApp.keyWindow?.makeFirstResponder(nil)
+    travelling = true
+    selection = to.section
+    pluginPage = to.plugin
+    logPage = to.log
+    workspace = to.workspace
+    // After noteMove's turn, which records the arrival without pushing it.
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
+      settled = place
+      travelling = false
+    }
   }
 
   /// The share's sections, then the Permissions page when it has any to list. A search never
@@ -439,6 +529,10 @@ public final class SettingsWindow: NSObject, NSWindowDelegate {
     }
   }
 
+  /// Command [ and Command ], the Go menu's Back and Forward, reaching the window's delegate.
+  @objc func goBack(_ sender: Any?) { model?.goBack() }
+  @objc func goForward(_ sender: Any?) { model?.goForward() }
+
   /// The menu bar while the window is open, the app's own menu, Edit for the search field's
   /// Command C and V, and Window for Command W and M.
   static func menu() -> NSMenu {
@@ -461,6 +555,7 @@ public final class SettingsWindow: NSObject, NSWindowDelegate {
     add("Edit", [item("Undo", "undo:", "z"), item("Redo", "redo:", "z", [.command, .shift]), nil,
       item("Cut", "cut:", "x"), item("Copy", "copy:", "c"), item("Paste", "paste:", "v"),
       item("Select All", "selectAll:", "a")])
+    add("Go", [item("Back", "goBack:", "["), item("Forward", "goForward:", "]")])
     add("Window", [item("Minimize", "performMiniaturize:", "m"), item("Close", "performClose:", "w")])
     return main
   }
@@ -660,6 +755,12 @@ struct SettingsDetail: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .overlay(alignment: .topLeading) {
+      HistoryButtons(model: model)
+        .frame(height: model.buttonsMid * 2)
+        .padding(.leading, Space.edge)
+        .ignoresSafeArea(.container, edges: .top)
+    }
   }
 }
 
@@ -832,11 +933,13 @@ struct SectionPage: View {
   private var pages: Set<String> { Set(section.settings.compactMap(\.page)).union(Self.nativePages(section, stored: model.stored)) }
 
   /// The plugins whose page Olm.app draws itself rather than from settings in the share, Workspaces'
-  /// layouts, WorkspacesPage.swift, offered while its switch is listed.
+  /// layouts, WorkspacesPage.swift, a plugin keeping files, and a plugin declaring shortcuts,
+  /// PluginShortcuts.swift, offered while its switch is listed.
   static func nativePages(_ section: SettingsSection, stored: [Stored] = []) -> Set<String> {
     guard section.id == "plugins" else { return [] }
     let listed = Set(section.settings.compactMap(\.plugin))
-    return Set([WorkspacesPage.plugin] + stored.map(\.plugin)).intersection(listed)
+    let keyed = section.settings.filter { !$0.shortcuts.isEmpty }.compactMap(\.plugin)
+    return Set([WorkspacesPage.plugin] + stored.map(\.plugin) + keyed).intersection(listed)
   }
 
   var body: some View {
@@ -863,6 +966,10 @@ struct SectionPage: View {
               .searchMark(model, SearchTarget.setting(setting.id))
           }
           .units(rows)
+          if plugin != nil, let shortcuts = owner?.shortcuts, !shortcuts.isEmpty {
+            // What the plugin asks keys for, each set or cleared here, PluginShortcuts.swift.
+            ShortcutsCard(shortcuts: shortcuts, plugin: owner?.title ?? "", model: model, page: model.appsPage)
+          }
           if plugin == WorkspacesPage.plugin {
             WorkspacesLayouts(model: model, workspaces: model.workspaces)
           }
@@ -920,8 +1027,8 @@ struct SectionPage: View {
           }
         }
         .padding(Space.edge)
-        // Room under Back, which sits in the window's top bar beside its buttons.
-        .padding(.top, plugin == nil ? 0 : model.buttonsBottom)
+        // Room under Back and Forward, which sit in the window's top bar beside its buttons.
+        .padding(.top, model.buttonsBottom)
         .frame(maxWidth: .infinity, alignment: .leading)
       }
     }
@@ -930,7 +1037,6 @@ struct SectionPage: View {
     .ignoresSafeArea(.container, edges: .top)
     .softTopEdge()
     .pluginDrop(installs, model)
-    .backBar(plugin == nil ? nil : section.title, model: model) { model.pluginPage = nil }
     .searchJump(model, proxy, Set((rows + abilities + [log, uninstall].compactMap { $0 }).map { SearchTarget.setting($0.id) }))
     }
     // Whether Olm holds each permission, which an ability's switch waits for.

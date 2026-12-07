@@ -810,6 +810,7 @@ function M.new(opts)
           page = decl.page, plugin = decl.member and not decl.ability and decl.member.name or nil,
           placeholder = decl.placeholder, maxLength = decl.maxLength, lines = decl.lines, scheme = decl.scheme,
           source = decl.source, fixed = copy(decl.fixed), details = decl.details,
+          shortcuts = copy(decl.shortcuts),
           default = copy(defaults[decl.id]),
         }
         if decl.ability then

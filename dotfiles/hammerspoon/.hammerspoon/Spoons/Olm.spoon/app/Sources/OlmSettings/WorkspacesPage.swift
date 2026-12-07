@@ -305,7 +305,6 @@ struct WorkspaceLayoutPage: View {
     }
     .softTopEdge()
     .ignoresSafeArea(.container, edges: .top)
-    .backBar("Workspaces", model: model) { leave() }
     .onAppear {
       workspaces.problem = nil
       workspaces.reload()
@@ -346,12 +345,6 @@ struct WorkspaceLayoutPage: View {
     let name = WSModel.trim(workspaces.typedName)
     guard name != kept else { workspaces.typedName = kept; return }
     workspaces.typedName = workspaces.rename(id, to: name) ? name : kept
-  }
-
-  private func leave() {
-    NSApp.keyWindow?.makeFirstResponder(nil)
-    workspaces.problem = nil
-    model.workspace = nil
   }
 
   /// Remove, asked first with Keep as the default, the app then left out and drawn faded with Include.
