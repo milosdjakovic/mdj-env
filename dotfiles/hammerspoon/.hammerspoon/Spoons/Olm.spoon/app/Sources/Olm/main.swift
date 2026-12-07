@@ -44,6 +44,7 @@ import DockPlugin
 import SpeedTestPlugin
 import ProcessesPlugin
 import ObsidianPlugin
+import BrowserTabsPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -290,6 +291,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     (context.config.flatMap { try? TOML.read($0.appendingPathComponent(name)) })?.foundation
   }
 
+  /// The browsers Browser tabs reads, the manifest's providers, Safari and then Chrome, Chrome's bundle
+  /// id the chromeBundleID plugins.toml hands the Lua plugin, `apps.<name>` read from apps.toml as
+  /// lib/config.lua reads it. Chrome is left out where none is given, as the Lua factory refuses it.
+  nonisolated static func browserTabsBrowsers() -> [BTBrowser] {
+    var out = [BTBrowser(name: "Safari", bundleID: "com.apple.Safari", scripts: "safari")]
+    let from = ((configTOML("plugins.toml")?["browserTabs"] as? [String: Any])?["from"] as? [String: Any])?["chromeBundleID"] as? String
+    var chrome = from
+    if let from, from.hasPrefix("apps.") {
+      chrome = configTOML("apps.toml")?[String(from.dropFirst(5))] as? String
+    }
+    if let chrome, !chrome.isEmpty { out.append(BTBrowser(name: "Chrome", bundleID: chrome, scripts: "chromium")) }
+    return out
+  }
+
   /// The values Olm Settings saved, ~/.olm/state/settings.json.
   nonisolated static func savedValues() -> [String: Any] {
     let store = olm.appendingPathComponent("state/settings.json")
@@ -515,11 +530,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // migration.toml's serves names obsidian, step 7.9c. The notes opened here are the recency.json under
     // ~/.olm/data/obsidian that Hammerspoon's list reads and touches too.
     let obsidian = Obsidian()
+    // Browser tabs, step 7.10c, docs/DESIGN-APP-BROWSERTABS.md, its key, its launcher row, t and tabs
+    // opening it here since migration.toml's serves names browserTabs, step 7.10d. The tabs opened here
+    // and the Browsers switches are the files under ~/.olm/data/browserTabs Hammerspoon's list shares.
+    let browserTabs = BrowserTabs(browsers: Self.browserTabsBrowsers(), defaults: Self.browserTabsBrowsers().map(\.bundleID),
+      system: BTLiveSystem(scripts: context.resources.appendingPathComponent("browsertabs")))
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
       Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest,
-      Processes.id: processes, Obsidian.id: obsidian]
+      Processes.id: processes, Obsidian.id: obsidian, BrowserTabs.id: browserTabs]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
@@ -547,7 +567,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
       Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest,
-      Processes.id: processes, Obsidian.id: obsidian]
+      Processes.id: processes, Obsidian.id: obsidian, BrowserTabs.id: browserTabs]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,

@@ -61,7 +61,9 @@ since the app calls `AEDeterminePermissionToAutomateTarget` in its own process.
 Olm.app sends the Apple Events, so each browser needs an Automation grant for Olm.app, apart from
 Hammerspoon's. It already holds such grants for Finder and System Events, through `osascript`
 children, so nothing new is declared in the bundle beyond widening `NSAppleEventsUsageDescription`.
-macOS asks only when the Ask row is chosen, never on an open.
+macOS asks the first time a browser is read, the first open that lists it, as it does for Hammerspoon's
+list, or from the Ask row. Corrected on 2026-12-07: this said only from the Ask row, which overlooked
+that the listing itself sends the Apple Event.
 
 ## The pure half, 7.10a
 
