@@ -121,7 +121,8 @@ public enum PanePainter {
   // stack with the gap xs, laid out in the padded box and grown past it when it overflows.
   static func paint(_ page: Preview.Page, frame: PaneFrame, inner: PaneRect, engine: PaneLayoutEngine) -> PanePaint {
     let T = engine.T
-    let node = PaneNode.stack(page.sections.map { .stack($0.map { pageNode($0, engine) }, gap: "xs") }, gap: gap)
+    let node = PaneNode.stack(fitted(page.sections, inner, engine).map { .stack($0.map { pageNode($0, engine) }, gap: "xs") },
+      gap: gap)
     let bw = T.interiorInset
     let interior = PaneRect(x: bw, y: bw, w: frame.w - 2 * bw, h: frame.h - 2 * bw)
     let contentH = engine.sizeOf(node, inner.w).1
@@ -129,6 +130,43 @@ public enum PanePainter {
     let viewport = PaneRect(x: interior.x, y: interior.y, w: interior.w, h: interior.h + overflow)
     let (items, _) = engine.layout(node, inner, scrollY: 0, viewport: viewport)
     return PanePaint(items: items, height: frame.h + overflow)
+  }
+
+  // The sections with a rest block cut to the room the page leaves it, pane-nodes.lua's tree: the room
+  // is what the other sections and the items before it leave, and a block that does not fit draws as
+  // many lines as fit less one and a caption line counting the rest, layout.lua's codeCut. Not one
+  // line's room leaves its section out.
+  static func fitted(_ sections: [[Preview.Page.Item]], _ inner: PaneRect, _ engine: PaneLayoutEngine) -> [[Preview.Page.Item]] {
+    guard let at = sections.firstIndex(where: { $0.contains { if case .rest = $0 { return true } else { return false } } }) else {
+      return sections
+    }
+    let others = sections.enumerated().filter { $0.offset != at }.map(\.element)
+    let xs = engine.T.space["xs"] ?? 0, m = engine.T.space[gap] ?? 0
+    var used = others.isEmpty ? 0 : engine.sizeOf(.stack(others.map { .stack($0.map { pageNode($0, engine) }, gap: "xs") },
+      gap: gap), inner.w).1 + m
+    var out = sections
+    var items: [Preview.Page.Item] = []
+    for item in sections[at] {
+      guard case .rest(let lines, _) = item else {
+        used += engine.sizeOf(pageNode(item, engine), inner.w).1 + xs
+        items.append(item)
+        continue
+      }
+      let lh = engine.T.role("code").lineHeight
+      let room = inner.h - used
+      if room < lh {
+        out.remove(at: at)
+        return out
+      }
+      if Double(lines.count) * lh > room {
+        let shown = max(0, Int((room / lh).rounded(.down)) - 1)
+        items.append(.rest(Array(lines.prefix(shown)), more: lines.count - shown))
+      } else {
+        items.append(item)
+      }
+    }
+    out[at] = items
+    return out
   }
 
   static func pageNode(_ item: Preview.Page.Item, _ engine: PaneLayoutEngine) -> PaneNode {
@@ -142,6 +180,12 @@ public enum PanePainter {
     case .paragraph(let t): return .text(t, "caption", wrap: true)
     case .curve(let v, let color, let h): return .curve(v, color: color, h: h)
     case .bars(let v, let color, let h, let mark): return .bars(v, color: color, h: h, mark: mark)
+    case .spark(let v, let color, let lo, let hi): return .spark(v, color: color, lo: lo, hi: hi)
+    case .code(let t, let color): return .text(t, "code", color: color, wrap: true)
+    case .rest(let lines, let more):
+      // A cut block ends in a caption counting what was cut, the model's moreLine.
+      guard more > 0 else { return .codeBlock(lines) }
+      return .stack([.codeBlock(lines), .text("… \(more) more", "caption")])
     case .stack(let items): return .stack(items.map { pageNode($0, engine) })
     case .spacer: return .spacer(gap)
     }

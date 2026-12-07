@@ -897,7 +897,7 @@ public final class Stage {
       Perf.note("pane handed")
       // What the preview said was on its way, drawn where the pane is scrolled once it lands.
       // Asked again while it is still pending, since a download can land as a render begins.
-      var waiting = preview.pending
+      var waiting = preview.pending || preview.live
       while waiting {
         guard let landed = await source.previewLanded(pick), !Task.isCancelled,
           mine == self.previewGeneration else { return }
@@ -907,7 +907,7 @@ public final class Stage {
           shortcut: self.spelled(drawn.body?.shortcut))
         guard mine == self.previewGeneration else { return }
         self.drawPane(repaint, reset: false, busy: Self.spins(landed))
-        waiting = landed.pending
+        waiting = landed.pending || landed.live
       }
     }
   }
@@ -1013,6 +1013,7 @@ public final class Stage {
     case .app(let id)?: row.image = icons.object(forKey: "app:" + id as NSString)
     case .emoji(let glyph)?: row.image = icons.object(forKey: "emoji:" + glyph as NSString)
     case .picture(let path)?: row.image = icons.object(forKey: "picture:" + path as NSString)
+    case .glyph(let g)?: row.image = icons.object(forKey: glyphKey(g) as NSString)
     case nil: break
     }
     return row
@@ -1058,8 +1059,62 @@ public final class Stage {
       guard let image = NSImage(contentsOfFile: path) else { return nil }
       icons.setObject(image, forKey: key)
       return image
+    case .glyph(let g)?:
+      let key = glyphKey(g) as NSString
+      if let image = icons.object(forKey: key) { return image }
+      let image: NSImage
+      if let font = Self.nerdFont, let tint = Self.hex(look?.onDark() ?? true ? g.dark : g.light) {
+        image = Self.glyphImage(g.char, font: g.system ? nil : font, tint: tint)
+      } else {
+        image = Self.emojiImage(g.emoji)
+      }
+      icons.setObject(image, forKey: key)
+      return image
     case nil:
       return nil
+    }
+  }
+
+  // What a glyph icon is cached by: what is drawn, its tint for the half on screen, or its emoji.
+  private func glyphKey(_ g: Glyph) -> String {
+    guard Self.nerdFont != nil else { return "emoji:" + g.emoji }
+    return "glyph:" + g.char + ":" + ((look?.onDark() ?? true) ? g.dark : g.light) + (g.system ? ":system" : "")
+  }
+
+  // The patched Nerd Font a glyph icon is drawn in, resolved once, icons.lua's resolveFont: the Meslo
+  // faces first, then any Nerd Font by name sorted, nil when none is installed and every glyph is its emoji.
+  private static let nerdFont: String? = {
+    let names = NSFontManager.shared.availableFonts
+    let installed = Set(names)
+    // look-exempt, the patched icon font a glyph icon is drawn in, a picture and not text
+    for want in ["MesloLGS-NF-Regular", "MesloLGSNF-Regular", "MesloLGLNF-Regular", "MesloLGMNF-Regular"]
+      where installed.contains(want) { return want }
+    return names.filter { $0.range(of: "NerdFont.*Regular$|NF-Regular$|NF$", options: .regularExpression) != nil }
+      .sorted().first
+  }()
+
+  // A #RRGGBB colour, the brand's own, content and not the look.
+  private static func hex(_ s: String) -> NSColor? {
+    let t = s.hasPrefix("#") ? String(s.dropFirst()) : s
+    guard t.count == 6, let v = UInt32(t, radix: 16) else { return nil }
+    // look-exempt, a brand's colour carried by a glyph icon, content and not the look
+    return NSColor(srgbRed: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255,
+      blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+  }
+
+  // A glyph icon as icons.lua's render draws it, the glyph at three quarters of its square, here 54 of
+  // 72 points, centred and tinted, in the Nerd Font or the system font where the glyph says so.
+  private static func glyphImage(_ glyph: String, font name: String?, tint: NSColor) -> NSImage {
+    let side = 72.0
+    return NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+      // look-exempt, a glyph icon's box, 54 of 72 points, a picture and not text
+      let font = name.flatMap { NSFont(name: $0, size: 54) } ?? NSFont.systemFont(ofSize: 54)
+      let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: tint]
+      let text = glyph as NSString
+      let size = text.size(withAttributes: attributes)
+      text.draw(at: NSPoint(x: (rect.width - size.width) / 2, y: (rect.height - size.height) / 2),
+        withAttributes: attributes)
+      return true
     }
   }
 

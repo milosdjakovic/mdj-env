@@ -1148,6 +1148,35 @@ do
 end
 
 ----------------------------------------------------------------------------------------
+-- The glyph icon rule, see test/drygate-glyph.lua. Only a list declared there draws glyph icons, so
+-- a Swift file elsewhere naming Icon.glyph or building a Glyph is a finding naming its line.
+----------------------------------------------------------------------------------------
+
+do
+  local scanner = dofile(scriptDir .. "drygate-glyph.lua")
+  local list = os.getenv("DRYGATE_SWIFTSOURCES") or ""
+  if not list:find("%S") then
+    warning("dry gate did not run the glyph icon check, DRYGATE_SWIFTSOURCES names no files, run it through test/drygate.sh")
+  else
+    for path in list:gmatch("[^\n]+") do
+      local rel = path:sub(1, #spoonDir) == spoonDir and path:sub(#spoonDir + 1) or path
+      if scanner.applies(rel) then
+        local found = scanner.scanFile(path)
+        if not found then
+          warning(string.format("dry gate could not read '%s' for the glyph icon check", rel))
+        else
+          for _, hit in ipairs(found) do
+            findings[#findings + 1] = string.format(
+              "dry gate refused '%s', line %d, a glyph icon in a list that does not declare them, '%s', draw a symbol or an emoji, or declare the list in test/drygate-glyph.lua with its reason",
+              rel, hit.line, hit.source)
+          end
+        end
+      end
+    end
+  end
+end
+
+----------------------------------------------------------------------------------------
 -- The names rule, see test/drygate-names.lua. Every part a person sees has one name, so a word
 -- retired on 2026-11-02 in any Lua, Swift or Markdown file of the spoon is a finding naming its
 -- line, unless the line declares names-exempt and a reason, counted as accepted and printed.

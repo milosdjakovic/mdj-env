@@ -21,12 +21,33 @@ public enum Icon: Sendable, Hashable {
   /// A picture file drawn as it is, a row's own, a clipboard thumbnail, a file type's icon or a
   /// colour chip the Lua side wrote, keeping its own colours as an app's icon does.
   case picture(String)
+  /// A mark drawn from the patched Nerd Font in a brand's colour, a framework or a runtime, Local Servers'
+  /// rows, docs/DESIGN-APP-PROCESSES.md, chosen by Milos on 2026-12-07. Only a list declaring glyph icons
+  /// uses it, which the dry gate checks, and its emoji stands in where no Nerd Font is installed.
+  case glyph(Glyph)
 
   /// What a row naming no icon wears, so no row stands without one, the actions pane manifest's none
   /// and says, asked by Milos on 2026-11-27. play on a row choosing runs, text on one that only says
   /// something.
   public static let none = Icon.symbol("play")
   public static let says = Icon.symbol("text.alignleft")
+}
+
+/// A glyph icon: the character, its tint on a dark list and on a light one as #RRGGBB, whether it is
+/// drawn in the system font rather than the Nerd Font, and the emoji drawn where no Nerd Font is installed.
+public struct Glyph: Sendable, Hashable {
+  public var char: String
+  public var dark: String
+  public var light: String
+  public var system: Bool
+  public var emoji: String
+  public init(char: String, dark: String, light: String, system: Bool = false, emoji: String) {
+    self.char = char
+    self.dark = dark
+    self.light = light
+    self.system = system
+    self.emoji = emoji
+  }
 }
 
 /// One row, the bridge protocol's row with the fields the app reads today. key is the row's
@@ -431,6 +452,16 @@ public struct Preview: Sendable, Equatable {
       case curve([Double], color: String, height: Double)
       /// Values as bars over a baseline, the newest marked under it where mark is set.
       case bars([Double], color: String, height: Double, mark: Bool)
+      /// processes' spark, values joined as a line over a baseline between lo and hi, the newest at the
+      /// right edge and a fixed step a value, so a short trail draws short, a colour rank.
+      case spark([Double], color: String, lo: Double, hi: Double)
+      /// Text in the code role, wrapped, in a colour role, a path or a command a person copies.
+      case code(String, color: String)
+      /// Code lines cut at the width and to the room the page has left under everything else, the lines
+      /// cut said in one caption line, and the section holding it left out when not one line fits. Only
+      /// meaningful in the page's last section, Local Servers' process tree.
+      /// more is how many were cut, which the pane sets and a source leaves at 0.
+      case rest([String], more: Int = 0)
       /// Items with no gap between them.
       case stack([Item])
       /// The gap m.
@@ -457,9 +488,13 @@ public struct Preview: Sendable, Equatable {
   public var sheet: Sheet?
   /// A page, drawn in place of everything above, nil for the name, facts and body.
   public var page: Page?
+  /// Whether what it says keeps changing while it is shown, a sampler's live figures, so the stage asks
+  /// previewLanded again for as long as it stays, drawing each answer as it is with no spinner.
+  public var live: Bool = false
 
   public init(name: String, dir: String = "", facts: [Fact] = [], body: Body? = nil, pending: Bool = false,
-              progress: Double? = nil, sheet: Sheet? = nil, page: Page? = nil) {
+              progress: Double? = nil, sheet: Sheet? = nil, page: Page? = nil, live: Bool = false) {
+    self.live = live
     self.sheet = sheet
     self.page = page
     self.name = name

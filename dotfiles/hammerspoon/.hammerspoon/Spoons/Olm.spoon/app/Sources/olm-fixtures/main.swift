@@ -4285,6 +4285,203 @@ func runSpeedTestList() async {
     && (doc?["settings"] as? [String: Any])?["maxSeconds"] as? Int == 30, "\(String(describing: doc))")
 }
 
+/// A stand-in system for Local Servers: invented processes, each tool's answer canned, every signal
+/// and docker call written down, a clock that moves a second a reading.
+final class FakeProcSystem: PRSystem, @unchecked Sendable {
+  let lock = NSLock()
+  var calls: [String] = []
+  var signals: [String] = []
+  var cpuTick = 0.0
+  var clock = 100.0
+  var guarded: [(pid: Int?, name: String)] = []
+  let hasDocker = true
+  let user: String? = "sam"
+  let home = "/Users/sam"
+  static let procs = """
+     601     1   601  50000      05:00 node /Users/sam/Development/shop/node_modules/.bin/next dev
+     602   601   601  20000      04:59 node /Users/sam/Development/shop/node_modules/next/dist/server/worker.js
+     700     1   700  30000      10:00 python3 manage.py runserver
+    """
+  func run(_ tool: PRTool, _ a: [String], limit: Double) async -> (out: String?, err: String?) {
+    lock.withLock { calls.append("\(tool) " + a.joined(separator: " ")) }
+    switch tool {
+    case .docker:
+      if a.first == "ps" { return ("abc123def4567890|shop-web-1|nginx:1.25|0.0.0.0:8080->80/tcp|Up 5 minutes\n", nil) }
+      return ("", nil)
+    case .lsof:
+      if a.contains("-sTCP:LISTEN") { return ("p601\ncnode\nn*:3000\nn[::1]:3000\n", nil) }
+      return ("p601\nn/Users/sam/Development/shop\np602\nn/Users/sam/Development/shop\np700\nn/Users/sam/Development/blog\n", nil)
+    case .ps:
+      if a == PRModel.procsArgs { return (Self.procs, nil) }
+      if a == PRModel.groupsArgs { return ("", nil) }
+      if a == PRModel.sampleArgs {
+        let t = lock.withLock { () -> Double in cpuTick += 1; return cpuTick }
+        return (String(format: " 601 601 50000 0:%05.2f\n 602 601 20000 0:00.50\n 700 700 30000 0:%05.2f\n", t, t * 2), nil)
+      }
+      return (" 601 node\n 602 node\n 700 python3\n", nil)
+    }
+  }
+  func signal(_ name: String, _ target: String) -> String? {
+    lock.withLock { signals.append(name + " " + target) }
+    return nil
+  }
+  func protected() -> [(pid: Int?, name: String)] { lock.withLock { guarded } }
+  func monotonic() -> Double { lock.withLock { clock += 1; return clock } }
+  func now() -> Int { 1790000000 }
+}
+
+func runProcessesList() async {
+  let file = "processes list"
+  let fm = FileManager.default
+  let dir = fm.temporaryDirectory.appendingPathComponent("olm-processes-\(getpid())")
+  try? fm.removeItem(at: dir)
+  try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+  defer { try? fm.removeItem(at: dir) }
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  func policy(_ confirmAbove: Int) {
+    try? """
+      devRoots = ["Development"]
+      [stop]
+      graceSeconds = 0
+      confirmAbove = \(confirmAbove)
+      [metrics]
+      intervalSeconds = 0.1
+      """.write(to: dir.appendingPathComponent("processes.toml"), atomically: true, encoding: .utf8)
+  }
+  func settle(_ until: @escaping () async -> Bool) async {
+    for _ in 0..<50 where !(await until()) { try? await Task.sleep(nanoseconds: 20_000_000) }
+  }
+  policy(8)
+  let sys = FakeProcSystem()
+  let said = Said()
+  let pr = Processes(system: sys, config: dir, notify: { said.add($0) }, log: { _ in })
+  let q = Query(text: "", generation: 1)
+  _ = await pr.open(query: "")
+  let first = (try? await pr.rows(q)) ?? RowsAnswer(rows: [])
+  check("the three sources merged, port holder, container, then the portless runtime",
+    first.rows.map(\.key) == ["pid:601", "container:abc123def4567890", "pgid:700"], "\(first.rows.map(\.key))")
+  check("titled by folder and ports, the container by name", first.rows.map(\.title) == ["shop   :3000", "shop-web-1   :8080", "blog"],
+    "\(first.rows.map(\.title))")
+  check("the claim drops the port holder's own group from the runtimes", !first.rows.contains { $0.key == "pgid:601" })
+  let icons = first.rows.map(\.icon)
+  if case .glyph(let next)? = icons[0], case .glyph(let whale)? = icons[1], case .glyph(let django)? = icons[2] {
+    check("Next's triangle in the system font, its tint for each half",
+      next.char == "\u{25b2}" && next.system && next.dark == "#EDEDED" && next.light == "#1A1A1A" && next.emoji == "▲")
+    check("the container wears the whale, the runtime Django's mark", whale.char == "\u{e650}" && django.dark == "#44B78B"
+      && django.light == "#44B78B")
+  } else {
+    check("every row wears a glyph", false, "\(icons)")
+  }
+  let samplingNow = await pr.sampling()
+  check("the rows answer pending while the sampler runs", first.pending && samplingNow)
+  // Two samples give a CPU figure.
+  await settle { (await pr.latest())["pid:601"]?.cpu != nil }
+  let live = (try? await pr.rowsLanded(q)) ?? nil
+  check("a sample redraws the rows, the figures leading the subtitle", live?.rows.first?.subtitle.hasPrefix("") == true
+    && (live?.rows.first?.subtitle.contains("%") ?? false), "\(live?.rows.first?.subtitle ?? "nil")")
+  let readNow = await pr.latest()
+  check("the container is not sampled", readNow["container:abc123def4567890"] == nil)
+  // The pane.
+  let pane = await pr.preview(Pick(key: "pid:601", query: ""))
+  let headings = pane?.page?.sections.compactMap { s -> String? in if case .heading(let h, _)? = s.first { return h } else { return nil } }
+  check("the pane: live blocks, the sections, the tree last", headings == ["CPU", "MEMORY", "PORTS", "DIRECTORY", "COMMAND", "TREE"]
+    && pane?.live == true, "\(String(describing: headings))")
+  if case .code(let d, _)? = pane?.page?.sections[3].last {
+    check("the folder under home with ~", d == "~/Development/shop", d)
+  } else { check("the folder section", false) }
+  let box = await pr.preview(Pick(key: "container:abc123def4567890", query: ""))
+  let boxHeadings = box?.page?.sections.compactMap { s -> String? in if case .heading(let h, _)? = s.first { return h } else { return nil } }
+  check("a container's pane, no live block, its image and id", boxHeadings == ["PORTS", "IMAGE", "CONTAINER"] && box?.live == false,
+    "\(String(describing: boxHeadings))")
+  // Sort by Load, the busiest first.
+  let sortEffect = await pr.run("sortByLoad", on: Pick(key: "pid:601", query: ""))
+  check("Sort by Load reorders and lands on the top", sortEffect == [.rows(hold: false)])
+  let sorted = (try? await pr.rows(q))?.rows.map(\.key) ?? []
+  check("the runtime burning two seconds a second leads", sorted.first == "pgid:700", "\(sorted)")
+  // A stop.
+  let stop = await pr.choose(Pick(key: "pid:601", query: ""))
+  check("Return on a small group hides the list", stop == [.hide], "\(stop)")
+  await settle { !said.lines.isEmpty }
+  check("TERM to the group, nothing survived, said on the toast", sys.signals == ["TERM -601"] && said.lines == ["stopped 2 processes"],
+    "\(sys.signals) \(said.lines)")
+  // Force Stop.
+  let forced = await pr.run("stopForced", on: Pick(key: "pgid:700", query: ""))
+  check("Force Stop hides at once", forced == [.hide])
+  await settle { said.lines.count >= 2 }
+  check("and kills with no grace", sys.signals.last == "KILL -700" && said.lines.last == "killed 1 process", "\(sys.signals) \(said.lines)")
+  // A container.
+  _ = await pr.choose(Pick(key: "container:abc123def4567890", query: ""))
+  await settle { said.lines.count >= 3 }
+  check("a container stops through docker with the grace", sys.calls.contains("docker stop --time 0 abc123def4567890")
+    && said.lines.last == "stopped shop-web-1", "\(said.lines)")
+  // Refused.
+  sys.lock.withLock { sys.guarded = [(700, "Olm")] }
+  _ = await pr.choose(Pick(key: "pgid:700", query: ""))
+  await settle { said.lines.count >= 4 }
+  check("a group holding Olm itself is refused", said.lines.last == "refusing, group contains Olm", "\(said.lines)")
+  sys.lock.withLock { sys.guarded = [] }
+  // Rescan.
+  let scans = sys.calls.filter { $0.hasPrefix("docker ps") }.count
+  let rescan = await pr.run("refreshList", on: Pick(key: "pid:601", query: ""))
+  check("Rescan scans again in place", rescan == [.rows(hold: true), .refreshPreview]
+    && sys.calls.filter { $0.hasPrefix("docker ps") }.count == scans + 1)
+  await pr.close()
+  let stillSampling = await pr.sampling()
+  let afterClose = (try? await pr.rowsLanded(q)) ?? nil
+  check("closing stops the sampler", !stillSampling && afterClose == nil)
+  // The confirm.
+  policy(1)
+  let big = Processes(system: sys, config: dir, notify: { said.add($0) }, log: { _ in })
+  _ = await big.open(query: "")
+  let asks = await big.choose(Pick(key: "pid:601", query: ""))
+  check("a group past confirmAbove asks first", asks == [.push("confirm")])
+  guard let level = await big.pushed("confirm") else { return check("the confirm level", false) }
+  let asked = (try? await level.rows(q))?.rows ?? []
+  check("Keep It Running first, Stop Anyway saying why", asked.map(\.title) == ["Keep It Running", "Stop Anyway"]
+    && asked[1].subtitle == "2 processes, confirm to stop" && asked.allSatisfy(\.pinned), "\(asked.map(\.subtitle))")
+  let askedPane = await level.preview(Pick(key: "keep", query: ""))
+  check("the pane still describes the row asked about", askedPane?.page != nil)
+  let kept = await level.choose(Pick(key: "keep", query: ""))
+  check("Keep It Running steps back", kept == [.pop])
+  _ = await big.choose(Pick(key: "pid:601", query: ""))
+  let before = sys.signals.count
+  let anyway = await level.choose(Pick(key: "stop", query: ""))
+  check("Stop Anyway stops it", anyway == [.hide])
+  await settle { sys.signals.count > before }
+  check("as asked, TERM to the group", sys.signals.last == "TERM -601", "\(sys.signals)")
+  await big.close()
+  check("the manifest", big.manifest.name == "processes" && big.manifest.title == "Local Servers"
+    && big.manifest.actions.map(\.id) == ["sortByLoad", "stopForced", "refreshList"])
+  // The page items Local Servers adds, laid out with the recorded tokens.
+  if let data = try? Data(contentsOf: root.appendingPathComponent("chooser/pane.json")),
+    let tokens = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+    let T = PaneTokens((tokens["tokens"] as? [String: Any])?["dark"]) {
+    let tree = (1...40).map { "\($0) proc" }
+    func paint(_ h: Double, _ tree: [String]) -> PanePaint {
+      PanePainter.paint(OlmKit.Preview(name: "", page: .init([
+        [.heading("CPU", facts: "3%"), .spark([1, 3, 2], color: "primary", lo: 0, hi: 5)],
+        [.heading("COMMAND", facts: nil), .code("node server.js", color: "foreground")],
+        [.heading("TREE", facts: "stops 40 processes"), .rest(tree)],
+      ])), frame: PaneFrame(w: 400, h: h), tokens: T, measure: PaneMeasure())
+    }
+    let texts = paint(300, tree).items.compactMap { if case .text(let t) = $0 { return t.string } else { return nil } }
+    check("a tree too long for the room is cut with a count", texts.last?.hasPrefix("… ") == true && texts.last?.hasSuffix(" more") == true
+      && !texts.contains { $0.hasSuffix("\n40 proc") }, "\(texts.suffix(2))")
+    let short = paint(300, ["1 a", "2 b"]).items.compactMap { if case .text(let t) = $0 { return t.string } else { return nil } }
+    check("a tree that fits is drawn whole", short.contains("1 a\n2 b") && !short.contains { $0.hasPrefix("… ") }, "\(short)")
+    let none = paint(110, tree).items.compactMap { if case .text(let t) = $0 { return t.string } else { return nil } }
+    check("no room for one line leaves the section out", !none.contains("TREE"), "\(none)")
+    let strokes = paint(300, tree).items.compactMap { if case .stroke(let p, _, _, let round) = $0 { return (p, round) } else { return nil } }
+    check("a spark is a round line over its baseline, the newest at the right edge",
+      strokes.count == 2 && strokes[1].1 && abs((strokes[1].0.last?.x ?? 0) - (strokes[0].0.last?.x ?? 1)) < 0.01
+      && abs((strokes[1].0[1].x - strokes[1].0[0].x) - 7) < 0.01, "\(strokes.map { $0.0 })")
+  } else {
+    fail(file, "the pane tokens", "chooser/pane.json has none")
+  }
+}
+
 func runWifiList() async {
   let file = "wifi list"
   let fm = FileManager.default
@@ -4867,6 +5064,7 @@ await runAudioList()
 await runVolumeList()
 await runDockList()
 await runSpeedTestList()
+await runProcessesList()
 runStored()
 
 // Every default the app holds is one some recorded build shipped.

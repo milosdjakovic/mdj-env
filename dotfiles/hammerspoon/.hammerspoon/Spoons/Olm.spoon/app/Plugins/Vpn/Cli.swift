@@ -5,6 +5,7 @@
 // holds only which arguments each backend takes and what a run answered.
 
 import Foundation
+import OlmKit
 
 /// What one run answered: whether it exited 0, and what it printed on each stream.
 public struct VPRun: Equatable, Sendable {
@@ -53,44 +54,7 @@ public enum VPCli {
   /// What the CLI answered for these arguments, a failed run where it would not start, nil where it
   /// ran past the limit.
   public static func run(_ tool: String, _ arguments: [String], limit: TimeInterval = VPCli.limit) async -> VPRun? {
-    await withCheckedContinuation { (done: CheckedContinuation<VPRun?, Never>) in
-      let p = Process()
-      p.executableURL = URL(fileURLWithPath: tool)
-      p.arguments = arguments
-      let out = Pipe(), err = Pipe()
-      p.standardOutput = out
-      p.standardError = err
-      p.standardInput = FileHandle.nullDevice
-      let once = VPOnce(done)
-      let read = VPRead()
-      let group = DispatchGroup()
-      for (pipe, isOut) in [(out, true), (err, false)] {
-        group.enter()
-        DispatchQueue.global(qos: .utility).async {
-          let data = pipe.fileHandleForReading.readDataToEndOfFile()
-          read.set(data, out: isOut)
-          group.leave()
-        }
-      }
-      p.terminationHandler = { proc in
-        let ok = proc.terminationStatus == 0
-        // Once both streams are read whole.
-        group.notify(queue: .global(qos: .utility)) {
-          let (o, e) = read.get()
-          once.resume(VPRun(ok: ok, out: String(decoding: o, as: UTF8.self), err: String(decoding: e, as: UTF8.self)))
-        }
-      }
-      do { try p.run() } catch {
-        // The pipes are closed by nobody, so the readers end on their own as the handles go.
-        try? out.fileHandleForWriting.close()
-        try? err.fileHandleForWriting.close()
-        return once.resume(VPRun(ok: false, err: String(describing: error)))
-      }
-      DispatchQueue.global().asyncAfter(deadline: .now() + limit) {
-        if p.isRunning { p.terminate() }
-        once.resume(nil)
-      }
-    }
+    await Tool.run(tool, arguments, limit: limit).map { VPRun(ok: $0.ok, out: $0.out, err: $0.err) }
   }
 
   // MARK: What each backend runs
@@ -141,37 +105,5 @@ public enum VPCli {
     if backend == "ivpn", let bad = VPModel.ivpnFailure(r.out) ?? VPModel.ivpnFailure(r.err) { return bad }
     if !r.ok { return r.err.isEmpty ? "\(args.joined(separator: " ")) failed" : r.err }
     return nil
-  }
-}
-
-/// The two streams as they were read, each on its own reader.
-final class VPRead: @unchecked Sendable {
-  private let lock = NSLock()
-  private var out = Data(), err = Data()
-
-  func set(_ data: Data, out isOut: Bool) {
-    lock.lock()
-    if isOut { out = data } else { err = data }
-    lock.unlock()
-  }
-
-  func get() -> (Data, Data) {
-    lock.lock()
-    defer { lock.unlock() }
-    return (out, err)
-  }
-}
-
-/// A continuation resumed by whichever comes first, the run's end or the time limit.
-final class VPOnce: @unchecked Sendable {
-  private let lock = NSLock()
-  private var done: CheckedContinuation<VPRun?, Never>?
-  init(_ done: CheckedContinuation<VPRun?, Never>) { self.done = done }
-  func resume(_ value: VPRun?) {
-    lock.lock()
-    let d = done
-    done = nil
-    lock.unlock()
-    d?.resume(returning: value)
   }
 }

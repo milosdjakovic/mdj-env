@@ -104,13 +104,13 @@ let package = Package(
     // Dock, step 7.6 of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-DOCK.md.
     .target(name: "DockPlugin", dependencies: ["OlmKit"], path: "Plugins/Dock"),
     .target(name: "SpeedTestPlugin", dependencies: ["OlmKit"], path: "Plugins/SpeedTest"),
-    .target(name: "ProcessesPlugin", dependencies: ["OlmKit"], path: "Plugins/Processes"),
+    .target(name: "ProcessesPlugin", dependencies: ["OlmKit", "OlmConfig"], path: "Plugins/Processes"),
     .executableTarget(
       name: "Olm",
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
         "FileSearchPlugin", "BrowserSwitcherPlugin", "KeepAwakePlugin", "MenuSearchPlugin", "ClipboardPlugin", "EmojiPlugin",
         "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "VpnPlugin", "WifiPlugin",
-        "AudioPlugin", "VolumePlugin", "DockPlugin", "SpeedTestPlugin"],
+        "AudioPlugin", "VolumePlugin", "DockPlugin", "SpeedTestPlugin", "ProcessesPlugin"],
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",

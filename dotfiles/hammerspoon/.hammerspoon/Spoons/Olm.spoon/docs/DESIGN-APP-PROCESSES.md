@@ -88,30 +88,53 @@ the fixtures is invented.
 
 ## The list in the app, 7.8b
 
-`app/Plugins/Processes/`, an actor under `olm://processes`.
-- **The tools:** the same `ps`, `lsof` and `docker` calls with arguments, their output parsed by the
-  model, so a fixture pins what the app reads.
-  - Each call is drained as it streams.
-  - `docker` is found the way the VPN's CLI is, in Homebrew's and the system's directories.
-  - The signals are `killpg` and `kill` from Darwin, with no shellout. The refusal covers launchd,
-    Olm.app itself and Hammerspoon.
-- **The config:** `processes.toml` is read through OlmConfig on each open, as `filesearch.toml` is.
-- **The sampler:** a task on the actor from open to close, with no work after close.
-  - The rows and the pane follow it through the generation polling Speed Test uses.
-- **The pane:** a `Preview.Page`.
-  - The two live lines are `curve` items with their own scales, which the page needs as one new
-    option.
-  - Each section is a heading and code text.
-  - The tree is code lines cut to the room left, which needs the page to say what room it has.
-- **The verbs:** Sort by Load, Force Stop and Rescan, on the keys the manifest gives.
-- **The confirm:** a level of its own with the two rows.
+`app/Plugins/Processes/`, an actor under `olm://processes`, built on 2026-12-07.
+- **The tools:** `System.swift`, behind `PRSystem` so a check hands a stand-in.
+  - The same `ps`, `lsof` and `docker` calls with the same arguments, their output read by the model,
+    so a fixture pins what the app reads.
+  - Each run goes through OlmKit's `Tool.run`, the runner VPN's CLI had, moved into the kit so both
+    use one copy. It drains both streams as they come and stops at the time limit. An answer is read
+    as `util.run` reads one: any output is the answer, else the exit and the error stream.
+  - `docker` is found in Homebrew's and the system's directories, `Tool.find`.
+  - The signals are `kill` and `killpg` from Darwin, with no shellout. A group already gone counts as
+    stopped. A failed signal says the system's own words for why, where the Lua said what `kill`
+    printed.
+  - The refusal covers launchd, Olm.app itself and Hammerspoon, read at each stop.
+- **The config:** `processes.toml` is read through OlmConfig on each open and each Rescan. Its keys
+  replace the manifest's shipped ones one by one, as the Lua's slice does.
+- **The scan:** an open waits for it, the three sources side by side and merged in claim order, each run
+  bounded by `scanTimeoutSeconds`, as `chooser.enter` waits.
+- **The sampler:** a task on the actor from open to close.
+  - Each sample moves a generation. The rows answer pending and `rowsLanded` waits for the next one, so
+    the figures redraw in place and the rows keep their order.
+  - The pane follows the same samples through a new `live` flag on a preview. The stage asks
+    `previewLanded` for as long as the preview is up, with no spinner.
+- **The pane:** a `Preview.Page`, which gained three items, each drawn by the stage's painter so any
+  list may use them:
+  - `spark` is the Lua's strip: its own range, a fixed step per value, and the newest value at the
+    right edge.
+  - `code` is wrapped text in the code role, in a colour role.
+  - `rest` is code lines cut to the room the page leaves them, with a caption counting the cut lines.
+    Its section is left out when not one line fits. This is the tree.
+- **The verbs:** Sort by Load, Force Stop and Rescan, under the Lua's action ids, so the keys the
+  manifest gives reach them.
+- **Stopping:**
+  - Return reads the group again. A large group pushes the confirm level, Keep It Running first, its
+    pane still describing the row. Otherwise the list hides and the stop runs, its outcome on the toast.
+  - Force Stop hides at once and kills.
+  - A container stops through `docker stop --time grace`.
+- **The checks:** 32 in `olm-fixtures` over a stand-in system, covering the scan and the merge, the
+  icons, the sampler, each way a stop goes, the confirm, the pane, and the three page items laid out
+  with the recorded tokens.
 
 **The icons, decided by Milos on 2026-12-07: the first way, a glyph icon kind.** The Lua draws a tinted glyph from a patched Nerd
 Font, the one exception the dry gate accepts. The app's `Icon` has no such kind. Three ways:
-1. **A glyph icon kind in OlmKit**, chosen. The glyph and a tint for each half, drawn by
-   `Crisp` in the Nerd Font, with emoji when none is installed. It becomes a rule with its check, not
-   a one off: only a list declaring glyph icons may use it, and the colours are the brand's, kept
-   with the glyphs in the model. Nothing is lost.
+1. **A glyph icon kind in OlmKit**, chosen. `Icon.glyph` carries the glyph, a tint for each half and
+   its emoji. The stage draws it as `icons.lua` does, at three quarters of its square in the Nerd
+   Font, or in the system font where the glyph says so, with the emoji where no Nerd Font is
+   installed. The tints are the brand's, kept with the glyphs in the model. It is a rule with its
+   check, not a one off: `test/drygate-glyph.lua` refuses it in any Swift file except the lists it
+   declares, each with its reason. Nothing is lost.
 2. **SF Symbols and emoji only.** Fits the one look, but Next, Vite and the rest lose their marks.
    That drops a feature.
 3. **PNGs drawn ahead of time,** as `.picture`. Same look as 1, but a cache to keep, and blurrier at

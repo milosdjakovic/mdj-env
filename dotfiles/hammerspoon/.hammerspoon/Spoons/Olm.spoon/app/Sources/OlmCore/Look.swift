@@ -73,6 +73,9 @@ struct Look {
     NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
   }
 
+  // Whether the system is on the dark half, which a glyph icon's tint follows.
+  func onDark() -> Bool { Self.isDark }
+
   // The half the system is on, as lib/ui/style.lua asks hs.host.interfaceStyle.
   func style() -> Style { Self.isDark ? dark : light }
 

@@ -365,6 +365,8 @@ indirect enum PaneNode {
   case spacer(String)
   /// pane-nodes.lua's curve, values joined as a line from zero to the peak over a baseline, at a height.
   case curve([Double], color: String, h: Double)
+  /// processes' spark, the trail anchored at the right edge, a fixed step a value, between lo and hi.
+  case spark([Double], color: String, lo: Double, hi: Double)
   /// pane-nodes.lua's bars, one bar a value over a baseline, the newest marked under it where mark is set.
   case bars([Double], color: String, h: Double, mark: Bool)
 
@@ -482,6 +484,8 @@ struct PaneLayoutEngine {
       return (v, v)
     case .curve(_, _, let h):
       return (maxW, h)
+    case .spark:
+      return (maxW, Self.sparkGap + Self.sparkH)
     case .bars(_, _, let h, let mark):
       return (maxW, h + (mark ? Self.markRoom : 0))
     }
@@ -489,6 +493,8 @@ struct PaneLayoutEngine {
 
   // pane-nodes.lua's graph geometry, numbers rather than type.
   static let markRoom = 6.0, markDrop = 2.0, markH = 2.0
+  // processes/pane-nodes.lua's strip, its height, the air over it and the points a value takes.
+  static let sparkH = 20.0, sparkGap = 3.0, sparkStep = 7.0
   static let barMinW = 2.0, barMaxW = 18.0, barGap = 3.0, minBarH = 1.5
 
   // layout.lua's glyphShift, the frame moved up so the font's cap height sits centred in its band.
@@ -610,6 +616,19 @@ struct PaneLayoutEngine {
       guard values.count >= 2, hi > 0 else { break }
       let step = w / Double(values.count - 1)
       let points = values.enumerated().map { i, v in PanePoint(x: x + Double(i) * step, y: base - (v / hi) * (height - 1)) }
+      ctx.items.append(.stroke(points, width: T.strokeGraph, color: paint(color), round: true))
+    case .spark(let values, let color, let lo, let hi):
+      // pane-nodes.lua's spark, the baseline always, the newest value at the right edge, a range
+      // collapsed to nothing drawn down the middle.
+      let base = y + Self.sparkGap + Self.sparkH
+      ctx.items.append(baseline(x, w, base))
+      guard values.count >= 2 else { break }
+      let step = min(Self.sparkStep, w / Double(values.count - 1))
+      let span = hi - lo
+      let points = values.enumerated().map { i, v in
+        PanePoint(x: x + w - Double(values.count - 1 - i) * step,
+          y: base - (span > 0 ? (v - lo) / span : 0.5) * (Self.sparkH - 1))
+      }
       ctx.items.append(.stroke(points, width: T.strokeGraph, color: paint(color), round: true))
     case .bars(let values, let color, let height, let mark):
       let base = y + height
