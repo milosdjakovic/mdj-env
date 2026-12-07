@@ -3140,3 +3140,5 @@ Taking it out of `serves` and restarting the app is the way back.
 **2026-12-07 10:14, Obsidian 7.9b, the order in a file and the list in the app.** The remembered notes move to `~/.olm/data/obsidian/recency.json` through `needs.lib.recency.file`, nothing to carry from the setting here. The app's list walks the vaults with `stat`, following links as the Lua does but walking a folder reached twice once, since the Lua walk would loop on a link cycle. A stale scan answers pending and owes its rows, so they land even when the scan finishes before the stage asks for them, a race `olm-fixtures` caught on the first run.
 
 **2026-12-07 10:31, Obsidian 7.9c, the flip.** `obsidian` joins `migration.toml`'s `serves` and the app's natives, so its launcher row, `ob` and `obsidian` open the app's list. Taking it out of `serves` and restarting the app is the way back. `config.golden` moved by the one serves line.
+
+**2026-12-07 10:46, Obsidian done.** Milos tried the app's list and found it working. Browser tabs is next.
