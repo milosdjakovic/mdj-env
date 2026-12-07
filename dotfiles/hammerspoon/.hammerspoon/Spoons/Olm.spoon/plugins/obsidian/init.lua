@@ -22,6 +22,12 @@ local M = {}
 
 local log = hs.logger.new("Obsidian", "info")
 
+-- The pure half, step 7.9a of docs/PLAN-STANDALONE.md: the vaults, the notes, the rows and the URLs,
+-- docs/DESIGN-APP-OBSIDIAN.md. This file keeps the reads, the walk, the recency instance and the
+-- launch.
+local here = debug.getinfo(1, "S").source:sub(2):match("(.*/)")
+local model = assert(loadfile(here .. "model.lua"))()
+
 -- The one concretion this plugin owns. The manifest declares the same id as the tool
 -- locator, so the two must agree and a rename fails visibly in both places.
 local BUNDLE = "md.obsidian"
@@ -42,12 +48,6 @@ local stagePresent = nil     -- the door from the launcher row to the shared sta
 local redrawPresented = nil  -- repaint the staged list when a rescan lands
 local redraw = nil           -- repaint a launcher hosted list when a rescan lands
 
--- The row faces, keys declared in the manifest. One note icon for every note, and each action
--- row wearing its own, so a note and an action never read alike at a glance.
-local ICON_NOTE = "note"
-local ICON_NEW = "new"
-local ICON_SEARCH = "search"
-
 -- Owned state.
 local vaults = nil        -- { { id, path, name, ignore }, ... } from the registry read
 local notes = nil         -- flat list over every vault, rebuilt when the scan goes stale
@@ -57,68 +57,21 @@ local launchTimer = nil   -- held so a deferred url outlives the function that m
 local rescanTimer = nil   -- held for the same reason, the deferred rescan behind a present
 local warmTimer = nil     -- the one scan configure schedules so the first open is warm
 
--- Percent encoding for the url scheme, everything but the unreserved set, which is what
--- the Obsidian docs ask for. Slashes in a note path must arrive encoded, and byte wise
--- gsub encodes each utf8 byte on its own, which is exactly what percent encoding wants.
-local function enc(s)
-  return (s:gsub("[^%w%-%.%_%~]", function(c)
-    return string.format("%%%02X", string.byte(c))
-  end))
-end
-
--- A row for the picker. The payload under item is plain data only, strings and nothing
--- else, since a function or userdata anywhere in a row makes LuaSkin reject the whole
--- choices table, a defect this tree has shipped once and paid for. The icon is a plain key,
--- and Olm turns it into the one cached image that every row of that icon shares.
-local function row(title, subTitle, item, enabled, icon)
-  return { title = title, subTitle = subTitle, icon = icon, item = item, enabled = enabled }
-end
-
--- The registry read. Obsidian only lists vaults that were opened at least once, which
--- is the honest set, a vault Obsidian cannot open is not worth listing notes from.
+-- The registry read, and each vault's own settings, handed to the model, which keeps the vaults
+-- whose folder exists, in a stable order. Obsidian only lists vaults opened at least once, which is
+-- the honest set.
 local function readVaults()
   local reg = hs.json.read(REGISTRY)
-  local out = {}
-  if type(reg) ~= "table" or type(reg.vaults) ~= "table" then return out end
-  for id, v in pairs(reg.vaults) do
-    if type(v) == "table" and type(v.path) == "string"
-        and hs.fs.attributes(v.path, "mode") == "directory" then
-      local vault = {
-        id = id,
-        path = v.path,
-        name = v.path:match("([^/]+)$") or v.path,
-        open = v.open == true,
-        ignore = {},
-      }
-      -- The vault's own excluded files list. Regex entries, wrapped in slashes, are
-      -- skipped rather than half honored, plain prefixes are the common case and the
-      -- only one this ranking respects.
-      local app = hs.json.read(v.path .. "/.obsidian/app.json")
-      if type(app) == "table" and type(app.userIgnoreFilters) == "table" then
-        for _, f in ipairs(app.userIgnoreFilters) do
-          if type(f) == "string" and not f:match("^/.*/$") then
-            vault.ignore[#vault.ignore + 1] = f
-          end
-        end
+  local apps, dirs = {}, {}
+  if type(reg) == "table" and type(reg.vaults) == "table" then
+    for _, v in pairs(reg.vaults) do
+      if type(v) == "table" and type(v.path) == "string" and hs.fs.attributes(v.path, "mode") == "directory" then
+        dirs[v.path] = true
+        apps[v.path] = hs.json.read(v.path .. "/.obsidian/app.json")
       end
-      out[#out + 1] = vault
     end
   end
-  -- A stable order, the vault marked open leads, the rest alphabetical, so subtitles
-  -- and the default vault for a new note do not shuffle between reads.
-  table.sort(out, function(a, b)
-    if a.open ~= b.open then return a.open end
-    return a.name < b.name
-  end)
-  return out
-end
-
--- Whether a vault relative path sits under one of the vault's excluded prefixes.
-local function ignored(rel, prefixes)
-  for _, p in ipairs(prefixes) do
-    if rel:sub(1, #p) == p then return true end
-  end
-  return false
+  return model.vaults(reg, apps, dirs)
 end
 
 -- One vault's notes, walked directly off disk. Dot entries are skipped, which covers
@@ -130,20 +83,14 @@ local function scanVault(vault, out)
     local ok, iter, dirObj = pcall(hs.fs.dir, dir)
     if not ok then return end
     for entry in iter, dirObj do
-      if entry ~= "." and entry ~= ".." and entry:sub(1, 1) ~= "." then
+      if entry ~= "." and entry ~= ".." and model.walks(entry) then
         local full = dir .. "/" .. entry
         local childRel = rel == "" and entry or (rel .. "/" .. entry)
         if hs.fs.attributes(full, "mode") == "directory" then
           walk(full, childRel)
-        elseif entry:sub(-3) == ".md" then
-          out[#out + 1] = {
-            vault = vault,
-            rel = childRel,
-            name = entry:sub(1, -4),
-            folder = rel,
-            mtime = hs.fs.attributes(full, "modification") or 0,
-            ignored = ignored(childRel, vault.ignore),
-          }
+        else
+          local n = model.note(vault, childRel, hs.fs.attributes(full, "modification") or 0)
+          if n then out[#out + 1] = n end
         end
       end
     end
@@ -186,102 +133,27 @@ local function refreshSoon()
   end)
 end
 
--- The vault a query level action lands in when no note names one, the vault Obsidian
--- itself would open by default.
-local function defaultVault()
-  return vaults and vaults[1] or nil
-end
-
--- The recency key for a note, the vault id and the vault relative path, so a note
--- moved between vaults reads as new rather than inheriting another file's history.
-local function keyOf(n)
-  return n.vault.id .. "/" .. n.rel
-end
-
--- The note rows in resting order, every note, for the shared search to filter and rank.
--- Excluded prefixes last, then newest modification, with the path as a stable tie breaker,
--- and recency then lifts the notes opened through this tool to the front, which is the order
--- an empty field shows. Built once per scan and again after a pick, since the supplier hands
--- every note over on every keystroke and nothing else moves the order.
---
--- What each row declares is the whole of how it is searched. The title is the note's name and
--- the subtitle is where it lives, its folder, or its vault when it sits at the root, and the
--- vault before the folder when there are several, so a folder word narrows a name word from
--- either side. A note under an excluded prefix is tier one, after every other match. A note
--- opened here carries a bonus, its place among the remembered notes scaled into zero to one,
--- the most recent at one and the least recent at one over their count, which orders only
--- matches the search calls equally good and never lifts a worse one, Milos's call on
--- 2026-10-17. A note never opened here earns nothing.
+-- The note rows in resting order, every note, for the shared search to filter and rank, built
+-- once per scan and again after a pick, since the supplier hands every note over on every
+-- keystroke and nothing else moves the order. The model orders them and words them, the remembered
+-- notes handed in as their places, docs/DESIGN-APP-OBSIDIAN.md.
 local function restingRows()
   if resting then return resting end
-  local list = {}
-  for _, n in ipairs(notes) do list[#list + 1] = n end
-  table.sort(list, function(a, b)
-    if a.ignored ~= b.ignored then return b.ignored end
-    if a.mtime ~= b.mtime then return a.mtime > b.mtime end
-    return a.rel < b.rel
-  end)
-  if recency then list = recency.order(list, keyOf) end
-
-  local remembered, count = {}, 0
+  local ranks = {}
   if recency then
-    for i, n in ipairs(list) do
-      if recency.rankOf(keyOf(n)) then
-        count = count + 1
-        remembered[i] = count
-      end
+    for _, n in ipairs(notes) do
+      local key = model.keyOf(n)
+      ranks[key] = recency.rankOf(key)
     end
   end
-
-  local manyVaults = #vaults > 1
-  local out = {}
-  for i, n in ipairs(list) do
-    local where = n.folder ~= "" and n.folder or n.vault.name
-    if manyVaults and n.folder ~= "" then where = n.vault.name .. "  " .. n.folder end
-    local r = row(n.name, where, { open = { vault = n.vault.id, rel = n.rel, key = keyOf(n) } },
-      nil, ICON_NOTE)
-    if n.ignored then r.tier = 1 end
-    local place = remembered[i]
-    if place then r.bonus = (count - place + 1) / count end
-    out[i] = r
-  end
-  resting = out
-  return out
+  resting = model.resting(notes, ranks, #vaults)
+  return resting
 end
 
 function M.rows(query)
   ensureScanned()
   refreshSoon()
-  local q = (query or ""):gsub("^%s+", ""):gsub("%s+$", "")
-
-  -- Pinned, so whatever is typed it explains the empty list rather than vanishing.
-  if not vaults or #vaults == 0 then
-    local r = row("Obsidian knows no vaults yet",
-      "open a vault in Obsidian once and it appears here", nil, false)
-    r.pinned = true
-    return { r }
-  end
-
-  local rows = {}
-  for i, r in ipairs(restingRows()) do rows[i] = r end
-
-  -- The two query level actions, only when there are words to act on. Pinned, so the search
-  -- never scores or drops them and they trail every matching note, since an existing note is
-  -- the answer far more often than a new one, and they are the whole list when nothing
-  -- matched.
-  if q ~= "" then
-    local v = defaultVault()
-    local new = row(string.format("New note \"%s\"", q),
-      "creates it in " .. v.name, { new = q }, nil, ICON_NEW)
-    new.pinned = true
-    rows[#rows + 1] = new
-    local search = row(string.format("Search notes for \"%s\"", q),
-      "full text search inside Obsidian", { search = q }, nil, ICON_SEARCH)
-    search.pinned = true
-    rows[#rows + 1] = search
-  end
-
-  return rows
+  return model.rows(query, (vaults and #vaults > 0) and restingRows() or {}, vaults)
 end
 
 -- Delivering a url to Obsidian. When the application is already running the url goes
@@ -303,28 +175,17 @@ end
 function M.select(choice)
   if not choice or not choice.item then return end
   local it = choice.item
-  if it.open then
-    if recency then
-      recency.touch(it.open.key)
-      -- The pick moved the remembered order, so the resting rows are built again.
-      resting = nil
-    end
-    -- The trailing .md is optional in the scheme and dropped here, so the url reads as
-    -- the note's own name the way Obsidian's own copied links do.
-    local rel = it.open.rel
-    if rel:sub(-3) == ".md" then rel = rel:sub(1, -4) end
-    fire("obsidian://open?vault=" .. enc(it.open.vault) .. "&file=" .. enc(rel))
-  elseif it.new then
-    local v = defaultVault()
-    if v then fire("obsidian://new?vault=" .. enc(v.id) .. "&name=" .. enc(it.new)) end
-  elseif it.search then
-    local v = defaultVault()
-    if v then fire("obsidian://search?vault=" .. enc(v.id) .. "&query=" .. enc(it.search)) end
+  if it.open and recency then
+    recency.touch(it.open.key)
+    -- The pick moved the remembered order, so the resting rows are built again.
+    resting = nil
   end
+  local url = model.url(it, vaults)
+  if url then fire(url) end
 end
 
 function M.placeholder()
-  return "Search notes"
+  return model.PLACEHOLDER
 end
 
 function M.onPresent()

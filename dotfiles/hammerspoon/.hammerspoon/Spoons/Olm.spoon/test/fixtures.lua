@@ -819,6 +819,8 @@ local runAudio, runVolume, runDock = replayer("audio"), replayer("volume"), repl
 local runSpeedTest = replayer("speedtest")
 -- processes.model, the Processes plugin's pure half, docs/DESIGN-APP-PROCESSES.md.
 local runProcesses = replayer("processes")
+-- obsidian.model, the Obsidian plugin's pure half, docs/DESIGN-APP-OBSIDIAN.md.
+local runObsidian = replayer("obsidian")
 
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
@@ -908,6 +910,7 @@ local KINDS = {
   ["dockautohide.model"] = runDock,
   ["speedtest.model"] = runSpeedTest,
   ["processes.model"] = runProcesses,
+  ["obsidian.model"] = runObsidian,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,

@@ -30,6 +30,7 @@ import VolumePlugin
 import DockPlugin
 import SpeedTestPlugin
 import ProcessesPlugin
+import ObsidianPlugin
 import SystemSettingsPlugin
 import OlmLauncher
 import OlmConfig
@@ -1495,6 +1496,87 @@ func runDockModel(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+/// Obsidian's pure half, docs/DESIGN-APP-OBSIDIAN.md, test/obsidian-calls.lua's twin. A note names its
+/// vault by its place in the case's vaults, and a vault in an answer is written as its id.
+func obVault(_ v: [String: Any]) -> OBVault {
+  OBVault(id: v["id"] as? String ?? "", path: v["path"] as? String ?? "", name: v["name"] as? String ?? "",
+    open: v["open"] as? Bool ?? false, ignore: v["ignore"] as? [String] ?? [])
+}
+
+func obItem(_ v: Any?) -> OBItem? {
+  guard let d = v as? [String: Any] else { return nil }
+  if let o = d["open"] as? [String: Any] {
+    return .open(vault: o["vault"] as? String ?? "", rel: o["rel"] as? String ?? "", key: o["key"] as? String ?? "")
+  }
+  if let n = d["new"] as? String { return .new(n) }
+  if let q = d["search"] as? String { return .search(q) }
+  return nil
+}
+
+func obItemPlain(_ item: OBItem?) -> Any? {
+  switch item {
+  case .open(let vault, let rel, let key)?: return ["open": ["vault": vault, "rel": rel, "key": key]]
+  case .new(let n)?: return ["new": n]
+  case .search(let q)?: return ["search": q]
+  case nil: return nil
+  }
+}
+
+func obRowPlain(_ r: OBRow) -> [String: Any] {
+  var d: [String: Any] = ["title": r.title, "subTitle": r.subtitle]
+  if let icon = r.icon { d["icon"] = icon }
+  if let item = obItemPlain(r.item) { d["item"] = item }
+  if let enabled = r.enabled { d["enabled"] = enabled }
+  if let tier = r.tier { d["tier"] = tier }
+  if let bonus = r.bonus { d["bonus"] = bonus }
+  if r.pinned { d["pinned"] = true }
+  return d
+}
+
+func runObsidianModel(_ file: String, _ doc: [String: Any]) {
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    let i = c["input"] as? [String: Any] ?? [:]
+    let vaults = (i["vaults"] as? [[String: Any]] ?? []).map(obVault)
+    var notes: [OBNote] = []
+    for case let s as [String: Any] in (i["notes"] as? [Any]) ?? [] {
+      let v = (s["v"] as? Int ?? 1) - 1
+      if v >= 0, v < vaults.count, let n = OBModel.note(vaults[v], s["rel"] as? String ?? "", mtime: s["mtime"] as? Double ?? 0) {
+        notes.append(n)
+      }
+    }
+    let ranks = (i["ranks"] as? [String: Any] ?? [:]).compactMapValues { $0 as? Int }
+    var got: Any?
+    switch kind {
+    case "vaults":
+      let dirs = Set((i["dirs"] as? [String: Any] ?? [:]).keys)
+      got = OBModel.vaults(i["registry"], apps: i["apps"] as? [String: Any] ?? [:], dirs: dirs).map {
+        ["id": $0.id, "path": $0.path, "name": $0.name, "open": $0.open, "ignore": $0.ignore] as [String: Any]
+      }
+    case "ignored": got = OBModel.ignored(i["rel"] as? String ?? "", i["prefixes"] as? [String] ?? [])
+    case "walks": got = OBModel.walks(i["entry"] as? String ?? "")
+    case "note":
+      got = vaults.first.flatMap { OBModel.note($0, i["rel"] as? String ?? "", mtime: i["mtime"] as? Double ?? 0) }.map {
+        ["vault": $0.vault.id, "rel": $0.rel, "name": $0.name, "folder": $0.folder, "mtime": $0.mtime, "ignored": $0.ignored] as [String: Any]
+      }
+    case "resting": got = OBModel.resting(notes, ranks: ranks, vaultCount: vaults.count).map(obRowPlain)
+    case "rows":
+      let resting = vaults.isEmpty ? [] : OBModel.resting(notes, ranks: ranks, vaultCount: vaults.count)
+      got = OBModel.rows(i["query"] as? String, resting: resting, vaults: vaults).map(obRowPlain)
+    case "enc": got = OBModel.enc(i["text"] as? String ?? "")
+    case "url": got = OBModel.url(obItem(i["item"]), vaults: vaults)
+    default:
+      skippedKinds.insert("obsidian " + kind)
+      continue
+    }
+    let wrapped: [String: Any] = got.map { ["value": $0] } ?? ["none": true]
+    if wsSame(wrapped, c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(wrapped))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
 /// Speed Test's pure half, docs/DESIGN-APP-SPEEDTEST.md, test/speedtest-calls.lua's twin. A run's stamp is
 /// given in UTC here as the Lua calls give it.
 func stStamp(_ at: Int) -> String {
@@ -2346,6 +2428,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "dockautohide.model": runDockModel,
   "speedtest.model": runSpeedTestModel,
   "processes.model": runProcessesModel,
+  "obsidian.model": runObsidianModel,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,
