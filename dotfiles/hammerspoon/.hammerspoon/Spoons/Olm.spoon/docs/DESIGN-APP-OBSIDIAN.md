@@ -64,6 +64,17 @@ them in `olm-fixtures`.
   main thread, the 30 second freshness, a stale scan answered pending and landed in place, the URLs
   opened with `NSWorkspace`, launching Obsidian first when it is not running.
 
+**As built, 2026-12-07.** The setting held no note on this machine, so nothing was carried and the file is
+written on the first note opened. `app/Plugins/Obsidian/` is `System.swift`, the registry, each
+vault's `app.json`, the walk by `stat`, whether Obsidian runs, the launch and the URL, behind
+`OBSystem`, and `Obsidian.swift`, the actor. The walk follows a link to a folder as the Lua's `stat`
+does, and walks a folder reached twice only once, where the Lua would loop. An answer given while a
+stale scan runs says pending and owes the rows of that scan, so they land even when the scan finishes
+before the stage asks, a race the checks found. 24 checks in `olm-fixtures`' `runObsidianList` over an
+invented machine: the order, the subtitles, the tier, the action rows and their URLs, a note opened
+and remembered in the shared file, the launch before the URL, the freshness, the landing and no
+vault. The Swift scan found the same 2 vaults and 391 notes on this machine as Hammerspoon's.
+
 ## The flip, 7.9c
 
 `obsidian` in `migration.toml`'s `serves` and the app's natives, `test/config.golden` refreshed, then

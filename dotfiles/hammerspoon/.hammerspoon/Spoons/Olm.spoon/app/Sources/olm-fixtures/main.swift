@@ -3811,6 +3811,131 @@ func runSystemSettings() async {
   check("search: 25 tries at most", tries.filter { $0 == "field" }.count == 25 && tries.last == "field", "\(tries)")
 }
 
+/// A machine for Obsidian's list, docs/DESIGN-APP-OBSIDIAN.md: an invented registry, vaults and notes,
+/// whether Obsidian runs, and what was launched and opened.
+final class OBFake: OBSystem, @unchecked Sendable {
+  let lock = NSLock()
+  var reg: Any?
+  var apps: [String: Any] = [:]
+  var dirs: Set<String> = []
+  var tree: [String: [OBFile]] = [:]
+  var isRunning = true
+  var said: [String] = []
+  func registry() -> Any? { lock.withLock { reg } }
+  func appSettings(_ vault: String) -> Any? { lock.withLock { apps[vault] } }
+  func isDirectory(_ path: String) -> Bool { lock.withLock { dirs.contains(path) } }
+  func files(_ vault: String, walks: (String) -> Bool) -> [OBFile] {
+    let all = lock.withLock { tree[vault] ?? [] }
+    // The walk skips a dot entry at any depth, as the real one does.
+    return all.filter { $0.rel.split(separator: "/").allSatisfy { walks(String($0)) } }
+  }
+  func running() -> Bool { lock.withLock { isRunning } }
+  func launch() { lock.withLock { said.append("launch") } }
+  func open(_ url: String) { lock.withLock { said.append(url) } }
+  var log: [String] { lock.withLock { said } }
+}
+
+func runObsidianList() async {
+  let file = "obsidian list"
+  let fm = FileManager.default
+  let dir = fm.temporaryDirectory.appendingPathComponent("olm-obsidian-\(getpid())")
+  try? fm.removeItem(at: dir)
+  try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+  defer { try? fm.removeItem(at: dir) }
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let fake = OBFake()
+  fake.reg = ["vaults": ["aa11": ["path": "/v/Garden"], "bb22": ["path": "/v/Ledger", "open": true], "cc33": ["path": "/v/Gone"]]]
+  fake.dirs = ["/v/Garden", "/v/Ledger"]
+  fake.apps = ["/v/Garden": ["userIgnoreFilters": ["Templates/"]]]
+  fake.tree = [
+    "/v/Garden": [OBFile(rel: "Inbox.md", mtime: 100), OBFile(rel: "Projects/Fence.md", mtime: 300),
+      OBFile(rel: "Templates/daily.md", mtime: 900), OBFile(rel: ".obsidian/workspace.md", mtime: 999),
+      OBFile(rel: "photo.png", mtime: 999)],
+    "/v/Ledger": [OBFile(rel: "Budget.md", mtime: 200)],
+  ]
+  final class Clock: @unchecked Sendable { var now = 1000.0 }
+  let clock = Clock()
+  let url = dir.appendingPathComponent("obsidian/recency.json")
+  let list = Obsidian(system: fake, order: RecencyFile(url: url, label: "obsidian"), clock: { clock.now },
+    launchWait: .milliseconds(10))
+  func answer(_ text: String, _ g: Int) async -> RowsAnswer? { try? await list.rows(Query(text: text, generation: g)) }
+
+  let level = await list.open(query: "")
+  check("the list says Search notes and shows two hundred notes at most", level.placeholder == "Search notes" && level.rowLimit == 200)
+  let firstScan = await list.scanned()
+  check("the first open waits for the scan", firstScan == 4, "\(String(describing: firstScan))")
+  var rows = (await answer("", 1))?.rows ?? []
+  check("newest first, an excluded note last, no dot folder and no picture",
+    rows.map(\.title) == ["Fence", "Budget", "Inbox", "daily"], "\(rows.map(\.title))")
+  check("the vault before the folder with two vaults, the vault alone at the root",
+    rows.first?.subtitle == "Garden  Projects" && rows[1].subtitle == "Ledger", "\(rows.map(\.subtitle))")
+  check("an excluded note ranks at tier one", rows.last?.tier == 1 && rows.first?.tier == 0)
+  check("every note wears the note symbol", rows.allSatisfy { $0.icon == .symbol("doc.text") })
+  let quiet = await answer("", 2)
+  check("nothing typed adds no action rows and nothing is pending", quiet?.pending == false
+    && !rows.contains { $0.key == "new" })
+
+  rows = (await answer("  gate hinge ", 3))?.rows ?? []
+  check("words typed add New note and Search notes, pinned after the notes",
+    Array(rows.suffix(2).map(\.title)) == ["New note \"gate hinge\"", "Search notes for \"gate hinge\""]
+    && rows.suffix(2).allSatisfy(\.pinned), "\(rows.suffix(2).map(\.title))")
+  check("New note lands in the open vault", rows.dropLast().last?.subtitle == "creates it in Ledger")
+  let searched = await list.choose(Pick(key: "search", query: "gate hinge"))
+  check("Search notes hides and hands the words to the first vault's search",
+    searched == [.hide]
+    && fake.log.last == "obsidian://search?vault=bb22&query=gate%20hinge", "\(fake.log)")
+  let made = await list.choose(Pick(key: "new", query: ""))
+  check("New note hides and asks for the note", made == [.hide]
+    && fake.log.last == "obsidian://new?vault=bb22&name=gate%20hinge")
+
+  _ = await answer("", 4)
+  let opened = await list.choose(Pick(key: "aa11/Projects/Fence.md", query: ""))
+  check("a note opens by vault id and path without .md", opened == [.hide]
+    && fake.log.last == "obsidian://open?vault=aa11&file=Projects%2FFence", "\(fake.log)")
+  check("the note opened is written to the shared order", ((try? Data(contentsOf: url)).flatMap(RecencyFile.parse)) == ["aa11/Projects/Fence.md"])
+  _ = await answer("", 5)
+  let second = await list.choose(Pick(key: "aa11/Inbox.md", query: ""))
+  check("a second note opened", second == [.hide])
+  rows = (await answer("", 6))?.rows ?? []
+  check("the notes opened here lead, most recent first", rows.prefix(2).map(\.title) == ["Inbox", "Fence"]
+    && rows.first?.bonus == 1 && rows[1].bonus == 0.5 && rows[2].bonus == 0, "\(rows.map(\.title)) \(rows.map(\.bonus))")
+
+  fake.isRunning = false
+  let before = fake.log.count
+  _ = await list.choose(Pick(key: "aa11/Inbox.md", query: ""))
+  check("with Obsidian not running it is launched first", fake.log.count == before + 1 && fake.log.last == "launch")
+  try? await Task.sleep(nanoseconds: 100_000_000)
+  check("and the note follows once it has had time", fake.log.last == "obsidian://open?vault=aa11&file=Inbox")
+  fake.isRunning = true
+
+  // Freshness.
+  fake.tree["/v/Ledger"]?.append(OBFile(rel: "Taxes.md", mtime: 950))
+  clock.now += 10
+  _ = await list.open(query: "")
+  let kept = await list.scanned(), busy = await list.rescanning()
+  check("a scan within thirty seconds is kept", kept == 4 && !busy)
+  clock.now += 25
+  _ = await list.open(query: "")
+  let stale = await answer("", 7)
+  check("a stale scan shows the last one, pending", stale?.pending == true && stale?.rows.contains { $0.title == "Taxes" } == false)
+  let landed = (try? await list.rowsLanded(Query(text: "", generation: 7))) ?? nil
+  check("and lands the new scan in place", landed?.pending == false && landed?.rows.contains { $0.title == "Taxes" } == true,
+    "\(String(describing: landed?.rows.map(\.title)))")
+  check("with no scan on its way nothing more lands", ((try? await list.rowsLanded(Query(text: "", generation: 8))) ?? nil) == nil)
+
+  // No vault.
+  let bare = Obsidian(system: OBFake(), order: RecencyFile(url: dir.appendingPathComponent("bare.json"), label: "obsidian"))
+  _ = await bare.open(query: "x")
+  let none = (try? await bare.rows(Query(text: "x", generation: 1)))?.rows ?? []
+  check("no vault is one inert row saying so, whatever is typed", none.count == 1 && none.first?.inert == true
+    && none.first?.pinned == true && none.first?.title == "Obsidian knows no vaults yet")
+  let nothing = await bare.choose(Pick(key: "none", query: "x"))
+  check("and choosing it does nothing", nothing == [])
+  check("the list is olm://obsidian", list.manifest.name == "obsidian" && list.manifest.title == "Obsidian")
+}
+
 func runTextCaseList() async {
   let file = "text case list"
   let fm = FileManager.default
@@ -5148,6 +5273,7 @@ await runVolumeList()
 await runDockList()
 await runSpeedTestList()
 await runProcessesList()
+await runObsidianList()
 runStored()
 
 // Every default the app holds is one some recorded build shipped.

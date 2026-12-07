@@ -37,9 +37,10 @@ return {
 
   needs = {
     -- Lifting the notes opened through this tool to the front of the resting order.
-    -- Optional, and without it the order by modification time simply stands.
+    -- Optional, and without it the order by modification time simply stands. Kept in
+    -- ~/.olm/data/obsidian/recency.json, which Olm.app shares, step 7.9b.
     lib = {
-      recency = { from = "recency", policy = "optional" },
+      recency = { from = "recency", policy = "optional", file = true },
     },
 
     data = {
