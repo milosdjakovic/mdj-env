@@ -158,6 +158,8 @@ struct HistoryMenu: View {
           }
           .padding(.horizontal, Space.pad)
           .frame(height: Space.rowHeight)
+          // Every row as wide as the widest, which its label decides.
+          .frame(maxWidth: .infinity, alignment: .leading)
           .contentShape(Rectangle())
           .background(
             RoundedRectangle(cornerRadius: Self.rowCorner, style: .continuous)
@@ -170,9 +172,8 @@ struct HistoryMenu: View {
         }
       }
     }
+    .fixedSize(horizontal: true, vertical: false)
     .padding(Space.related)
-    .fixedSize()
-    .frame(minWidth: SettingsSplit.sidebarWidth * 0.75, alignment: .leading)
     .glassCard(cornerRadius: Self.rowCorner + Space.related)
   }
 }
