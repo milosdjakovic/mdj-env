@@ -61,9 +61,7 @@ struct PermissionsView: View {
     ScrollView {
       GlassGroup {
         VStack(alignment: .leading, spacing: Space.group) {
-          PageHeader(title: "Permissions", subtitle: summary) {
-            SectionSymbol(symbol: PermissionsPage.section.symbol)
-          }
+          PageHeader(title: "Permissions", subtitle: summary)
           CardList(rows) { permission in
             let uses = model.abilities(riding: permission.id)
             DisclosureRow(open: model.openPermissions.contains(permission.id), folds: !uses.isEmpty,
@@ -85,7 +83,7 @@ struct PermissionsView: View {
           }
         }
         .padding(Space.edge)
-        .padding(.top, model.buttonsBottom)
+        .padding(.top, model.pageTop)
         .frame(maxWidth: .infinity, alignment: .leading)
       }
     }

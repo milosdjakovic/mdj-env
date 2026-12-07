@@ -82,7 +82,7 @@ struct WindowsView: View {
         stepsCard
       }
       .padding(Space.edge)
-      .padding(.top, model.buttonsBottom)
+      .padding(.top, model.pageTop)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .ignoresSafeArea(.container, edges: .top)
@@ -98,9 +98,7 @@ struct WindowsView: View {
   }
 
   private var header: some View {
-    PageHeader(title: section.title, subtitle: "Every layout and size with its shortcut, META and a key", note: note) {
-      SectionSymbol(symbol: section.symbol)
-    }
+    PageHeader(title: section.title, subtitle: "Every layout and size with its shortcut, META and a key", note: note)
   }
 
   private var note: (text: String, symbol: String)? {

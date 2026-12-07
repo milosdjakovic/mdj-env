@@ -369,7 +369,7 @@ struct AppsView: View {
         }
       }
       .padding(Space.edge)
-      .padding(.top, model.buttonsBottom)
+      .padding(.top, model.pageTop)
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .ignoresSafeArea(.container, edges: .top)
@@ -386,9 +386,7 @@ struct AppsView: View {
   }
 
   private var header: some View {
-    PageHeader(title: "Applications", subtitle: summary, note: note) {
-      SectionSymbol(symbol: "square.grid.2x2")
-    }
+    PageHeader(title: "Applications", subtitle: summary, note: note)
   }
 
   private var summary: String {
@@ -809,13 +807,7 @@ struct CustomizePage: View {
       ScrollView {
       VStack(alignment: .leading, spacing: Space.group) {
         PageHeader(title: c.name, subtitle: c.bundle,
-          note: problem(c.place).map { ($0, "exclamationmark.triangle") } ?? refusal.map { ($0, "exclamationmark.triangle") }) {
-          if let icon = page.icons[c.bundle] {
-            Image(nsImage: icon).resizable().frame(width: 40, height: 40)
-          } else {
-            SectionSymbol(symbol: "app")
-          }
-        }
+          note: problem(c.place).map { ($0, "exclamationmark.triangle") } ?? refusal.map { ($0, "exclamationmark.triangle") })
         CardSection("When the shortcut is pressed") {
           LabelRow("Mode") {
             Picker("Mode", selection: bind(\.mode)) {
@@ -905,7 +897,7 @@ struct CustomizePage: View {
         }
       }
       .padding(Space.edge)
-      .padding(.top, model.buttonsBottom)
+      .padding(.top, model.pageTop)
       .frame(maxWidth: .infinity, alignment: .topLeading)
       }
       .softTopEdge()

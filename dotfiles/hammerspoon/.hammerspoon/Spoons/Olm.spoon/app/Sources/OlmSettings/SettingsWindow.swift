@@ -221,23 +221,41 @@ final class SettingsModel: ObservableObject {
 
   /// What a place is called, its plugin's name or its section's.
   func title(_ place: Place) -> String {
-    if let plugin = place.plugin { return pluginTitle(plugin) }
+    if let plugin = place.plugin { return pluginTitle(plugin) + (place.log ? " Log" : "") }
     return sections.first { $0.id == place.section }?.title ?? "Settings"
   }
 
-  func goBack() {
-    if let leaving { leaving.action(); return }
-    guard let to = backward.popLast() else { return }
-    forward.append(place)
-    travel(to)
+  /// Back steps places, the menu of a held arrow choosing more than one. One step on a page that
+  /// is not a place leaves it by its own step.
+  func goBack(_ steps: Int = 1) {
+    if steps == 1, let leaving { leaving.action(); return }
+    guard steps >= 1, backward.count >= steps else { return }
+    leaving?.action()
+    var current = place
+    for _ in 0..<steps {
+      forward.append(current)
+      current = backward.removeLast()
+    }
+    travel(current)
   }
 
-  func goForward() {
-    guard let to = forward.popLast() else { return }
+  func goForward(_ steps: Int = 1) {
+    guard steps >= 1, forward.count >= steps else { return }
     leaving?.action()
-    backward.append(place)
-    travel(to)
+    var current = place
+    for _ in 0..<steps {
+      backward.append(current)
+      current = forward.removeLast()
+    }
+    travel(current)
   }
+
+  /// The pointer over Back and Forward, HistoryButtons.
+  let historyLit = HistoryLit()
+
+  /// The room a page leaves above its first line inside its edge padding, so it starts under the
+  /// top bar, the bar's height and the gap System Settings leaves.
+  var pageTop: CGFloat { max(0, buttonsMid * 2 + Space.pad - Space.edge) }
 
   private func travel(_ to: Place) {
     // A field being typed in commits before its page goes.
@@ -620,6 +638,8 @@ enum Space {
   static let corner: CGFloat = 20
   /// The height of a sidebar row and of the search, one line of text and its pad.
   static let rowHeight: CGFloat = 32
+  /// The top bar's capsule, Back and Forward, as tall as System Settings draws it.
+  static let barHeight: CGFloat = 36
   /// A number's field.
   static let digits: CGFloat = 64
   /// A text's field.
@@ -755,11 +775,8 @@ struct SettingsDetail: View {
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .overlay(alignment: .topLeading) {
-      HistoryButtons(model: model)
-        .frame(height: model.buttonsMid * 2)
-        .padding(.leading, Space.edge)
-        .ignoresSafeArea(.container, edges: .top)
+    .overlayPreferenceValue(PageTitleKey.self, alignment: .top) { page in
+      TopBar(model: model, page: page)
     }
   }
 }
@@ -894,8 +911,6 @@ enum OlmConfig {
 /// the window to close, or was refused, sits in a fixed place at the header's right, so it comes and
 /// goes without moving the card.
 struct SectionPage: View {
-  /// The header's height, the section's picture.
-  static let header: CGFloat = 60
   let section: SettingsSection
   @ObservedObject var model: SettingsModel
   /// The plugin whose own page this is, its switch first and its settings after, nil for the
@@ -947,10 +962,7 @@ struct SectionPage: View {
     ScrollView {
       GlassGroup {
         VStack(alignment: .leading, spacing: Space.group) {
-          PageHeader(title: owner?.title ?? section.title,
-            subtitle: rows.count == 1 ? "1 setting" : "\(rows.count) settings", note: note) {
-            SectionSymbol(symbol: section.symbol)
-          }
+          PageHeader(title: owner?.title ?? section.title, note: note)
           if installs { InstallRow(model: model) }
           if plugin != nil, let text = owner.flatMap({ $0.details ?? $0.summary }), !text.isEmpty {
             // What the plugin is, its long description or else its short one, under its name.
@@ -1028,7 +1040,7 @@ struct SectionPage: View {
         }
         .padding(Space.edge)
         // Room under Back and Forward, which sit in the window's top bar beside its buttons.
-        .padding(.top, model.buttonsBottom)
+        .padding(.top, model.pageTop)
         .frame(maxWidth: .infinity, alignment: .leading)
       }
     }
@@ -1120,6 +1132,12 @@ struct BlockRow: View {
 struct Note: View {
   let text: String
   let symbol: String
+
+  /// What a note says, carried up to the top bar.
+  struct Words: Equatable {
+    let text: String
+    let symbol: String
+  }
 
   var body: some View {
     // As wide as its words on one line, and only a long refusal wraps to two, at most 420 wide.
@@ -1589,14 +1607,6 @@ extension View {
       glassEffect(.regular, in: shape)
     } else {
       background(.regularMaterial, in: shape)
-    }
-  }
-
-  @ViewBuilder func glassCircle() -> some View {
-    if #available(macOS 26, *) {
-      glassEffect(.regular.tint(Color.accentColor.opacity(0.18)).interactive(), in: Circle())
-    } else {
-      background(.regularMaterial, in: Circle())
     }
   }
 

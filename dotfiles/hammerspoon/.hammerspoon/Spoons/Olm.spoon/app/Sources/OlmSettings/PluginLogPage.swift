@@ -55,9 +55,7 @@ struct PluginLogPage: View {
       GlassGroup {
         VStack(alignment: .leading, spacing: Space.group) {
           HStack(spacing: Space.pad) {
-            PageHeader(title: "\(title) Log", subtitle: "Newest first. Lines in code are the plugin's own words.") {
-              SectionSymbol(symbol: "text.alignleft")
-            }
+            PageHeader(title: "\(title) Log", subtitle: "Newest first. Lines in code are the plugin's own words.")
             Spacer(minLength: Space.pad)
             GlassButton(title: "Copy", symbol: "doc.on.doc", help: "Copy what is shown, the oldest first") { copy() }
               .disabled(model.logEntries.isEmpty)
@@ -75,7 +73,7 @@ struct PluginLogPage: View {
           }
         }
         .padding(Space.edge)
-        .padding(.top, model.buttonsBottom)
+        .padding(.top, model.pageTop)
         .frame(maxWidth: .infinity, alignment: .leading)
       }
     }

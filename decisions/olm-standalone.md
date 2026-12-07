@@ -3159,3 +3159,7 @@ Rejected, on 2026-12-07:
 - **Taking a recorded key from the action holding it, with a note.** The keymap would allow it, since a person's chord displaces a default. But the other action would lose its key without the person looking at it, which is the silent clash the ask was about. So the window refuses and names the holder.
 - **Keeping the old Back next to the new arrows.** That is two ways back drawn side by side, so `BackButton` and `backBar` are gone. A page that is not a place keeps its leaving step through `leaves(to:)`.
 
+**2026-12-07 16:42, Olm Settings: the page's title in the top bar, and the capsule made System Settings'.** On Milos's look at the capsule, each page's big picture and large title are gone. The title stands after Back and Forward in a top bar on the window's buttons' centre line, and the page's note sits at the bar's right. The line under a title stays on the page only where it says something, so the count of settings is dropped. The capsule is 36 points tall. An arrow under the pointer stands on a circle, and holding one opens a menu of the places that way, as Safari's does. Hover is kept on an object of its own so it redraws the capsule alone. Design rules 24 and 26.
+
+Rejected, on 2026-12-07: a SwiftUI `Menu` with a primary action for the held arrow. Its label on macOS is drawn as the system's menu button, which drops the circle highlight, so the arrow is a view taking a click and a held press, and the menu is AppKit's own `NSMenu`.
+

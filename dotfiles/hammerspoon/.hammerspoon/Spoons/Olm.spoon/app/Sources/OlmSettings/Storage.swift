@@ -136,9 +136,7 @@ struct DataView: View {
     ScrollView {
       GlassGroup {
         VStack(alignment: .leading, spacing: Space.group) {
-          PageHeader(title: "Data", subtitle: "What Olm keeps on this Mac", note: note) {
-            SectionSymbol(symbol: DataPage.section.symbol)
-          }
+          PageHeader(title: "Data", note: note)
           Text("Each thing Olm keeps, where it is and how much. Removing one takes it away for good. Your configuration in ~/.config/olm is yours and is never removed here.")
             .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).bareText()
           ForEach(groups, id: \.self) { plugin in
@@ -171,7 +169,7 @@ struct DataView: View {
           }
         }
         .padding(Space.edge)
-        .padding(.top, model.buttonsBottom)
+        .padding(.top, model.pageTop)
         .frame(maxWidth: .infinity, alignment: .leading)
       }
     }

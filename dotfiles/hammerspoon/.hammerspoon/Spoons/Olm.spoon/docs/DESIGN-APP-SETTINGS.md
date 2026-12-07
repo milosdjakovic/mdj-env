@@ -110,7 +110,7 @@ by Milos on 2026-11-24. The buttons stay where macOS puts them. The search's mag
 **No layout shift.** Nothing a person does moves anything they did not touch.
 
 - What comes and goes keeps its place while hidden, the reset button and the search's clear button.
-  The line saying a change applies on close or was refused sits at the header's right, whose height
+  The line saying a change applies on close or was refused sits at the top bar's right, whose height
   is fixed, and is left out rather than made transparent when there is nothing to say, since Liquid
   Glass draws its capsule whatever the opacity.
 - The search sits half a group's gap under the window's buttons, measured from the window, not from
@@ -129,7 +129,7 @@ looks and behaves the same in every other. These are rules, and a change that br
 defect, not a choice.
 
 1. **One part per job.** Undo is `UndoButton`, a row's own page is `PageButton`, the gear, the way
-   back and forward is `HistoryButtons`, and a page's top is `PageHeader`. A page never draws its own copy of one.
+   back and forward is `HistoryButtons`, and a page's title is `PageHeader`, which `TopBar` draws. A page never draws its own copy of one.
    A need none of them meets adds a part to `Components.swift` and a line to this list, never a one
    off in the page's file.
 2. **A row's right group is undo, gear, control, in that order.** Undo first, the gear after it when
@@ -212,9 +212,18 @@ defect, not a choice.
    places visited, a section, a plugin's page, its log and a layout's page, `SettingsModel.Place`,
    fifty kept. An arrow with nowhere to go is greyed and its help names where it goes. A page that is
    not a place, an application's Customize page and an install page, says so with `leaves(to:)`, and
-   Back runs its own step, which keeps what it holds, and any other move runs that step first. Every
-   page keeps the top bar's height free above its header. Asked by Milos on 2026-12-07, replacing
-   the Back button that named its page.
+   Back runs its own step, which keeps what it holds, and any other move runs that step first. Asked
+   by Milos on 2026-12-07, replacing the Back button that named its page. The capsule is
+   `Space.barHeight` tall on the window's buttons' centre line. An arrow under the pointer stands on
+   a circle, deeper while pressed, and the hairline between the arrows goes while either is lit.
+   Holding an arrow for `HistoryButtons.hold` opens a menu of the places that way, the nearest
+   first, each with its section's symbol, as Safari's does.
+26. **A page's title is in the top bar, `TopBar`,** after Back and Forward as System Settings has it,
+   and its note at the bar's right. A page names both through `PageHeader`, read as a preference, and
+   draws no picture and no large title. What stays on the page is the line under the title, in the
+   grey, only where it says something, never a count of settings. Every page starts `pageTop` under
+   its edge padding, under the bar with System Settings' gap, and scrolls under the bar's soft edge.
+   Asked by Milos on 2026-12-07.
 25. **A plugin's shortcuts are a Shortcuts card on its page, `ShortcutsCard`,** one row for each
    shortcut its manifest declares in `defaults.bindings`, the key it has now in the recorder, undo
    going back to the key the plugin suggests, and Suggested and that key under the title once it has

@@ -218,9 +218,7 @@ struct InstallPage: View {
     ScrollView {
       GlassGroup {
         VStack(alignment: .leading, spacing: Space.group) {
-          PageHeader(title: offer.title, subtitle: subtitle, note: note) {
-            SectionSymbol(symbol: "puzzlepiece.extension")
-          }
+          PageHeader(title: offer.title, subtitle: subtitle, note: note)
           VStack(alignment: .leading, spacing: Space.related) {
             if !offer.about.isEmpty { Text("It says, \u{201C}\(offer.about)\u{201D}") }
             Text(intro).foregroundStyle(.secondary)
@@ -258,7 +256,7 @@ struct InstallPage: View {
           }
         }
         .padding(Space.edge)
-        .padding(.top, model.buttonsBottom)
+        .padding(.top, model.pageTop)
         .frame(maxWidth: .infinity, alignment: .leading)
       }
     }

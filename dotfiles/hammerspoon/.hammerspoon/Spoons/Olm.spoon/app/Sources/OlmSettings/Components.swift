@@ -43,39 +43,144 @@ struct PageButton: View {
   }
 }
 
-/// Back and Forward, one glass capsule holding both arrows with a hairline between them, at the
-/// pane's top left in the window's top bar, centred on the window's buttons, the way System Settings
-/// draws them, asked by Milos on 2026-12-07. It replaced the Back button that named its page, asked
-/// on 2026-11-24. It is on every page, an arrow greyed when there is nowhere to go, and it walks the
-/// pages visited, SettingsModel's history, Command [ and Command ] doing the same.
+/// Back and Forward, one glass capsule holding both arrows, at the pane's top left in the window's
+/// top bar on the window's buttons' centre line, the way System Settings draws them, asked by Milos
+/// on 2026-12-07. It replaced the Back button that named its page. It is on every page. An arrow
+/// with nowhere to go is greyed, one under the pointer stands on a circle, deeper while pressed, and
+/// the hairline between them goes while either is lit. A click walks one place, SettingsModel's
+/// history, and holding an arrow opens the menu of the places that way, as Safari's does. Command [
+/// and Command ] walk too.
 struct HistoryButtons: View {
   @ObservedObject var model: SettingsModel
+  /// The pointer's state alone, so moving over the arrows redraws them and no page.
+  @ObservedObject var lit: HistoryLit
+
+  /// The circle under one arrow, and the room around it inside the capsule.
+  static let circle: CGFloat = Space.rowHeight - Space.row
+  static let inset: CGFloat = (Space.barHeight - circle) / 2
+  /// How long an arrow is held before its menu opens.
+  static let hold = 0.4
 
   var body: some View {
     HStack(spacing: 0) {
-      arrow("chevron.left", help: model.backTitle.map { "Back to \($0)" } ?? "Back",
-        enabled: model.backTitle != nil) { model.goBack() }
+      arrow(back: true)
       Rectangle()
         .fill(Color.primary.opacity(0.15))
-        .frame(width: 1, height: Space.rowHeight / 2)
-      arrow("chevron.right", help: model.forwardTitle.map { "Forward to \($0)" } ?? "Forward",
-        enabled: model.forwardTitle != nil) { model.goForward() }
+        .frame(width: 1, height: Space.barHeight / 2)
+        .opacity(lit.over == nil ? 1 : 0)
+      arrow(back: false)
     }
+    .frame(height: Space.barHeight)
     .glassCapsule()
   }
 
-  private func arrow(_ symbol: String, help: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Image(systemName: symbol)
-        .font(.title3.weight(.medium))
-        .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.5))
-        .frame(width: Space.rowHeight + Space.related, height: Space.rowHeight)
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .disabled(!enabled)
-    .help(help)
+  private func arrow(back: Bool) -> some View {
+    let to = back ? model.backTitle : model.forwardTitle
+    let enabled = to != nil
+    let over = enabled && lit.over == back
+    let pressed = enabled && lit.pressed == back
+    let name = back ? "Back" : "Forward"
+    return Image(systemName: back ? "chevron.left" : "chevron.right")
+      .font(.title3.weight(.medium))
+      .foregroundStyle(enabled ? Color.primary : Color.secondary.opacity(0.5))
+      .frame(width: Self.circle, height: Self.circle)
+      .background(Circle().fill(Color.primary.opacity(pressed ? 0.2 : over ? 0.1 : 0)))
+      .padding(Self.inset)
+      .contentShape(Rectangle())
+      .onHover { inside in
+        if inside { lit.over = back } else if lit.over == back { lit.over = nil }
+      }
+      .onTapGesture { if enabled { back ? model.goBack() : model.goForward() } }
+      .onLongPressGesture(minimumDuration: Self.hold) {
+        lit.pressed = nil
+        if enabled { showMenu(back: back) }
+      } onPressingChanged: { pressing in
+        lit.pressed = pressing ? back : nil
+      }
+      .help(to.map { "\(name) to \($0)" } ?? name)
+      .accessibilityElement()
+      .accessibilityLabel(name)
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction { back ? model.goBack() : model.goForward() }
   }
+
+  /// The places one way, the nearest first, each with its section's symbol, under the pointer.
+  private func showMenu(back: Bool) {
+    guard let window = NSApp.keyWindow, let view = window.contentView else { return }
+    let menu = NSMenu()
+    menu.autoenablesItems = false
+    if back, let leaving = model.leaving {
+      menu.addItem(ActionMenuItem(title: leaving.title, image: nil) { [model] in model.goBack() })
+    }
+    let places = back ? model.backward.reversed() : model.forward.reversed()
+    for (i, place) in places.enumerated() {
+      let symbol = model.sections.first { $0.id == place.section }?.symbol
+      let image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
+      menu.addItem(ActionMenuItem(title: model.title(place), image: image) { [model] in
+        back ? model.goBack(i + 1) : model.goForward(i + 1)
+      })
+    }
+    guard !menu.items.isEmpty else { return }
+    let at = view.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
+    menu.popUp(positioning: nil, at: at, in: view)
+  }
+}
+
+/// Which arrow the pointer is over and which is held, kept apart from SettingsModel so a hover
+/// redraws the capsule alone.
+final class HistoryLit: ObservableObject {
+  /// true for Back, false for Forward, nil for neither.
+  @Published var over: Bool?
+  @Published var pressed: Bool?
+}
+
+/// A menu item that runs a closure, for a menu built in code.
+final class ActionMenuItem: NSMenuItem {
+  private let run: () -> Void
+
+  init(title: String, image: NSImage?, run: @escaping () -> Void) {
+    self.run = run
+    super.init(title: title, action: #selector(fire), keyEquivalent: "")
+    self.target = self
+    self.image = image
+  }
+
+  required init(coder: NSCoder) { fatalError("not built from a nib") }
+
+  @objc private func fire() { run() }
+}
+
+/// The window's top bar over the pane, on the window's buttons' centre line: Back and Forward, the
+/// page's title after them as System Settings has it, and the page's note at the right. The page
+/// names its title through PageHeader, read here as a preference, so no page draws its own.
+struct TopBar: View {
+  @ObservedObject var model: SettingsModel
+  let page: PageTitle?
+
+  var body: some View {
+    HStack(spacing: Space.group) {
+      HistoryButtons(model: model, lit: model.historyLit)
+      if let page {
+        Text(page.title).font(.title3.weight(.semibold)).lineLimit(1)
+      }
+      Spacer(minLength: Space.group)
+      if let note = page?.note, !note.text.isEmpty { Note(text: note.text, symbol: note.symbol) }
+    }
+    .padding(.horizontal, Space.edge)
+    .frame(height: model.buttonsMid * 2)
+    .ignoresSafeArea(.container, edges: .top)
+  }
+}
+
+/// A page's title and its note, which the top bar draws.
+struct PageTitle: Equatable {
+  let title: String
+  let note: Note.Words?
+}
+
+struct PageTitleKey: PreferenceKey {
+  static let defaultValue: PageTitle? = nil
+  static func reduce(value: inout PageTitle?, nextValue: () -> PageTitle?) { value = value ?? nextValue() }
 }
 
 /// A page that is not a place of its own, an application's Customize page or a plugin's install
@@ -102,28 +207,25 @@ extension View {
   }
 }
 
-/// A page's header, its picture in a glass circle, its title and the line under it, and the note
-/// at its right when there is something to say. The height is fixed, so the note coming and going
-/// moves nothing.
-struct PageHeader<Picture: View>: View {
+/// A page's header. Its title and its note go up into the top bar, `TopBar`, and what stays on the
+/// page is the line under the title, in the grey, when it says something. Asked by Milos on
+/// 2026-12-07, the big picture in a glass circle and the large title having stood here.
+struct PageHeader: View {
   let title: String
-  let subtitle: String
+  var subtitle: String = ""
   var note: (text: String, symbol: String)? = nil
-  @ViewBuilder let picture: Picture
 
   var body: some View {
-    HStack(spacing: Space.pad + 4) {
-      picture
-        .frame(width: SectionPage.header, height: SectionPage.header)
-        .glassCircle()
-      VStack(alignment: .leading, spacing: Space.row) {
-        Text(title).font(.largeTitle.weight(.semibold))
-        Text(subtitle).font(.callout).foregroundStyle(.secondary)
+    Group {
+      if subtitle.isEmpty {
+        Color.clear.frame(height: 0)
+      } else {
+        Text(subtitle).font(.callout).foregroundStyle(.secondary).bareText()
+          .frame(maxWidth: .infinity, alignment: .leading)
       }
-      Spacer(minLength: Space.group)
-      if let note, !note.text.isEmpty { Note(text: note.text, symbol: note.symbol) }
     }
-    .frame(height: SectionPage.header)
+    .preference(key: PageTitleKey.self,
+      value: PageTitle(title: title, note: note.map { Note.Words(text: $0.text, symbol: $0.symbol) }))
   }
 }
 
@@ -188,18 +290,6 @@ private struct LinesCap: Layout {
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     subviews[0].place(at: bounds.origin, proposal: .zero)
     subviews[1].place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
-  }
-}
-
-/// A section's symbol as a header's picture.
-struct SectionSymbol: View {
-  let symbol: String
-
-  var body: some View {
-    Image(systemName: symbol)
-      // look-exempt, the section's picture in its glass circle, sized as System Settings does.
-      .font(.system(size: 26, weight: .medium))
-      .foregroundStyle(.tint)
   }
 }
 

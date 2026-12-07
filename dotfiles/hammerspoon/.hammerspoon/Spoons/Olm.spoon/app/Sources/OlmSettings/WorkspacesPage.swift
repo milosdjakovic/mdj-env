@@ -193,9 +193,7 @@ struct WorkspaceLayoutPage: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Space.group) {
         PageHeader(title: name.isEmpty ? "Layout" : name, subtitle: taken(layout),
-          note: workspaces.problem.map { ($0, "exclamationmark.triangle") }) {
-          SectionSymbol(symbol: "rectangle.3.group")
-        }
+          note: workspaces.problem.map { ($0, "exclamationmark.triangle") })
         if let layout {
           CardSection("Name") {
             HStack(spacing: Space.pad) {
@@ -300,7 +298,7 @@ struct WorkspaceLayoutPage: View {
         }
       }
       .padding(Space.edge)
-      .padding(.top, model.buttonsBottom)
+      .padding(.top, model.pageTop)
       .frame(maxWidth: .infinity, alignment: .topLeading)
     }
     .softTopEdge()
