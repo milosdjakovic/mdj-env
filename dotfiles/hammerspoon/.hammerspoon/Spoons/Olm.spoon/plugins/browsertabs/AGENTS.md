@@ -106,7 +106,8 @@ What is given up, stated plainly. A tab switched to by hand earns nothing, so a 
 never opened has no place of its own and keeps its resting one however much you use it in the
 browser. For someone who mostly switches by hand the list is therefore the browser's own tab order
 rather than a recency order. What is not given up is anything across a restart, since the
-remembered order is kept in `hs.settings` and survives a reload, a restart and a reboot, so the
+remembered order is kept in `~/.olm/data/browserTabs/recency.json`, `hs.settings` until step 7.10b,
+and survives a reload, a restart and a reboot, so the
 list is only ever cold on a machine where this tool has not been used yet. That is the trade and it
 was made deliberately, because a stable list that can be learned beats a truthful one that moves.
 
@@ -743,3 +744,14 @@ would be read only and asymmetric. It is a later addition, not an oversight.
 
 Adding this spoon needed a restow, since `~/.hammerspoon/Spoons` holds one symlink per spoon.
 New files inside it resolve through the existing link and need none.
+
+## The state Olm.app shares
+
+Since step 7.10b the remembered order is `~/.olm/data/browserTabs/recency.json`, through
+`needs.lib.recency.file`, and the switches of the Browsers action are
+`~/.olm/data/browserTabs/browsers.json`, a map from bundle id to on, through `state.lua`, so
+Olm.app's list reads and writes the same two files. The switches file is read again whenever its
+time, size or inode moved, and the first time it is missing the `BrowserTabs.enabledBrowsers`
+setting fills it, left in place. A browser with no entry takes the manifest's `enabled` default.
+The pure half both sides share is `model.lua`, its cases in `test/fixtures/browsertabs/`, and the
+JXA both sides run is `scripts/`. `docs/DESIGN-APP-BROWSERTABS.md` has the port.

@@ -111,6 +111,16 @@
     { "expect": { "value": { "why": "no single window matched the name or the title" } }, "input": { "tabTitle": "e", "windowID": "x", "windowName": "Seeds", "windows": [{ "id": "9536", "title": "Garden — Seeds" }, { "id": "206", "title": "Seeds and Beds" }, { "id": "77", "title": "Ledger - Google Chrome - Work" }] }, "kind": "windowFor", "name": "nothing single" },
     { "expect": { "value": { "why": "no id, no name and no title to match on" } }, "input": { "windows": [{ "id": "9536", "title": "Garden — Seeds" }, { "id": "206", "title": "Seeds and Beds" }, { "id": "77", "title": "Ledger - Google Chrome - Work" }] }, "kind": "windowFor", "name": "nothing to match on" },
     { "expect": { "value": { "why": "no single window matched the name or the title" } }, "input": { "tabTitle": "Seeds", "windowID": "206", "windowName": "Seeds", "windows": [] }, "kind": "windowFor", "name": "no windows" },
-    { "expect": { "value": { "by": "name", "index": 1 } }, "input": { "windowID": "", "windowName": "a.b (x)", "windows": [{ "id": "1", "title": "a.b (x)" }, { "id": "2", "title": "axb" }] }, "kind": "windowFor", "name": "a pattern character is plain" }
+    { "expect": { "value": { "by": "name", "index": 1 } }, "input": { "windowID": "", "windowName": "a.b (x)", "windows": [{ "id": "1", "title": "a.b (x)" }, { "id": "2", "title": "axb" }] }, "kind": "windowFor", "name": "a pattern character is plain" },
+    { "expect": { "value": { "com.apple.Safari": true, "com.example.Chrome": false } }, "input": { "v": { "com.apple.Safari": true, "com.example.Chrome": false } }, "kind": "browsersFrom", "name": "a map" },
+    { "expect": { "value": [] }, "input": { "v": [] }, "kind": "browsersFrom", "name": "empty" },
+    { "expect": { "none": true }, "input": { "v": { "com.apple.Safari": "yes" } }, "kind": "browsersFrom", "name": "a value not on or off" },
+    { "expect": { "none": true }, "input": { "v": [true, false] }, "kind": "browsersFrom", "name": "a list" },
+    { "expect": { "none": true }, "input": { "v": "on" }, "kind": "browsersFrom", "name": "not a table" },
+    { "expect": { "none": true }, "input": [], "kind": "browsersFrom", "name": "nothing" },
+    { "expect": { "value": { "com.apple.Safari": false, "org.example.Other": true } }, "input": { "v": { "com.apple.Safari": false, "org.example.Other": true } }, "kind": "seedBrowsers", "name": "a map" },
+    { "expect": { "value": { "com.apple.Safari": true } }, "input": { "v": { "com.apple.Safari": true, "com.example.Chrome": 1, "org.example.Other": "on" } }, "kind": "seedBrowsers", "name": "a bad entry costs only itself" },
+    { "expect": { "value": [] }, "input": { "v": 7 }, "kind": "seedBrowsers", "name": "not a table" },
+    { "expect": { "value": [] }, "input": [], "kind": "seedBrowsers", "name": "nothing" }
   ]
 }

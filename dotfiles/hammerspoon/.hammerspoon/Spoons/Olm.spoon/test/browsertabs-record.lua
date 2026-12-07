@@ -155,6 +155,18 @@ add("windowFor", "no windows", { windows = {}, windowID = "206", windowName = "S
 add("windowFor", "a pattern character is plain", { windows = { { id = "1", title = "a.b (x)" }, { id = "2", title = "axb" } },
   windowID = "", windowName = "a.b (x)" })
 
+-- The switches in a file.
+add("browsersFrom", "a map", { v = { [SAFARI] = true, [CHROME] = false } })
+add("browsersFrom", "empty", { v = {} })
+add("browsersFrom", "a value not on or off", { v = { [SAFARI] = "yes" } })
+add("browsersFrom", "a list", { v = { true, false } })
+add("browsersFrom", "not a table", { v = "on" })
+add("browsersFrom", "nothing", {})
+add("seedBrowsers", "a map", { v = { [SAFARI] = false, [OTHER] = true } })
+add("seedBrowsers", "a bad entry costs only itself", { v = { [SAFARI] = true, [CHROME] = 1, [OTHER] = "on" } })
+add("seedBrowsers", "not a table", { v = 7 })
+add("seedBrowsers", "nothing", {})
+
 local function encode(v)
   local t = type(v)
   if v == nil then return "null" end

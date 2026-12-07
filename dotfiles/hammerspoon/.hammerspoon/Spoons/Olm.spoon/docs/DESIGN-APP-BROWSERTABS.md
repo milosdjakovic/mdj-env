@@ -92,6 +92,13 @@ through the model after a reload, each with its browser's picture.
 - The switches: `~/.olm/data/browserTabs/browsers.json`, a map from bundle id to on, the setting
   `BrowserTabs.enabledBrowsers` carried once. Both hold nothing on this machine today.
 
+**As built, 2026-12-07.** `plugins/browsertabs/state.lua` keeps the switches, read again when the
+file's time, size or inode moved, a file that will not read moved aside, and the setting written
+into the file only when it holds something. The file's shape is `model.browsersFrom`, an empty map
+read from an empty list too, and the setting's is `model.seedBrowsers`, a bad entry costing only
+itself, both recorded and passed by the Swift port. The live config resolved the path and read both
+default browsers as on, and wrote no file, since there was nothing to carry.
+
 ## The list in the app, 7.10c
 
 `app/Plugins/BrowserTabs/`, under `olm://browserTabs`: the scripts through `osascript` with arguments,

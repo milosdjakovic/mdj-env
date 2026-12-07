@@ -1590,6 +1590,8 @@ func runBrowserTabsModel(_ file: String, _ doc: [String: Any]) {
     case "isEnabled":
       got = BTModel.isEnabled(stored: (i["stored"] as? [String: Any] ?? [:]).compactMapValues { $0 as? Bool },
         defaults: i["defaults"] as? [String] ?? [], bundleID: i["bundleID"] as? String ?? "")
+    case "browsersFrom": got = BTModel.browsersFrom(i["v"])
+    case "seedBrowsers": got = BTModel.seedBrowsers(i["v"])
     case "readError": got = BTModel.readError(i["stderr"] as? String)
     case "stateOf": got = BTModel.stateOf((i["status"] as? NSNumber)?.intValue ?? 1)
     case "activateArgs": got = BTModel.activateArgs(i["bundleID"] as? String ?? "", btTab(i["tab"]))

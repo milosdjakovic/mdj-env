@@ -52,6 +52,10 @@ local function load(name)
   return chunk()
 end
 
+-- The pure half, step 7.10a, shared with Olm.app's list: the order, the switches' shape and the
+-- rest, docs/DESIGN-APP-BROWSERTABS.md.
+local model = load("model.lua")
+
 local contract = load("contract.lua")
 local jxa = load("jxa.lua")
 local permissions = load("permissions.lua")
@@ -78,27 +82,24 @@ obj._recency = nil         -- optional, an instance of the shared lift to front 
 -- Which browsers are switched on
 --------------------------------------------------------------------------------
 
--- The choices are per machine preference, so they live in hs.settings rather than a git
--- tracked file, matching the overlay display policy and the VPN recency rather than the
--- DisplayProfiles store. A browser with no stored choice falls back to the root's default
--- set, so a browser added later starts off rather than silently switched on.
+-- The choices are per machine preference. They lived in hs.settings until step 7.10b and live in
+-- browsers.json under this plugin's data directory now, state.lua, so Olm.app's list reads the same
+-- switches. A browser with no stored choice falls back to the root's default set, so a browser
+-- added later starts off rather than silently switched on, model.isEnabled.
 function obj:_enabledMap()
+  if self._state then return self._state:read() end
   return hs.settings.get(self._settingsKey) or {}
 end
 
 function obj:isEnabled(bundleID)
-  local stored = self:_enabledMap()[bundleID]
-  if stored ~= nil then return stored == true end
-  for _, id in ipairs(self._defaultEnabled or {}) do
-    if id == bundleID then return true end
-  end
-  return false
+  return model.isEnabled(self:_enabledMap(), self._defaultEnabled, bundleID)
 end
 
 function obj:setEnabled(bundleID, on)
-  local map = self:_enabledMap()
+  local map = {}
+  for k, v in pairs(self:_enabledMap()) do map[k] = v end
   map[bundleID] = on == true
-  hs.settings.set(self._settingsKey, map)
+  if self._state then self._state:write(map) else hs.settings.set(self._settingsKey, map) end
   return self
 end
 
@@ -128,9 +129,6 @@ end
 -- change. Which window then leads is its creation order, since both browsers hand out ascending
 -- ids, and that is as good a resting place as any given no browser offers a window order of its
 -- own that a person would recognise.
--- The ordering itself is the model's, model.resting and model.ordered, step 7.10a, shared with
--- Olm.app's list.
-local model = load("model.lua")
 
 --------------------------------------------------------------------------------
 -- Tab recency (command policy, ordering lifted from the shared service)
@@ -216,6 +214,16 @@ function obj:configure(opts)
   opts = opts or {}
   self._settingsKey = opts.settingsKey or "BrowserTabs.enabledBrowsers"
   self._recency = opts.recency
+  local storage, key = opts.storage, self._settingsKey
+  self._state = load("state.lua").new({
+    model = model,
+    -- Asked on first use, and a storage that cannot answer keeps the switches in the setting.
+    path = storage and storage.dataDir and function() return storage.dataDir("browserTabs") .. "/browsers.json" end or nil,
+    ensure = storage and storage.ensure or nil,
+    seed = function() return hs.settings.get(key) end,
+    keep = function(map) hs.settings.set(key, map) end,
+    say = print,
+  })
 
   -- permissions.lua is a plain module reached by a direct load() rather than through this
   -- root's own wiring table, so nothing carried opts.deps to it before now. Its own

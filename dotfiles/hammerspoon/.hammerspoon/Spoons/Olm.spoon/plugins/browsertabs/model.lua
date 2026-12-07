@@ -318,6 +318,34 @@ function M.isEnabled(stored, defaults, bundleID)
 end
 
 --------------------------------------------------------------------------------
+-- The switches in a file, step 7.10b
+--------------------------------------------------------------------------------
+
+--- M.browsersFrom(v) - the switches a file's decoded value holds, a map from bundle id to on, or
+--- nil when the value is no such map, which the store reads as a file that will not read. An empty
+--- map may arrive as an empty list, which is how an empty table is written.
+function M.browsersFrom(v)
+  if type(v) ~= "table" then return nil end
+  local out = {}
+  for k, on in pairs(v) do
+    if type(k) ~= "string" or type(on) ~= "boolean" then return nil end
+    out[k] = on
+  end
+  return out
+end
+
+--- M.seedBrowsers(v) - the switches the setting kept before the file, each entry kept only when it
+--- is the right shape, so one bad entry costs only itself.
+function M.seedBrowsers(v)
+  local out = {}
+  if type(v) ~= "table" then return out end
+  for k, on in pairs(v) do
+    if type(k) == "string" and type(on) == "boolean" then out[k] = on end
+  end
+  return out
+end
+
+--------------------------------------------------------------------------------
 -- What the scripts and the probe say
 --------------------------------------------------------------------------------
 

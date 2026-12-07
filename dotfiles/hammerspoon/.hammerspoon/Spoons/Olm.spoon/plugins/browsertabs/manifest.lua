@@ -44,9 +44,12 @@ return {
       -- left off because a browser session is the one list here big enough for unbounded to
       -- mean something. The retired root passed two thousand and nothing carried it over, so
       -- the remembered order was left to grow with no ceiling at all.
-      recency = { from = "recency", policy = "optional", limit = 2000 },
+      -- file = true keeps the order in recency.json under this plugin's own data directory since
+      -- step 7.10b, so Olm.app's list reads and writes the same order, docs/DESIGN-APP-BROWSERTABS.md.
+      recency = { from = "recency", policy = "optional", limit = 2000, file = true },
       -- Where the compiled permission probe is kept, lib/storage.lua's own cache root, since
-      -- a build is regenerable and this plugin may not name a directory under HOME itself.
+      -- a build is regenerable and this plugin may not name a directory under HOME itself, and
+      -- where browsers.json, the switches, lives since step 7.10b.
       storage = { from = "storage", policy = "required" },
     },
     tools = {

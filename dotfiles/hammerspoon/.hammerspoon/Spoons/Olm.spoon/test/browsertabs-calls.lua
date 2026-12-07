@@ -43,6 +43,8 @@ function C.answer(M, kind, i)
   if kind == "stateOf" then return wrap(M.stateOf(i.status)) end
   if kind == "activateArgs" then return wrap(M.activateArgs(i.bundleID, i.tab)) end
   if kind == "windowFor" then return wrap(M.windowFor(i.windows, i.windowID, i.windowName, i.tabTitle)) end
+  if kind == "browsersFrom" then return wrap(M.browsersFrom(i.v)) end
+  if kind == "seedBrowsers" then return wrap(M.seedBrowsers(i.v)) end
   return { none = true, unknownKind = kind }
 end
 

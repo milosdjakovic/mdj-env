@@ -358,6 +358,30 @@ public enum BTModel {
     return defaults.contains(bundleID)
   }
 
+  // MARK: the switches in a file
+
+  /// The switches a file's decoded value holds, or nil when it is no map from bundle id to on.
+  /// An empty map may arrive as an empty list.
+  public static func browsersFrom(_ v: Any?) -> [String: Bool]? {
+    if let list = v as? [Any] { return list.isEmpty ? [:] : nil }
+    guard let d = v as? [String: Any] else { return nil }
+    var out: [String: Bool] = [:]
+    for (k, on) in d {
+      guard let n = on as? NSNumber, CFGetTypeID(n) == CFBooleanGetTypeID() else { return nil }
+      out[k] = n.boolValue
+    }
+    return out
+  }
+
+  /// The switches the setting kept before the file, each entry kept only when it is the right shape.
+  public static func seedBrowsers(_ v: Any?) -> [String: Bool] {
+    guard let d = v as? [String: Any] else { return [:] }
+    return d.compactMapValues { on in
+      guard let n = on as? NSNumber, CFGetTypeID(n) == CFBooleanGetTypeID() else { return nil }
+      return n.boolValue
+    }
+  }
+
   // MARK: what the scripts and the probe say
 
   public static func readError(_ stderr: String?) -> String {
