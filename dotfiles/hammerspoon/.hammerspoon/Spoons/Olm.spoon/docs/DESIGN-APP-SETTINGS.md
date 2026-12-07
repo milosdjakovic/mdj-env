@@ -217,7 +217,8 @@ defect, not a choice.
    `Space.barHeight` tall on the window's buttons' centre line. An arrow under the pointer stands on
    a circle, deeper while pressed, and the hairline between the arrows goes while either is lit.
    Holding an arrow for `HistoryButtons.hold` opens a menu of the places that way, the nearest
-   first, each with its section's symbol, as Safari's does.
+   first, as Safari's does, under the capsule with its left edge on Back's, through `MenuAnchor`.
+   Each row is a small sidebar row, its section's symbol in the accent and its name.
 26. **A page's title is in the top bar, `TopBar`,** after Back and Forward as System Settings has it,
    and its note at the bar's right. A page names both through `PageHeader`, read as a preference, and
    draws no picture and no large title. What stays on the page is the line under the title, in the
