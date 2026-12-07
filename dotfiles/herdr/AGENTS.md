@@ -1,5 +1,7 @@
 # Herdr Configuration
 
+**Backup.** Rex is the main terminal since 2026-12-07. This module is stowed and set up only where the `herdr` piece is on, off by default, and is changed only when asked. `decisions/terminal-stack.md`.
+
 Configuration lives in `dotfiles/herdr/.config/herdr/config.toml` and the tools it opens live
 beside it in `.config/herdr/tools/`. Stow symlinks both into `~/.config/herdr/`.
 

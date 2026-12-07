@@ -7,7 +7,7 @@
 # default leaves the file at the next capture.
 #
 # Never captured are state Rex keeps as it runs, such as window frames and the collapsed sidebar,
-# the two theme slots, which the step points at the imported Ghostty pair itself, and Remote
+# the two theme slots, which the step points at the imported pair itself, and Remote
 # Control, which lets local programs drive the app and is the person's call on each machine.
 
 Shortcuts.newSessionSwapPrompt                   | string | pending

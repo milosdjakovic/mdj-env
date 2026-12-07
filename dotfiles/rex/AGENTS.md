@@ -1,7 +1,8 @@
 # Rex
 
-Rex is a terminal multiplexer app from superlogical.com, installed from the `rex-app` Homebrew cask where the `rex` piece is on. This module
-is optional, on where the `rex` piece is on. Rex keeps every setting in the defaults domain
+Rex is the main terminal, an app from superlogical.com installed from the `rex-app` cask where
+the `rex` piece is on, which is the default. Ghostty, tmux and herdr are backups a machine turns
+on, `decisions/terminal-stack.md`. Rex keeps every setting in the defaults domain
 `com.superlogical.rex` rather than in a file, so `src/setup-rex.sh` writes those. Keys and actions
 are the one thing Rex reads from a file, `~/.config/rex/init.lua`, and that file and the tools it
 runs are the only part of this package stow links. `decisions/rex.md` has what was measured and
@@ -68,13 +69,11 @@ pane is free when its foreground process is a shell with nothing between it and 
 the terminal's `process` method, and otherwise opens the place as a new tab, the same rule
 herdr's finder follows. Escape closes all three, lazygit through the same overlay herdr loads.
 
-Every tool also runs inside `tools/upper-slots`, which sets the float's own palette slots above
-fifteen before the tool starts. Rex's theme import keeps only the sixteen ANSI colours, so
-without it a pane answers slot 20, the selected row's tint in fzf and lf, with the xterm cube's
-dark blue. The slots are read from Ghostty's theme file for the half macOS is on, which already
-carries them from `theme/`, so Rex still has no theme map or emitter of its own. Only the floats
-get them. A plain Rex pane still answers those slots with the cube, so fzf run by hand there
-shows the blue row until Rex's import keeps the slots.
+Every tool also runs inside `tools/upper-slots`, which sets the float's palette slots 16 to 20
+before the tool starts, since Rex's theme import keeps only 0 to 15 and a pane would answer slot
+20, the selected row's tint in fzf and lf, with the xterm cube's dark blue. A plain pane gets the
+same five slots from a precmd hook in `dotfiles/zsh/.zshrc.custom`, keyed on `TERM_PROGRAM=rex`,
+at every prompt. Both send `~/.config/rex/terminal-colors.zsh`, see Colours below.
 
 When a float closes Rex focuses the last pane in the layout, not the one the key was pressed in.
 A float also clears the calling pane's zoom, because Rex keeps a zoom only while the zoomed pane
@@ -102,11 +101,17 @@ capture before running the step, never after, since the step writes the file's v
 Rex and would undo the change. Window frames, the collapsed sidebar, the theme slots and Remote Control
 are never captured.
 
-The themes are Ghostty's generated pair, `dotfiles/ghostty/.config/ghostty/themes/mdj-light` and
-`mdj-dark`, imported through Rex's own `client.theme.import` action. So Rex has no theme map or
-emitter, and a colour change reaches it by running `src/check-theme.sh` and then this step,
-which notices the changed files by their hash and imports them again. The hash lives in Rex's
-own domain under `mdj-env.themesHash`.
+## Colours
+
+Rex owns its colours, painted from `theme/` like every other tool. `theme-map` points Rex's keys,
+which are Ghostty's since Rex imports Ghostty's theme format, at roles, and `theme-emit` writes
+three files under `.config/rex`, `themes/mdj-dark`, `themes/mdj-light` and `terminal-colors.zsh`,
+the slots 16 to 20 the import drops, as escape sequences per half. `src/check-theme.sh`
+regenerates them. The step imports the pair through Rex's own `client.theme.import`, and notices
+a changed pair by its hash, kept in Rex's domain under `mdj-env.themesHash`. So a colour change
+reaches Rex by running `src/check-theme.sh`, then this step from a Rex terminal, and the hook
+picks up the new slots at the next prompt. Never point Rex at Ghostty's files, which a machine
+without the `ghostty` piece does not have.
 
 ## Gotchas
 

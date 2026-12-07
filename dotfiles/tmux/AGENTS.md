@@ -1,5 +1,7 @@
 # Tmux Configuration
 
+**Backup.** Rex is the main terminal since 2026-12-07. This module is stowed and set up only where the `tmux` piece is on, off by default, and is changed only when asked. `decisions/terminal-stack.md`.
+
 Configuration lives in `dotfiles/tmux/.tmux.conf` with helper scripts in `dotfiles/tmux/.tmux/scripts/`. Stow symlinks everything to `~/.tmux.conf` and `~/.tmux/scripts/`.
 
 Prefix is `Alt-z` with `Alt-Z` as secondary for caps lock tolerance.

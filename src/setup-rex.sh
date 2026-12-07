@@ -1,7 +1,8 @@
 #!/bin/bash
 set -e
 
-# Give Rex this repository's look, the Ghostty theme pair and the settings in dotfiles/rex/SETTINGS.
+# Install Rex when it is missing, then give it this repository's look, its theme pair and the
+# settings in dotfiles/rex/SETTINGS.
 #
 # Rex keeps everything in the defaults domain com.superlogical.rex rather than in a file, so
 # there is nothing to stow. Each settings row is compared and written only where this machine
@@ -23,10 +24,9 @@ set -e
 DOMAIN="com.superlogical.rex"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SETTINGS="$ROOT/dotfiles/rex/SETTINGS"
-# The one coupling between two modules, kept here as the seam. Rex reads Ghostty's theme files
-# as they are, so the pair src/check-theme.sh writes for Ghostty is the pair Rex imports, and
-# Rex needs no map or emitter of its own.
-THEMES="$ROOT/dotfiles/ghostty/.config/ghostty/themes"
+# Rex imports Ghostty's theme format, written for Rex by its own theme-map and theme-emit, so
+# Rex keeps its colours on a machine without Ghostty.
+THEMES="$ROOT/dotfiles/rex/.config/rex/themes"
 STAMP_KEY="mdj-env.themesHash"
 
 # shellcheck source=lib/backup.sh
@@ -55,7 +55,7 @@ if [[ "$1" == "--capture" ]]; then
 # default leaves the file at the next capture.
 #
 # Never captured are state Rex keeps as it runs, such as window frames and the collapsed sidebar,
-# the two theme slots, which the step points at the imported Ghostty pair itself, and Remote
+# the two theme slots, which the step points at the imported pair itself, and Remote
 # Control, which lets local programs drive the app and is the person's call on each machine.
 EOF
         echo
@@ -84,9 +84,29 @@ fi
 
 echo "==> Rex settings and themes"
 
-if [[ -z "$(mdfind -count "kMDItemCFBundleIdentifier == '$DOMAIN'" 2>/dev/null | grep -v '^0$')" ]]; then
-    mdj_note "Rex is not installed, so its settings were not applied. The Brewfile brings it from the rex-app cask, so run ./setup.sh --only rex."
-    exit 0
+# Rex is installed from its cask when it is missing, and left alone when it is there. In a
+# setup.sh run the Brewfile has already brought it, so this matters for the step run alone. The
+# cask is read from DEPENDENCIES.map, the one place that says where Rex comes from, and goes
+# through brew bundle like every other cask. It is found by bundle id, so a copy installed by
+# hand counts, and by path too, since Spotlight can be slow to see an app that just landed.
+rex_installed() {
+    [[ -d /Applications/Rex.app || -d "$HOME/Applications/Rex.app" ]] && return 0
+    [[ -n "$(mdfind -count "kMDItemCFBundleIdentifier == '$DOMAIN'" 2>/dev/null | grep -v '^0$')" ]]
+}
+
+if rex_installed; then
+    echo "    Rex already installed, skipped"
+else
+    CASK="$(awk -F' *\\| *' '$1 == "rex" && $2 == "cask" { print $3 }' "$ROOT/DEPENDENCIES.map")"
+    [[ -n "$CASK" ]] || { echo "Error: DEPENDENCIES.map has no cask row for rex" >&2; exit 1; }
+    # shellcheck source=lib/brew.sh
+    source "$(dirname "${BASH_SOURCE[0]}")/lib/brew.sh"
+    mdj_brew_borrow || exit 1
+    trap mdj_brew_return EXIT
+    echo "    Installing Rex from the $CASK cask..."
+    brew bundle --no-upgrade --file=- <<< "cask \"$CASK\""
+    rex_installed || { echo "Error: the $CASK cask finished but Rex is not in an app directory" >&2; exit 1; }
+    echo "    Rex installed"
 fi
 
 # What defaults reads back for a row, in the form the row writes it. A bool reads as 1 or 0.
@@ -141,7 +161,7 @@ else
     light="$(theme_id mdj-light)"
     dark="$(theme_id mdj-dark)"
     defaults write "$DOMAIN" "$STAMP_KEY" -string "$hash"
-    echo "    Imported mdj-light and mdj-dark from the Ghostty themes."
+    echo "    Imported mdj-light and mdj-dark from dotfiles/rex."
 fi
 
 # Both slots, every run, since an import can move either one and so can a person.

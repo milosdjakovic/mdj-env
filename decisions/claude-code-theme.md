@@ -172,3 +172,15 @@ and hands the rest back to Herdr, and a pane set by the older hook answered righ
 that reset, with nothing restarted. `herdr-app-colors.md` has the change. What stays is slot 17,
 the status line's grey, which Herdr's sixteen slot theme cannot carry, so a status line running
 across a switch keeps the old grey until the pane's next prompt.
+- 2026-12-07 16:30, moved from the root AGENTS.md when it was cut down to rules, the history of
+  the settings merge:
+
+That merge used to exit the moment it found a `statusLine` key already set, which made it a
+script that could configure a machine exactly once and never again. Anything added under
+that guard would have reached every new machine and no existing one, so it now builds the
+settings it wants, compares, and writes only on a difference. Foreign keys survive, so Claude
+Code's own writes and anything added by hand are left alone. It also prunes a retired hook of
+ours from every event it was wired into, so a machine that carries it is repaired by the same
+run. `setup-zshrc.sh` carried the same trap and was rebuilt on the same pattern, comparing the
+whole file it would write rather than grepping for one line, so both steps now reach a machine
+that was set up before the change.

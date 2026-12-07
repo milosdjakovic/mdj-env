@@ -1,5 +1,7 @@
 # Ghostty
 
+**Backup.** Rex is the main terminal since 2026-12-07. This module is stowed and set up only where the `ghostty` piece is on, off by default, and is changed only when asked. `decisions/terminal-stack.md`.
+
 The terminal, and the one tool every other slot painter follows. The long form of how it came
 to Aura on both halves is `decisions/ghostty-aura-theme.md`, and the palette it is painted from
 is `theme/AGENTS.md`. This file carries only what a change here needs to know.

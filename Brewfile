@@ -8,8 +8,8 @@ end
 brew "duti"
 brew "git"
 brew "stow"
-brew "tmux"
-brew "tpm"
+brew "tmux" if on?(:tmux)
+brew "tpm" if on?(:tmux)
 brew "neovim"
 brew "zoxide"
 brew "atuin"
@@ -46,7 +46,7 @@ cask "font-meslo-lg-nerd-font"
 
 # Apps
 cask "docker-desktop" if on?(:docker)
-cask "ghostty"
+cask "ghostty" if on?(:ghostty)
 cask "hammerspoon" if on?(:hammerspoon)
 cask "obsidian"
 cask "rex-app" if on?(:rex)

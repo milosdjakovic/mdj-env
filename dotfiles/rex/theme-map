@@ -1,0 +1,64 @@
+# Rex's keys, each pointing at a role from theme/VOCABULARY. Rex imports a Ghostty theme file,
+# so its keys are Ghostty's, the palette slots and the six special colours, and this map is
+# Rex's own rather than a read of Ghostty's, so Rex keeps its colours when Ghostty is not on a
+# machine. Rex's import keeps slots 0 to 15 and drops 16 to 20, which fzf, lf and the Claude
+# statusline read, so theme-emit also writes those as escape sequences a Rex pane sends itself.
+#
+palette1  = senary
+palette2  = secondary
+palette3  = tertiary
+palette4  = primary
+palette5  = quaternary
+palette6  = quinary
+palette8  = comment
+palette9  = senary
+palette10 = secondary
+palette11 = tertiary
+palette12 = primary
+palette13 = quaternary
+palette14 = quinary
+# Slots 16 to 19 are declared for fzf and tmux, the first four no ANSI
+# name claims.
+# Ghostty paints all 256, and nothing under dotfiles names any of them, checked against
+# p10k's forty indexes and every colour a script here writes. Slot 17 is the grey of herdr's
+# secondary line, which fzf's footer reads, and slot 18 is the quiet rule herdr's borders
+# take, which fzf's gutter glyph reads, since no slot among the sixteen holds either neutral
+# on both halves. Slot 19 is the page, for text painted onto a signal colour, since slot 0 is
+# the page only on dark and slot 15 only sits near it on light. Slot 16 is the bar under the
+# current row, fzf's and the current window and session on the tmux bar, and is declared per
+# half below, because a bar has to be a tint of the page and every one of the sixteen is
+# claimed by a role that differs by half, the page on one and the ink on the other. A theme
+# switch repaints all four with everything else and nothing watches anything.
+palette17 = overlay
+palette18 = dim
+palette19 = background
+# Slot 20 is the selection tint, purple faded into the page, under fzf's current row since
+# 2026-11-16, which wanted a purple highlight behind ordinary text rather than the neutral bar
+# slot 16 keeps for tmux. decisions/fzf-appearance-colour.md has it.
+palette20 = selection
+background           = background
+foreground           = foreground
+cursor-color         = primary
+cursor-text          = background
+selection-background = selection
+selection-foreground = foreground
+
+# The neutral slots swap by half, because ANSI black is the page on a dark theme and the
+# ink on a light one, and white the other way round. Bright white and plain white are the
+# ink on the dark half. On the light half plain white is the faint neutral Aura's port uses
+# and bright white sits just off the page.
+[dark]
+palette0  = background
+palette7  = foreground
+palette15 = foreground
+palette16 = dim
+
+# The bar is a neutral on both halves, asked for by eye against the agents panel. On light it
+# is surface, the grey of herdr's focused row. On dark surface is too faint to carry a row, so
+# the bar takes dim, the same step off the page as herdr's border there, and the purple of
+# highlight was turned down because a purple bar read as an accent rather than a lift.
+[light]
+palette0  = foreground
+palette7  = dim
+palette15 = surface
+palette16 = surface

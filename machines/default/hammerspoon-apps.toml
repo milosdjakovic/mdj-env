@@ -25,10 +25,10 @@
 # System Settings, opened straight to the General pane, a hide when it is already in front.
 "hyper+," = "systemsettings.General"
 
-# Installed by the Brewfile. Docker only where the docker piece is on, and the Hyper sheet leaves an
+# Installed by the Brewfile. Rex and Docker only where their pieces are on, and the Hyper sheet leaves an
 # app off where it is not installed.
 # The terminal, popping in and out through its popup style in toggles.toml.
-"hyper+`" = "apptoggler.Ghostty"
+"hyper+`" = "apptoggler.Rex"
 "hyper+O" = "apptoggler.Obsidian"
 "hyper+D" = "apptoggler.Docker"
 

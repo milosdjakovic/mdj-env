@@ -31,8 +31,9 @@ machine takes. See [Capturing a machine](#capturing-a-machine).
 Machines differ, and the `machines/` directory at the repository root says how. Its `default`
 folder has one default row per optional piece, and each machine that differs has a folder of its
 own, named by the machine's local hostname, with a `pieces` file of the rows that differ. The
-pieces are `mise`, `hammerspoon`, `herdr`, `herdr-app`, `mole`, `docker`, `vpn`, `tools`, `kanata`, `rex`, `olmapp` and `editor`. A machine
-with no rows gets every default, which keeps its own setup alone and leaves mise, kanata, herdr-app and olmapp off.
+pieces are `rex`, `ghostty`, `tmux`, `herdr`, `herdr-app`, `mise`, `hammerspoon`, `mole`, `docker`, `vpn`, `tools`,
+`kanata`, `olmapp` and `editor`. A machine with no rows gets every default, which gives it Rex as its one
+terminal and leaves Ghostty, tmux, herdr, the Herdr app, mise, kanata and olmapp off.
 
 Do this once on every machine, and again whenever a machine changes.
 
@@ -157,13 +158,15 @@ machine already has, that is always done by hand.
 │   ├── install-homebrew-packages.sh  # brew bundle
 │   ├── install-ohmyzsh.sh            # oh-my-zsh framework
 │   ├── install-ohmyzsh-plugins.sh    # zsh plugins
-│   ├── install-tmux-plugins.sh       # TPM plugins
+│   ├── install-tmux-plugins.sh       # TPM plugins, where tmux is on
+│   ├── setup-rex.sh                  # Rex installed, its settings and themes
 │   ├── setup-stow-dotfiles.sh        # GNU stow operations
 │   ├── setup-zshrc.sh                # .zshrc configuration
 │   └── set-dev-defaults.sh           # File type associations
 └── dotfiles/                         # Stow-managed configs
-    ├── ghostty/
-    ├── tmux/
+    ├── rex/                          # the main terminal
+    ├── ghostty/                      # backup, where its piece is on
+    ├── tmux/                         # backup, where its piece is on
     ├── nvim/
     ├── zsh/
     ├── hammerspoon/
@@ -183,7 +186,8 @@ machine already has, that is always done by hand.
 | `install-homebrew-packages.sh` | Installs packages from Brewfile |
 | `install-ohmyzsh.sh` | Installs oh-my-zsh framework |
 | `install-ohmyzsh-plugins.sh` | Installs zsh-autosuggestions, fast-syntax-highlighting, fzf-tab |
-| `install-tmux-plugins.sh` | Installs tmux plugins via TPM |
+| `install-tmux-plugins.sh` | Installs tmux plugins via TPM, where the tmux piece is on |
+| `setup-rex.sh` | Installs Rex when it is missing, writes its settings and imports its theme pair, where the rex piece is on |
 | `setup-stow-dotfiles.sh` | Symlinks dotfiles to home directory |
 | `setup-zshrc.sh` | Configures .zshrc with Powerlevel10k |
 | `set-dev-defaults.sh` | Sets default app for dev file types |
@@ -214,29 +218,29 @@ To selectively stow configurations:
 
 ```bash
 cd dotfiles
-stow tmux           # Just tmux config
+stow -t ~ rex       # Rex's keys and floating tools
 stow -t ~ nvim      # Neovim config
-stow -t ~ alacritty # Alternative terminal
+stow -t ~ tmux      # a backup, normally stowed by its piece
 ```
 
 ## What Gets Installed
 
 ### Homebrew Packages
 
-- **Terminal tools:** git, stow, tmux, tpm, neovim, duti
-- **Modern CLI:** zoxide, atuin, eza, bat, fzf, fd, ripgrep, yazi, lazygit
+- **Terminal tools:** git, stow, neovim, duti, and tmux with tpm where the tmux piece is on
+- **Modern CLI:** zoxide, atuin, eza, bat, fzf, fd, ripgrep, lf, lazygit
 - **Shell:** powerlevel10k
 - **Fonts:** MesloLGS Nerd Font
-- **Apps:** Ghostty, Hammerspoon
+- **Apps:** Rex, Hammerspoon, Obsidian, and Ghostty or Docker where their pieces are on
 
 ### Stowed on Every Machine
 
-- ghostty, tmux, nvim, zsh, claude, lf, lazygit, mddog
+- nvim, zsh, claude, lf, lazygit, mddog
 
 ### Stowed Where The Machine Turns Them On
 
-- hammerspoon, olm, herdr, herdr-app, mise, kanata, rex
+- rex (on by default), hammerspoon and olm (on by default), ghostty, tmux, herdr, herdr-app, mise, kanata
 
 ### Available but Not Stowed
 
-- alacritty, kitty, wezterm (alternative terminals)
+- alacritty, kitty, wezterm, legacy terminals that still host tmux or herdr

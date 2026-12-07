@@ -1,5 +1,7 @@
 # Herdr app
 
+**Backup.** Rex is the main terminal since 2026-12-07. This module is stowed and set up only where the `herdr-app` piece is on, off by default, and is changed only when asked. `decisions/terminal-stack.md`.
+
 The Herdr desktop app, Herdr.app with bundle id `dev.herdr.app`. It is not the herdr
 multiplexer, which `dotfiles/herdr` configures. This package carries the app's two theme
 files and the terminal colours a pane is sent, `terminal-colors.zsh`, all painted from

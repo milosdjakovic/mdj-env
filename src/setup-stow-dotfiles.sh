@@ -13,8 +13,8 @@ source "$SCRIPT_DIR/lib/backup.sh"
 # Core packages every machine takes, then each optional one this machine's pieces file under machines/ turns
 # on. A package switched off is only not stowed here, never unstowed, since this step removes
 # nothing a machine already has.
-PACKAGES=(ghostty tmux nvim zsh claude lf lazygit mddog)
-for optional in hammerspoon herdr herdr-app mise kanata rex; do
+PACKAGES=(nvim zsh claude lf lazygit mddog)
+for optional in rex ghostty tmux hammerspoon herdr herdr-app mise kanata; do
     "$SCRIPT_DIR/machine.sh" on "$optional" && PACKAGES+=("$optional")
 done
 # Olm's config, read by Hammerspoon and by Olm.app alike, so either piece takes it.

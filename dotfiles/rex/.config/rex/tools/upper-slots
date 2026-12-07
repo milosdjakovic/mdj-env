@@ -1,21 +1,19 @@
 #!/usr/bin/env bash
-# Sets this floating pane's palette slots above fifteen, then runs the tool. Rex's import of a
-# Ghostty theme keeps only the sixteen ANSI colours, so a pane answers slot 20, the selected row's
-# tint in fzf and lf, with the xterm cube's dark blue. Ghostty's own theme file for the half macOS
-# is on holds those slots, written from theme/ like everything else, so they are read from there
-# and set in this pane alone, which Rex honours. A float lives for seconds, so a light and dark
-# switch while it is open shows at the next one. decisions/rex.md has why this is done here.
+# Sets this floating pane's palette slots 16 to 20, then runs the tool. Rex's import of a theme
+# keeps only slots 0 to 15, so a pane answers slot 20, the selected row's tint in fzf and lf, with
+# the xterm cube's dark blue. A plain pane gets them from the prompt hook in .zshrc.custom, which a
+# float never reaches, since its command runs in a non interactive shell. Both send the same
+# generated file, terminal-colors.zsh beside init.lua, for the half macOS is on. A float lives
+# for seconds, so a light and dark switch while it is open shows at the next one.
 set -u
 
 half=light
 [ "$(defaults read -g AppleInterfaceStyle 2>/dev/null)" = Dark ] && half=dark
-theme="${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/themes/mdj-$half"
+colors="${XDG_CONFIG_HOME:-$HOME/.config}/rex/terminal-colors.zsh"
 
-if [ -r "$theme" ] && [ -w /dev/tty ]; then
-  # A line reads palette, the slot, and six hex digits, and only the slots above fifteen are sent.
-  awk -F'[ =#]+' '/^palette *=/ && $2 + 0 > 15 && length($3) == 6 {
-    printf "\033]4;%d;rgb:%s/%s/%s\033\\", $2, substr($3, 1, 2), substr($3, 3, 2), substr($3, 5, 2)
-  }' "$theme" > /dev/tty
+if [ -r "$colors" ] && [ -w /dev/tty ]; then
+  # The line for this half holds the sequences inside $'...', which printf %b expands the same way.
+  printf '%b' "$(sed -n "s/^mdj_rex_osc\[$half\]=\$'\(.*\)'$/\1/p" "$colors")" > /dev/tty
 fi
 
 exec "$@"

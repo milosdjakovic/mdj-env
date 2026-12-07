@@ -1,6 +1,6 @@
 # Rex
 
-Status. An optional module that writes Rex's settings into its defaults domain and imports the Ghostty theme pair through Rex's own action.
+Status. The main terminal, on by default, installed from the rex-app cask, its settings written into its defaults domain and its own theme pair imported through Rex's action.
 
 ## Now
 
@@ -23,13 +23,19 @@ shown centred at a fixed size and hidden by a second press, and its id is in the
 `config/apps.lua`, which binds no key, so other machines are unchanged.
 The settings in `SETTINGS` are not tied to this machine and apply wherever the piece is on.
 
+Since 2026-12-07 Rex is the main terminal and on by default, and it owns its colours. Its own
+`theme-map` and `theme-emit` write the Ghostty format pair it imports and `terminal-colors.zsh`,
+slots 16 to 20 for each half, which a prompt hook in `.zshrc.custom` sends into every Rex pane
+and `tools/upper-slots` into every float. `decisions/terminal-stack.md` has the wider change.
+
 ## Rejected
 
 - 2026-10-30 14:50, writing `Workspace.customThemes` directly from the Ghostty files. The stored
   form is Rex's internal JSON with a palette per slot and a source record, in a beta that can
   change it in any release. The import action is the published interface and does the same job.
 - 2026-10-30 14:50, a theme map and emitter for Rex under `theme/`. Rex reads Ghostty's theme
-  format itself, so a second generated pair would only duplicate Ghostty's.
+  format itself, so a second generated pair would only duplicate Ghostty's. Reopened
+  2026-12-07, see the log, since Ghostty is now off by default and Rex has to own its colours.
 - 2026-10-30 14:50, carrying the sidebar text size. It is the macOS Sidebar icon size, global to
   every app, so it is not Rex's to set.
 - 2026-10-30 14:50, carrying Remote Control as a setting. It lets local programs drive the app,
@@ -38,6 +44,8 @@ The settings in `SETTINGS` are not tied to this machine and apply wherever the p
   Ghostty theme, as a stand in for the slots the theme import drops. It works around Rex's defect
   from our side and keeps the colours of whichever half was active when the pane opened.
   Reversed for the floats only on 2026-11-19, see the log, and still rejected for plain panes.
+  Reopened 2026-12-07 for plain panes too, see the log, since a prompt hook resends the current
+  half at every prompt and so does not keep the half the pane opened in.
 - 2026-11-16 10:35, keeping the zoom on while a float is open. Rex clears a zoom when focus
   leaves the zoomed pane, so the float has to open unfocused for the zoom to survive, which
   leaves the tool without the keyboard. Zooming again with the float open pulls focus out of it.
@@ -205,3 +213,16 @@ The settings in `SETTINGS` are not tied to this machine and apply wherever the p
   menu showed pane focus on `cmd+shift` with hjkl alone, and Hide Others back on `cmd+alt+h`,
   which is the macOS menu item and not a Rex binding. `rex keymap`, even with `-C`, warns about
   every unbind because it lacks the app's own layers, so the menu is the way to tell.
+- 2026-12-07, `src/setup-rex.sh` installs Rex itself when it is missing, so the step run alone
+  works on a fresh machine, and says Rex is already installed otherwise. The cask is read from
+  the rex row of `DEPENDENCIES.map` and goes through `brew bundle`, so where Rex comes from is
+  still written in one place, and Homebrew is borrowed for it the way the package step does.
+- 2026-12-07 16:00, Rex is the main terminal and Ghostty is off by default, so Rex can no longer
+  read Ghostty's theme files. It got its own `theme-map`, Ghostty's keys pointing at the same
+  roles, and a `theme-emit` writing `.config/rex/themes/mdj-dark` and `mdj-light`, identical to
+  Ghostty's pair, and `.config/rex/terminal-colors.zsh`. `src/setup-rex.sh` imports from there.
+- 2026-12-07 16:00, plain Rex panes answered slots 16 to 20 with the xterm cube, so fzf's and lf's
+  selected row and the Claude statusline drew dark blue outside the floats. A zsh precmd hook,
+  keyed on `TERM_PROGRAM=rex` since Rex sets no bundle id in its shells, now sends the five slots
+  for the half macOS is on at every prompt, the same shape as the Herdr app's hook. Only the five
+  slots are set, so the page and ink stay Rex's. `tools/upper-slots` reads the same file.

@@ -236,7 +236,7 @@ step "$SRC_DIR/setup-stow-dotfiles.sh"
 step_if mise on "$SRC_DIR/install-mise-tools.sh"
 
 # Install tmux plugins via TPM
-step "$SRC_DIR/install-tmux-plugins.sh"
+step_if tmux on "$SRC_DIR/install-tmux-plugins.sh"
 
 # Setup .zshrc with Powerlevel10k
 step "$SRC_DIR/setup-zshrc.sh"
