@@ -101,9 +101,10 @@ public final class Capture: @unchecked Sendable {
         say("No text found in that area")
         return
       }
-      system.copy(lines.joined(separator: "\n"))
-      log("macocr, \(lines.count) line(s) copied")
-      say(lines.count == 1 ? "Text copied" : "Text copied, \(lines.count) lines")
+      let text = lines.joined(separator: "\n")
+      system.copy(text)
+      log("macocr, \(lines.count) line(s), \(text.count) character(s) copied")
+      say(text.count == 1 ? "Text copied, 1 character" : "Text copied, \(text.count) characters")
     }
     return true
   }

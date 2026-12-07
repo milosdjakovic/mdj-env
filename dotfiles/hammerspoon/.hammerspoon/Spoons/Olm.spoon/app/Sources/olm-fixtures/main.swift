@@ -4653,10 +4653,10 @@ func runCaptureRun() async {
   check("OCR is the app's own", capture.run("ocrArea") == "macocr")
   await capture.ocrRuns?.value
   check("the area selected, its lines copied", Array(sys.log.suffix(3)) == ["select", "copy first line\nsecond", "keep"], "\(sys.log)")
-  check("and said", told.last == "Text copied, 2 lines", "\(told)")
+  check("and said", told.last == "Text copied, 17 characters", "\(told)")
   sys.lines = ["one"]
   _ = capture.run("ocrArea"); await capture.ocrRuns?.value
-  check("one line said as one", told.last == "Text copied", "\(told)")
+  check("one line said by its characters", told.last == "Text copied, 3 characters", "\(told)")
   sys.lines = []
   _ = capture.run("ocrArea"); await capture.ocrRuns?.value
   check("no text said, nothing copied", told.last == "No text found in that area" && Array(sys.log.suffix(2)) == ["select", "keep"], "\(told) \(sys.log)")
