@@ -218,7 +218,7 @@ defect, not a choice.
    a circle, deeper while pressed, and the hairline between the arrows goes while either is lit.
    Holding an arrow for `HistoryButtons.hold`, a quarter second, opens `HistoryMenu`, the places
    that way, the nearest first, a related gap under the capsule with its left edge on Back's. It is a
-   small sidebar on a glass card, each row its section's symbol in the accent, its name, and the
+   small sidebar on a glass card as wide as its widest row, which its label decides, every row as wide, each row its section's symbol in the accent, its name, and the
    sidebar's highlight under the pointer. Choosing a row walks there, and Escape, a click outside or
    any move closes it.
 26. **A page's title is in the top bar, `TopBar`,** after Back and Forward as System Settings has it,
