@@ -67,6 +67,9 @@ cp "$scratch/release/olm-cli" "$stage/Contents/Resources/bin/olm"
 # so the app never reaches into the spoon at runtime, docs/DESIGN-APP-EMOJI.md.
 mkdir -p "$stage/Contents/Resources/emoji"
 cp "$here/../plugins/emoji/data.lua" "$stage/Contents/Resources/emoji/data.lua"
+# Browser tabs' JXA, step 7.10c, docs/DESIGN-APP-BROWSERTABS.md, the same text Hammerspoon's list runs.
+mkdir -p "$stage/Contents/Resources/browsertabs"
+cp "$here/../plugins/browsertabs/scripts/"*.js "$stage/Contents/Resources/browsertabs/"
 # OlmPluginKit's source, compiled into every external plugin the app builds, docs/DESIGN-APP-PLUGINS.md.
 cp "$here/PluginKit/OlmPluginKit.swift" "$stage/Contents/Resources/OlmPluginKit.swift"
 # Olm's core plugins, built into the app, each declaring its page in Olm Settings in an olm-plugin.json

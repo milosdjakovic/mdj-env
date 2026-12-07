@@ -106,6 +106,23 @@ concurrent and bounded, the permission through Apple Events in process, the wind
 Accessibility as `OlmApps` already reads it, the Automation pane by its URL. Checks over a stand-in
 browser set in `olm-fixtures`.
 
+**As built, 2026-12-07.** `System.swift` is `BTSystem` and its live half: whether a browser is
+installed and running, a script of the bundle's `browsertabs` folder run through `osascript` with the
+prelude before it, both pipes read as it writes since a listing can be more than a pipe holds, and
+stopped after ten seconds, the permission through `AEDeterminePermissionToAutomateTarget` off the
+actor's thread, a window focused through Accessibility by the number `_AXUIElementGetWindow` answers,
+the browser brought forward, and which app is in front. `BrowserTabs.swift` is the actor. An open
+starts one read of every switched on browser's permission and every queryable browser's tabs at once,
+a second ask joining it, and answers at once with the last listing in today's order, or Reading tabs
+on the first, pending. The landing redraws only when the tabs or the pinned rows say something new.
+Choosing a tab closes the list, remembers it unless its address is blank, asks the browser to select
+it and, once it says so, focuses the window `BTModel.windowFor` picks, or raises the browser, and
+asks once more if the browser is not in front 0.15 seconds later. Ask waits on macOS with the list up
+and reads again, Open Automation settings opens the pane and closes the list. The Browsers action's
+choices are switches, and flipping one writes `browsers.json`, a file that will not read moved aside
+as the Lua store does. The launcher's `t` reaches the list itself, as every alias of a list the app
+serves does, so the empty list says "with Browsers in Actions" there too.
+
 ## The flip, 7.10d
 
 `browserTabs` in `migration.toml`'s `serves` and the app's natives, `test/config.golden` refreshed,

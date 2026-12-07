@@ -3955,6 +3955,188 @@ final class OBFake: OBSystem, @unchecked Sendable {
   var log: [String] { lock.withLock { said } }
 }
 
+/// A stand-in machine for the Browser tabs list: two browsers, their scripts' answers, their
+/// permissions and their windows, everything invented.
+final class BTFake: BTSystem, @unchecked Sendable {
+  let lock = NSLock()
+  var installedSet: Set<String> = []
+  var runningSet: Set<String> = []
+  var answers: [String: BTRun] = [:]
+  var perms: [String: Int] = [:]
+  var askAnswer = 0
+  var asked: [String] = []
+  var ran: [(String, [String])] = []
+  var windows: [String: [(id: String, title: String)]] = [:]
+  var focused: [(String, Int)] = []
+  var activated: [String] = []
+  var front: String?
+  /// Whether a focus brings the browser to the front, else the first raise is declined.
+  var honoured = true
+  func installed(_ b: String) -> Bool { lock.withLock { installedSet.contains(b) } }
+  func running(_ b: String) -> Bool { lock.withLock { runningSet.contains(b) } }
+  func script(_ name: String, _ args: [String]) async -> BTRun {
+    lock.withLock {
+      ran.append((name, args))
+      return answers[name + " " + (args.first ?? "")] ?? BTRun(status: 1, out: "", err: "no answer")
+    }
+  }
+  func permission(_ b: String, ask: Bool) async -> Int {
+    lock.withLock {
+      if ask { asked.append(b); perms[b] = askAnswer; return askAnswer }
+      return perms[b] ?? 0
+    }
+  }
+  func focusWindow(_ b: String, choose: @Sendable ([(id: String, title: String)]) -> Int?) -> Bool {
+    let list = lock.withLock { windows[b] ?? [] }
+    guard let i = choose(list) else { return false }
+    lock.withLock {
+      focused.append((b, i))
+      if honoured || focused.count > 1 { front = b }
+    }
+    return true
+  }
+  func activate(_ b: String) { lock.withLock { activated.append(b); front = b } }
+  func frontmost() -> String? { lock.withLock { front } }
+}
+
+func runBrowserTabsList() async {
+  let file = "browsertabs list"
+  let fm = FileManager.default
+  let dir = fm.temporaryDirectory.appendingPathComponent("olm-browsertabs-\(getpid())")
+  try? fm.removeItem(at: dir)
+  try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+  defer { try? fm.removeItem(at: dir) }
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  let safari = "com.apple.Safari", chrome = "com.example.Chrome"
+  let fake = BTFake()
+  fake.installedSet = [safari, chrome]
+  fake.runningSet = [safari, chrome]
+  func listed(_ tabs: [[String: Any]]) -> BTRun {
+    BTRun(status: 0, out: String(decoding: try! JSONSerialization.data(withJSONObject: tabs), as: UTF8.self), err: "")
+  }
+  fake.answers["safari-list.js " + safari] = listed([
+    ["windowID": "206", "windowIndex": 1, "tabIndex": 1, "active": true, "title": "Beds", "url": "https://www.garden.example/beds"],
+    ["windowID": "206", "windowIndex": 1, "tabIndex": 2, "active": false, "title": "Seeds", "url": "https://garden.example/seeds"],
+  ])
+  fake.answers["chromium-list.js " + chrome] = listed([
+    ["windowID": "1200000001", "windowIndex": 1, "tabIndex": 1, "active": true, "title": "Ledger", "url": "https://ledger.example/q3"],
+  ])
+  fake.perms = [safari: 0, chrome: -1744]
+  let recency = dir.appendingPathComponent("browserTabs/recency.json")
+  let switchesURL = dir.appendingPathComponent("browserTabs/browsers.json")
+  let list = BrowserTabs(browsers: [BTBrowser(name: "Safari", bundleID: safari, scripts: "safari"),
+      BTBrowser(name: "Chrome", bundleID: chrome, scripts: "chromium")], defaults: [safari, chrome], system: fake,
+    order: RecencyFile(url: recency, limit: 2000, label: "browserTabs"), switches: BTSwitches(url: switchesURL),
+    raiseCheck: .milliseconds(5))
+  func answer(_ g: Int) async -> RowsAnswer? { try? await list.rows(Query(text: "", generation: g)) }
+  func pick(_ key: String) -> Pick { Pick(key: key, query: "") }
+
+  let level = await list.open(query: "")
+  check("the list says Search open tabs", level.placeholder == "Search open tabs")
+  let first = await answer(1)
+  check("the first open reads, Reading tabs pending", first?.rows.map(\.title) == ["Reading tabs"] && first?.pending == true,
+    "\(String(describing: first?.rows.map(\.title)))")
+  let landed = try? await list.rowsLanded(Query(text: "", generation: 1))
+  let rows = landed?.rows ?? []
+  check("the landing leads with Chrome's ask, then Safari's tabs along the bar, then Chrome's",
+    rows.map(\.title) == ["Ask Chrome for permission", "Beds", "Seeds", "Ledger"], "\(rows.map(\.title))")
+  check("a tab's subtitle is its browser and host, www. dropped", rows[1].subtitle == "Safari · garden.example", rows[1].subtitle)
+  check("a tab wears its browser's icon and is searched by host and address",
+    rows[1].icon == .app(safari) && rows[1].names == ["garden.example", "https://www.garden.example/beds"] && rows[1].keywords == ["Safari"])
+  check("the ask row is pinned and in the app's voice", rows[0].pinned && rows[0].subtitle == "macOS will ask whether Olm may read Chrome")
+  check("both browsers are listed at once", fake.ran.filter { $0.0.hasSuffix("-list.js") }.count == 2)
+  let again = try? await list.rowsLanded(Query(text: "", generation: 2))
+  check("a landing that says nothing new draws nothing", again == nil)
+
+  // Choosing a tab.
+  fake.windows[safari] = [(id: "77", title: "Other"), (id: "206", title: "Garden — Beds")]
+  fake.front = "com.example.Elsewhere"
+  let effects = await list.choose(pick(rows[1].key))
+  check("choosing a tab closes the list", effects == [.hide])
+  try? await Task.sleep(for: .milliseconds(200))
+  check("its browser is asked to select it by window, place and address",
+    fake.ran.contains { $0.0 == "safari-activate.js" && $0.1 == [safari, "206", "1", "https://www.garden.example/beds"] },
+    "\(fake.ran.map(\.1))")
+  check("it is remembered under the browser and the address",
+    RecencyFile(url: recency, label: "t").read() == [BTModel.keyFor(safari, "https://www.garden.example/beds")])
+  check("no select answer, no window focused", fake.focused.isEmpty)
+  fake.answers["safari-activate.js " + safari] = BTRun(status: 0, out: "{\"ok\":true,\"name\":\"Beds\"}", err: "")
+  _ = await list.choose(pick(rows[1].key))
+  try? await Task.sleep(for: .milliseconds(200))
+  check("the tab's own window is focused, found by its number", fake.focused.map(\.1) == [1], "\(fake.focused)")
+  check("an honoured raise is not asked again", fake.activated.isEmpty && fake.focused.count == 1)
+  fake.focused = []
+  fake.honoured = false
+  fake.front = "com.example.Elsewhere"
+  _ = await list.choose(pick(rows[1].key))
+  try? await Task.sleep(for: .milliseconds(200))
+  check("a declined raise is asked once more", fake.focused.count == 2, "\(fake.focused)")
+  fake.windows[safari] = []
+  fake.focused = []
+  fake.front = nil
+  _ = await list.choose(pick(rows[1].key))
+  try? await Task.sleep(for: .milliseconds(200))
+  check("with no window to match, the browser itself is raised", fake.activated == [safari], "\(fake.activated)")
+  _ = await answer(3)
+  let ordered = (try? await list.rows(Query(text: "", generation: 4)))?.rows ?? []
+  check("the tab opened here leads the tabs", ordered.map(\.title) == ["Ask Chrome for permission", "Beds", "Seeds", "Ledger"]
+    && ordered[1].bonus == 1, "\(ordered.map(\.title)) \(ordered.map(\.bonus))")
+
+  // Asking permission.
+  fake.askAnswer = 0
+  let asked = await list.choose(pick(rows[0].key))
+  check("Ask asks macOS for that browser and stays", fake.asked == [chrome] && asked == [.rows(hold: true)], "\(asked)")
+  await list.settled()
+  let granted = (await answer(5))?.rows.map(\.title) ?? []
+  check("a grant takes the ask row away", !granted.contains("Ask Chrome for permission"), "\(granted)")
+
+  // The Browsers switches.
+  let choices = await list.choices("toggleBrowser", on: pick(rows[1].key))
+  check("the Browsers action offers a switch per browser saying its state",
+    choices.map(\.title) == ["Safari", "Chrome"] && choices.allSatisfy { $0.on == true }
+      && choices[0].subtitle == "On, open, allowed", "\(choices.map(\.subtitle))")
+  let flipped = await list.run("toggleBrowser", on: pick(rows[1].key), choice: chrome)
+  check("switching Chrome off writes the shared file and redraws", flipped == [.rows(hold: true)]
+    && BTSwitches(url: switchesURL).read() == [chrome: false])
+  await list.settled()
+  let off = (await answer(6))?.rows.map(\.title) ?? []
+  check("a browser switched off is not listed", off == ["Beds", "Seeds"], "\(off)")
+  let before = fake.ran.filter { $0.0 == "chromium-list.js" }.count
+  await list.settled()
+  _ = await list.open(query: "")
+  await list.settled()
+  check("a browser switched off is never scripted", fake.ran.filter { $0.0 == "chromium-list.js" }.count == before)
+
+  // What an empty list says.
+  fake.runningSet = []
+  _ = await list.open(query: "")
+  await list.settled()
+  let closed = (await answer(7))?.rows ?? []
+  check("no browser open says so, pinned and inert", closed.map(\.title) == ["No browser is open"] && closed[0].inert,
+    "\(closed.map(\.title))")
+  fake.runningSet = [safari]
+  fake.answers["safari-list.js " + safari] = BTRun(status: 1, out: "", err: "execution error: Not authorized to send Apple events to Safari. (-1743)")
+  _ = await list.open(query: "")
+  await list.settled()
+  let refused = (await answer(8))?.rows.map(\.title) ?? []
+  check("a refused browser is named in the app's voice", refused == ["Olm may not read Safari"], "\(refused)")
+  fake.perms[safari] = -1743
+  _ = await list.open(query: "")
+  await list.settled()
+  let denied = (await answer(9))?.rows ?? []
+  check("a refused permission offers the Automation pane", denied.first?.title == "Open Automation settings for Safari")
+  let settings = await list.choose(pick(denied[0].key))
+  check("which opens the pane and closes the list", settings == [.openURL(BTModel.settingsURL), .hide])
+
+  // A file that will not read.
+  try? Data("{ broken".utf8).write(to: switchesURL)
+  check("a switches file that will not read reads as none", BTSwitches(url: switchesURL).read().isEmpty)
+  let aside = (try? fm.contentsOfDirectory(atPath: switchesURL.deletingLastPathComponent().path))?.contains { $0.hasPrefix("browsers.json.corrupt.") }
+  check("and is moved aside rather than written over", aside == true)
+}
+
 func runObsidianList() async {
   let file = "obsidian list"
   let fm = FileManager.default
@@ -5394,6 +5576,7 @@ await runDockList()
 await runSpeedTestList()
 await runProcessesList()
 await runObsidianList()
+await runBrowserTabsList()
 runStored()
 
 // Every default the app holds is one some recorded build shipped.
