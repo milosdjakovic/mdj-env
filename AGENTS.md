@@ -360,7 +360,7 @@ to drift unnoticed.
 
 ### Stow Packages
 
-**Stowed on every machine:** ghostty, tmux, nvim, zsh, claude, lf, lazygit
+**Stowed on every machine:** ghostty, tmux, nvim, zsh, claude, lf, lazygit, mddog
 
 **Stowed where machines/ turns them on:** hammerspoon, olm, herdr, herdr-app, mise, kanata, rex
 

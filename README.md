@@ -231,7 +231,7 @@ stow -t ~ alacritty # Alternative terminal
 
 ### Stowed on Every Machine
 
-- ghostty, tmux, nvim, zsh, claude, lf, lazygit
+- ghostty, tmux, nvim, zsh, claude, lf, lazygit, mddog
 
 ### Stowed Where The Machine Turns Them On
 

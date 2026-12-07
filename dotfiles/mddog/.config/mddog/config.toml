@@ -1,0 +1,9 @@
+# mddog, the terminal Markdown reader, run as mdd. Only keys that differ from mddog's defaults
+# belong here, and mddog reads this file once at startup, so restart mdd after an edit.
+
+# The mdj pair, generated from theme/ by dotfiles/mddog/theme-emit, each half picked by asking
+# the terminal which half it is on. No colour is written here, edit the palette or the map.
+theme = "light:mdj-light.css,dark:mdj-dark.css"
+
+# The tab shows which file is open.
+window_title = "{file} - mdd"

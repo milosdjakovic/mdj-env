@@ -1,0 +1,69 @@
+# mddog's theme tokens, each pointing at a role from theme/VOCABULARY. A key here is the token's
+# name without its --mddog- prefix, which the emitter adds. mddog takes a theme as a CSS file of
+# :root tokens with literal #rgb or #rrggbb values, read once at startup, and a pair in the
+# config's theme key picks the half by asking the terminal. So the emitter writes one file per
+# half and the config names both.
+#
+# A token not listed falls through to the base the emitter names, mddog's own GitHub theme of the
+# same half. That covers the type and layout tokens, which are not colour, and the two diff tints,
+# which want a green and a red faded into the page, and no role names either yet.
+
+# The terminal chrome around the page, the bars, the file list and the borders.
+bg            = background
+fg            = foreground
+fg-muted      = overlay
+fg-bright     = foreground
+selection-bg  = selection
+bar-bg        = surface
+border        = dim
+skeleton      = surface
+button-bg     = highlight
+
+# The page.
+text           = foreground
+text-muted     = overlay
+heading        = foreground
+link           = primary
+accent         = primary
+code-bg        = surface
+pre-bg         = surface
+alt-bg         = surface
+rule           = dim
+mark-bg        = highlight
+text-selection = selection
+
+# Find in page, the matches and the current one, ink in the page colour on an accent.
+match-bg         = tertiary
+match-fg         = background
+match-current-bg = senary
+match-current-fg = background
+
+# The link labels f shows, the same accent as a match.
+hint-bg       = tertiary
+hint-bg-end   = tertiary
+hint-border   = tertiary
+hint-fg       = background
+hint-fg-typed = dim
+
+# Callouts, each kind its own accent, the bar beside it the same colour.
+alert-note          = quinary
+alert-note-bar      = quinary
+alert-tip           = secondary
+alert-tip-bar       = secondary
+alert-important     = primary
+alert-important-bar = primary
+alert-warning       = tertiary
+alert-warning-bar   = tertiary
+alert-caution       = senary
+alert-caution-bar   = senary
+
+# Code blocks.
+pl-comment  = comment
+pl-keyword  = primary
+pl-string   = secondary
+pl-constant = quinary
+pl-entity   = quaternary
+pl-inserted = secondary
+pl-deleted  = senary
+pl-variable = tertiary
+pl-tag      = senary

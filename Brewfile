@@ -35,6 +35,8 @@ brew "kanata" if on?(:kanata)
 # Third party taps, for a tool with no formula in core
 tap "schappim/ocr"
 brew "schappim/ocr/ocr"
+tap "qu8n/tap"
+brew "qu8n/tap/mddog"
 
 # Shell
 brew "powerlevel10k"

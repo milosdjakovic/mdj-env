@@ -1,0 +1,6 @@
+# Repo only files at this package root, kept out of the home directory.
+DEPENDENCIES
+AGENTS\.md
+CLAUDE\.md
+theme-map
+theme-emit

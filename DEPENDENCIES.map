@@ -74,6 +74,7 @@ ffprobe       | brew      | ffmpeg
 displayplacer | brew      | displayplacer
 qalc          | brew      | libqalculate
 ocr           | tap       | schappim/ocr/ocr
+mdd           | tap       | qu8n/tap/mddog
 docker        | cask      | docker-desktop
 hs            | cask      | hammerspoon
 obsidian      | cask      | obsidian

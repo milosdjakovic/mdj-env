@@ -404,3 +404,11 @@ shaped one, are rewritten in place from the live theme on every switch, and stag
 both. The parity probes had to change shape to hold. Their old side is the ref, which is
 already built on the kit, so each probe now draws the ref through the ref's own kit over the
 ref's own settings, and the new side through this checkout's kit over its default theme.
+
+**2026-12-05 11:43.** mddog is painted, asked by Milos the day it joined. mddog takes a
+theme as a CSS file of `--mddog-` tokens with literal hex values and picks a light and dark pair
+by asking the terminal, so `dotfiles/mddog/theme-emit` writes `mdj-dark.css` and `mdj-light.css`
+beside its config and the config names both. Each file names mddog's own GitHub theme of its half
+as a base, so what the map leaves out, the type and layout tokens and the two diff tints, falls
+through to it. The diff tints want a green and a red faded into the page, which no role names, and
+adding two roles for one tool's diff view was not worth it yet.
