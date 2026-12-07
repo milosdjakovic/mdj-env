@@ -103,8 +103,8 @@ target through `hc run` and then `touch -h` on the link. The zoom keys save into
 so the zoom there is only where the keys last left it, and `ZOOM` is the one that is meant. To
 change the default, change `ZOOM`, and the next `cmd-0` writes it into `settings.json` too.
 
-The stow step adds this package wherever the `herdr-app` piece is on, off by default, and
-`src/install-herdr-app.sh` installs the app there once from Herdr's own installer. The git, files
+The stow step adds this package wherever the `herdr-app` piece is on, off by default. The app itself is
+installed by hand, nothing in this repository installs it since 2026-12-07. The git, files
 and find popups run the tools in the herdr package, so the piece turns `herdr` on with it, through `NEEDS`
 in `src/machine.sh`. `src/setup-herdr-app.sh` then switches the app to `mdj`, as said above.
 

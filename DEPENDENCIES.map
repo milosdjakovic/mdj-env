@@ -49,9 +49,9 @@ nvim          | brew      | neovim
 lf            | brew      | lf
 lazygit       | brew      | lazygit
 herdr         | manual    | installed by src/install-herdr.sh from herdr's own installer, which updates through herdr update. Not the formula, which herdr refuses to update
-herdr-app     | manual    | installed by src/install-herdr-app.sh from Herdr's own installer, where the herdr-app piece is on, and updated by the app itself, which also updates herdr-core
+herdr-app     | manual    | installed by hand from Herdr's own installer, https://releases.herdr.dev/app/install.sh, which nothing here runs, and updated by the app itself, which also updates herdr-core
 kanata        | brew      | kanata
-rex           | manual    | Rex Beta, downloaded from superlogical.com/rex, then src/setup-rex.sh run from a Rex terminal with Remote Control on in its Settings under Rex Server
+rex           | cask      | rex-app
 
 # Command line tools the configurations call.
 fzf           | brew      | fzf

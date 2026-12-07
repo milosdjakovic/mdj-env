@@ -8,7 +8,7 @@ Rex keeps its settings in `com.superlogical.rex` and has no config file for them
 holds only keys and actions. `dotfiles/rex/SETTINGS` lists the carried preferences and
 `src/setup-rex.sh` writes the ones that differ. The themes are Ghostty's generated files,
 imported with `client.theme.import`, and both theme slots are then set by name. The `rex` piece
-is off by default and on for Miloss-MacBook-Pro-Vicert.
+is on by default since 2026-12-07, installed from the `rex-app` cask.
 
 `dotfiles/rex/.config/rex/init.lua` is stowed and binds herdr's three tools, lazygit, the fuzzy
 search and lf, to the same `alt+z` keys, each opened by one action in a floating pane over the
@@ -175,3 +175,7 @@ The settings in `SETTINGS` are not tied to this machine and apply wherever the p
 - 2026-12-04 00:45, setting Rex up on Jelenas-MacBook-Pro showed that Remote Control now sits in
   Settings under General, Client Info, not under Rex Server as the module said. The module's
   AGENTS.md and the step's closing note were corrected to the new place.
+- 2026-12-07, Rex 1.0 ships as the Homebrew cask `rex-app`, so it is installed from the Brewfile
+  where the `rex` piece is on rather than downloaded by hand, and `DEPENDENCIES.map` names the
+  cask. Milos asked for it on every machine, so the default row is now on, and
+  Jelenas-MacBook-Pro keeps its own on row.

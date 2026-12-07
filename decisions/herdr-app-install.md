@@ -1,12 +1,11 @@
 # herdr-app install
 
-Status. The Herdr desktop app is an optional piece, `herdr-app`, off by default, which turns herdr on with it, installs the app once from Herdr's own installer, and switches it to the mdj layout.
+Status. The Herdr desktop app is an optional piece, `herdr-app`, off by default, which turns herdr on with it, switches it to the mdj layout. The app itself is installed by hand, since 2026-12-07.
 
 ## Now
 
 `machines/default/pieces` has a `herdr-app` row, off, and the piece is named like the module so
-the reconciler skips the module wherever it is off. Where it is on, `setup.sh` runs
-`src/install-herdr-app.sh` right after the herdr step, and the stow step links the `herdr-app`
+the reconciler skips the module wherever it is off. Where it is on, the stow step links the `herdr-app`
 package. The step looks for the app by its bundle id, `dev.herdr.app`, and runs
 `https://releases.herdr.dev/app/install.sh` only when there is none, since running the installer
 again updates the app and a setup run never upgrades anything. The installer checks the archive
@@ -60,3 +59,11 @@ Now still said switching a fresh machine to the `mdj` layout was a manual comman
 `dotfiles/herdr-app/AGENTS.md`. `src/setup-herdr-app.sh` does it, run by `setup.sh` through
 `step_if herdr-app on` after stow, and it switches only Herdr's untouched default. Now says so.
 Found by an audit of this directory against the repository on this date.
+
+### 2026-12-07
+
+Milos asked for the app not to be installed by this repository any more, while its package,
+settings, keys, mods, styles and the switch to the `mdj` layout stay. `src/install-herdr-app.sh`
+and its step in `setup.sh` were removed, `DEPENDENCIES.map` calls the app installed by hand, and
+`src/setup-herdr-app.sh` still leaves a note when the app is missing. The installer paragraph in
+Now above describes what the step did, and is kept as history.

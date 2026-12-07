@@ -1,6 +1,6 @@
 # Rex
 
-Rex is a terminal multiplexer app from superlogical.com, a beta installed by hand. This module
+Rex is a terminal multiplexer app from superlogical.com, installed from the `rex-app` Homebrew cask where the `rex` piece is on. This module
 is optional, on where the `rex` piece is on. Rex keeps every setting in the defaults domain
 `com.superlogical.rex` rather than in a file, so `src/setup-rex.sh` writes those. Keys and actions
 are the one thing Rex reads from a file, `~/.config/rex/init.lua`, and that file and the tools it

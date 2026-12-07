@@ -51,7 +51,7 @@ done
 if [[ $icons_changed == 1 ]]; then echo "Herdr app icons written into $ICONS_DST"; else echo "Herdr app icons already current"; fi
 
 if ! command -v herdr-app >/dev/null 2>&1; then
-    mdj_note "the Herdr app is not installed, so its layout was not switched to $WANT, run src/install-herdr-app.sh first"
+    mdj_note "the Herdr app is not installed, so its layout was not switched to $WANT, install it by hand first"
     exit 0
 fi
 

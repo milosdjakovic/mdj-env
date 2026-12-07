@@ -36,7 +36,6 @@ lists both names in its `.stow-local-ignore` so neither lands in the home direct
 ./src/install-ohmyzsh-plugins.sh
 ./src/install-claude-code.sh
 ./src/install-herdr.sh               # herdr from its own installer, where the herdr piece is on
-./src/install-herdr-app.sh           # the Herdr desktop app from its own installer, where the herdr-app piece is on
 ./src/setup-herdr-app.sh             # switch the Herdr app to the mdj layout, opening it in the background when needed
 ./src/install-mise-tools.sh
 ./src/install-tmux-plugins.sh
@@ -713,8 +712,8 @@ where the herdr piece is on, and `herdr update` keeps it current from then on.
 ### Herdr app
 
 The Herdr desktop app's settings, keys, mods and generated colours in `dotfiles/herdr-app/`, where
-the `herdr-app` piece is on, which turns `herdr` on with it. `src/install-herdr-app.sh` installs the
-app once from Herdr's own installer and the app updates itself, and `src/setup-herdr-app.sh`
+the `herdr-app` piece is on, which turns `herdr` on with it. The app itself is installed by hand,
+nothing here installs it, and it updates itself. `src/setup-herdr-app.sh`
 switches it to the `mdj` layout after stow, `decisions/herdr-app-install.md` has it. See
 `dotfiles/herdr-app/AGENTS.md` for what is linked and why its directories stay real, why the
 generated theme JSON carries no banner, and why a zsh hook sends only the four colour slots a

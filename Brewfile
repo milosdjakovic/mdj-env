@@ -47,3 +47,4 @@ cask "docker-desktop" if on?(:docker)
 cask "ghostty"
 cask "hammerspoon" if on?(:hammerspoon)
 cask "obsidian"
+cask "rex-app" if on?(:rex)
