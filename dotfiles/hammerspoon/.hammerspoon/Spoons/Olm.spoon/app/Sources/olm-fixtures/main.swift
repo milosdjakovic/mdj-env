@@ -31,6 +31,7 @@ import DockPlugin
 import SpeedTestPlugin
 import ProcessesPlugin
 import ObsidianPlugin
+import BrowserTabsPlugin
 import SystemSettingsPlugin
 import OlmLauncher
 import OlmConfig
@@ -1496,6 +1497,122 @@ func runDockModel(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+/// Browser tabs' pure half, docs/DESIGN-APP-BROWSERTABS.md, test/browsertabs-calls.lua's twin.
+func btTab(_ v: Any?) -> BTTab {
+  let d = v as? [String: Any] ?? [:]
+  return BTTab(bundleID: d["bundleID"] as? String, browser: d["browser"] as? String,
+    windowID: d["windowID"].map(BTModel.luaString) ?? "", windowIndex: BTModel.luaNumber(d["windowIndex"]) ?? 0,
+    tabIndex: BTModel.luaNumber(d["tabIndex"]) ?? 0, title: d["title"] as? String ?? "", url: d["url"] as? String ?? "",
+    active: d["active"] as? Bool ?? false)
+}
+
+func btTabPlain(_ t: BTTab) -> [String: Any] {
+  var d: [String: Any] = ["windowID": t.windowID, "windowIndex": t.windowIndex, "tabIndex": t.tabIndex, "title": t.title,
+    "url": t.url, "active": t.active]
+  if let b = t.bundleID { d["bundleID"] = b }
+  if let b = t.browser { d["browser"] = b }
+  return d
+}
+
+func btItemPlain(_ item: BTItem) -> [String: Any] {
+  switch item {
+  case .tab(let t): return ["kind": "tab", "tab": btTabPlain(t)]
+  case .noop(let b, let k):
+    var d: [String: Any] = ["noop": true]
+    if let b { d["bundleID"] = b }
+    if let k { d["key"] = k }
+    return d
+  case .request(let b, let k): return ["act": "request", "bundleID": b, "key": k]
+  case .openSettings(let b, let k): return ["act": "openSettings", "bundleID": b, "key": k]
+  }
+}
+
+func btRowPlain(_ r: BTRow) -> [String: Any] {
+  var d: [String: Any] = ["title": r.title, "subTitle": r.subtitle, "item": btItemPlain(r.item)]
+  switch r.icon {
+  case .app(let b): d["icon"] = b.map { ["app": $0] } ?? [String: Any]()
+  case .key(let k): d["icon"] = k
+  }
+  if let f = r.filterText { d["filterText"] = f }
+  if let n = r.names { d["names"] = n }
+  if let k = r.keywords { d["keywords"] = k }
+  if let b = r.bonus { d["bonus"] = b }
+  if let e = r.enabled { d["enabled"] = e }
+  if r.pinned { d["pinned"] = true }
+  return d
+}
+
+func btStatuses(_ v: Any?) -> [BTStatus] {
+  ((v as? [Any]) ?? []).compactMap { $0 as? [String: Any] }.map {
+    BTStatus(name: $0["name"] as? String ?? "", bundleID: $0["bundleID"] as? String ?? "", enabled: $0["enabled"] as? Bool ?? false,
+      installed: $0["installed"] as? Bool ?? false, running: $0["running"] as? Bool ?? false)
+  }
+}
+
+func btStrings(_ v: Any?) -> [String: String] { (v as? [String: Any] ?? [:]).compactMapValues { $0 as? String } }
+func btInts(_ v: Any?) -> [String: Int] { (v as? [String: Any] ?? [:]).compactMapValues { ($0 as? NSNumber)?.intValue } }
+
+func runBrowserTabsModel(_ file: String, _ doc: [String: Any]) {
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    let i = c["input"] as? [String: Any] ?? [:]
+    let tabs = ((i["tabs"] as? [Any]) ?? []).map(btTab)
+    let voice = (i["voice"] as? String) == "olm" ? BTModel.olm : BTModel.hammerspoon
+    let statuses = btStatuses(i["statuses"])
+    var got: Any?
+    switch kind {
+    case "keyFor": got = BTModel.keyFor(i["bundleID"] as? String, i["url"] as? String)
+    case "hostOf": got = BTModel.hostOf(i["url"] as? String)
+    case "titleOf": got = BTModel.titleOf(btTab(i["tab"]))
+    case "listing": got = BTModel.listing(i["data"]).map(btTabPlain)
+    case "resting": got = BTModel.resting(tabs, browserRank: btInts(i["browserRank"])).map(btTabPlain)
+    case "ordered": got = BTModel.ordered(tabs, browserRank: btInts(i["browserRank"]), ranks: btInts(i["ranks"])).map(btTabPlain)
+    case "signature": got = BTModel.signature(tabs)
+    case "tabRows": got = BTModel.tabRows(tabs, ranks: btInts(i["ranks"])).map(btRowPlain)
+    case "emptyRows":
+      got = BTModel.emptyRows(loading: i["loading"] as? Bool ?? false, statuses: statuses, errors: btStrings(i["errors"]),
+        where: i["where"] as? String, voice: voice).map(btRowPlain)
+    case "statusText":
+      got = BTModel.statusText(btStatuses([i["status"] as Any]).first!, perm: i["perm"] as? String)
+    case "permissionRows": got = BTModel.permissionRows(statuses, perms: btStrings(i["perms"]), voice: voice).map(btRowPlain)
+    case "listRows":
+      got = BTModel.listRows(loading: i["loading"] as? Bool ?? false, statuses: statuses, errors: btStrings(i["errors"]),
+        where: i["where"] as? String, voice: voice, tabs: tabs, ranks: btInts(i["ranks"]), perms: btStrings(i["perms"]))
+        .map(btRowPlain)
+    case "choices":
+      got = BTModel.choices(statuses, perms: btStrings(i["perms"])).map { ch -> [String: Any] in
+        var d: [String: Any] = ["title": ch.title, "subtitle": ch.subtitle, "value": ch.value, "enabled": ch.enabled]
+        if let on = ch.on { d["on"] = on }
+        if let icon = ch.icon { d["icon"] = icon }
+        return d
+      }
+    case "isEnabled":
+      got = BTModel.isEnabled(stored: (i["stored"] as? [String: Any] ?? [:]).compactMapValues { $0 as? Bool },
+        defaults: i["defaults"] as? [String] ?? [], bundleID: i["bundleID"] as? String ?? "")
+    case "readError": got = BTModel.readError(i["stderr"] as? String)
+    case "stateOf": got = BTModel.stateOf((i["status"] as? NSNumber)?.intValue ?? 1)
+    case "activateArgs": got = BTModel.activateArgs(i["bundleID"] as? String ?? "", btTab(i["tab"]))
+    case "windowFor":
+      let wins = ((i["windows"] as? [Any]) ?? []).compactMap { $0 as? [String: Any] }.map {
+        (id: $0["id"] as? String ?? "", title: $0["title"] as? String ?? "")
+      }
+      switch BTModel.windowFor(wins, windowID: i["windowID"] as? String, windowName: i["windowName"] as? String,
+        tabTitle: i["tabTitle"] as? String) {
+      case .found(let index, let by): got = ["index": index + 1, "by": by]
+      case .none(let why): got = ["why": why]
+      }
+    default:
+      skippedKinds.insert("browsertabs " + kind)
+      continue
+    }
+    let wrapped: [String: Any] = got.map { ["value": $0] } ?? ["none": true]
+    if wsSame(wrapped, c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(wrapped))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
 /// Obsidian's pure half, docs/DESIGN-APP-OBSIDIAN.md, test/obsidian-calls.lua's twin. A note names its
 /// vault by its place in the case's vaults, and a vault in an answer is written as its id.
 func obVault(_ v: [String: Any]) -> OBVault {
@@ -2429,6 +2546,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "speedtest.model": runSpeedTestModel,
   "processes.model": runProcessesModel,
   "obsidian.model": runObsidianModel,
+  "browsertabs.model": runBrowserTabsModel,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
   "windows.plan": runWindowPlan,

@@ -36,27 +36,7 @@ local BUNDLE_ID = "com.apple.Safari"
 -- of an application hidden with Command H, so filtering on that would throw away real tabs. A
 -- window genuinely showing the Start Page still has a document, so this only ever drops the
 -- phantom, all three cases measured rather than assumed.
-local LIST = [==[
-function run(argv) {
-  const app = Application(argv[0]);
-  if (!app.running()) return "[]";
-  const out = [];
-  const wins = app.windows, n = wins.length;
-  for (let w = 0; w < n; w++) {
-    const win = wins[w];
-    let wid = null, at = -1, titles = [], urls = [];
-    try { if (!win.document()) continue; } catch (e) { continue; }
-    try { wid = win.id(); } catch (e) {}
-    try { at = win.currentTab().index(); } catch (e) {}
-    try { titles = win.tabs.name(); urls = win.tabs.url(); } catch (e) { continue; }
-    for (let t = 0; t < titles.length; t++) {
-      out.push({ windowID: String(wid), windowIndex: w + 1, tabIndex: t + 1,
-                 active: (t + 1) === at, title: titles[t], url: urls[t] });
-    }
-  }
-  return JSON.stringify(out);
-}
-]==]
+local LIST = jxa.readScript("safari-list.js")  -- the JXA in scripts/, shared with Olm.app, step 7.10a
 
 -- Select a tab and bring its window forward. The window is addressed by id through the shared
 -- `windowById`, never by its position, for the reason recorded in jxa.lua, that both of the
@@ -75,34 +55,7 @@ function run(argv) {
 -- so the caller usually matches on those, but the name is what covers a window it cannot. Safari
 -- names a window after its tab group as well as the selected tab, which is exactly why the tab's
 -- title cannot stand in for this.
-local ACTIVATE = [==[
-function run(argv) {
-  const app = Application(argv[0]);
-  if (!app.running()) return JSON.stringify({ ok: false });
-  const win = windowById(app, argv[1]);
-  if (!win) return JSON.stringify({ ok: false });
-
-  // The tab numbers move whenever a tab is opened or closed after the list was built, so the
-  // position is checked against the URL and only trusted when the two still agree. The position
-  // wins when they do, since a window often holds the same address more than once.
-  let idx = parseInt(argv[2], 10);
-  try {
-    const urls = win.tabs.url();
-    const want = argv[3] || "";
-    if (want && urls[idx - 1] !== want) {
-      const found = urls.indexOf(want);
-      if (found >= 0) idx = found + 1;
-    }
-  } catch (e) {}
-
-  try { win.currentTab = win.tabs[idx - 1]; } catch (e) { return JSON.stringify({ ok: false }); }
-  try { if (win.miniaturized()) win.miniaturized = false; } catch (e) {}
-  try { win.index = 1; } catch (e) {}
-  const r = { ok: true };
-  try { r.name = win.name(); } catch (e) {}
-  return JSON.stringify(r);
-}
-]==]
+local ACTIVATE = jxa.readScript("safari-activate.js")  -- the JXA in scripts/, shared with Olm.app, step 7.10a
 
 local P = { name = "Safari", bundleID = BUNDLE_ID }
 

@@ -24,6 +24,10 @@
 
 local M = {}
 
+local here = debug.getinfo(1, "S").source:sub(2):match("(.*/)")
+local model = assert(loadfile(here .. "model.lua"))()
+
+
 -- The shared JXA prelude, prepended to every script. `windowById` is here rather than in each
 -- provider because all three need it and getting it wrong is silent.
 --
@@ -38,29 +42,21 @@ local M = {}
 -- rather than trusted. An id is a number in some dictionaries and text in others, hence both
 -- attempts. Nothing is returned when the window is genuinely gone, which a caller reports as a
 -- failure rather than papering over.
-M.prelude = [==[
-function windowById(app, wid) {
-  const want = String(wid);
-  const asNumber = Number(want);
-  if (!isNaN(asNumber)) {
-    try {
-      const w = app.windows.byId(asNumber);
-      if (String(w.id()) === want) return w;
-    } catch (e) {}
-  }
-  try {
-    const w = app.windows.byId(want);
-    if (String(w.id()) === want) return w;
-  } catch (e) {}
-  return null;
-}
-]==]
+-- The prelude's text is scripts/prelude.js since step 7.10a, so Olm.app runs the same JXA.
+local function readScript(name)
+  local f = assert(io.open(here .. "scripts/" .. name, "r"))
+  local text = f:read("a")
+  f:close()
+  return text
+end
+M.readScript = readScript
+M.prelude = readScript("prelude.js")
 
 --- The one failure worth naming. macOS refuses an Apple Event to an app the calling
 --- application has no Automation permission for, reporting errAEEventNotPermitted. The
 --- callers turn this into an explanatory row and a request action rather than a bare
 --- error, so it is a value and not just a message.
-M.notPermitted = "notPermitted"
+M.notPermitted = model.notPermitted
 
 local OSASCRIPT = "/usr/bin/osascript"
 
@@ -74,16 +70,7 @@ local inFlight = {}
 -- Read a failure. A refused Apple Event is reported as -1743, with wording that has
 -- changed across macOS releases, so the numeric code is the reliable test and the wording
 -- is only a fallback.
-local function readError(stderr)
-  local why = stderr or ""
-  if why:find("-1743", 1, true) or why:lower():find("not authori", 1, true)
-    or why:lower():find("not permitted", 1, true) then
-    return M.notPermitted
-  end
-  why = why:gsub("^%s+", ""):gsub("%s+$", "")
-  if why == "" then return "the browser did not answer" end
-  return why
-end
+local readError = model.readError
 
 --- M.run(source, args, cb) - run a JXA source string with the given string arguments and
 --- call cb(value, err) on the main thread. The source is expected to define run(argv) and

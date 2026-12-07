@@ -128,30 +128,9 @@ end
 -- change. Which window then leads is its creation order, since both browsers hand out ascending
 -- ids, and that is as good a resting place as any given no browser offers a window order of its
 -- own that a person would recognise.
-local function windowBefore(a, b)
-  local na, nb = tonumber(a), tonumber(b)
-  if na and nb then return na < nb end
-  return a < b
-end
-
-local function restingOrder(tabs, browserRank)
-  local arrival = {}
-  for i, t in ipairs(tabs) do arrival[t] = i end
-  table.sort(tabs, function(a, b)
-    -- A browser the root never named sorts after every one it did.
-    local ra = browserRank[a.bundleID] or math.huge
-    local rb = browserRank[b.bundleID] or math.huge
-    if ra ~= rb then return ra < rb end
-    local wa, wb = a.windowID or "", b.windowID or ""
-    if wa ~= wb then return windowBefore(wa, wb) end
-    if (a.tabIndex or 0) ~= (b.tabIndex or 0) then
-      return (a.tabIndex or 0) < (b.tabIndex or 0)
-    end
-    -- table.sort is not stable, so arrival breaks every remaining tie.
-    return arrival[a] < arrival[b]
-  end)
-  return tabs
-end
+-- The ordering itself is the model's, model.resting and model.ordered, step 7.10a, shared with
+-- Olm.app's list.
+local model = load("model.lua")
 
 --------------------------------------------------------------------------------
 -- Tab recency (command policy, ordering lifted from the shared service)
@@ -170,9 +149,7 @@ end
 -- ever sees the finished key. It cannot be a browser tab id, since Safari has none and the
 -- ids Chrome gives are not stable across a restart, and the full reasoning is in the
 -- AGENTS.md beside this file, in the section on why identity is the bundle id plus the URL.
-local function keyFor(bundleID, url)
-  return (bundleID or "") .. "\0" .. (url or "")
-end
+local keyFor = model.keyFor
 
 --------------------------------------------------------------------------------
 -- Lifecycle
@@ -321,9 +298,14 @@ function obj:configure(opts)
   -- costs nothing to apply. Without a recency instance the resting order stands untouched, which
   -- is the one place this copy's optional degradation shows.
   local function ordered(list)
-    local resting = restingOrder(list or {}, browserRank)
-    if not this._recency then return resting end
-    return this._recency.order(resting, function(t) return keyFor(t.bundleID, t.url) end)
+    local ranks = {}
+    if this._recency then
+      for _, t in ipairs(list or {}) do
+        local key = keyFor(t.bundleID, t.url)
+        ranks[key] = this._recency.rankOf(key)
+      end
+    end
+    return model.ordered(list or {}, browserRank, ranks)
   end
 
   -- The one api the surface talks through, so the chooser reaches the engine, the recency

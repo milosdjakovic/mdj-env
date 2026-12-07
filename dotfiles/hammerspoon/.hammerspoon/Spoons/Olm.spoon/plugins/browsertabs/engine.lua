@@ -30,6 +30,12 @@ local apps = (function()
   return chunk()
 end)()
 
+-- The listing's shape and which window a chosen tab lives in are the model's, step 7.10a.
+local model = (function()
+  local p = debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "model.lua"
+  return assert(loadfile(p))()
+end)()
+
 local providers = {}   -- injected, the full validated set in root order
 local isEnabled = nil  -- injected policy, function(provider) -> boolean
 
@@ -118,7 +124,7 @@ function M.listTabs(cb)
         errors[p.bundleID] = err
         log.w(p.name .. " did not answer, " .. tostring(err))
       else
-        for _, t in ipairs(tabs or {}) do
+        for _, t in ipairs(model.listing(tabs)) do
           t.browser = p.name
           t.bundleID = p.bundleID
           out[#out + 1] = t
@@ -189,36 +195,17 @@ end
 -- raising the application, which is the old behaviour and is right more often than it is wrong.
 local function focusTabWindow(app, windowID, windowName, tabTitle)
   local windows = app:allWindows()
-
-  local wid = tostring(windowID or "")
-  for _, w in ipairs(windows) do
-    if tostring(w:id()) == wid then
-      w:focus()
-      confirmRaise(app, w)
-      return nil
-    end
+  local described = {}
+  for i, w in ipairs(windows) do described[i] = { id = tostring(w:id()), title = tostring(w:title()) } end
+  local found = model.windowFor(described, windowID, windowName, tabTitle)
+  if found.index then
+    windows[found.index]:focus()
+    confirmRaise(app, windows[found.index])
+    return nil
   end
-
-  local tried = 0
-  for _, want in ipairs({ tostring(windowName or ""), tostring(tabTitle or "") }) do
-    if want ~= "" then
-      tried = tried + 1
-      local matches = {}
-      for _, w in ipairs(windows) do
-        if tostring(w:title()):find(want, 1, true) then matches[#matches + 1] = w end
-      end
-      if #matches == 1 then
-        matches[1]:focus()
-        confirmRaise(app, matches[1])
-        return nil
-      end
-    end
-  end
-
   app:activate()
   confirmRaise(app, nil)
-  if tried == 0 then return "no id, no name and no title to match on" end
-  return "no single window matched the name or the title"
+  return found.why
 end
 
 --- M.activate(tab, cb) - bring a tab to the front. The provider selects it and restores its window

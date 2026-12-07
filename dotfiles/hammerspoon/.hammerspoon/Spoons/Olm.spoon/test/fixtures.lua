@@ -821,6 +821,8 @@ local runSpeedTest = replayer("speedtest")
 local runProcesses = replayer("processes")
 -- obsidian.model, the Obsidian plugin's pure half, docs/DESIGN-APP-OBSIDIAN.md.
 local runObsidian = replayer("obsidian")
+-- browsertabs.model, the Browser tabs plugin's pure half, docs/DESIGN-APP-BROWSERTABS.md.
+local runBrowserTabs = replayer("browsertabs")
 
 -- arithmetic.rows and launcher.typedgate, the typed rows in the app, recorded from the launcher's
 -- typed sources by test/typedrows-record.lua, replayed against the same sources.
@@ -911,6 +913,7 @@ local KINDS = {
   ["speedtest.model"] = runSpeedTest,
   ["processes.model"] = runProcesses,
   ["obsidian.model"] = runObsidian,
+  ["browsertabs.model"] = runBrowserTabs,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,

@@ -22,6 +22,10 @@ local M = { name = "BrowserTabs.chooser" }
 
 local log = hs.logger.new("BrowserTabs", "info")
 
+-- The pure half, step 7.10a of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-BROWSERTABS.md: every row,
+-- the Browsers choices and a listing's signature, shared with Olm.app's list.
+local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "model.lua"))()
+
 local cfg = {}          -- injected across two calls, api from the spoon, view deps from the root
 local tabs = nil        -- the last listing, so a reopen paints before the refresh lands
 local listSig = nil     -- what that listing is made of, so an answer saying the same is not redrawn
@@ -58,138 +62,25 @@ end
 -- Row helpers and wording
 --------------------------------------------------------------------------------
 
-local function row(title, subTitle, image, item, enabled)
-  return { title = title, subTitle = subTitle, image = image, item = item, enabled = enabled }
-end
-
--- A row whose icon is one of the manifest's declared keys, drawn by Olm. The tab rows keep row
--- above because their image is the browser's own application icon, a real picture.
-local function glyphRow(title, subTitle, icon, item, enabled)
-  return { title = title, subTitle = subTitle, icon = icon, item = item, enabled = enabled }
-end
-
--- The host of a URL, for a tab subtitle, so a long address still says where the tab is. Falls
--- back to the whole string when it does not parse as one.
-local function hostOf(url)
-  local host = (url or ""):match("^%a[%w+.-]*://([^/?#]+)")
-  if not host then return url or "" end
-  return (host:gsub("^www%.", ""))
-end
-
--- What a permission state means, as plain wording for a subtitle.
-local PERMISSION_TEXT = {
-  granted = "allowed",
-  notDetermined = "not asked yet",
-  denied = "refused",
-  notRunning = "cannot be checked while it is closed",
-  noTarget = "not answering",
-  unknown = "unknown",
-}
-
 --------------------------------------------------------------------------------
 -- The tab list
 --------------------------------------------------------------------------------
 
--- What a tab is called, the page's own title with the address standing in when it has none.
--- One definition, because the row shows it and the query is scored against it, and two copies
--- would let the list rank on something other than what it displays.
-local function titleOf(t)
-  local title = t.title
-  if title == nil or title == "" then title = t.url or "Untitled" end
-  return title
-end
-
--- One tab. The title is the page, the subtitle names the browser and the host. The icon is the
--- browser's, so the tab's origin reads visually, the picture for the Lua list and the browser's
--- bundle id for Olm.app's, which draws an application's icon from the system by its id.
---
--- What a query is matched against is declared here and applied by the shared search, which
--- phase three of docs/PLAN-UNIFIED-SEARCH.md moved this list onto. The subtitle is a status
--- like line, browser and host joined, so filterText is the title and the subtitle is not
--- searched. The host and the
--- full address are names, matched at the title's own levels, so a tab on github.com answers to
--- git whatever its page is called and github pull finds a page titled Pull request on it. The
--- browser name is a keyword, matched only at the start of one of its words and below every
--- name, so far never finds Safari, safari gathers its tabs, and a page genuinely named after a
--- browser still outranks them.
---
--- bonus is recency, worth something only between tabs the search calls equally good. Its
--- position is counted among the tabs in this listing, see tabRows below.
-local function tabRow(t, bonus)
-  local parts = { t.browser }
-  local host = hostOf(t.url)
-  if host ~= "" then parts[#parts + 1] = host end
-  local title = titleOf(t)
-  local names = {}
-  if host ~= "" then names[#names + 1] = host end
-  if t.url and t.url ~= "" and t.url ~= host then names[#names + 1] = t.url end
-  return {
-    title = title,
-    subTitle = table.concat(parts, " · "),
-    filterText = title,
-    names = names,
-    keywords = t.browser,
-    bonus = bonus,
-    image = appIcon(t.bundleID),
-    icon = { app = t.bundleID },
-    item = { kind = "tab", tab = t },
-  }
-end
-
--- The rows shown when there are no tabs to list, each explaining the reason rather than
--- leaving the list empty, the same self explaining shape Vpn's missing CLI row takes. The
--- reasons are checked most actionable first. A browser refused permission is the one worth
--- naming per browser, since the fix differs per browser.
---
--- `where` names where the Browsers action is, because the switch is in this tool's own actions
--- pane, and a scope in the launcher shows the launcher's, so the caller says what to point at.
---
--- Every one is pinned, since each says why there is nothing to search and must stay whatever is
--- typed, which is what it did while this list ranked its own query.
-local function pinnedAll(list)
-  for _, r in ipairs(list) do r.pinned = true end
-  return list
-end
-
+-- One tab's row and the rows explaining an empty list are the model's, model.tabRow and
+-- model.emptyRows, the tab row gaining its browser's picture here, since only this list draws one.
 local function emptyRows(where)
-  where = where or "with Browsers in Actions"
-  local out = {}
-  if loading then
-    out[#out + 1] = glyphRow("Reading tabs", "Asking the browsers that are open", "reading",
-      { noop = true }, false)
-    return pinnedAll(out)
-  end
+  return model.emptyRows({ loading = loading, statuses = cfg.api.status(), errors = listErrors, where = where,
+    voice = model.HAMMERSPOON })
+end
 
-  local refused = {}
-  for _, s in ipairs(cfg.api.status()) do
-    if listErrors[s.bundleID] == cfg.api.notPermitted then
-      refused[#refused + 1] = s.name
-    end
+-- The remembered places of the tabs listed, a map from key to place, which is all the model reads.
+local function ranksOf(list)
+  local ranks = {}
+  for _, t in ipairs(list or {}) do
+    local r = cfg.api.recencyRank(t)
+    if r ~= nil then ranks[model.keyFor(t.bundleID, t.url)] = r end
   end
-  if #refused > 0 then
-    out[#out + 1] = glyphRow("Hammerspoon may not read " .. table.concat(refused, ", "),
-      "macOS is holding its tabs back", "permission", { noop = true }, false)
-    return pinnedAll(out)
-  end
-
-  local anyEnabled, anyRunning = false, false
-  for _, s in ipairs(cfg.api.status()) do
-    if s.enabled and s.installed then
-      anyEnabled = true
-      if s.running then anyRunning = true end
-    end
-  end
-  if not anyEnabled then
-    out[#out + 1] = glyphRow("No browser is switched on", "Switch one on " .. where,
-      "none", { noop = true }, false)
-  elseif not anyRunning then
-    out[#out + 1] = glyphRow("No browser is open", "Nothing to list until one is running",
-      "none", { noop = true }, false)
-  else
-    out[#out + 1] = glyphRow("No open tabs", "The browsers that are open reported none",
-      "none", { noop = true }, false)
-  end
-  return pinnedAll(out)
+  return ranks
 end
 
 -- Every tab, in the listing's own order, which is the resting order, for the shared search to
@@ -205,19 +96,8 @@ end
 -- remembered order, whose newest keys are mostly tabs since closed.
 local function allTabRows()
   local list = tabs or {}
-  local observed = {}
-  local count = 0
-  for i, t in ipairs(list) do
-    if cfg.api.recencyRank(t) ~= nil then
-      count = count + 1
-      observed[i] = count
-    end
-  end
-  local out = {}
-  for i, t in ipairs(list) do
-    local position = observed[i]
-    out[i] = tabRow(t, position and (count - position + 1) / count or nil)
-  end
+  local out = model.tabRows(list, ranksOf(list))
+  for _, r in ipairs(out) do r.image = appIcon(r.item.tab.bundleID) end
   return out
 end
 
@@ -225,71 +105,10 @@ end
 -- Each browser's state, for the Browsers action and the permission rows
 --------------------------------------------------------------------------------
 
--- One line describing everything true of a browser right now, so the list answers installed,
--- open, and allowed at a glance. A browser that is switched off says only that, since
--- nothing else about it matters until it is switched on.
-local function statusText(s)
-  if not s.installed then return "Not installed" end
-  if not s.enabled then return "Off" end
-  local parts = { "On", s.running and "open" or "closed" }
-  local perm = permState[s.bundleID]
-  if perm then parts[#parts + 1] = PERMISSION_TEXT[perm] or perm end
-  return table.concat(parts, ", ")
-end
-
--- A browser's permission row, leading the tab list, only for a switched on browser and only
--- when the permission asks something. A state that reads fine is hidden rather than confirmed, so
--- the one thing that does need attention is never buried, and what is hidden goes to the
--- Hammerspoon console instead, because a quiet screen has to mean nothing was wrong and not that
--- nothing was noticed. The browser is named in every title, since a row reading Ask for
--- permission alone would not say which browser it is for. Pinned, so a typed query keeps it,
--- and keyed, so the stage holds the highlight on a tab when one appears above it.
---
--- The permission rows are gated on the browser being switched on. A switched off browser is
--- never scripted, so whether macOS would allow it is not a question yet, and offering to raise
--- a system prompt for a browser deliberately turned off would be asking for the wrong thing.
-local function attentionRow(s)
-  local perm = permState[s.bundleID]
-  local key = s.bundleID .. ".permission"
-  local function attention(title, subTitle, icon, item, enabled)
-    item.key = key
-    item.bundleID = s.bundleID
-    local r = glyphRow(title, subTitle, icon, item, enabled)
-    r.pinned = true
-    return r
-  end
-  if perm == cfg.api.states.notDetermined then
-    if s.running then
-      return attention("Ask " .. s.name .. " for permission",
-        "macOS will ask whether Hammerspoon may read " .. s.name,
-        "ask", { act = "request" }, true)
-    end
-    -- Asking is impossible while it is closed, so the obstacle is named instead of a control
-    -- that could only sit there greyed out.
-    return attention("Open " .. s.name .. " first",
-      "Permission can only be asked while it runs", "warn", { noop = true }, false)
-  elseif perm == cfg.api.states.denied then
-    return attention("Open Automation settings for " .. s.name,
-      "macOS never asks twice, so this is changed by hand", "permission", { act = "openSettings" }, true)
-  elseif perm == cfg.api.states.unknown or perm == cfg.api.states.noTarget then
-    -- Nothing here can fix this one, so it is stated rather than offered, and the console
-    -- carries the detail.
-    return attention("Permission for " .. s.name .. " cannot be read",
-      "The tab list still works, see the Hammerspoon console", "warn", { noop = true }, false)
-  end
-  return nil
-end
-
--- Every switched on browser's permission row that asks something, in the browsers' order.
+-- Every switched on browser's permission row that asks something, model.permissionRows, the
+-- reasons in the AGENTS.md beside this file.
 local function permissionRows()
-  local out = {}
-  for _, s in ipairs(cfg.api.status()) do
-    if s.installed and s.enabled then
-      local r = attentionRow(s)
-      if r then out[#out + 1] = r end
-    end
-  end
-  return out
+  return model.permissionRows(cfg.api.status(), permState, model.HAMMERSPOON)
 end
 
 -- The tab list as our own chooser shows it, the permission rows first and then every tab. With no
@@ -343,15 +162,7 @@ end
 -- Everything about a listing that a row is drawn from, as one string, identity and what the row
 -- is titled. Order is in it too, since the rows are ordered by it, so this changes whenever what a
 -- reader would see changes and not otherwise.
-local function signatureOf(list)
-  local parts = {}
-  for _, t in ipairs(list or {}) do
-    parts[#parts + 1] = table.concat({
-      t.bundleID or "", t.url or "", t.title or "",
-    }, "\0")
-  end
-  return table.concat(parts, "\1")
-end
+local signatureOf = model.signature
 
 -- The listing and what it is made of move together, so the comparison below can never be made
 -- against a signature belonging to some earlier list.
@@ -499,13 +310,7 @@ end
 --- on, so it is dimmed with a warning rather than a box. Colon called, since the root hands a
 --- surface method its module first.
 function M:browserChoices()
-  local out = {}
-  for _, s in ipairs(cfg.api.status()) do
-    local c = { title = s.name, subtitle = statusText(s), value = s.bundleID, enabled = s.installed == true }
-    if s.installed then c.on = s.enabled == true else c.icon = "warn" end
-    out[#out + 1] = c
-  end
-  return out
+  return model.choices(cfg.api.status(), permState)
 end
 
 --- M:toggleBrowser(bundleID) - switch one browser on or off, then read the tabs again and the
@@ -524,7 +329,7 @@ end
 --- again later. Every child below carries its own instead, a plain field on a table built
 --- at runtime rather than something the registrar ever resolves.
 function M.placeholder()
-  return "Search open tabs"
+  return model.PLACEHOLDER
 end
 
 --- M.onPresent() - the presentation contract's own onPresent, named on the manifest's own
