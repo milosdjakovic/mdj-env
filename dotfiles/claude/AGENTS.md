@@ -17,10 +17,10 @@ writes only on a difference. `decisions/claude-code-theme.md` has why.
 ## Global instructions
 
 `.claude/CLAUDE.md` is linked to `~/.claude/CLAUDE.md`, which Claude Code reads in every project
-on the machine. It holds no rules of its own, only imports of rule files that live with the
-module they belong to, the Rex pane rule at `~/.config/rex/agent-rules.md` first. A machine
-without that module has no such file and Claude Code skips the import. Add a rule to the module's
-own file and an import here, never the rule text here. The package's `.stow-local-ignore` anchors
+on the machine. It holds no rules of its own and only imports `~/.config/agents/AGENTS.md`, the
+rules every agent follows whichever program runs it, from the agents package. A rule goes there or
+into the tool's own rule file it names, never here, so another agent gets it by pointing at the
+same file. `dotfiles/agents/AGENTS.md` has the layout. The package's `.stow-local-ignore` anchors
 `AGENTS.md` and `CLAUDE.md` to the package root, so this one is linked and those two are not.
 
 ## Themes

@@ -1,0 +1,4 @@
+# Repo only files at this package root, the notes for a person or agent working on this module.
+# Anchored to the root, since .config/agents/AGENTS.md is the global rule file and is linked.
+^/AGENTS\.md
+^/CLAUDE\.md

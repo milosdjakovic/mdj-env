@@ -22,8 +22,9 @@ own split.
 
 - The pane closes when the command exits. When the person must read what it printed afterwards,
   end the command with a shell, `zsh -lc 'COMMAND; exec zsh -l'`.
-- Read what a pane shows, or wait for it, with the `rex` CLI and the block id, which the rex skill
-  covers. Never type into a pane the person is using.
+- Read what a pane shows, or wait for it, with the `rex` CLI and the block id,
+  `rex block capture -b BLOCK`, and `rex skill show` for the rest. Never type into a pane the
+  person is using.
 - Say in your message what the pane is for and what it will ask of the person, before opening it.
 - A repository may give a command that opens panes for its own steps. Use it, since it calls
   `split-beside` itself.

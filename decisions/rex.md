@@ -232,3 +232,10 @@ and `tools/upper-slots` into every float. `decisions/terminal-stack.md` has the 
   carries `REX_BLOCK` without `REX_SESSION`, so the session now falls back to the block id.
   `src/open-in-terminal.sh` opens a pane through it inside Rex, tested with an answer passed in,
   the repository root as its directory, Homebrew on PATH and none of the agent's environment.
+- 2026-12-07 18:10, the rule reached only Claude Code, through `~/.claude/CLAUDE.md`, and Milos
+  wants it for every agent. The agents package now stows `~/.config/agents/AGENTS.md` on every
+  machine, the rules any agent follows whichever program runs it, which names the Rex file under
+  its condition and imports it, and `~/.claude/CLAUDE.md` only imports that. Another agent gets
+  the same rules by pointing its own global file there. Claude Code is the only one installed on
+  Jelenas-MacBook-Pro, so it is the only pointer today. The Rex file's one Claude only reference,
+  the rex skill, became `rex block capture` and `rex skill show`.

@@ -142,7 +142,7 @@ the Brewfile and the reconciler all ask it. A piece that needs another turns it 
 
 ## Stow packages
 
-**Every machine:** nvim, zsh, claude, lf, lazygit, mddog.
+**Every machine:** agents, nvim, zsh, claude, lf, lazygit, mddog.
 
 **Where a piece is on:** rex, ghostty, tmux, hammerspoon, herdr, herdr-app, mise, kanata, and olm
 wherever hammerspoon or olmapp is on.
@@ -233,7 +233,11 @@ Each line says what to read before changing the module. The module's own `AGENTS
   `src/setup-rex.sh` from `SETTINGS`, which only `--capture` writes. `init.lua` and the floating
   tools are stowed. Rex paints from its own `theme-map`, and a zsh prompt hook sends the five slots
   its import drops. Inside Rex, an agent opens anything the person should see in a pane beside its
-  own, `.config/rex/agent-rules.md`, imported by `~/.claude/CLAUDE.md`. `decisions/rex.md`.
+  own, `.config/rex/agent-rules.md`. `decisions/rex.md`.
+- **Agents**, `dotfiles/agents/AGENTS.md`. `~/.config/agents/AGENTS.md` holds the rules every coding
+  agent follows on any machine, whichever program runs it, and names each tool's own rule file with
+  the condition it applies under. Each agent's own global file only points at it, Claude Code's
+  `~/.claude/CLAUDE.md` by an import. Never write a rule into an agent's own file.
 - **Hammerspoon**, `dotfiles/hammerspoon/.hammerspoon/AGENTS.md`, for the reload,
   `hs -c "hs.reload()"` with the parentheses, and the test lock, `bin/hs-devlock`, taken only while
   testing and released at once.

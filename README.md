@@ -235,7 +235,7 @@ stow -t ~ tmux      # a backup, normally stowed by its piece
 
 ### Stowed on Every Machine
 
-- nvim, zsh, claude, lf, lazygit, mddog
+- agents, nvim, zsh, claude, lf, lazygit, mddog
 
 ### Stowed Where The Machine Turns Them On
 
