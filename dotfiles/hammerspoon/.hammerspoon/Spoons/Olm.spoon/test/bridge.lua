@@ -55,9 +55,16 @@ hs = {
   end },
 }
 
+-- Every bridge here writes its shares into a folder of its own, never the real ~/.olm/run, which a
+-- load writing serves.json with file search alone left the app's lists without their Hyper keys,
+-- found on 2026-12-07.
+local SCRATCH = os.tmpname() .. ".run"
+os.execute("mkdir -p '" .. SCRATCH .. "'")
+
 local function fresh(opts)
   said, started = {}, {}
   opts.serves = opts.serves or { "fileSearch" }
+  opts.run = opts.run or SCRATCH
   local bridge = assert(loadfile(here .. "../host/bridge/init.lua"))()
   return bridge:configure(opts)
 end

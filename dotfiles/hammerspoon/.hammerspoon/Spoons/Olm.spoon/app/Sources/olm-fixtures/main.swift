@@ -4424,7 +4424,7 @@ func runProcessesList() async {
   sys.lock.withLock { sys.guarded = [] }
   // Rescan.
   let scans = sys.calls.filter { $0.hasPrefix("docker ps") }.count
-  let rescan = await pr.run("refreshList", on: Pick(key: "pid:601", query: ""))
+  let rescan = await pr.run("refresh", on: Pick(key: "pid:601", query: ""))
   check("Rescan scans again in place", rescan == [.rows(hold: true), .refreshPreview]
     && sys.calls.filter { $0.hasPrefix("docker ps") }.count == scans + 1)
   await pr.close()
@@ -4453,7 +4453,7 @@ func runProcessesList() async {
   check("as asked, TERM to the group", sys.signals.last == "TERM -601", "\(sys.signals)")
   await big.close()
   check("the manifest", big.manifest.name == "processes" && big.manifest.title == "Local Servers"
-    && big.manifest.actions.map(\.id) == ["sortByLoad", "stopForced", "refreshList"])
+    && big.manifest.actions.map(\.id) == ["sortByLoad", "stopForced", "refresh"])
   // The page items Local Servers adds, laid out with the recorded tokens.
   if let data = try? Data(contentsOf: root.appendingPathComponent("chooser/pane.json")),
     let tokens = try? JSONSerialization.jsonObject(with: data) as? [String: Any],

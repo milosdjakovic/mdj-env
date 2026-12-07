@@ -24,7 +24,7 @@ public actor Processes: ListSource {
 
   static let verbs = [
     Action(id: "sortByLoad", title: "Sort by Load"), Action(id: "stopForced", title: "Force Stop"),
-    Action(id: "refreshList", title: "Rescan"),
+    Action(id: "refresh", title: "Rescan"),
   ]
 
   /// The manifest's icons, by key, their sf entries.
@@ -353,7 +353,7 @@ public actor Processes: ListSource {
       guard let target = row(pick.key) else { return [] }
       stopInBackground(target, force: true, confirmed: true)
       return [.hide]
-    case "refreshList":
+    case "refresh":
       readPolicy()
       await scan()
       return [.rows(hold: true), .refreshPreview]

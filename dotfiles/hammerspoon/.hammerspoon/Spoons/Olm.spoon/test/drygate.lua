@@ -1148,6 +1148,36 @@ do
 end
 
 ----------------------------------------------------------------------------------------
+-- The actions rule between a plugin's two halves, see test/drygate-actions.lua. Every action a Lua
+-- plugin's list names, under the method name a key sends, is declared by its Swift twin's manifest
+-- or answered by the stage, so no key or actions pane row is dropped in the app in silence.
+----------------------------------------------------------------------------------------
+
+do
+  local scanner = dofile(scriptDir .. "drygate-actions.lua")
+  local list = os.getenv("DRYGATE_SWIFTSOURCES") or ""
+  local paths = {}
+  for path in list:gmatch("[^\n]+") do paths[#paths + 1] = path end
+  local compose = io.open(spoonDir .. "root/compose.lua", "r")
+  local stage = io.open(spoonDir .. "app/Sources/OlmCore/Stage.swift", "r")
+  if #paths == 0 or not compose or not stage then
+    warning("dry gate did not run the actions check, it needs DRYGATE_SWIFTSOURCES, root/compose.lua and Stage.swift")
+  else
+    local map = scanner.methodMap(compose:read("a"))
+    local verbs = scanner.stageVerbs(stage:read("a"))
+    local manifests = {}
+    for dir, value in pairs(manifestsByDir) do manifests[dir] = { identity = identityOfDir[dir], manifest = value } end
+    for _, hit in ipairs(scanner.check(manifests, scanner.swiftTwins(paths), map, verbs)) do
+      findings[#findings + 1] = string.format(
+        "dry gate refused '%s', its list's action %s reaches Olm.app as %s, which app/Plugins/%s declares no action for and the stage does not answer, declare Action(id: \"%s\") there",
+        hit.plugin, hit.action, hit.method, hit.swift, hit.method)
+    end
+  end
+  if compose then compose:close() end
+  if stage then stage:close() end
+end
+
+----------------------------------------------------------------------------------------
 -- The glyph icon rule, see test/drygate-glyph.lua. Only a list declared there draws glyph icons, so
 -- a Swift file elsewhere naming Icon.glyph or building a Glyph is a finding naming its line.
 ----------------------------------------------------------------------------------------

@@ -103,6 +103,16 @@ Each gate is answered on the side that can answer it:
   written at load is exact. A list with a live gate waits for stage 2's `bar` notification, which
   `docs/PROTOCOL-BRIDGE.md` already describes. The note says so where the share is written.
 
+**Which actions the pane lists, settled by Milos on 2026-12-07.** The list's own manifest says it, the one
+place a plugin states what it can do. A list declaring actions has the pane and one declaring none
+has no Actions, with nothing else to write. Each declared action wears the share's row for it, its
+key cap, icon and whether it asks first, and an action the share does not list still gets a row,
+titled as declared. A share row no manifest action declares is a mismatch between the plugin's two
+halves, logged once, and `test/drygate-actions.lua` refuses one offline: every action a Lua list
+names, under the method name a key sends, `navMethodFor`'s, must be declared by its Swift twin or
+answered by the stage. A list verb for a list that is not up, and a pushed list `serves.json` does
+not name, are each logged once too, so a key that does nothing says why.
+
 The bar's labels change while the actions pane is open, with Return labelled by the lit row and no
 secondary. The app works that out from the same rows, following the rule `bottomBarModel` states
 for that case.

@@ -493,7 +493,14 @@ public final class Stage {
       self.describeFirst = true
       self.placeAgain(for: child)
       self.readBars(child)
-      if self.servesKeys(child.manifest.name) { self.tell(child.manifest.name) }
+      if self.servesKeys(child.manifest.name) {
+        self.tell(child.manifest.name)
+      } else if self.unknownVerbs.insert("unkeyed:" + child.manifest.name).inserted {
+        // Hammerspoon's leaders reach a pushed list only when serves.json names it, so a list left
+        // out has no Hyper keys, which a test writing that file once left every list but file search
+        // with, found on 2026-12-07.
+        NSLog("Olm: %@ is pushed with no Hyper list keys, serves.json does not name it", child.manifest.name)
+      }
       self.prefix = handOver?.prefix ?? ""
       self.text = handOver?.query ?? ""
       self.panel.setText(self.prefix + self.text)
@@ -1282,7 +1289,14 @@ public final class Stage {
       cycleSteps += 1
       return
     }
-    guard tool == shown, let source else { return }
+    guard tool == shown, let source else {
+      // A verb for a list that is not the one up is a key Hammerspoon thought had a list to reach,
+      // said once a pair rather than dropped in silence.
+      if unknownVerbs.insert("dropped:" + tool + ":" + name).inserted {
+        NSLog("Olm: the list verb %@ for %@ was dropped, the list up is %@", name, tool, shown ?? "none")
+      }
+      return
+    }
     // Every verb but the info pane's own closes it first, a key that acts on the list being a
     // person done reading it, stated by Milos in piece two's trial on 2026-11-09.
     if name != "showInfo" { closeInfo() }
@@ -1346,21 +1360,34 @@ public final class Stage {
     if infoOpen { toggleInfo() }
   }
 
-  // MARK: The actions pane, piece three
+  // MARK: The actions pane, piece three}
 
-  // A row the app can run, Return's own verb or one of the source's actions. A verb that asks
-  // first or offers choices opens a level in the Lua pane, which the app does not have yet, and
-  // file search declares none, so such a row is left out and said once.
-  private func runnable(_ row: Bars.ActionRow) -> Bool {
-    guard let source else { return false }
-    if row.verb == "insertSelected" { return true }
-    guard source.manifest.actions.contains(where: { $0.id == row.verb }) else {
-      if (row.confirm || row.choices), unknownVerbs.insert(row.verb).inserted {
-        NSLog("Olm: the actions pane has no level for %@ yet", row.verb)
+  // The actions pane's rows before any gate, from the source's own manifest, the one place a list
+  // says what it can do, Milos's rule of 2026-12-07: a list that declares actions has the pane and
+  // one that declares none has no Actions. Each declared action wears the share's row for it, its
+  // key cap, icon and whether it asks first, and a declared action the share does not list still
+  // gets a row, titled as declared. A share row the manifest does not declare is a mismatch between
+  // the plugin's two halves, said once in the log rather than dropped in silence, found when Local
+  // Servers' Rescan was refresh in the share and refreshList in the manifest.
+  private func declared(_ source: any ListSource) -> [Bars.ActionRow] {
+    let shared = Dictionary(bars.actions.map { ($0.verb, $0) }, uniquingKeysWith: { first, _ in first })
+    let ids = Set(source.manifest.actions.map(\.id))
+    for row in bars.actions where row.verb != "insertSelected" && !ids.contains(row.verb) {
+      if unknownVerbs.insert(source.manifest.name + ":" + row.verb).inserted {
+        NSLog("Olm: %@ lists the action %@ in its keys share, and its manifest declares no such action",
+          source.manifest.name, row.verb)
       }
-      return false
     }
-    return true
+    var out: [Bars.ActionRow] = bars.actions.filter { $0.verb == "insertSelected" }
+    for action in source.manifest.actions {
+      if let row = shared[action.id] {
+        out.append(row)
+      } else {
+        out.append(Bars.ActionRow(row: Row(title: action.title), verb: action.id, applies: nil, confirm: false,
+          choices: false))
+      }
+    }
+    return out
   }
 
   // Opens the pane over the highlighted row, or closes it. Opening it closes the info pane, as the
@@ -1390,7 +1417,7 @@ public final class Stage {
   // The rows the actions pane holds over a row, the share's rows this source can run, kept where
   // they apply and worded for the row.
   private func paneRows(_ source: any ListSource, on pick: Pick) async -> [Bars.ActionRow] {
-    let candidates = bars.actions.filter { runnable($0) }
+    let candidates = declared(source)
     // A source that answers for its own actions says which apply and what each is called, the
     // Lua pane's answer for a hosted list, step 3.3b.
     let answered = await source.actions(on: pick)
