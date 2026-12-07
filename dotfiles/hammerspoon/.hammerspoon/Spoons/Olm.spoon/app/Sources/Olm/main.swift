@@ -43,6 +43,7 @@ import VolumePlugin
 import DockPlugin
 import SpeedTestPlugin
 import ProcessesPlugin
+import ObsidianPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -510,11 +511,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
       }
     })
+    // Obsidian, step 7.9b, docs/DESIGN-APP-OBSIDIAN.md, its launcher row opening it here since
+    // migration.toml's serves names obsidian, step 7.9c. The notes opened here are the recency.json under
+    // ~/.olm/data/obsidian that Hammerspoon's list reads and touches too.
+    let obsidian = Obsidian()
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
       Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest,
-      Processes.id: processes]
+      Processes.id: processes, Obsidian.id: obsidian]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
@@ -542,7 +547,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
       Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest,
-      Processes.id: processes]
+      Processes.id: processes, Obsidian.id: obsidian]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,
