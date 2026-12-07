@@ -42,6 +42,7 @@ import AudioPlugin
 import VolumePlugin
 import DockPlugin
 import SpeedTestPlugin
+import ProcessesPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
@@ -497,10 +498,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // since migration.toml's serves names speedtest, step 7.7c. Its history is the file under
     // ~/.olm/data/speedtest that Hammerspoon's list reads and writes too.
     let speedTest = SpeedTest()
+    // Local Servers, step 7.8b, docs/DESIGN-APP-PROCESSES.md, its launcher row opening it here since
+    // migration.toml's serves names processes, step 7.8c. Its policy is processes.toml in the person's
+    // config, and a stop's outcome is said on Hammerspoon's toast until stage 8, as Wi-Fi says its own.
+    let processes = Processes(config: context.config, notify: { [bridge] text in
+      Task {
+        do {
+          _ = try await bridge.request("notify", .object(["text": .string(text)]))
+        } catch {
+          NSLog("Olm processes: %@ was not said on the toast, %@", text, String(describing: error))
+        }
+      }
+    })
     let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
-      Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest]
+      Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest,
+      Processes.id: processes]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
@@ -527,7 +541,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
-      Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest]
+      Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest,
+      Processes.id: processes]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,
