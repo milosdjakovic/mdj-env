@@ -216,7 +216,7 @@ defect, not a choice.
    by Milos on 2026-12-07, replacing the Back button that named its page. The capsule is
    `Space.barHeight` tall on the window's buttons' centre line. An arrow under the pointer stands on
    a circle, deeper while pressed, and the hairline between the arrows goes while either is lit.
-   Holding an arrow for `HistoryButtons.hold`, a quarter second, opens `HistoryMenu`, the places
+   Holding an arrow for `HistoryButtons.hold`, 0.16 seconds, opens `HistoryMenu`, the places
    that way, the nearest first, a related gap under the capsule with its left edge on Back's. It is a
    small sidebar on a glass card as wide as its widest row, which its label decides, every row as wide, each row its section's symbol in the accent, its name, and the
    sidebar's highlight under the pointer. Choosing a row walks there, and Escape, a click outside or

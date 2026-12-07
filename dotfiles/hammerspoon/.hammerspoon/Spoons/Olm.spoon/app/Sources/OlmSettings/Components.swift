@@ -59,7 +59,7 @@ struct HistoryButtons: View {
   static let circle: CGFloat = Space.rowHeight - Space.row
   static let inset: CGFloat = (Space.barHeight - circle) / 2
   /// How long an arrow is held before its list opens.
-  static let hold = 0.25
+  static let hold = 0.16
 
   var body: some View {
     HStack(spacing: 0) {
