@@ -66,3 +66,8 @@ Built `SHADOW-PATHS`, the question in `setup.sh` and the stow step, and the Ghos
 and `font-size = 12` to the Application Support file, where the probe named both, then
 restoring the file byte for byte. Proved the sweep in a throwaway home for keep with no
 terminal, move, an invalid answer, and the question answered yes under a pseudo terminal.
+- 2026-12-07 17:40, Ghostty 1.4's `+show-config` lists a flag set whole, defaults included, so
+  `shell-integration-features = no-cursor` came back as `no-cursor,no-sudo,title,no-ssh-env,
+  no-ssh-terminfo,path` and the probe reported an override that was not there. The config in use
+  was identical to the stowed one. A comma list value now matches when every flag the stowed line
+  names is in the resolved list, and a stowed `no-title` against a resolved `title` still reports.

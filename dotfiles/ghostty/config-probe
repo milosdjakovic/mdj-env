@@ -51,8 +51,21 @@ NR == FNR {
     got[key] = bare(trim(substr($0, i + 2)))
     known[key] = 1
 }
+# A flag set, shell-integration-features say, comes back with every flag listed, the defaults the
+# stowed line leaves unsaid among them, since Ghostty 1.4. So a value that is a comma list
+# matches when every flag the stowed line names is in the resolved list.
+function flags_hold(w, g,    n, wf, m, gf, i, j, found) {
+    if (index(g, ",") == 0) return 0
+    n = split(w, wf, ","); m = split(g, gf, ",")
+    for (i = 1; i <= n; i++) {
+        found = 0
+        for (j = 1; j <= m; j++) if (trim(wf[i]) == trim(gf[j])) found = 1
+        if (!found) return 0
+    }
+    return 1
+}
 END {
     for (key in count)
-        if (count[key] == 1 && (key in known) && got[key] != want[key])
+        if (count[key] == 1 && (key in known) && got[key] != want[key] && !flags_hold(want[key], got[key]))
             printf "%s is %s, the stowed config says %s\n", key, got[key], want[key]
 }' "$STOWED" -
