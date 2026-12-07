@@ -537,7 +537,7 @@ while IFS=$'\t' read -r path n first; do
     # because BSD sed reads that pair inside brackets as two literal characters and stripped
     # the t of every reason ending in one.
     if grep -q 'theme-exempt' "$path"; then
-        reason="$(grep -m1 'theme-exempt' "$path" | sed -e 's/^.*theme-exempt[[:space:]]*,\{0,1\}[[:space:]]*//' -e 's/[[:space:]]*-->[[:space:]]*$//' -e 's/[[:space:]]*\*\/[[:space:]]*$//' -e 's/[[:space:]]*$//')"
+        reason="$(grep -m1 'theme-exempt' "$path" | sed -e 's/^.*theme-exempt[[:space:]]*,\{0,1\}[[:space:]]*//' -e 's/[[:space:]]*-->[[:space:]]*$//' -e 's/[[:space:]]*\*\/[[:space:]]*$//' -e 's/",\{0,1\}[[:space:]]*$//' -e 's/[[:space:]]*$//')"
         if [[ -z "$reason" ]]; then
             err "$rel carries $n hex value(s) and a theme-exempt line with no reason, and an exemption with no reason is a hex value with no owner"
         else

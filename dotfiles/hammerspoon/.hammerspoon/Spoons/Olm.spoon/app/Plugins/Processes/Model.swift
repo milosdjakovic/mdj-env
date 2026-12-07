@@ -770,6 +770,7 @@ public enum PRModel {
 
   // MARK: The icons
 
+  // theme-exempt, brand colours of the languages and frameworks these icons stand for, never the palette's, ported from plugins/processes/model.lua
   public static let glyphs: [String: PRGlyph] = [
     "node": PRGlyph(glyph: "\u{e718}", tint: "#6CC24A", system: false),
     "bun": PRGlyph(glyph: "\u{e781}", tint: "#F2E4C8", system: false),

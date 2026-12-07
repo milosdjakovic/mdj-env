@@ -1,3 +1,4 @@
+-- theme-exempt, clipboard text that happens to be a colour, recorded as data and never drawn
 -- Records test/fixtures/clipboard/model.json from plugins/clipboard/model.lua, the pure half of
 -- Clipboard History, docs/DESIGN-APP-CLIPBOARD.md, the way test/workspaces-record.lua records
 -- Workspaces'. Each case is plain values in and what the Lua answered out, the labels, the entries
@@ -343,7 +344,7 @@ end
 
 local out = {}
 for i, c in ipairs(cases) do out[i] = "    " .. encode(c) end
-local doc = '{\n  "kind": "clipboard.model",\n  "about": "Clipboard History labels, entries, keys, every change to the history list, the kind words, rows, Manage History and colour literals, recorded from plugins/clipboard/model.lua by test/clipboard-record.lua, docs/DESIGN-APP-CLIPBOARD.md.",\n  "now": ' ..
+local doc = '{\n  "kind": "clipboard.model",\n  "about": "Clipboard History labels, entries, keys, every change to the history list, the kind words, rows, Manage History and colour literals, recorded from plugins/clipboard/model.lua by test/clipboard-record.lua, docs/DESIGN-APP-CLIPBOARD.md. theme-exempt, the hex values here are clipboard text and colour literals under test, not a tool\'s look.",\n  "now": ' ..
   NOW .. ',\n  "cases": [\n' .. table.concat(out, ",\n") .. '\n  ]\n}\n'
 os.execute('mkdir -p "' .. here .. 'fixtures/clipboard"')
 local f = assert(io.open(here .. "fixtures/clipboard/model.json", "wb"))

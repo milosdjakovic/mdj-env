@@ -1,6 +1,6 @@
 {
   "kind": "clipboard.model",
-  "about": "Clipboard History labels, entries, keys, every change to the history list, the kind words, rows, Manage History and colour literals, recorded from plugins/clipboard/model.lua by test/clipboard-record.lua, docs/DESIGN-APP-CLIPBOARD.md.",
+  "about": "Clipboard History labels, entries, keys, every change to the history list, the kind words, rows, Manage History and colour literals, recorded from plugins/clipboard/model.lua by test/clipboard-record.lua, docs/DESIGN-APP-CLIPBOARD.md. theme-exempt, the hex values here are clipboard text and colour literals under test, not a tool's look.",
   "now": 1796400000,
   "cases": [
     { "expect": "hello world", "kind": "oneLine", "n": 100, "name": "plain", "text": "hello world" },

@@ -4,6 +4,8 @@
 // passed. test/olmfixtures.sh builds and runs it.
 //
 //   olm-fixtures DIR    every fixture file under DIR, test/fixtures in the spoon
+//
+// theme-exempt, fixture colours the cases compare, brand tints and clipboard text, not a tool's look
 
 import AppKit
 import Foundation

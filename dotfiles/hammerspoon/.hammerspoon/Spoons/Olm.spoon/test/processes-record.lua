@@ -315,7 +315,7 @@ end
 
 local out = {}
 for i, c in ipairs(cases) do out[i] = "    " .. encode(c) end
-local doc = '{\n  "kind": "processes.model",\n  "about": "The Processes plugin pure half, the tool output read, the rows each source builds, the merge, a stop\'s verdict, the sampler, the icons, the list rows and the pane\'s text, recorded from plugins/processes/model.lua by test/processes-record.lua, docs/DESIGN-APP-PROCESSES.md.",\n  "cases": [\n'
+local doc = '{\n  "kind": "processes.model",\n  "about": "The Processes plugin pure half, the tool output read, the rows each source builds, the merge, a stop\'s verdict, the sampler, the icons, the list rows and the pane\'s text, recorded from plugins/processes/model.lua by test/processes-record.lua, docs/DESIGN-APP-PROCESSES.md. theme-exempt, the hex values here are the brand tints of the process icons, ported from plugins/processes/model.lua.",\n  "cases": [\n'
   .. table.concat(out, ",\n") .. "\n  ]\n}\n"
 os.execute('mkdir -p "' .. here .. 'fixtures/processes"')
 local f = assert(io.open(here .. "fixtures/processes/model.json", "wb"))
