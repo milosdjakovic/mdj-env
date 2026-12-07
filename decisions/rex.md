@@ -179,3 +179,9 @@ The settings in `SETTINGS` are not tied to this machine and apply wherever the p
   where the `rex` piece is on rather than downloaded by hand, and `DEPENDENCIES.map` names the
   cask. Milos asked for it on every machine, so the default row is now on, and
   Jelenas-MacBook-Pro keeps its own on row.
+- 2026-12-07 13:46, an agent opening a pane beside itself now goes through `tools/split-beside`,
+  asked by Milos. It splits `REX_BLOCK` along its longer side in pixels, as `cmd+enter` does. Rex's
+  own `pane.split.auto` was tried first and turned down, because it is a client action on the pane
+  focused in the app, which landed a split in a window the agent could not see. A direction read
+  right after closing a pane was wrong once, the closed pane's space not yet given back, so the
+  script reads the size until two reads agree.

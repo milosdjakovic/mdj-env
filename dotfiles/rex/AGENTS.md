@@ -17,6 +17,17 @@ the herdr calls swapped for Rex ones. `cmd+shift+g` opens lazygit, `cmd+shift+e`
 `cmd+shift+f` the fuzzy search, the Herdr app's keys. Adding a tool is a script in `tools/` and
 one `rex.bind` line.
 
+## Panes an agent opens
+
+`tools/split-beside` opens a pane beside the pane an agent runs in, the way `cmd+enter` splits,
+along the longer side measured in pixels. It anchors on `REX_BLOCK`, never on the pane focused in
+the app, since that may sit in another window the person is looking at.
+`split-beside -c DIR -- COMMAND` runs a command there and prints the new block id, and `split-beside --direction` prints
+right or down for a program that opens its own split. A pane closed just before still holds its
+space for a moment, so the size is read until two reads agree, which is the race that once split a
+tall pane side by side. The rule that agents use it lives in the person's global Claude
+instructions, which name the script and no program it opens, asked by Milos on 2026-12-07.
+
 ## Keys
 
 Rex keeps the Herdr app's keys, `dotfiles/herdr-app/.config/herdr-app/keys.json`, so the fingers

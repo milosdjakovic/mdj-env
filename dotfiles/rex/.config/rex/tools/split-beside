@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Opens a pane beside the pane an agent runs in, the way cmd+enter splits, along the longer side.
+# An agent's pane is REX_BLOCK, never the pane that has focus in the app, which may sit in another
+# window the person is looking at. The longer side is measured in pixels, columns times the cell
+# width against rows times the cell height, so a wide pane splits side by side and a tall one top
+# and bottom.
+#
+#   split-beside --direction        prints right or down, for a program that opens its own split
+#   split-beside [-c DIR] -- CMD    runs CMD in a new pane beside this one, printing its block id
+#
+# A pane closed just before this runs still holds its space for a moment, so the size is read
+# until two reads agree, and a split taken from the old size would go the wrong way.
+set -euo pipefail
+
+: "${REX_BLOCK:?split-beside runs only inside a Rex pane}"
+: "${REX_SESSION:?split-beside runs only inside a Rex pane}"
+
+# The first match is the pane's own size, the later ones are what each client asked for.
+field() { grep -o "\"$1\":[0-9]*" <<<"$2" | head -1 | cut -d: -f2; }
+
+size() {
+    local json
+    json=$(rex block call -b "$REX_BLOCK" size)
+    echo "$(( $(field columns "$json") * $(field cell_width_px "$json") )) $(( $(field rows "$json") * $(field cell_height_px "$json") ))"
+}
+
+settled_size() {
+    local last now tries=0
+    last=$(size)
+    while (( tries < 10 )); do
+        sleep 0.15
+        now=$(size)
+        [[ "$now" == "$last" ]] && break
+        last=$now
+        tries=$((tries + 1))
+    done
+    echo "$last"
+}
+
+read -r width height < <(settled_size)
+if (( width >= height )); then direction=right; rex_side=right; else direction=down; rex_side=below; fi
+
+if [[ "${1:-}" == "--direction" ]]; then
+    echo "$direction"
+    exit 0
+fi
+
+cwd=$PWD
+if [[ "${1:-}" == "-c" ]]; then cwd=$2; shift 2; fi
+[[ "${1:-}" == "--" ]] && shift
+(( $# > 0 )) || { echo "usage: split-beside --direction | split-beside [-c DIR] -- COMMAND..." >&2; exit 64; }
+
+rex split -s "$REX_SESSION" -b "$REX_BLOCK" --split="$rex_side" -c "$cwd" --json -- "$@" \
+    | sed -n 's/.*"\(block:[^"]*\)".*/\1/p' | tail -1
