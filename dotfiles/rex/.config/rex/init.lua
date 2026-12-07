@@ -70,8 +70,11 @@ rex.action{
 -- changes in both. A binding here stacks over the key the app ships with, so taking a key Rex
 -- uses, cmd+shift+g from Go to Directory or cmd+alt+h from Hide Others, needs nothing more.
 -- Herdr's spaces are Rex's sessions. Keys Rex already ships with the shared meaning, new tab,
--- new session on cmd+shift+n, close window on cmd+shift+w, splits and the pane arrows, are not
--- repeated here.
+-- new session on cmd+shift+n, close window on cmd+shift+w, the splits on cmd+d, cmd+shift+d and
+-- cmd+enter, and zoom on cmd+shift+enter, are not repeated here.
+--
+-- One key per action. cmd+shift acts on panes, hjkl moving between them in space, and the
+-- brackets step through a list, cmd+shift for tabs and cmd+alt for sessions.
 
 -- The three tools, as VS Code places source control, the explorer and search.
 rex.bind("cmd+shift+g", "float_tool", { tool = "lazygit.sh", title = "git" })
@@ -79,22 +82,14 @@ rex.bind("cmd+shift+e", "float_tool", { tool = "browse.sh", title = "files" })
 rex.bind("cmd+shift+f", "float_tool", { tool = "find.sh", title = "fuzzy search", width = 0.8, height = 0.8 })
 
 -- Tabs.
-rex.bind("cmd+shift+h", "client.tab.previous")
-rex.bind("cmd+shift+l", "client.tab.next")
 rex.bind("cmd+shift+[", "client.tab.previous")
 rex.bind("cmd+shift+]", "client.tab.next")
-rex.bind("ctrl+shift+tab", "client.tab.previous")
-rex.bind("ctrl+tab", "client.tab.next")
-rex.bind("cmd+ctrl+shift+h", "client.tab.move.backward")
-rex.bind("cmd+ctrl+shift+l", "client.tab.move.forward")
 rex.bind("f2", "client.tab.rename")
 for i = 1, 9 do
   rex.bind("cmd+" .. i, "client.tab.goto", { index = i })
 end
 
 -- Spaces, which Rex calls sessions.
-rex.bind("cmd+shift+j", "session.next")
-rex.bind("cmd+shift+k", "session.previous")
 rex.bind("cmd+alt+]", "session.next")
 rex.bind("cmd+alt+[", "session.previous")
 rex.bind("cmd+ctrl+w", "session.close")
@@ -108,10 +103,23 @@ rex.bind("cmd+s", "session.switch")
 rex.bind("cmd+p", "pane.go_to")
 
 -- Panes and the sidebar.
-rex.bind("cmd+alt+h", "pane.focus.left")
-rex.bind("cmd+alt+j", "pane.focus.down")
-rex.bind("cmd+alt+k", "pane.focus.up")
-rex.bind("cmd+alt+l", "pane.focus.right")
-rex.bind("cmd+alt+enter", "pane.zoom")
+rex.bind("cmd+shift+h", "pane.focus.left")
+rex.bind("cmd+shift+j", "pane.focus.down")
+rex.bind("cmd+shift+k", "pane.focus.up")
+rex.bind("cmd+shift+l", "pane.focus.right")
 rex.bind("cmd+b", "client.sidebar.toggle")
 rex.bind("cmd+/", "client.sidebar.toggle")
+
+-- Keys Rex ships that this set leaves out, taken away so each action has one key and Rex matches
+-- Herdr. The second keys for tabs, the arrow copies of the pane keys, moving a tab or a pane, the
+-- extra split directions, and Float Pane on cmd+alt+enter. Rex warns about an unbind of a key it
+-- does not bind, so only keys Rex ships belong here.
+for _, key in ipairs({
+  "ctrl+tab", "ctrl+shift+tab",
+  "ctrl+shift+up", "ctrl+shift+down", "cmd+alt+enter",
+  "cmd+shift+left", "cmd+shift+up",
+  "cmd+alt+left", "cmd+alt+right", "cmd+alt+up", "cmd+alt+down",
+  "cmd+alt+shift+left", "cmd+alt+shift+right", "cmd+alt+shift+up", "cmd+alt+shift+down",
+}) do
+  rex.unbind(key)
+end

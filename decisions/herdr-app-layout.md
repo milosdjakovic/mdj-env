@@ -285,3 +285,21 @@ footer inset 8px on the rail, so a 28px cube centres at 26, and the footer rows 
 so their icon centres there open too. This reverses 2026-11-09 18:50's 36px only in width, the
 pane still moving left under the window buttons. An agent row's icon is flat again, 16px in the
 18px box with no tile, open and on the rail, the tile of 2026-11-23 kept for the tabs only.
+
+2026-12-04 00:43. Asked by Milos, one key per action for splitting, new tabs and spaces, moving
+between panes, tabs and spaces, zoom and closing, and nothing for swapping. Removed from
+`keys.json` the second keys for tabs and spaces, `ctrl-tab`, `ctrl-shift-tab` and the brackets,
+the tab moves on `cmd-ctrl-shift` h and l, `cmd-alt-enter` beside `cmd-shift-enter` for zoom, the
+pane arrows on `cmd-alt` and the pane swaps on `cmd-alt-shift` with the arrows. The hjkl keys stay
+as they were, `cmd-alt` for panes, `cmd-shift` h and l for tabs since the tab bar runs sideways,
+and j and k for spaces since the sidebar runs down. `cmd-enter`, the split along the longer side,
+stays, and Rex has it too. Keys loaded with no `keys.error`, the keys themselves left to Milos.
+
+2026-12-07 15:53. Asked by Milos, `cmd-shift` made the pane modifier, since `cmd-shift-enter`
+zooms and `cmd-shift-d` splits down already. Panes move to `cmd-shift` with hjkl, tabs to
+`cmd-shift-[` and `]`, the macOS convention, and spaces to `cmd-alt-[` and `]`, which Rex ships
+for sessions, so hjkl moves in space and the brackets step through a list. `cmd-alt` with hjkl is
+left out. Turned down first, tabs and spaces on `cmd-alt` with hjkl. The reason of 2026-11-16
+against `cmd-alt`, macOS's Hide Others on `cmd-alt-h`, no longer held, since it was unbound here
+that morning, but Milos preferred keeping tabs on `cmd-shift` with the brackets. Keys loaded with
+no `keys.error`, the keys themselves left to Milos.

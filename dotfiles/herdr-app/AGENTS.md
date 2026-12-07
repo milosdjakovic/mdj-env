@@ -87,13 +87,14 @@ Rex keeps these same keys in `dotfiles/rex/.config/rex/init.lua`, with Herdr's s
 sessions, so a key changed here changes there too, and `dotfiles/rex/AGENTS.md` lists the few
 that differ because only one app has the feature.
 
-There is no prefix key. Every key is one chord, and the modifier says the level. Navigation has
-a vim-like set beside Herdr's own keys. `cmd-shift-h` and `cmd-shift-l` show the previous and next
-tab, `cmd-shift-j` and `cmd-shift-k` the next and previous space, and `cmd-ctrl-shift-h` and
-`cmd-ctrl-shift-l` move the shown tab left or right. `cmd-alt` with hjkl moves between panes, as
-`cmd-alt` with the arrows does. `ctrl-alt-j` and `ctrl-alt-k` show the next and previous agent,
+There is no prefix key. Every key is one chord, and the modifier says the level. The set is kept
+to one key per action, for splitting, new tabs and spaces, moving between panes, tabs and spaces,
+zoom and closing, and Rex carries the same. `cmd-shift` acts on panes, hjkl moving between them,
+and the brackets step through a list, `cmd-shift-[` and `]` for tabs and `cmd-alt-[` and `]` for
+spaces. `cmd-d` and `cmd-shift-d` split right and down, `cmd-enter` along the longer side, and
+`cmd-shift-enter` zooms. `ctrl-alt-j` and `ctrl-alt-k` show the next and previous agent,
 which a pane program then never sees. None of these is Hyper's four modifiers or META's three.
-`cmd-shift-l` was Herdr's layout switch, which is on `cmd-ctrl-l`. `cmd-alt-h`, Hide Others, is unbound, which takes it off the menu bar too, since the app's menus show whatever `keys.json` binds, and Herdr never adds a default back to a keys file that has been edited. `cmd-alt-enter` zooms a pane as `cmd-shift-enter` does.
+`cmd-shift-l` was Herdr's layout switch, which is on `cmd-ctrl-l`. `cmd-alt-h`, Hide Others, is unbound, which takes it off the menu bar too, since the app's menus show whatever `keys.json` binds, and Herdr never adds a default back to a keys file that has been edited. So a key left out of the file is gone, which is how the second keys, `ctrl-tab`, the arrow copies of the pane keys, moving a tab and swapping a pane, were removed on 2026-12-04.
 
 `cmd-0` runs `mod.open` on `mdj-zoom`, which puts the zoom back to the `ZOOM` written at the top of
 its `main.js`, 1.14 today, rather than to Herdr's 1.0. Any value works, 1.14 as well as 1.2, since

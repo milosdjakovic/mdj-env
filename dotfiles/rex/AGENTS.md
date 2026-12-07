@@ -32,24 +32,32 @@ instructions, which name the script and no program it opens, asked by Milos on 2
 
 Rex keeps the Herdr app's keys, `dotfiles/herdr-app/.config/herdr-app/keys.json`, so the fingers
 do not change between the two, and a key changed in one changes in both. Herdr's spaces are Rex's
-sessions. `init.lua` binds the Herdr keys Rex does not ship, tabs on `cmd+shift` with hjkl and
-the brackets, spaces on `cmd+shift+j` and `k`, panes on `cmd+alt` with hjkl, zoom on
-`cmd+alt+enter`, the sidebar on `cmd+b`, tab numbers, renames on F2, and Rex's Go to Anything
+sessions. The set is small on purpose, one key per action, for splitting, new tabs and sessions,
+moving between panes, tabs and sessions, zoom and closing. `cmd+shift` acts on panes, hjkl
+moving between them, and the brackets step through a list, `cmd+shift+[` and `]` for tabs and
+`cmd+alt+[` and `]` for sessions. `cmd+d`, `cmd+shift+d` and `cmd+enter` split right, down and
+along the longer side, and `cmd+shift+enter` zooms, all Rex's own, as are the session keys.
+`init.lua` binds the Herdr keys Rex does not ship, the tab, session and pane keys above, the
+sidebar on `cmd+b`, tab numbers, renames on F2, and Rex's Go to Anything
 on `cmd+p`, which searches the tabs and panes of every session, View Activity on `cmd+k`, and
-Change Session, which lists only sessions, on `cmd+s`. The three open one window with Sessions,
+Change Session, which lists only sessions, on `cmd+s`. The keys Rex ships beyond that set are
+taken away with `rex.unbind` at the end of `init.lua`, `ctrl+tab` for tabs, the arrow copies of
+the pane keys, moving a tab or a pane, splitting left or up, and Float Pane on `cmd+alt+enter`.
+Rex warns about an unbind of a key it does not bind, so only keys Rex ships are listed there.
+`cmd+alt` with hjkl is not one, and `cmd+alt+h` is the macOS menu's Hide Others again. The three open one window with Sessions,
 Blocks and Activity sections, each on its own section, while `cmd+.`, Show Activity, is the
 sidebar's view and not that window. Activity has `cmd+k`, taken from Change Session, because it
 is the section used most. Go to Anything exists only while Rex's experimental New Quick Switcher is
 on, `Workspace.experiments.usesNewQuickSwitcher` in `SETTINGS`, and without it `cmd+p` only
 beeps, since the action is gone from the app and its menus. New session on `cmd+shift+n` and close window on `cmd+shift+w` are Rex's own, and Herdr
 was moved to match. A few differ because only one app has the feature. Herdr's agents keys,
-`cmd+]` and `ctrl+alt+j` among them, its layout switch and `cmd+enter`, the split along the longer side, exist only there, and Rex's float and
-activity keys only here. Herdr's `ctrl+1` to `9` for spaces is not carried, since Rex selects a
+`cmd+]` and `ctrl+alt+j` among them, and its layout switch exist only there, where Rex has
+`cmd+[` and `cmd+]` for the previous and next pane, and Rex's float and activity keys only here. Herdr's `ctrl+1` to `9` for spaces is not carried, since Rex selects a
 session by id and not by position.
 
 A binding in `init.lua` stacks over the key the app ships with, and only a shortcut recorded in
 Rex's own Settings window sits above this file. So taking an app key, as `cmd+shift+g` takes Go to
-Directory and `cmd+alt+h` takes Hide Others, needs nothing more, and the action keeps its place in
+Directory, needs nothing more, and the action keeps its place in
 the command palette. `rex keymap --help` states the order.
 
 What differs from herdr. The float starts in the calling pane's directory, read from that pane's

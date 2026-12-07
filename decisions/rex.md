@@ -172,6 +172,14 @@ The settings in `SETTINGS` are not tied to this machine and apply wherever the p
   float running `rex focus` on the middle pane just before it exited left the middle pane focused
   with the float gone. `tools/keep-zoom` became `tools/return-to-caller`, which focuses the calling
   pane before it zooms it, under the same rule that skips both once focus has left the float.
+- 2026-12-04 00:43, the keys cut to one per action, in step with the Herdr app, whose log in
+  `decisions/herdr-app-layout.md` has the set. Rex's own defaults were read from its menu bar
+  before and after removing our extra bindings, which showed what Rex ships behind them, moving a
+  tab on `ctrl+shift` with up and down, moving a pane on `cmd+alt+shift` with the arrows, Float Pane
+  on `cmd+alt+enter`, and splitting left and up on `cmd+shift` with the arrows. Those and the
+  hidden second keys are taken away with `rex.unbind`, which `rex config check` counts as removals,
+  and the menu afterwards showed one key per action. Rex still has no numbered session key, since
+  `session.select` takes an id.
 - 2026-12-04 00:45, setting Rex up on Jelenas-MacBook-Pro showed that Remote Control now sits in
   Settings under General, Client Info, not under Rex Server as the module said. The module's
   AGENTS.md and the step's closing note were corrected to the new place.
@@ -185,3 +193,15 @@ The settings in `SETTINGS` are not tied to this machine and apply wherever the p
   focused in the app, which landed a split in a window the agent could not see. A direction read
   right after closing a pane was wrong once, the closed pane's space not yet given back, so the
   script reads the size until two reads agree.
+- 2026-12-07 15:53, panes on `cmd+shift` with hjkl, tabs on `cmd+shift` with the brackets and
+  sessions on `cmd+alt` with the brackets, in step with the Herdr app, whose log in
+  `decisions/herdr-app-layout.md` has the reasons. `cmd+alt` with hjkl is unbound, since Rex ships
+  pane focus there on j, k and l and Hide Others on h. The menu afterwards showed one key per
+  action. The `init.lua` edit of 2026-12-04 had been reverted on disk that afternoon while the
+  docs kept it, so Rex ran the old keys until this change restored the cleanup with it.
+- 2026-12-07 15:55, the entry of 15:53 was wrong to say Rex ships pane focus on `cmd+alt` with j,
+  k and l and Hide Others on h. Rex showed "4 problems in init.lua", nothing bound to `cmd+alt+h`
+  and the other three, since those keys were only ever ours. With the four unbinds removed the
+  menu showed pane focus on `cmd+shift` with hjkl alone, and Hide Others back on `cmd+alt+h`,
+  which is the macOS menu item and not a Rex binding. `rex keymap`, even with `-C`, warns about
+  every unbind because it lacks the app's own layers, so the menu is the way to tell.
