@@ -13,7 +13,7 @@ colors="${XDG_CONFIG_HOME:-$HOME/.config}/rex/terminal-colors.zsh"
 
 if [ -r "$colors" ] && [ -w /dev/tty ]; then
   # The line for this half holds the sequences inside $'...', which printf %b expands the same way.
-  printf '%b' "$(sed -n "s/^mdj_rex_osc\[$half\]=\$'\(.*\)'$/\1/p" "$colors")" > /dev/tty
+  printf '%b' "$(sed -n "s/^mdj_terminal_osc\[$half\]=\$'\(.*\)'$/\1/p" "$colors")" > /dev/tty
 fi
 
 exec "$@"

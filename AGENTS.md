@@ -49,7 +49,7 @@ changed only when asked. `decisions/terminal-stack.md`.
 ./setup.sh                                   # everything, on a new or an existing machine
 ./setup.sh --only PIECE                      # one optional piece, its packages, links, grants and the check
 ./src/machine.sh set PIECE on                # give this machine a piece, then run --only for it
-./src/open-in-terminal.sh CMD...             # run a step that needs a person, in a Rex pane or a Terminal window
+./src/open-for-person.sh CMD...              # run a step that needs a person, in a Rex pane or a Terminal window
 
 ./src/check-dependencies.sh                  # reconcile every declaration, safe at any time
 ./src/check-theme.sh [--show]                # regenerate every theme file from the palette, report drift
@@ -66,7 +66,7 @@ changed only when asked. `decisions/terminal-stack.md`.
 cd dotfiles && stow -t ~ PACKAGE             # link one package by hand, -D to unlink
 ```
 
-Every other script in `src/` is one step of `setup.sh` and can be run alone. `README.md` lists them.
+Every other script in `src/` is one step of `setup.sh`, which runs them in order, and can be run alone.
 
 **Before Claude runs `setup.sh`.** Claude's shell has no terminal, so a step that asks a question
 skips it. Claude asks each question first, with skip as the first option, and passes the answers
@@ -77,7 +77,7 @@ as environment variables. An unset variable means skip, reported in the closing 
   show every path and reason it printed.
 
 **A step that needs a password or a grant, Claude starts where the person can answer it** with
-`src/open-in-terminal.sh`, `NAME=value` answers first. Inside Rex it opens a pane beside the
+`src/open-for-person.sh`, `NAME=value` answers first. Inside Rex it opens a pane beside the
 agent's own, following `~/.config/rex/agent-rules.md`, and anywhere else a Terminal window. In
 the same message Claude lists what the pane will ask, in order: the password once, then for each grant still missing the System
 Settings list it opens, the program it reveals in Finder to drag in, and the switch to turn on,

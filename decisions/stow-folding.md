@@ -128,3 +128,21 @@ the one thing written there, and it moved to `~/.config/olm/displayProfiles.json
 to the file the link names, so a capture stays tracked rather than replacing the link with a file of
 its own. The fold is left as it is, since it still costs nothing and the folder holds only its
 README. `decisions/olm-standalone.md` has why the store moved.
+
+### 2026-12-07 18:30
+
+2026-12-07 18:30, moved verbatim from dotfiles/herdr/AGENTS.md when it was cut to current rules:
+
+Linking used to have one consequence worth knowing, and it is now handled rather than
+described. `~/.config/herdr` was a single stow symlink into this package on a machine where
+the directory did not exist before stow ran, so everything herdr wrote beside its config, the
+sockets, the logs, the session state and the registration, was written into the repository.
+This module declares that directory in its `NO-FOLD` file now, and the stow step makes it a
+real directory before linking and unfolds a machine where it is already a symlink, so herdr's
+state stays in the home directory and only `config.toml` and `tools` are links back here.
+
+Registration still produces `plugins.json`, and it still records the absolute path of this
+checkout, which is why `src/setup-herdr-plugins.sh` regenerates it on each machine rather than
+the repository carrying it. It simply lands beside the sockets in the home directory now. The
+three `.gitignore` lines that covered the leak are gone, since the directory they guarded can
+no longer be written. `decisions/stow-folding.md` has the whole of it.

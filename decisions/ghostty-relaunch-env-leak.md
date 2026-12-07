@@ -1,7 +1,8 @@
 # An app launched with `open` from a pane inherits the pane, and passes it on
 
 Status. Fixed at both launch sites. `bin/hs-devlock` relaunches Hammerspoon with an empty
-environment, and `ghostty-new` opens a fresh Ghostty the same way.
+environment, and `ghostty-new` opens a fresh Ghostty the same way. Since 2026-12-07 Hyper and
+backtick opens Rex, which Hammerspoon launches the same way, so the clean relaunch covers it too.
 
 ## Now
 
@@ -136,3 +137,8 @@ machine, relaunched through the fixed `hs-devlock` at 22:52 on the 16th, carries
 variables, read with `ps -Eww`. The iris mentions in the Now section and the code comments are
 reduced to the two families that still exist, and the log above keeps them as they were.
 
+### 2026-12-07 18:45
+
+Hyper and backtick opens Rex rather than Ghostty since Rex became the main terminal,
+`decisions/terminal-stack.md`. Hammerspoon launches it the same way, so the clean relaunch of
+Hammerspoon matters for Rex as it did for Ghostty, and the Status says so.

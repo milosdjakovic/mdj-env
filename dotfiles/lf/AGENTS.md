@@ -55,8 +55,8 @@ fzf has a hardcoded ~100ms delay on Escape to distinguish it from escape sequenc
 
 `cursoractivefmt` and `cursorparentfmt` in `lfrc` draw the cursor row on slot 20, the purple
 selection tint fzf and lazygit use, behind the file's own colour, where lf's default inverts the
-row. It names a slot and no hex, so it follows the half wherever the terminal paints slot 20,
-Ghostty, the Herdr app and Rex once `src/setup-rex.sh` has imported it. The preview pane keeps
+row. It names a slot and no hex, so it follows the half in every terminal here, which all
+answer slot 20 under the slot contract in `theme/AGENTS.md`. The preview pane keeps
 lf's underline. `decisions/fzf-appearance-colour.md` has the slot.
 
 ## Previous directory tracking

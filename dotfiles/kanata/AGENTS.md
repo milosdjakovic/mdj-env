@@ -32,7 +32,7 @@ Giving a machine kanata is three commands, and the README has them under giving 
 optional piece. `src/machine.sh set kanata on`, a commit, then `./setup.sh --only kanata` from a
 terminal. Running `src/setup-kanata.sh` alone right after the row is written stops with kanata
 not installed, since only the package step installs it, which is what `--only` adds. From an
-agent's shell, start it with `src/open-in-terminal.sh ./setup.sh --only kanata` and tell the
+agent's shell, start it with `src/open-for-person.sh ./setup.sh --only kanata` and tell the
 person what the window will ask, as the root `AGENTS.md` says under the Terminal window rule.
 
 A config change is applied by running `src/setup-kanata.sh` again. It validates the stowed file

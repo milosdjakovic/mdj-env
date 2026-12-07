@@ -4,9 +4,9 @@ set -euo pipefail
 # Run one command of this repository where a person can answer it, from the repository root: a
 # pane beside the caller's when it runs inside Rex, otherwise a new Terminal window.
 #
-#   open-in-terminal.sh [NAME=value ...] COMMAND [ARGS ...]
-#   open-in-terminal.sh ./setup.sh --only kanata
-#   open-in-terminal.sh MDJ_SHADOWS=keep ./setup.sh
+#   open-for-person.sh [NAME=value ...] COMMAND [ARGS ...]
+#   open-for-person.sh ./setup.sh --only kanata
+#   open-for-person.sh MDJ_SHADOWS=keep ./setup.sh
 #
 # For a session with no terminal of its own, an agent's shell, that has to start a step a person
 # must sit through. Such a step asks sudo for a password and walks the grants, which needs a
@@ -28,7 +28,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
 if [[ $# -eq 0 ]]; then
-    echo "usage: open-in-terminal.sh [NAME=value ...] COMMAND [ARGS ...]" >&2
+    echo "usage: open-for-person.sh [NAME=value ...] COMMAND [ARGS ...]" >&2
     exit 2
 fi
 

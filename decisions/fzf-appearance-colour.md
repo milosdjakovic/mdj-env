@@ -183,3 +183,47 @@ a prompt or from Neovim, keeps lazygit's blue.
 Now still said `.zshrc.custom` unsets `FZF_DEFAULT_OPTS` before exporting the options file's
 path. Both lines live in `dotfiles/zsh/.zshenv`, and `.zshrc.custom` carries neither. Now says
 so. Found by an audit of this directory against the repository on this date.
+
+### 2026-12-07 18:30
+
+2026-12-07 18:30, moved verbatim from dotfiles/herdr/AGENTS.md when it was cut to current rules:
+
+**The picker colours come from one file fzf rereads**
+
+The colours in these pickers come from `~/.config/fzf/fzfrc`, the one options file every fzf
+on the machine reads at launch through `FZF_DEFAULT_OPTS_FILE`, which the zsh package exports
+and the tmux config sets in its server. A popup command is a child of the herdr server rather
+than of a login shell, so it inherits the environment the server froze when it started, and
+that used to matter, because the colours were a string in that environment and an edit reached
+these popups only after the server itself was restarted. What is frozen now is a path that
+never changes, and fzf reads the file behind it every time it starts, so an edit to the file
+reaches the next popup with no restart. The server does have to have started with the path in
+its environment at all, which is a one time restart on a machine that predates the file.
+
+One consequence caught the footer. fzf gives `footer` its own colour name and its own default of
+cube index 109, a pale blue green outside the sixteen slots a theme paints, and it does not
+follow `header`, so the line drew in fzf's colour until `footer:4` was named alongside it.
+
+**The selection bar is a declared slot**
+
+Everything in these pickers is a palette slot, including the selection bar, which for a while
+could not be one. A bar has to be a tint of the page under it, and no slot among the sixteen is
+dark on the dark palette and light on the light one, because each is claimed by a role that
+differs by half. It is the same wall the iris menu hit while it was here, and the reason that grew appearance
+aware tables there.
+
+Ghostty paints all 256 slots, so slot 16, the first one no ANSI name claims, is declared in
+Ghostty's `theme-map` per half, the grey of this module's border on dark and the grey of its
+focused row on light, which the options file named as `bg+:16` until 2026-11-16. fzf's current
+row is now slot 20, the selection tint, purple faded into the page, behind the ordinary ink, with
+the solid purple of slot 4 as the pointer at its left end, as the options file says.
+Slot 17 is the grey of the secondary line here, which the footer reads. A theme switch
+repaints it with everything else and nothing watches anything. `find.sh` resolved the bar from
+this module's `config.toml` at draw time for a while, asking the system which half it was on,
+and that code is gone. `decisions/fzf-appearance-colour.md` holds every approach that was tried
+before this one.
+
+Three roles exist because of this module and every palette answers them. `highlight` is
+`selection_bg`, the navigate cursor row, and it is what the iris menu bar read too while iris was here, purple on
+the dark half and a neutral grey on the light one because a tinted bar on the light page reads
+as a lilac slab. fzf's bar was a neutral on both halves instead, slot 16 in Ghostty's map, until 2026-11-16, and is the purple selection tint on slot 20 now. `subtext` is `subtext0`, the ink stepped back for a row that

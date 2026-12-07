@@ -13,7 +13,7 @@ import { props, focused, panes, spaces, hc, home, openOverlay, closeOverlay } fr
 const TOOLS = `${home()}/.config/herdr/tools`;
 const SHIM = `${home()}/.config/herdr-app/mods/mdj-popup/herdr-shim.sh`;
 const COLORS = 'f=$HOME/.config/herdr-app/terminal-colors.zsh; if [[ -r $f ]]; then source $f; h=light; ' +
-  '[[ "$(defaults read -g AppleInterfaceStyle 2>/dev/null)" == Dark ]] && h=dark; print -rn -- "${mdj_herdr_osc[$h]}"; fi; ';
+  '[[ "$(defaults read -g AppleInterfaceStyle 2>/dev/null)" == Dark ]] && h=dark; print -rn -- "${mdj_terminal_osc[$h]}"; fi; ';
 
 async function launch(self, { script, title, width = 0.9, height = 0.9 }) {
   const f = focused();

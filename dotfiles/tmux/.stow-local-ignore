@@ -4,8 +4,8 @@
 # repository rather than to the running config. The declarations under .tmux/scripts are not
 # listed because that whole directory is one symlink, so nothing here could hide them anyway,
 # and they are inert text that no running script reads.
-AGENTS.md
-CLAUDE.md
+^/AGENTS\.md
+^/CLAUDE\.md
 DEPENDENCIES
 dependencies-module
 dependencies-collect

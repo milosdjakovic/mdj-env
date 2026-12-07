@@ -21,7 +21,8 @@ permission arrives, so its keys work straight away. Run without a terminal, noth
 those notes are all it leaves.
 
 To start it from a shell that has no terminal of its own, such as Claude's, use
-`./src/open-in-terminal.sh ./setup.sh`, which opens a Terminal window running it.
+`./src/open-for-person.sh ./setup.sh`, which opens it in a Rex pane beside yours, or a Terminal
+window outside Rex.
 
 On a machine this repository has not seen before, capture it first, so setup knows what this
 machine takes. See [Capturing a machine](#capturing-a-machine).
@@ -147,100 +148,13 @@ Running capture again on an unchanged machine says "Nothing to change" and write
 read one value, `./src/machine.sh get <piece>`. Switching a piece off never removes anything a
 machine already has, that is always done by hand.
 
-## Structure
+## What it sets up
 
-```
-.mdj-env/
-├── setup.sh                          # Main orchestrator
-├── Brewfile                          # Homebrew packages
-├── src/                              # Modular setup scripts
-│   ├── install-homebrew.sh           # Homebrew installation
-│   ├── install-homebrew-packages.sh  # brew bundle
-│   ├── install-ohmyzsh.sh            # oh-my-zsh framework
-│   ├── install-ohmyzsh-plugins.sh    # zsh plugins
-│   ├── install-tmux-plugins.sh       # TPM plugins, where tmux is on
-│   ├── setup-rex.sh                  # Rex installed, its settings and themes
-│   ├── setup-stow-dotfiles.sh        # GNU stow operations
-│   ├── setup-zshrc.sh                # .zshrc configuration
-│   └── set-dev-defaults.sh           # File type associations
-└── dotfiles/                         # Stow-managed configs
-    ├── rex/                          # the main terminal
-    ├── ghostty/                      # backup, where its piece is on
-    ├── tmux/                         # backup, where its piece is on
-    ├── nvim/
-    ├── zsh/
-    ├── hammerspoon/
-    ├── claude/
-    ├── alacritty/
-    ├── kitty/
-    └── wezterm/
-```
+Rex is the terminal, with Neovim, lf, lazygit, fzf and the shell around it, Hammerspoon and Olm
+for keys and windows, and the optional pieces each machine's rows ask for. The full list of
+packages, pieces and scripts, and every rule for changing them, is in
+[AGENTS.md](AGENTS.md), which is kept current. Each tool's own notes are in the `AGENTS.md`
+inside its folder under `dotfiles/`, and what was decided and turned down is in
+[decisions/](decisions/README.md).
 
-## Scripts
-
-### Setup Scripts (src/)
-
-| Script | Purpose |
-|--------|---------|
-| `install-homebrew.sh` | Installs Homebrew if not present |
-| `install-homebrew-packages.sh` | Installs packages from Brewfile |
-| `install-ohmyzsh.sh` | Installs oh-my-zsh framework |
-| `install-ohmyzsh-plugins.sh` | Installs zsh-autosuggestions, fast-syntax-highlighting, fzf-tab |
-| `install-tmux-plugins.sh` | Installs tmux plugins via TPM, where the tmux piece is on |
-| `setup-rex.sh` | Installs Rex when it is missing, writes its settings and imports its theme pair, where the rex piece is on |
-| `setup-stow-dotfiles.sh` | Symlinks dotfiles to home directory |
-| `setup-zshrc.sh` | Configures .zshrc with Powerlevel10k |
-| `set-dev-defaults.sh` | Sets default app for dev file types |
-| `setup-grants.sh` | Opens where each missing permission is given and waits until it is given or Enter is pressed, with a terminal, or leaves a closing note |
-| `machine.sh` | Reads and writes which optional pieces this machine takes, `get`, `set` and `capture` |
-| `open-in-terminal.sh` | Opens a Terminal window running a command of this repository, for a step a person has to sit through |
-| `setup-kanata.sh` | Installs the Karabiner driver kanata needs and runs both as root daemons, where the kanata piece is on, with `--dry-run` and `--upgrade` |
-| `setup-olmapp.sh` | Builds Olm.app from the Olm spoon's sources into `/Applications` and registers it for `olm://` URLs, where the olmapp piece is on |
-| `setup-macos-shortcuts.sh` | Turns off the macOS keyboard shortcuts that take a chord Olm uses, Show Help menu on Command and ? today, where the hammerspoon piece is on |
-
-All scripts are idempotent (safe to re-run) and support both Apple Silicon and Intel Macs.
-
-### Running Individual Scripts
-
-```bash
-# Run a specific setup step
-./src/install-ohmyzsh-plugins.sh
-
-# Set default editor for dev files, deliberately, since macOS asks once per file type
-./src/machine.sh set editor com.microsoft.VSCode   # this machine's choice, a bundle id
-./src/set-dev-defaults.sh                          # apply it, one dialog per type
-./src/set-dev-defaults.sh --check                  # confirm, reads only and raises no dialog
-```
-
-## Manual Stow Usage
-
-To selectively stow configurations:
-
-```bash
-cd dotfiles
-stow -t ~ rex       # Rex's keys and floating tools
-stow -t ~ nvim      # Neovim config
-stow -t ~ tmux      # a backup, normally stowed by its piece
-```
-
-## What Gets Installed
-
-### Homebrew Packages
-
-- **Terminal tools:** git, stow, neovim, duti, and tmux with tpm where the tmux piece is on
-- **Modern CLI:** zoxide, atuin, eza, bat, fzf, fd, ripgrep, lf, lazygit
-- **Shell:** powerlevel10k
-- **Fonts:** MesloLGS Nerd Font
-- **Apps:** Rex, Hammerspoon, Obsidian, and Ghostty or Docker where their pieces are on
-
-### Stowed on Every Machine
-
-- agents, nvim, zsh, claude, lf, lazygit, mddog
-
-### Stowed Where The Machine Turns Them On
-
-- rex (on by default), hammerspoon and olm (on by default), ghostty, tmux, herdr, herdr-app, mise, kanata
-
-### Available but Not Stowed
-
-- alacritty, kitty, wezterm, legacy terminals that still host tmux or herdr
+Every script in `src/` is idempotent and can be run alone.

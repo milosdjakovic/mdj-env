@@ -65,9 +65,9 @@ rex.action{
   end,
 }
 
--- Rex keeps the Herdr app's keys, so the fingers do not change between the two.
--- dotfiles/herdr-app/.config/herdr-app/keys.json is the other half, and a key changed in one
--- changes in both. A binding here stacks over the key the app ships with, so taking a key Rex
+-- These keys are the reference. The Herdr app, a backup, carries the same set in
+-- dotfiles/herdr-app/.config/herdr-app/keys.json, so the fingers do not change between the two, and
+-- a key changes here first and there only where the herdr-app piece is used. A binding here stacks over the key the app ships with, so taking a key Rex
 -- uses, cmd+shift+g from Go to Directory or cmd+alt+h from Hide Others, needs nothing more.
 -- Herdr's spaces are Rex's sessions. Keys Rex already ships with the shared meaning, new tab,
 -- new session on cmd+shift+n, close window on cmd+shift+w, the splits on cmd+d, cmd+shift+d and

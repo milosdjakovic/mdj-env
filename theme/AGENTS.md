@@ -1,7 +1,7 @@
 # Theme
 
 One palette, declared here, painted into every tool's own format by a generator that lives
-with the tool. Change a colour in one file and run one command, and Ghostty, Neovim and
+with the tool. Change a colour in one file and run one command, and Rex, Neovim and
 everything that joins later follow. A fresh machine needs to generate nothing, because every
 generated file is committed and stow puts it where the tool reads it.
 
@@ -145,22 +145,43 @@ another medium, carries a line reading `theme-exempt`, a comma, and the reason, 
 comment syntax the file has. Every exemption is printed on every run with its reason, so none
 leaves view, and one with no reason is an error. A package cannot both emit and exempt.
 
+## The terminal slots above fifteen
+
+A terminal's sixteen ANSI slots carry the accents, and five slots above them carry roles that
+programs drawing in slots read by number, so they follow the half without a map of their own.
+This is a contract between every terminal map and every such program, declared here once.
+
+| Slot | Role | Read by |
+|------|------|---------|
+| 16 | `dim` on the dark half, `surface` on the light | tmux's bar under a current row |
+| 17 | `overlay` | fzf's footer, the Claude status line's secondary text |
+| 18 | `dim` | fzf's gutter, the quiet rule |
+| 19 | `background` | the page, for a program that paints it |
+| 20 | `selection` | fzf's and lf's current row |
+
+Every terminal map declares all five, Rex's and Ghostty's as `palette16` to `palette20`, the Herdr
+app's as `slot16` to `slot20`. A terminal whose own theme cannot hold them, Rex's import and the
+Herdr app's sixteen slot theme, gets them from escape sequences its emitter writes and a zsh prompt
+hook sends into every pane. A program that reads a slot names this section, never a terminal's map.
+
 ## Changing a colour, and reloading
 
 Edit the palette or the map, run `./src/check-theme.sh`, commit what it regenerated. Then
-reload what is running. tmux with `tmux source-file ~/.tmux.conf`. Ghostty with its own
+reload what is running. Rex with `src/setup-rex.sh` from a Rex terminal, which imports the
+changed pair, and its panes take slots 16 to 20 at their next prompt. tmux with
+`tmux source-file ~/.tmux.conf`. Ghostty with its own
 `Cmd+Shift+,`, which nothing outside Ghostty can send reliably, and once Ghostty repaints every
 program drawing in palette slots follows. Neovim re-sources its colorscheme on the next
 `background` change or restart.
 
 ## What is painted from here today, and what is not yet
 
-Ghostty, both halves, sixteen slots and the six specials. Neovim, the twelve slots of
+Rex, both halves, sixteen slots and the six specials as the Ghostty format pair it imports, and
+slots 16 to 20 as escape sequences, through `dotfiles/rex`. Ghostty, the same pair, a backup.
+Neovim, the twelve slots of
 `lua/aura/palette.lua`. herdr, its eighteen tokens in both `[theme.custom.*]` tables, and the
 three roles `highlight`, `subtext` and `fill` joined the vocabulary for it. fzf and tmux, entirely
-through slots, since Ghostty paints all 256 and its map declares 16 to 20 for tmux's bar under a
-current row, the secondary grey, the quiet rule, the page and fzf's selection tint, so neither
-has a map of its own. lazygit, whose selected row takes only a colour name or a hex, is
+through slots, the sixteen and the five above them, so neither has a map of its own. lazygit, whose selected row takes only a colour name or a hex, is
 painted from `dotfiles/lazygit/theme-map` into one overlay per half, which its popup launchers add
 for the half macOS is on. Nothing stowed carries a hand copy, and the checker proves it across every file
 rather than the maps alone. The Herdr desktop app is painted, both halves of its JSON theme,

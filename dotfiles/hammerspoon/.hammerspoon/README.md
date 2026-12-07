@@ -52,8 +52,8 @@ Give it a key in the `keys` section of `keymap.toml`:
 ["hyper+W"] = "apptoggler.NewApp",
 ```
 An app that needs more than focus or cycle, show and hide or a placement, takes a style in
-`toggles.toml`, `{ app = "Ghostty", style = "popup" }`, and its key still names the app,
-`apptoggler.Ghostty`.
+`toggles.toml`, `{ app = "Rex", style = "popup" }`, and its key still names the app,
+`apptoggler.Rex`.
 
 App toggles fire by holding the Hyper key (**Caps Lock**, remapped to **F18** at the
 HID level by Olm's core `lib/keyremap.lua` from the key the root's own shipped leaders table gives Hyper,

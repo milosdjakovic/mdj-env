@@ -85,8 +85,8 @@ were shown and selects the newest one left when the newest is gone, so it catche
 route, a key, a button, the menu or a program exiting. The order lives in the mod and is lost on
 a reload of it.
 
-Rex keeps these same keys in `dotfiles/rex/.config/rex/init.lua`, with Herdr's spaces as Rex's
-sessions, so a key changed here changes there too, and `dotfiles/rex/AGENTS.md` lists the few
+Rex's keys in `dotfiles/rex/.config/rex/init.lua` are the reference, with Herdr's spaces as Rex's
+sessions, and these follow them, so a key changes there first, and `dotfiles/rex/AGENTS.md` lists the few
 that differ because only one app has the feature.
 
 There is no prefix key. Every key is one chord, and the modifier says the level. The set is kept

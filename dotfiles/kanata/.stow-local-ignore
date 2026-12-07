@@ -3,8 +3,8 @@
 # only by src/setup-kanata.sh, so all three belong to the repository rather than to the running
 # configuration. The module guidance is the same, notes for a person reading the repository
 # rather than anything kanata loads.
-AGENTS.md
-CLAUDE.md
+^/AGENTS\.md
+^/CLAUDE\.md
 DEPENDENCIES
 DRIVER
 grants-probe

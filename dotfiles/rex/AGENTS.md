@@ -13,9 +13,10 @@ what was turned down.
 `init.lua` defines one action, `float_tool`, which opens a centred floating pane over the current
 tab running one script from `tools/`, started in the directory of the pane the key was pressed
 in. The pane closes when the script exits, which is Rex's default for a terminal with a command,
-and its layer closes with it. The tools are herdr's three, copied as they were on 2026-11-02 with
-the herdr calls swapped for Rex ones. `cmd+shift+g` opens lazygit, `cmd+shift+e` lf and
-`cmd+shift+f` the fuzzy search, the Herdr app's keys. Adding a tool is a script in `tools/` and
+and its layer closes with it. These tools are the reference. They began on 2026-11-02 as copies
+of herdr's three with the herdr calls swapped for Rex ones, and herdr's are now a backup's own
+copies, never synced from here. `cmd+shift+g` opens lazygit, `cmd+shift+e` lf and `cmd+shift+f`
+the fuzzy search. Adding a tool is a script in `tools/` and
 one `rex.bind` line.
 
 ## Panes an agent opens
@@ -34,13 +35,14 @@ the script and no program, and applies only while `REX_BLOCK` is set: anything t
 see or use in a terminal opens in a pane beside the agent's own, never a window or a tab. It is
 for every agent, not one program, so it is reached through `~/.config/agents/AGENTS.md`, the
 global rules of the agents package, which names it under the condition and imports it, and
-every agent's own global file points there. `src/open-in-terminal.sh` follows it for this
+every agent's own global file points there. `src/open-for-person.sh` follows it for this
 repository's steps that need a person.
 
 ## Keys
 
-Rex keeps the Herdr app's keys, `dotfiles/herdr-app/.config/herdr-app/keys.json`, so the fingers
-do not change between the two, and a key changed in one changes in both. Herdr's spaces are Rex's
+These keys are the reference. The Herdr app, a backup, carries the same set in
+`dotfiles/herdr-app/.config/herdr-app/keys.json`, so the fingers do not change between the two. A
+key changes here first, and in the Herdr app only where its piece is used. Herdr's spaces are Rex's
 sessions. The set is small on purpose, one key per action, for splitting, new tabs and sessions,
 moving between panes, tabs and sessions, zoom and closing. `cmd+shift` acts on panes, hjkl
 moving between them, and the brackets step through a list, `cmd+shift+[` and `]` for tabs and

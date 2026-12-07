@@ -89,3 +89,51 @@ The selected sidebar row is made translucent from the Ghostty side, with
 tint exactly as the palette resolves it and blends it at the window opacity, and it applies to
 every coloured background in every program in Ghostty, which was accepted as a trial. If it is
 reverted, the alternatives were a row with no fill or a darker solid tint.
+
+### 2026-12-07 18:30
+
+2026-12-07 18:30, moved verbatim from dotfiles/herdr/AGENTS.md when it was cut to current rules:
+
+**Which theme token paints what**
+
+The config reference lists nineteen colour tokens and writes a real description for three of
+them. The other sixteen get the same sentence about accepting hex, and none mentions the tab
+bar at all. So this map came from three rounds of probe, each one setting a handful of tokens
+to unmistakable colours and reading the result off the screen, after several rounds of
+guessing at values had produced nothing.
+
+**Dim is not a colour, and it is not herdr's either**
+
+Three separate complaints about text being too light turned out to be one thing. herdr is a
+ratatui program, its binary carries crossterm's literal `\x1b[2m`, and a row entry marked
+`dim` is drawn in its ordinary token colour with the terminal's faint attribute set. Ghostty
+then renders that at `faint-opacity`, which defaults to 0.5, so the text is the right colour
+blended halfway into the background. No value assigned to any token can level it, because
+both halves of the pair already hold the same value.
+
+Which entry on that first row was the faded one came from `herdr api snapshot` rather than
+from looking at it. The row is `state_icon, machine, workspace, tab`, `machine` renders empty
+for a local agent, so only two labels appear and either could be either. The snapshot names
+the workspace and tab labels for every agent, and matching those strings against what is on
+screen settles it in one command. Two earlier rounds of reasoning about this row were both
+wrong, so prefer the snapshot.
+
+The tab bar is dimmed the same way and has no config lever at all. herdr styles it nowhere,
+the config reference has thirty three `ui` keys and not one of them reaches a tab label, and
+Ghostty's `faint-opacity` is the only other control, global to the terminal and certain to
+flatten faint text in every program running in it.
+
+It does not need one, because the dim there is not about the number. `herdr tab rename` with
+the label the tab already has clears it, so what herdr tracks is whether a name was ever set
+and not what the name says. A tab created by accepting the prompt's proposed number counts as
+unnamed even though the proposal is stored as its label, which is why `herdr tab get` shows a
+label of `4` on a tab whose number is 8 and still draws it faint. Renaming it to `4` changes
+no visible text and settles it.
+
+Two more things worth knowing before changing any of this. `sidebar_bg` is not the
+highlighted row, it is the whole sidebar, and omitting it leaves the sidebar on the terminal
+background, which is almost always what is wanted. And the theme is client local, so
+`herdr server reload-config` reports applied and repaints nothing. A theme change needs a
+detach and reattach, `prefix+q` then `herdr`, which keeps every pane since panes live in the
+server. Reading an applied status as proof of a theme change is a mistake this section exists
+to stop being repeated.

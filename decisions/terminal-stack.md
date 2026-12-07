@@ -31,3 +31,20 @@ The Hyper and backtick key opens Rex in `machines/default/hammerspoon-apps.toml`
 - 2026-12-07 16:00, Hammerspoon's tmux sessions plugin declares tmux required. With tmux off it
   is reported as a missing optional dependency of that plugin, a warning, and the plugin lists
   nothing. Left as it is, since a machine that wants tmux sessions turns tmux on.
+  Corrected 2026-12-07 18:45, see below.
+- 2026-12-07 18:45, the entry of 16:00 on the tmux sessions plugin was wrong. Olm's
+  `lib/plugins.lua` leaves a plugin unwired when a tool it requires is missing, a dead surface
+  being worse than none, so on a machine without tmux the plugin never appears rather than listing
+  nothing. Read in the code. On a machine that switched tmux off but still has it installed, the
+  plugin works, which is right. Nothing to change.
+- 2026-12-07 18:45, the stack was tidied so Rex leads and nothing is said twice. Rex's keys and
+  floating tools are the reference, and the Herdr app's keys and herdr's tools, both backups,
+  follow or stay as they are. Rex and Ghostty share one theme map, `dotfiles/rex/theme-map`, with
+  `dotfiles/ghostty/theme-map` a link to it, each keeping its own emitter, and `check-theme.sh`
+  counts a linked map. Slots 16 to 20 are a contract stated once in `theme/AGENTS.md`, which fzf
+  and lf now name instead of Ghostty's map. One zsh prompt hook serves every terminal whose theme
+  cannot hold those slots, Rex and the Herdr app, both emitters writing `mdj_terminal_osc`.
+  `src/open-in-terminal.sh` became `src/open-for-person.sh`, since inside Rex it opens a pane.
+  Every package anchors its repo only `AGENTS.md` and `CLAUDE.md` to the package root, after the
+  unanchored form kept `~/.claude/CLAUDE.md` from being linked. README keeps the quick start and
+  the machine steps, and the lists live in the root AGENTS.md alone.

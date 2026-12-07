@@ -128,3 +128,5 @@ than discovered.
 - [olm-standalone](olm-standalone.md), Olm moves to a native app in small steps beside Hammerspoon through one bridge, shadow first and a flip one switch takes back, after embedding Lua in the app, one cut over, an app picker provider and converting manifests first were turned down
 - [terminal-stack](terminal-stack.md), Rex is the one terminal setup installs, Ghostty, tmux, herdr and the Herdr app are optional pieces off by default, and Alacritty, kitty and WezTerm stay unstowed as legacy
 - [dependency-layer](dependency-layer.md), how the rule that a module declares and installs nothing came to be, the reconciler's checks and the leaks each one was written for
+- [herdr-module-history](herdr-module-history.md), the measurements and stories moved verbatim out of the herdr module's AGENTS.md on 2026-12-07 so it holds only current rules
+- [tmux-module-history](tmux-module-history.md), the status bar and session strip history moved verbatim out of the tmux module's AGENTS.md on 2026-12-07, with the caps, the whole bar colour and the dash turned down

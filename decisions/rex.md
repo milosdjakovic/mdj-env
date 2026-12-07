@@ -6,14 +6,16 @@ Status. The main terminal, on by default, installed from the rex-app cask, its s
 
 Rex keeps its settings in `com.superlogical.rex` and has no config file for them, its `init.lua`
 holds only keys and actions. `dotfiles/rex/SETTINGS` lists the carried preferences and
-`src/setup-rex.sh` writes the ones that differ. The themes are Ghostty's generated files,
-imported with `client.theme.import`, and both theme slots are then set by name. The `rex` piece
-is on by default since 2026-12-07, installed from the `rex-app` cask.
+`src/setup-rex.sh` installs Rex when it is missing and writes the settings that differ. The
+themes are Rex's own generated Ghostty format pair, imported with `client.theme.import`, and
+both theme slots are then set by name. The `rex` piece is on by default since 2026-12-07,
+installed from the `rex-app` cask, and Rex is the main terminal, `decisions/terminal-stack.md`.
 
-`dotfiles/rex/.config/rex/init.lua` is stowed and binds herdr's three tools, lazygit, the fuzzy
-search and lf, to the same `alt+z` keys, each opened by one action in a floating pane over the
-current tab. The tools are copies of herdr's for now. A float gives the calling pane its focus
-back when its tool exits, and its zoom when it was zoomed, through `tools/return-to-caller`.
+`dotfiles/rex/.config/rex/init.lua` is stowed and binds lazygit, lf and the fuzzy search to
+`cmd+shift+g`, `e` and `f`, each opened by one action in a floating pane over the current tab.
+Rex's keys and tools are the reference, and the Herdr app's keys and herdr's tools, both
+backups, follow them or stay as they are. A float gives the calling pane its focus back when its
+tool exits, and its zoom when it was zoomed, through `tools/return-to-caller`.
 
 Hyper and backtick opens Rex on every machine, through `machines/default/hammerspoon-apps.toml`
 since 2026-12-07, in Ghostty's popup style, shown centred at a fixed size and hidden by a second
@@ -239,3 +241,6 @@ and `tools/upper-slots` into every float. `decisions/terminal-stack.md` has the 
   the same rules by pointing its own global file there. Claude Code is the only one installed on
   Jelenas-MacBook-Pro, so it is the only pointer today. The Rex file's one Claude only reference,
   the rex skill, became `rex block capture` and `rex skill show`.
+- 2026-12-07 18:45, Now no longer says Rex imports Ghostty's files or binds the `alt+z` keys, both
+  out of date. Rex's keys and floating tools are the reference and the backups follow them,
+  `decisions/terminal-stack.md`.

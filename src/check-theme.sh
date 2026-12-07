@@ -412,7 +412,7 @@ while IFS= read -r f; do
     else
         kept=$((kept + 1))
     fi
-done < <(find "$DOTFILES" -maxdepth 2 \( -name theme-map -o -name theme-emit -o -name theme-exempt \) -type f | sort)
+done < <(find "$DOTFILES" -maxdepth 2 \( -name theme-map -o -name theme-emit -o -name theme-exempt \) \( -type f -o -type l \) | sort)
 [[ $kept -gt 0 ]] && say "  $kept file(s) listed in their package's .stow-local-ignore"
 
 say "==> Writing every tool's theme"

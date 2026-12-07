@@ -49,7 +49,7 @@ launcher's app row details through `provides.launcherAppDetails`, all built from
 
 A style is a behaviour described once under a name, `hides`, `placement` or
 both, and every app that takes it follows when it changes. The toggles list says
-which app takes which style, one entry per app, `{ app = "Ghostty", style =
+which app takes which style, one entry per app, `{ app = "Rex", style =
 "popup" }`, the app named as the catalog names it. The style changes what the
 app's own action does, so the action keeps the app's name and a key names the
 app and never the style. One app takes one style, so an app cannot be plain on
@@ -147,4 +147,4 @@ A show and hide behaviour and a placement engine both used to live in
 TerminalHandler.spoon, a whole spoon kept outside Olm for the one app that
 wanted them. Both turned out to be plain fields any app here can ask for
 rather than a tool of their own, so the spoon is gone and the terminal's own
-summon is the popup style on Ghostty's own action.
+summon is the popup style on the terminal's own action, Rex's since 2026-12-07.

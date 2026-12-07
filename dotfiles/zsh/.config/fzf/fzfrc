@@ -5,8 +5,9 @@
 # every time it starts. That reaches a picker inside the tmux or herdr server, which froze
 # its environment when it started, without restarting either.
 #
-# Every colour is an ANSI slot so it tracks whatever palette the terminal paints, which
-# Ghostty paints from theme/ at the repository root. fzf's own defaults reach into xterm-256
+# Every colour is a palette slot so it tracks whatever the terminal paints, and every terminal
+# here is painted from theme/ at the repository root. Slots 16 to 20 are a contract declared in
+# theme/AGENTS.md, under "The terminal slots above fifteen". fzf's own defaults reach into xterm-256
 # indexes like 108 and 151 that no theme repaints, so each one is routed through a slot here.
 #
 # info and header are text and read slot 4, the primary accent. They used to sit on slot 8
@@ -15,7 +16,7 @@
 # all, since 7 and 15 collapse against a light page and 0 against a dark one, so the answer
 # was an accent rather than a grey, which is what Catppuccin's own fzf theme does too.
 #
-# footer is slot 17, which Ghostty's theme-map declares as the overlay role, the grey of the
+# footer is slot 17, the overlay role in theme/AGENTS.md's slot contract, the grey of the
 # secondary line in herdr's panel, so the key hints under a picker read like the line under a
 # space rather than like a heading. It needs naming on its own because it does not follow
 # header, it has its own default of cube index 109, a pale blue green no theme repaints,
@@ -24,8 +25,8 @@
 # indexes 108 and 151 that no theme repaints either, so a pale green in any of those three
 # means this file is not being read.
 #
-# The current row is a purple highlight behind ordinary text, slot 20, which Ghostty's theme-map
-# and the Herdr app's declare as the selection tint, purple faded into the page on each half, and
+# The current row is a purple highlight behind ordinary text, slot 20, the selection tint in
+# theme/AGENTS.md's slot contract, purple faded into the page on each half, and
 # the pointer at its left end is the solid purple of slot 4, asked by Milos on 2026-11-16 so fzf
 # and lazygit draw the same row. A solid purple bar with page text was tried that morning and left
 # lazygit, which cannot colour the text on its row, unable to match. It was a neutral grey on
@@ -34,7 +35,7 @@
 #
 # The gutter is a glyph on every ordinary row, ▌ since fzf 0.6x, painted in the gutter colour
 # as a foreground, so -1 left it in the ink, a dark bar on the light page and a light one on
-# the dark page. It reads slot 18, which Ghostty's theme-map declares as dim, the quiet rule
+# the dark page. It reads slot 18, dim in theme/AGENTS.md's slot contract, the quiet rule
 # herdr's own borders take, so the column sits back the way a border does.
 #
 # border, separator and scrollbar stay on slot 8. They are lines rather than text and a quiet
