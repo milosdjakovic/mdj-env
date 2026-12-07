@@ -2,6 +2,11 @@
 // docs/DESIGN-APP-CAPTURE.md, sent by Hammerspoon as olm://capture?do=<action> once the key's leader is
 // released, while migration.toml's serves names capture. The chain of backends, tried in the order
 // settings.toml's capture.providers names, each read on every press.
+//
+// OCR is the app's own, macOS's area selection read by Vision and copied, so it needs no ocr tool and
+// is always usable here, asked by Milos on 2026-12-07 after the tool, run as Olm.app's child, did not
+// work. It needs Screen Recording for Olm.app, asked for and said when it is missing. Every outcome is
+// said on Olm's toast, since a capture that quietly does nothing reads as a broken key.
 
 import Foundation
 
@@ -13,16 +18,26 @@ public final class Capture: @unchecked Sendable {
   /// The person's order, read on every press, nil for none.
   let names: () -> [String]?
   let log: (String) -> Void
+  /// A line for the person, on Olm's message toast.
+  let say: (String) -> Void
   /// Each backend's last reason, so a reason is logged when it changes and once more when it goes.
   private var lastReason: [String: String] = [:]
   private let lock = NSLock()
 
   public init(system: CPSystem = CPLiveSystem(), names: @escaping () -> [String]?,
-              log: @escaping (String) -> Void = { NSLog("Olm capture: %@", $0) }) {
+              log: @escaping (String) -> Void = { NSLog("Olm capture: %@", $0) },
+              say: @escaping (String) -> Void = { _ in }) {
     self.system = system
     self.names = names
     self.log = log
+    self.say = say
   }
+
+  /// The words said when Olm.app may not read the screen.
+  public static let screenDenied =
+    "OCR needs Screen Recording for Olm. Turn Olm on in Privacy & Security, Screen & System Audio Recording, then reopen Olm"
+  /// Where a run of the app's OCR is, for the checks to wait on.
+  public private(set) var ocrRuns: Task<Void, Never>?
 
   /// Why a backend stands aside now, nil when it is usable.
   func reason(_ provider: String) -> String? {
@@ -33,7 +48,6 @@ public final class Capture: @unchecked Sendable {
       return CPModel.macshotReason(CPMacshotState(installed: installed,
         handler: installed ? system.handler(CPModel.macshotScheme) : nil,
         running: installed && system.running(id), open: installed && system.canOpen()))
-    case "macocr": return system.ocrTool() == nil ? "not installed" : nil
     default: return nil
     }
   }
@@ -57,14 +71,42 @@ public final class Capture: @unchecked Sendable {
       if trigger(provider, action) { return provider }
     }
     log("no provider handled action '\(action)'")
+    say("Nothing could run \(Self.words[action] ?? action), Olm's log says why")
     return nil
+  }
+
+  static let words = ["ocrArea": "OCR", "captureArea": "a screenshot", "captureAreaClipboard": "a screenshot",
+                       "recordArea": "a recording"]
+
+  /// The app's own OCR, started and not waited on: the area, its text read and copied, each outcome said.
+  private func ocr() -> Bool {
+    guard system.screenAllowed() else {
+      log("macocr, Screen Recording not given to Olm")
+      system.askScreen()
+      say(Self.screenDenied)
+      return true
+    }
+    let system = system, say = say, log = log
+    ocrRuns = Task.detached {
+      guard let image = await system.selectArea() else { return }
+      defer { try? FileManager.default.removeItem(at: image) }
+      guard let lines = system.recognize(image) else {
+        log("macocr, Vision could not read the selection")
+        say("OCR could not read that area")
+        return
+      }
+      if lines.isEmpty { say("No text found in that area"); return }
+      system.copy(lines.joined(separator: "\n"))
+      say(lines.count == 1 ? "Text copied" : "Text copied, \(lines.count) lines")
+    }
+    return true
   }
 
   private func trigger(_ provider: String, _ action: String) -> Bool {
     switch provider {
     case "macshot": return CPModel.url(action).map(system.openInBackground) ?? false
     case "native": return CPModel.chord(action).map(system.keystroke) ?? false
-    case "macocr": return system.ocrTool().map(system.launch) ?? false
+    case "macocr": return ocr()
     default: return false
     }
   }

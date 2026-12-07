@@ -27,7 +27,7 @@ Dock's were.
 - A backend's reason is logged when it changes, and once more when it comes back. Nothing handling
   an action is logged too.
 
-Nothing is dropped and nothing changes.
+Nothing is dropped. One thing changes in the app, OCR is done by Olm.app itself, below.
 
 ## How the app runs each
 
@@ -43,8 +43,16 @@ Hammerspoon still keeps, and while it does not, the Lua chain runs them as befor
 - **Sending a URL:** `/usr/bin/open -g` with the URL as its argument, never a shell.
 - **The shortcuts:** key down and up posted through Core Graphics to the system, with their flags,
   as `hs.eventtap.keyStroke` posts them. Olm.app already holds Accessibility for its paste.
-- **OCR:** `ocr` where Hammerspoon's resolver finds Homebrew's tools, run with no arguments and not
-  waited on.
+- **OCR, the app's own:** macOS's area selection, `/usr/sbin/screencapture -i -x` into a temporary
+  image, read by Vision's `VNRecognizeTextRequest` and the lines put on the clipboard. So the app
+  needs no `ocr` tool and its macocr backend is always usable. It needs Screen Recording for
+  Olm.app, read with `CGPreflightScreenCaptureAccess` before each run, and when it is missing macOS
+  is asked, which lists Olm in System Settings, and the person is told where to turn it on.
+
+Every outcome is said on Olm's message toast through the bridge's `notify`: the text copied and how
+many lines, no text found, an area Vision could not read, Screen Recording missing, and nothing able
+to run an action. A cancelled selection says nothing. Each chain line is also kept in
+`~/.olm/log/capture.log`.
 
 Rejected:
 - **`screencapture -i` in place of the shortcuts.** It writes where it is told rather than where the
@@ -59,3 +67,14 @@ names, which backend supports an action, macshot's URL and its reason for standi
 chord, and which backend a press picks. Recorded by `test/capture-record.lua` into
 `test/fixtures/capture/model.json`, replayed by the dry gate and passed by
 `app/Plugins/Capture/Model.swift` under `olm-fixtures`.
+
+## As built
+
+**2026-12-07, 7.11 in one go.** The model and its 69 cases, the chain in the app with its run checks
+in `olm-fixtures`' `runCaptureRun`, and `capture` in `migration.toml`'s `serves`.
+
+**2026-12-07, OCR made the app's own.** In Milos's first trial Hyper and 2 asked for Screen
+Recording, since the `ocr` tool reads the screen and macOS asks the app that started it, and after
+the grant and a second Allow it still did nothing, with no word anywhere, its output thrown away.
+Milos asked that OCR work wherever the plugin is installed, with nothing else to install. The app
+now selects, reads and copies itself, and says every outcome.

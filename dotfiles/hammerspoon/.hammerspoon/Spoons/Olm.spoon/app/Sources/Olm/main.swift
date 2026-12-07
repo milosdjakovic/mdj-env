@@ -116,7 +116,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private let systemSettings = SystemSettings()
   /// Screen Capture's four actions, step 7.11, docs/DESIGN-APP-CAPTURE.md, sent by Hammerspoon while the
   /// app serves capture, the chain in settings.toml's capture.providers order, read on every press.
-  private let capture = Capture(names: { (AppDelegate.configTOML("settings.toml")?["capture"] as? [String: Any])?["providers"] as? [String] })
+  private lazy var capture = Capture(names: { (AppDelegate.configTOML("settings.toml")?["capture"] as? [String: Any])?["providers"] as? [String] },
+    log: { line in
+      // Each line also kept in ~/.olm/log/capture.log, so a press that did nothing can be read afterwards.
+      NSLog("Olm capture: %@", line)
+      let file = olm.appendingPathComponent("log/capture.log")
+      let stamp = ISO8601DateFormatter().string(from: Date())
+      let data = Data((stamp + " " + line + "\n").utf8)
+      if let h = try? FileHandle(forWritingTo: file) { h.seekToEndOfFile(); h.write(data); try? h.close() }
+      else { try? data.write(to: file) }
+    },
+    say: { [bridge] text in Task { _ = try? await bridge.request("notify", .object(["text": .string(text)])) } })
   /// The attached displays read by the app beside displayplacer's list, step 7.1b,
   /// docs/DESIGN-APP-DISPLAY-PROFILES.md, logged and never applied.
   private let displayShadow = DPShadow(log: olm.appendingPathComponent("log"))

@@ -4,6 +4,7 @@
 import AppKit
 import CoreGraphics
 import Foundation
+import Vision
 
 public protocol CPSystem: Sendable {
   func installed(_ bundleID: String) -> Bool
@@ -16,10 +17,16 @@ public protocol CPSystem: Sendable {
   func openInBackground(_ url: String) -> Bool
   /// Posts a shortcut to the system, as hs.eventtap.keyStroke does.
   func keystroke(_ chord: CPChord) -> Bool
-  /// The ocr tool, nil where it is not installed.
-  func ocrTool() -> String?
-  /// Runs a tool with no arguments, not waited on. False when it did not start.
-  func launch(_ path: String) -> Bool
+  /// Whether Olm.app may read the screen, Screen Recording, asked of macOS without a prompt.
+  func screenAllowed() -> Bool
+  /// Asks macOS for Screen Recording, which prompts once and lists Olm.app in System Settings.
+  func askScreen()
+  /// Lets the person drag a region with macOS's own selection, the image of it, nil when cancelled.
+  func selectArea() async -> URL?
+  /// The lines of text Vision reads in an image, top to bottom, nil when it could not read it.
+  func recognize(_ image: URL) -> [String]?
+  /// Puts text on the clipboard.
+  func copy(_ text: String)
 }
 
 public struct CPLiveSystem: CPSystem {
@@ -66,16 +73,40 @@ public struct CPLiveSystem: CPSystem {
     return true
   }
 
-  public func ocrTool() -> String? {
-    // Where Hammerspoon's resolver finds Homebrew's tools, as display profiles finds displayplacer.
-    for dir in ["/opt/homebrew/bin", "/usr/local/bin"] {
-      let path = dir + "/" + "ocr"
-      if FileManager.default.isExecutableFile(atPath: path) { return path }
-    }
-    return nil
+  public func screenAllowed() -> Bool { CGPreflightScreenCaptureAccess() }
+
+  public func askScreen() { _ = CGRequestScreenCaptureAccess() }
+
+  public func selectArea() async -> URL? {
+    let out = FileManager.default.temporaryDirectory.appendingPathComponent("olm-ocr-\(UUID().uuidString).png")
+    // screencapture's interactive selection, no sound, waited for off the main thread. Escape leaves
+    // no file, which is how a cancel reads.
+    await Task.detached {
+      let p = Process()
+      p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+      p.arguments = ["-i", "-x", out.path]
+      p.standardOutput = FileHandle.nullDevice
+      p.standardError = FileHandle.nullDevice
+      guard (try? p.run()) != nil else { return }
+      p.waitUntilExit()
+    }.value
+    return FileManager.default.fileExists(atPath: out.path) ? out : nil
   }
 
-  public func launch(_ path: String) -> Bool { Self.start(path, []) }
+  public func recognize(_ image: URL) -> [String]? {
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.usesLanguageCorrection = true
+    guard (try? VNImageRequestHandler(url: image).perform([request])) != nil else { return nil }
+    return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+  }
+
+  public func copy(_ text: String) {
+    DispatchQueue.main.async {
+      NSPasteboard.general.clearContents()
+      NSPasteboard.general.setString(text, forType: .string)
+    }
+  }
 
   /// A child with arguments and no shell, its pipes left alone, not waited on.
   static func start(_ path: String, _ args: [String]) -> Bool {

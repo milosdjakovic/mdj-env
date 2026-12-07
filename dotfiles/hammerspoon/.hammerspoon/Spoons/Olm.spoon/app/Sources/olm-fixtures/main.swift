@@ -4609,7 +4609,7 @@ func runVolumeList() async {
 /// A stand-in machine for Screen Capture, what it would do recorded.
 final class FakeCapture: CPSystem, @unchecked Sendable {
   let lock = NSLock()
-  var macshot = true, macshotRunning = true, schemeOwner: String? = CPModel.macshotBundleID, ocr = true
+  var macshot = true, macshotRunning = true, schemeOwner: String? = CPModel.macshotBundleID
   var calls: [String] = []
   func installed(_ bundleID: String) -> Bool { lock.withLock { macshot } }
   func running(_ bundleID: String) -> Bool { lock.withLock { macshotRunning } }
@@ -4619,25 +4619,58 @@ final class FakeCapture: CPSystem, @unchecked Sendable {
   func keystroke(_ chord: CPChord) -> Bool {
     lock.withLock { calls.append("key " + (chord.mods + [chord.key]).joined(separator: "+")) }; return true
   }
-  func ocrTool() -> String? { lock.withLock { ocr ? "/opt/homebrew/bin/ocr" : nil } }
-  func launch(_ path: String) -> Bool { lock.withLock { calls.append("run " + path) }; return true }
+  var allowed = true, selected = true, lines: [String]? = ["first line", "second"]
+  func screenAllowed() -> Bool { lock.withLock { allowed } }
+  func askScreen() { lock.withLock { calls.append("ask screen") } }
+  func selectArea() async -> URL? {
+    lock.withLock { calls.append("select") }
+    return lock.withLock { selected } ? URL(fileURLWithPath: "/nonexistent/olm-ocr-check.png") : nil
+  }
+  func recognize(_ image: URL) -> [String]? { lock.withLock { lines } }
+  func copy(_ text: String) { lock.withLock { calls.append("copy " + text) } }
   var log: [String] { lock.withLock { calls } }
 }
 
-func runCaptureRun() {
+func runCaptureRun() async {
   let file = "capture run"
   func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
     if ok { passed += 1 } else { fail(file, name, detail()) }
   }
   let sys = FakeCapture()
-  var order: [String]? = nil
-  var said: [String] = []
-  let capture = Capture(system: sys, names: { order }, log: { said.append($0) })
+  nonisolated(unsafe) var order: [String]? = nil
+  nonisolated(unsafe) var said: [String] = [], told: [String] = []
+  let capture = Capture(system: sys, names: { order }, log: { said.append($0) }, say: { told.append($0) })
   check("a screenshot through macshot", capture.run("captureArea") == "macshot" && sys.log == ["open macshot://capture"], "\(sys.log)")
   check("to the clipboard", capture.run("captureAreaClipboard") == "macshot" && sys.log.last == "open macshot://quick-capture")
   check("recording", capture.run("recordArea") == "macshot" && sys.log.last == "open macshot://record")
-  check("OCR through the tool", capture.run("ocrArea") == "macocr" && sys.log.last == "run /opt/homebrew/bin/ocr")
-  check("nothing said while every backend is up", said.isEmpty, "\(said)")
+  check("nothing said while every backend is up", said.isEmpty && told.isEmpty, "\(said) \(told)")
+  // OCR, the app's own.
+  check("OCR is the app's own", capture.run("ocrArea") == "macocr")
+  await capture.ocrRuns?.value
+  check("the area selected, its lines copied", Array(sys.log.suffix(2)) == ["select", "copy first line\nsecond"], "\(sys.log)")
+  check("and said", told.last == "Text copied, 2 lines", "\(told)")
+  sys.lines = ["one"]
+  _ = capture.run("ocrArea"); await capture.ocrRuns?.value
+  check("one line said as one", told.last == "Text copied", "\(told)")
+  sys.lines = []
+  _ = capture.run("ocrArea"); await capture.ocrRuns?.value
+  check("no text said, nothing copied", told.last == "No text found in that area" && sys.log.last == "select", "\(told) \(sys.log)")
+  sys.lines = nil
+  _ = capture.run("ocrArea"); await capture.ocrRuns?.value
+  check("an unreadable selection said", told.last == "OCR could not read that area", "\(told)")
+  sys.lines = ["x"]
+  sys.selected = false
+  let before = told.count
+  _ = capture.run("ocrArea"); await capture.ocrRuns?.value
+  check("a cancelled selection says nothing", told.count == before && sys.log.last == "select", "\(told)")
+  sys.selected = true
+  sys.allowed = false
+  _ = capture.run("ocrArea")
+  check("no Screen Recording asks macOS and says where to turn it on",
+    sys.log.last == "ask screen" && told.last == Capture.screenDenied, "\(sys.log) \(told)")
+  sys.allowed = true
+  // macshot standing aside.
+  said.removeAll()
   sys.macshotRunning = false
   check("macshot quit falls to the shortcut", capture.run("captureArea") == "native" && sys.log.last == "key cmd+shift+4", "\(sys.log)")
   check("the clipboard shortcut", capture.run("captureAreaClipboard") == "native" && sys.log.last == "key cmd+ctrl+shift+4")
@@ -4653,10 +4686,9 @@ func runCaptureRun() {
   order = ["native", "macshot", "screenshotter"]
   check("the person's order", capture.run("captureArea") == "native", "\(sys.log)")
   check("an unknown name said", said.contains("no capture provider answers to 'screenshotter'"), "\(said)")
-  check("OCR gone with macocr left out", capture.run("ocrArea") == nil && said.last == "no provider handled action 'ocrArea'", "\(said)")
+  check("OCR gone with macocr left out, and said", capture.run("ocrArea") == nil
+    && said.last == "no provider handled action 'ocrArea'" && told.last == "Nothing could run OCR, Olm's log says why", "\(said) \(told)")
   order = nil
-  sys.ocr = false
-  check("no OCR tool", capture.run("ocrArea") == nil, "\(sys.log)")
   check("an unknown action", capture.run("nothing") == nil)
 }
 
@@ -5662,7 +5694,7 @@ await runWifiList()
 await runAudioList()
 await runVolumeList()
 await runDockList()
-runCaptureRun()
+await runCaptureRun()
 await runSpeedTestList()
 await runProcessesList()
 await runObsidianList()

@@ -3169,3 +3169,7 @@ Rejected, on 2026-12-07: a SwiftUI `Menu` with a primary action for the held arr
 
 Rejected, on 2026-12-07: `screencapture -i` for the native backend, which writes where it is told rather than where the person set screenshots to go and has no recording toolbar; and `NSWorkspace.open` for macshot's URLs, which brings macshot forward where `open -g` does not.
 
+**2026-12-07 20:20, Screen Capture's OCR made Olm.app's own.** In Milos's trial of 7.11, Hyper and 2 asked for Screen Recording, because the `ocr` tool reads the screen and macOS asks the app that started it, now Olm.app. After the grant, a reopen and a second Allow it still did nothing, and nothing said why, since the chain logged only through NSLog and the tool's output was thrown away. The cause inside the tool was not found. Milos asked that OCR work wherever the plugin is installed, with nothing else to install, or at least say what is missing. So the app selects with macOS's own `screencapture -i`, reads the text with Vision and copies it, checks Screen Recording first and asks for it, and says every outcome on Olm's toast, the chain's lines kept in `~/.olm/log/capture.log`. Hammerspoon's chain keeps the `ocr` tool while the app is quit.
+
+Rejected, on 2026-12-07: keeping the `ocr` tool in the app and only reporting its failures, which still asks a person to install a third party tool for what macOS does itself, against Milos's ask.
+
