@@ -3173,3 +3173,7 @@ Rejected, on 2026-12-07: `screencapture -i` for the native backend, which writes
 
 Rejected, on 2026-12-07: keeping the `ocr` tool in the app and only reporting its failures, which still asks a person to install a third party tool for what macOS does itself, against Milos's ask.
 
+
+**2026-12-07 22:17, Screen Capture's OCR logs every step, and a quiet check reads the screen.** Milos tried the in-app OCR and it still did nothing. The macOS log showed the selection ran and saved its picture, but nothing reached the clipboard, and the app wrote no line, since the success and no text paths logged nothing. The Olm.app that was running had started before the Screen Recording grant. macOS applies the grant only once the app restarts, so the running app's grabs most likely held only the wallpaper, and Vision found no text. This was reasoned from the log, not measured, because the picture was deleted. Every step now logs, the last picture is kept in Olm's log folder, and `olm://capture?do=check` reads the whole screen with nothing shown. After the reinstall restarted Olm, the check read 56 lines, so the grant is in force.
+
+Rejected, on 2026-12-07: telling a running app's stale grant apart from a real one before the selection, since `CGPreflightScreenCaptureAccess` answers yes in both, and the kept picture and the check say it after the fact.

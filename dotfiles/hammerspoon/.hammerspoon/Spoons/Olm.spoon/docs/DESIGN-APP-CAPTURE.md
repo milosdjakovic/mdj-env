@@ -78,3 +78,5 @@ Recording, since the `ocr` tool reads the screen and macOS asks the app that sta
 the grant and a second Allow it still did nothing, with no word anywhere, its output thrown away.
 Milos asked that OCR work wherever the plugin is installed, with nothing else to install. The app
 now selects, reads and copies itself, and says every outcome.
+
+Every step of the app's OCR writes a line to `~/.olm/log/capture.log`: the selection started, no area chosen, no text found, the lines copied. The last picture read is kept as `~/.olm/log/capture-last.png`, replacing the one before, so a run that found nothing can be looked at. `olm://capture?do=check` reads the whole screen the same way with nothing on screen and only logs whether Olm may read the screen and how many lines Vision found. A screen that macOS hands over as wallpaper alone reads none, and macOS does that when the grant is not in force.

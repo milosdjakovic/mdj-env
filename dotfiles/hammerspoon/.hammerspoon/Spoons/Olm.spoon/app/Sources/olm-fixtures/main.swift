@@ -4626,6 +4626,11 @@ final class FakeCapture: CPSystem, @unchecked Sendable {
     lock.withLock { calls.append("select") }
     return lock.withLock { selected } ? URL(fileURLWithPath: "/nonexistent/olm-ocr-check.png") : nil
   }
+  func wholeScreen() async -> URL? {
+    lock.withLock { calls.append("whole screen") }
+    return URL(fileURLWithPath: "/nonexistent/olm-ocr-check.png")
+  }
+  func keep(_ image: URL) { lock.withLock { calls.append("keep") } }
   func recognize(_ image: URL) -> [String]? { lock.withLock { lines } }
   func copy(_ text: String) { lock.withLock { calls.append("copy " + text) } }
   var log: [String] { lock.withLock { calls } }
@@ -4647,14 +4652,18 @@ func runCaptureRun() async {
   // OCR, the app's own.
   check("OCR is the app's own", capture.run("ocrArea") == "macocr")
   await capture.ocrRuns?.value
-  check("the area selected, its lines copied", Array(sys.log.suffix(2)) == ["select", "copy first line\nsecond"], "\(sys.log)")
+  check("the area selected, its lines copied", Array(sys.log.suffix(3)) == ["select", "copy first line\nsecond", "keep"], "\(sys.log)")
   check("and said", told.last == "Text copied, 2 lines", "\(told)")
   sys.lines = ["one"]
   _ = capture.run("ocrArea"); await capture.ocrRuns?.value
   check("one line said as one", told.last == "Text copied", "\(told)")
   sys.lines = []
   _ = capture.run("ocrArea"); await capture.ocrRuns?.value
-  check("no text said, nothing copied", told.last == "No text found in that area" && sys.log.last == "select", "\(told) \(sys.log)")
+  check("no text said, nothing copied", told.last == "No text found in that area" && Array(sys.log.suffix(2)) == ["select", "keep"], "\(told) \(sys.log)")
+  check("no text logged with the kept picture", said.last?.contains("no text in the area") == true, "\(said)")
+  capture.check(); await capture.ocrRuns?.value
+  check("the check reads the whole screen, logs and says nothing", Array(sys.log.suffix(2)) == ["whole screen", "keep"]
+    && said.last == "check, 0 line(s) on the screen" && told.last == "No text found in that area", "\(said) \(told) \(sys.log)")
   sys.lines = nil
   _ = capture.run("ocrArea"); await capture.ocrRuns?.value
   check("an unreadable selection said", told.last == "OCR could not read that area", "\(told)")

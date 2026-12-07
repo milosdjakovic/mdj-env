@@ -87,19 +87,39 @@ public final class Capture: @unchecked Sendable {
       return true
     }
     let system = system, say = say, log = log
+    log("macocr, area selection started")
     ocrRuns = Task.detached {
-      guard let image = await system.selectArea() else { return }
-      defer { try? FileManager.default.removeItem(at: image) }
+      guard let image = await system.selectArea() else { log("macocr, no area chosen"); return }
+      defer { system.keep(image) }
       guard let lines = system.recognize(image) else {
         log("macocr, Vision could not read the selection")
         say("OCR could not read that area")
         return
       }
-      if lines.isEmpty { say("No text found in that area"); return }
+      if lines.isEmpty {
+        log("macocr, no text in the area, the picture is kept as capture-last.png in Olm's log folder")
+        say("No text found in that area")
+        return
+      }
       system.copy(lines.joined(separator: "\n"))
+      log("macocr, \(lines.count) line(s) copied")
       say(lines.count == 1 ? "Text copied" : "Text copied, \(lines.count) lines")
     }
     return true
+  }
+
+  /// A check run with nothing on screen, the whole screen read the way the area is, logged and never
+  /// copied or said: whether Olm may read the screen, and how many lines Vision found on it. A screen
+  /// macOS hands over as wallpaper alone, which it does where the grant is not in force, reads none.
+  public func check() {
+    let system = system, log = log
+    log("check, Screen Recording preflight \(system.screenAllowed() ? "given" : "not given")")
+    ocrRuns = Task.detached {
+      guard let image = await system.wholeScreen() else { log("check, the screen could not be read"); return }
+      defer { system.keep(image) }
+      let lines = system.recognize(image)
+      log("check, \(lines.map { "\($0.count) line(s)" } ?? "Vision could not read it") on the screen")
+    }
   }
 
   private func trigger(_ provider: String, _ action: String) -> Bool {

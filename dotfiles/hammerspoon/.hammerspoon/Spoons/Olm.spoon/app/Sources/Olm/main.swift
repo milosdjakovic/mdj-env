@@ -1024,6 +1024,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // reading which app owns a scheme asks Launch Services.
         let capture = capture
         if Capture.actions.contains(act) { DispatchQueue.global().async { capture.run(act) } }
+        // The check, the whole screen read and only logged, for reading why OCR found nothing.
+        else if act == "check" { capture.check() }
         else { NSLog("Olm capture: no action %@", act) }
       } else if url.host == InputSources.id, item("do") == "previous" {
         // Previous Input Source, step 6.8c, its launcher row run here.

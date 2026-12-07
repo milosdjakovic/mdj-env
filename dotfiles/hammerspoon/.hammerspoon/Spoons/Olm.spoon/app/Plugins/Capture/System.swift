@@ -23,6 +23,10 @@ public protocol CPSystem: Sendable {
   func askScreen()
   /// Lets the person drag a region with macOS's own selection, the image of it, nil when cancelled.
   func selectArea() async -> URL?
+  /// The whole screen as a picture, nil when it could not be read, for the check.
+  func wholeScreen() async -> URL?
+  /// Keeps the last picture read, replacing the one before, so a run that found nothing can be seen.
+  func keep(_ image: URL)
   /// The lines of text Vision reads in an image, top to bottom, nil when it could not read it.
   func recognize(_ image: URL) -> [String]?
   /// Puts text on the clipboard.
@@ -77,20 +81,31 @@ public struct CPLiveSystem: CPSystem {
 
   public func askScreen() { _ = CGRequestScreenCaptureAccess() }
 
-  public func selectArea() async -> URL? {
+  public func selectArea() async -> URL? { await Self.screencapture(["-i", "-x"]) }
+
+  public func wholeScreen() async -> URL? { await Self.screencapture(["-x", "-m"]) }
+
+  /// screencapture with these arguments into a new file, no sound, waited for off the main thread. An
+  /// interactive selection left with Escape leaves no file, which is how a cancel reads.
+  static func screencapture(_ args: [String]) async -> URL? {
     let out = FileManager.default.temporaryDirectory.appendingPathComponent("olm-ocr-\(UUID().uuidString).png")
-    // screencapture's interactive selection, no sound, waited for off the main thread. Escape leaves
-    // no file, which is how a cancel reads.
     await Task.detached {
       let p = Process()
       p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-      p.arguments = ["-i", "-x", out.path]
+      p.arguments = args + [out.path]
       p.standardOutput = FileHandle.nullDevice
       p.standardError = FileHandle.nullDevice
       guard (try? p.run()) != nil else { return }
       p.waitUntilExit()
     }.value
     return FileManager.default.fileExists(atPath: out.path) ? out : nil
+  }
+
+  public func keep(_ image: URL) {
+    let fm = FileManager.default
+    let last = fm.homeDirectoryForCurrentUser.appendingPathComponent(".olm/log/capture-last.png")
+    try? fm.removeItem(at: last)
+    if (try? fm.moveItem(at: image, to: last)) == nil { try? fm.removeItem(at: image) }
   }
 
   public func recognize(_ image: URL) -> [String]? {
