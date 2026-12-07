@@ -49,7 +49,7 @@ changed only when asked. `decisions/terminal-stack.md`.
 ./setup.sh                                   # everything, on a new or an existing machine
 ./setup.sh --only PIECE                      # one optional piece, its packages, links, grants and the check
 ./src/machine.sh set PIECE on                # give this machine a piece, then run --only for it
-./src/open-in-terminal.sh CMD...             # run a step that needs a person in a Terminal window
+./src/open-in-terminal.sh CMD...             # run a step that needs a person, in a Rex pane or a Terminal window
 
 ./src/check-dependencies.sh                  # reconcile every declaration, safe at any time
 ./src/check-theme.sh [--show]                # regenerate every theme file from the palette, report drift
@@ -76,12 +76,13 @@ as environment variables. An unset variable means skip, reported in the closing 
   backup directory. Ask only when `./src/setup-stow-dotfiles.sh --shadows` prints something, and
   show every path and reason it printed.
 
-**A step that needs a password or a grant, Claude starts in a Terminal window** with
-`src/open-in-terminal.sh`, `NAME=value` answers first. In the same message Claude lists what the
-window will ask, in order: the password once, then for each grant still missing the System
+**A step that needs a password or a grant, Claude starts where the person can answer it** with
+`src/open-in-terminal.sh`, `NAME=value` answers first. Inside Rex it opens a pane beside the
+agent's own, following `~/.config/rex/agent-rules.md`, and anywhere else a Terminal window. In
+the same message Claude lists what the pane will ask, in order: the password once, then for each grant still missing the System
 Settings list it opens, the program it reveals in Finder to drag in, and the switch to turn on,
 read from the grant rows in `DEPENDENCIES.map`, and that each wait lasts until the grant is given
-and Enter skips one. Claude never opens such a window without saying so first, and afterwards
+and Enter skips one. Claude never opens one without saying so first, and afterwards
 reads the result with `src/setup-grants.sh` and `src/check-dependencies.sh` rather than asking.
 `setup.sh`, `setup.sh --only`, `setup-kanata.sh` and `setup-grants.sh` are this kind. On a machine
 that has not run `setup-kanata.sh`, run it with `--dry-run` first and show the person the result.
@@ -231,7 +232,8 @@ Each line says what to read before changing the module. The module's own `AGENTS
 - **Rex**, `dotfiles/rex/`, the main terminal. Settings live in Rex's defaults domain, written by
   `src/setup-rex.sh` from `SETTINGS`, which only `--capture` writes. `init.lua` and the floating
   tools are stowed. Rex paints from its own `theme-map`, and a zsh prompt hook sends the five slots
-  its import drops. `decisions/rex.md`.
+  its import drops. Inside Rex, an agent opens anything the person should see in a pane beside its
+  own, `.config/rex/agent-rules.md`, imported by `~/.claude/CLAUDE.md`. `decisions/rex.md`.
 - **Hammerspoon**, `dotfiles/hammerspoon/.hammerspoon/AGENTS.md`, for the reload,
   `hs -c "hs.reload()"` with the parentheses, and the test lock, `bin/hs-devlock`, taken only while
   testing and released at once.

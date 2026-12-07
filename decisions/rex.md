@@ -223,3 +223,12 @@ and `tools/upper-slots` into every float. `decisions/terminal-stack.md` has the 
   keyed on `TERM_PROGRAM=rex` since Rex sets no bundle id in its shells, now sends the five slots
   for the half macOS is on at every prompt, the same shape as the Herdr app's hook. Only the five
   slots are set, so the page and ink stay Rex's. `tools/upper-slots` reads the same file.
+- 2026-12-07 17:55, `dotfiles/rex/AGENTS.md` said the rule that agents use `split-beside` lived in
+  the person's global Claude instructions. No such file existed on Jelenas-MacBook-Pro, nothing
+  under `~/.claude` or `~/.config` named the script, so agents followed the repository's rule and
+  opened Terminal windows. The rule is now `.config/rex/agent-rules.md`, stowed with Rex, general
+  rather than naming any program, and `~/.claude/CLAUDE.md`, linked from the claude package,
+  imports it. The same test found `split-beside` refusing to run from a Claude session, which
+  carries `REX_BLOCK` without `REX_SESSION`, so the session now falls back to the block id.
+  `src/open-in-terminal.sh` opens a pane through it inside Rex, tested with an answer passed in,
+  the repository root as its directory, Homebrew on PATH and none of the agent's environment.

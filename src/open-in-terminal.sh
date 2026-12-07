@@ -1,7 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-# Run one command of this repository in a new Terminal window, from the repository root.
+# Run one command of this repository where a person can answer it, from the repository root: a
+# pane beside the caller's when it runs inside Rex, otherwise a new Terminal window.
 #
 #   open-in-terminal.sh [NAME=value ...] COMMAND [ARGS ...]
 #   open-in-terminal.sh ./setup.sh --only kanata
@@ -13,8 +14,13 @@ set -euo pipefail
 # closing notes. This opens the window and returns at once. The person answers there, and the
 # window stays open afterwards so the closing notes can be read.
 #
-# Terminal is used because every Mac has it, and it is opened through a .command file rather
-# than scripted, since scripting another application needs an Automation grant and opening a
+# Inside Rex, REX_BLOCK set, the command opens in a pane beside the caller's through Rex's
+# split-beside, which is where the person is looking, the rule in ~/.config/rex/agent-rules.md.
+# The pane runs a login zsh with an empty environment, as Terminal's window would, and keeps a
+# shell after the command, so the closing notes stay readable.
+#
+# Outside Rex, Terminal is used because every Mac has it, and it is opened through a .command
+# file rather than scripted, since scripting another application needs an Automation grant and opening a
 # file does not. The file removes itself as it starts. The window gets a login shell's
 # environment rather than the caller's, so nothing of the agent's session reaches it, and a
 # NAME=value given first is the only way to pass a value in.
@@ -40,8 +46,19 @@ file="$dir/run.command"
     echo "env $line"
     echo 'status=$?'
     echo 'echo ""'
-    echo 'echo "==> Finished with exit $status, this window can be closed."'
+    echo 'echo "==> Finished with exit $status, this can be closed."'
 } > "$file"
 chmod +x "$file"
-open -a Terminal "$file"
-echo "Opened a Terminal window running $* from $ROOT"
+
+split_beside="$HOME/.config/rex/tools/split-beside"
+block=""
+if [[ -n "${REX_BLOCK:-}" && -x "$split_beside" ]]; then
+    block="$("$split_beside" -c "$ROOT" -- /usr/bin/env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" \
+        TERM="${TERM:-xterm-256color}" TERM_PROGRAM=rex /bin/zsh -lc "$(printf '%q' "$file"); exec /bin/zsh -l")" || block=""
+fi
+if [[ -n "$block" ]]; then
+    echo "Opened a Rex pane beside this one, $block, running $* from $ROOT"
+else
+    open -a Terminal "$file"
+    echo "Opened a Terminal window running $* from $ROOT"
+fi

@@ -14,6 +14,15 @@ itself. The keys this repository cares about, the status line command and `theme
 merged into it by `src/setup-claude-settings.sh`, which runs from `setup.sh` after stow and
 writes only on a difference. `decisions/claude-code-theme.md` has why.
 
+## Global instructions
+
+`.claude/CLAUDE.md` is linked to `~/.claude/CLAUDE.md`, which Claude Code reads in every project
+on the machine. It holds no rules of its own, only imports of rule files that live with the
+module they belong to, the Rex pane rule at `~/.config/rex/agent-rules.md` first. A machine
+without that module has no such file and Claude Code skips the import. Add a rule to the module's
+own file and an import here, never the rule text here. The package's `.stow-local-ignore` anchors
+`AGENTS.md` and `CLAUDE.md` to the package root, so this one is linked and those two are not.
+
 ## Themes
 
 `theme-map` and `theme-emit` paint two Claude Code custom themes from the one palette,

@@ -13,7 +13,9 @@
 set -euo pipefail
 
 : "${REX_BLOCK:?split-beside runs only inside a Rex pane}"
-: "${REX_SESSION:?split-beside runs only inside a Rex pane}"
+# Rex takes a block id wherever it wants a session, and an agent's shell often carries only
+# REX_BLOCK, so the session falls back to it.
+REX_SESSION="${REX_SESSION:-$REX_BLOCK}"
 
 # The first match is the pane's own size, the later ones are what each client asked for.
 field() { grep -o "\"$1\":[0-9]*" <<<"$2" | head -1 | cut -d: -f2; }

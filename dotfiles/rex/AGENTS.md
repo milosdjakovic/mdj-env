@@ -26,8 +26,15 @@ the app, since that may sit in another window the person is looking at.
 `split-beside -c DIR -- COMMAND` runs a command there and prints the new block id, and `split-beside --direction` prints
 right or down for a program that opens its own split. A pane closed just before still holds its
 space for a moment, so the size is read until two reads agree, which is the race that once split a
-tall pane side by side. The rule that agents use it lives in the person's global Claude
-instructions, which name the script and no program it opens, asked by Milos on 2026-12-07.
+tall pane side by side. An agent's shell may carry `REX_BLOCK` alone, so the session falls back to
+the block id, which Rex accepts wherever it wants a session.
+
+The rule that agents use it is `.config/rex/agent-rules.md`, stowed to `~/.config/rex/`. It names
+the script and no program, and applies only while `REX_BLOCK` is set: anything the person should
+see or use in a terminal opens in a pane beside the agent's own, never a window or a tab. Claude
+Code reads it in every project through the import in `~/.claude/CLAUDE.md`, from the claude
+package, which skips it on a machine without Rex. `src/open-in-terminal.sh` follows it for this
+repository's steps that need a person.
 
 ## Keys
 
