@@ -1,0 +1,3311 @@
+{
+  "kind" : "launcher.catalog",
+  "about" : "The launcher's rows that are not applications, from what host\/launcher's _buildActionRows reads, recorded by test\/launcher-catalog-record.lua, for the app's CatalogBuild.",
+  "cases" : [
+    {
+      "suppliers" : [
+        [
+          {
+            "detail" : "opens the search field",
+            "iconOwner" : "systemsettings",
+            "order" : 20,
+            "title" : "Search Settings",
+            "group" : "System Settings",
+            "icon" : "search",
+            "item" : {
+              "name" : "searchSettings",
+              "kind" : "special",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "wifi, wireless, airport",
+            "order" : 50,
+            "title" : "Wi-Fi",
+            "group" : "System Settings",
+            "icon" : "wifi",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.wifi-settings-extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.wifi-settings-extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "headphones, pairing",
+            "order" : 50,
+            "title" : "Bluetooth",
+            "group" : "System Settings",
+            "icon" : "bluetooth",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.BluetoothSettings",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.BluetoothSettings",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "ethernet, vpn, dns, proxy, ip address",
+            "order" : 50,
+            "title" : "Network",
+            "group" : "System Settings",
+            "icon" : "network",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Network-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Network-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "power, energy saver, low power mode",
+            "order" : 50,
+            "title" : "Battery",
+            "group" : "System Settings",
+            "icon" : "battery",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Battery-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Battery-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "about this mac, airdrop, handoff",
+            "order" : 50,
+            "title" : "General",
+            "group" : "System Settings",
+            "icon" : "general",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.systempreferences.GeneralSettings",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.systempreferences.GeneralSettings",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "a11y, vision, hearing, zoom, voiceover",
+            "order" : 50,
+            "title" : "Accessibility",
+            "group" : "System Settings",
+            "icon" : "accessibility",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Accessibility-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Accessibility-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "dark mode, light mode, accent colour, theme",
+            "order" : 50,
+            "title" : "Appearance",
+            "group" : "System Settings",
+            "icon" : "appearance",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Appearance-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Appearance-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "ai, assistant, hey siri",
+            "order" : 50,
+            "title" : "Apple Intelligence & Siri",
+            "group" : "System Settings",
+            "icon" : "siri",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Siri-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Siri-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "mission control, stage manager, hot corners",
+            "order" : 50,
+            "title" : "Desktop & Dock",
+            "group" : "System Settings",
+            "icon" : "desktopDock",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Desktop-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Desktop-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "monitor, resolution, brightness, night shift, true tone",
+            "order" : 50,
+            "title" : "Displays",
+            "group" : "System Settings",
+            "icon" : "displays",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Displays-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Displays-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "control center, status icons",
+            "order" : 50,
+            "title" : "Menu Bar",
+            "group" : "System Settings",
+            "icon" : "menuBar",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "indexing",
+            "order" : 50,
+            "title" : "Spotlight",
+            "group" : "System Settings",
+            "icon" : "spotlight",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Spotlight-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Spotlight-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "background, desktop picture, screensaver",
+            "order" : 50,
+            "title" : "Wallpaper",
+            "group" : "System Settings",
+            "icon" : "wallpaper",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Wallpaper-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Wallpaper-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "alerts, badges, banners",
+            "order" : 50,
+            "title" : "Notifications",
+            "group" : "System Settings",
+            "icon" : "notifications",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Notifications-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Notifications-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "audio, alert sound, output device, input device",
+            "order" : 50,
+            "title" : "Sound",
+            "group" : "System Settings",
+            "icon" : "sound",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Sound-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Sound-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "do not disturb, dnd, quiet hours",
+            "order" : 50,
+            "title" : "Focus",
+            "group" : "System Settings",
+            "icon" : "focus",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Focus-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Focus-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "downtime, app limits, parental controls",
+            "order" : 50,
+            "title" : "Screen Time",
+            "group" : "System Settings",
+            "icon" : "screenTime",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Screen-Time-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Screen-Time-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "screensaver, require password",
+            "order" : 50,
+            "title" : "Lock Screen",
+            "group" : "System Settings",
+            "icon" : "lockScreen",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Lock-Screen-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Lock-Screen-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "permissions, filevault, firewall, camera access, microphone access, accessibility access",
+            "order" : 50,
+            "title" : "Privacy & Security",
+            "group" : "System Settings",
+            "icon" : "privacy",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "fingerprint, login password",
+            "order" : 50,
+            "title" : "Touch ID & Password",
+            "group" : "System Settings",
+            "icon" : "touchId",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Touch-ID-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Touch-ID-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "apple id, icloud",
+            "order" : 50,
+            "title" : "Apple Account",
+            "group" : "System Settings",
+            "icon" : "appleAccount",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "family sharing, kids",
+            "order" : 50,
+            "title" : "Family",
+            "group" : "System Settings",
+            "icon" : "family",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Family-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Family-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "shortcuts, input sources, text replacement, dictation",
+            "order" : 50,
+            "title" : "Keyboard",
+            "group" : "System Settings",
+            "icon" : "keyboard",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Keyboard-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Keyboard-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "pointer, scroll direction, tracking speed",
+            "order" : 50,
+            "title" : "Mouse",
+            "group" : "System Settings",
+            "icon" : "mouse",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Mouse-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Mouse-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "gestures, tap to click, natural scrolling",
+            "order" : 50,
+            "title" : "Trackpad",
+            "group" : "System Settings",
+            "icon" : "trackpad",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Trackpad-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Trackpad-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "add printer",
+            "order" : 50,
+            "title" : "Printers & Scanners",
+            "group" : "System Settings",
+            "icon" : "printers",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Print-Scan-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Print-Scan-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "accounts, guest user",
+            "order" : 50,
+            "title" : "Users & Groups",
+            "group" : "System Settings",
+            "icon" : "users",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Users-Groups-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Users-Groups-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "mail accounts, google, exchange",
+            "order" : 50,
+            "title" : "Internet Accounts",
+            "group" : "System Settings",
+            "icon" : "internetAccounts",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "friends, achievements",
+            "order" : 50,
+            "title" : "Game Center",
+            "group" : "System Settings",
+            "icon" : "gameCenter",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Game-Center-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Game-Center-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "gamepad, joystick",
+            "order" : 50,
+            "title" : "Game Controllers",
+            "group" : "System Settings",
+            "icon" : "gameControllers",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Game-Controller-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Game-Controller-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "clock, timezone, time zone",
+            "order" : 50,
+            "title" : "Date & Time",
+            "group" : "System Settings",
+            "icon" : "dateTime",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Date-Time-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Date-Time-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "locale, date format, number format",
+            "order" : 50,
+            "title" : "Language & Region",
+            "group" : "System Settings",
+            "icon" : "language",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Localization-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Localization-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "screen sharing, file sharing, remote login, computer name",
+            "order" : 50,
+            "title" : "Sharing",
+            "group" : "System Settings",
+            "icon" : "sharing",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Sharing-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Sharing-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "backup",
+            "order" : 50,
+            "title" : "Time Machine",
+            "group" : "System Settings",
+            "icon" : "timeMachine",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Time-Machine-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Time-Machine-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "boot",
+            "order" : 50,
+            "title" : "Startup Disk",
+            "group" : "System Settings",
+            "icon" : "startupDisk",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Startup-Disk-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Startup-Disk-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "startup apps, open at login, background items",
+            "order" : 50,
+            "title" : "Login Items & Extensions",
+            "group" : "System Settings",
+            "icon" : "loginItems",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.LoginItems-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.LoginItems-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "upgrade, macos update",
+            "order" : 50,
+            "title" : "Software Update",
+            "group" : "System Settings",
+            "icon" : "softwareUpdate",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Software-Update-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Software-Update-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "disk space, free space",
+            "order" : 50,
+            "title" : "Storage",
+            "group" : "System Settings",
+            "icon" : "storage",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.settings.Storage",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.settings.Storage",
+              "owner" : "systemsettings"
+            }
+          },
+          {
+            "iconOwner" : "systemsettings",
+            "keywords" : "profiles, mdm",
+            "order" : 50,
+            "title" : "Device Management",
+            "group" : "System Settings",
+            "icon" : "deviceManagement",
+            "item" : {
+              "key" : "x-apple.systempreferences:com.apple.Profiles-Settings.extension",
+              "kind" : "settingsPane",
+              "url" : "x-apple.systempreferences:com.apple.Profiles-Settings.extension",
+              "owner" : "systemsettings"
+            }
+          }
+        ],
+        [
+          {
+            "chord" : {
+              "key" : "0",
+              "leader" : "hyper"
+            },
+            "iconOwner" : "bridge",
+            "title" : "App Launcher",
+            "when" : "olmAppLauncher",
+            "group" : "Olm",
+            "item" : {
+              "name" : "launcher",
+              "kind" : "bridge",
+              "owner" : "bridge"
+            },
+            "icon" : "launcher"
+          },
+          {
+            "iconOwner" : "bridge",
+            "keywords" : "olm.app, stop, exit",
+            "title" : "Quit Olm App",
+            "when" : "inOlmApp",
+            "group" : "Olm",
+            "icon" : "quit",
+            "item" : {
+              "name" : "quit",
+              "kind" : "bridge",
+              "owner" : "bridge"
+            }
+          },
+          {
+            "iconOwner" : "bridge",
+            "keywords" : "preferences, options, configure, theme, placement, chooser, plugins",
+            "title" : "Olm Settings",
+            "when" : "inOlmApp",
+            "group" : "Olm",
+            "icon" : "settings",
+            "item" : {
+              "name" : "settings",
+              "kind" : "bridge",
+              "owner" : "bridge"
+            }
+          }
+        ],
+        [
+          {
+            "chord" : {
+              "key" : "2",
+              "leader" : "hyper"
+            },
+            "iconOwner" : "capture",
+            "order" : 10,
+            "title" : "OCR",
+            "group" : "Screen Capture",
+            "item" : {
+              "name" : "ocrArea",
+              "kind" : "capture",
+              "owner" : "capture"
+            },
+            "icon" : "ocr"
+          },
+          {
+            "chord" : {
+              "key" : "3",
+              "leader" : "hyper"
+            },
+            "iconOwner" : "capture",
+            "order" : 10,
+            "title" : "Screenshot",
+            "group" : "Screen Capture",
+            "item" : {
+              "name" : "captureArea",
+              "kind" : "capture",
+              "owner" : "capture"
+            },
+            "icon" : "screenshot"
+          },
+          {
+            "chord" : {
+              "key" : "4",
+              "leader" : "hyper"
+            },
+            "iconOwner" : "capture",
+            "order" : 10,
+            "title" : "Screenshot to Clipboard",
+            "group" : "Screen Capture",
+            "item" : {
+              "name" : "captureAreaClipboard",
+              "kind" : "capture",
+              "owner" : "capture"
+            },
+            "icon" : "screenshot"
+          },
+          {
+            "chord" : {
+              "key" : "5",
+              "leader" : "hyper"
+            },
+            "iconOwner" : "capture",
+            "order" : 10,
+            "title" : "Record Screen",
+            "group" : "Screen Capture",
+            "item" : {
+              "name" : "recordArea",
+              "kind" : "capture",
+              "owner" : "capture"
+            },
+            "icon" : "record"
+          }
+        ],
+        [
+          {
+            "chord" : {
+              "key" : "c",
+              "leader" : false,
+              "mods" : [
+                "ctrl",
+                "alt"
+              ]
+            },
+            "iconOwner" : "clipboard",
+            "keywords" : "accumulate, add to clipboard, collect",
+            "title" : "Append Copy",
+            "group" : "Clipboard History",
+            "item" : {
+              "name" : "appendCopy",
+              "kind" : "special",
+              "owner" : "clipboard"
+            },
+            "icon" : "append"
+          },
+          {
+            "group" : "Clipboard History",
+            "icon" : "sweep",
+            "title" : "Manage History",
+            "iconOwner" : "clipboard",
+            "item" : {
+              "name" : "manageHistory",
+              "kind" : "special",
+              "owner" : "clipboard"
+            },
+            "keywords" : "clear history, wipe, prune, delete old"
+          },
+          {
+            "chord" : {
+              "key" : "v",
+              "leader" : false,
+              "mods" : [
+                "ctrl",
+                "alt"
+              ]
+            },
+            "iconOwner" : "clipboard",
+            "keywords" : "paste in order, sequential paste, paste stack",
+            "title" : "Paste Next",
+            "group" : "Clipboard History",
+            "item" : {
+              "name" : "pasteNext",
+              "kind" : "special",
+              "owner" : "clipboard"
+            },
+            "icon" : "pasteNext"
+          }
+        ],
+        [
+          {
+            "group" : "Input Sources",
+            "icon" : "inputsources",
+            "title" : "Previous Input Source",
+            "iconOwner" : "inputsources",
+            "item" : {
+              "name" : "previous",
+              "kind" : "inputsources",
+              "owner" : "inputsources"
+            },
+            "keywords" : "switch layout, globe, fn, toggle"
+          }
+        ],
+        [
+          {
+            "chord" : {
+              "key" : "§",
+              "leader" : "hyper"
+            },
+            "iconOwner" : "launcher",
+            "order" : 30,
+            "title" : "Lock Screen",
+            "group" : "System Action",
+            "item" : {
+              "name" : "lock",
+              "kind" : "special",
+              "owner" : "launcher"
+            },
+            "icon" : "lock"
+          },
+          {
+            "group" : "System Action",
+            "icon" : "sleep",
+            "title" : "Sleep",
+            "iconOwner" : "launcher",
+            "order" : 30,
+            "item" : {
+              "name" : "sleep",
+              "kind" : "special",
+              "owner" : "launcher"
+            }
+          }
+        ],
+        [
+          {
+            "chord" : {
+              "key" : ",",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Previous Display",
+            "when" : "multipleDisplays",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "previousDisplay",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : ".",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Next Display",
+            "when" : "multipleDisplays",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "nextDisplay",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : "left",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Left Half",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "leftHalf",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : "right",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Right Half",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "rightHalf",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : "up",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Full Height",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "fullHeight",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : "down",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Reasonable Size",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "reasonableSize",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : "return",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Maximize",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "maximize",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : "+",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Increase Size",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "increaseSize",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : "-",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Decrease Size",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "decreaseSize",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : "a",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Move Left",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "moveLeft",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : "d",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Move Right",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "moveRight",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : "w",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Move Up",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "moveUp",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : "s",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Move Down",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "moveDown",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : "c",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Center",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "center",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : "h",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Hide All Except Focused",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "hideAllExceptFocused",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "chord" : {
+              "key" : "z",
+              "leader" : "meta"
+            },
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "title" : "Small",
+            "group" : "Window Manager",
+            "item" : {
+              "name" : "smallSize",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            },
+            "icon" : "windows"
+          },
+          {
+            "group" : "Window Manager",
+            "icon" : "windows",
+            "title" : "Recording",
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "item" : {
+              "name" : "screenRecording",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            }
+          },
+          {
+            "group" : "Window Manager",
+            "icon" : "windows",
+            "title" : "Halves, Left and Right",
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "item" : {
+              "name" : "cycleHalves",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            }
+          },
+          {
+            "group" : "Window Manager",
+            "icon" : "windows",
+            "title" : "Halves, Top and Bottom",
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "item" : {
+              "name" : "cycleHalvesStacked",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            }
+          },
+          {
+            "group" : "Window Manager",
+            "icon" : "windows",
+            "title" : "Thirds",
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "item" : {
+              "name" : "cycleThirds",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            }
+          },
+          {
+            "group" : "Window Manager",
+            "icon" : "windows",
+            "title" : "Two Thirds",
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "item" : {
+              "name" : "cycleTwoThirds",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            }
+          },
+          {
+            "group" : "Window Manager",
+            "icon" : "windows",
+            "title" : "Fourths",
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "item" : {
+              "name" : "cycleFourths",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            }
+          },
+          {
+            "group" : "Window Manager",
+            "icon" : "windows",
+            "title" : "Quarters",
+            "iconOwner" : "windowmanager",
+            "order" : 40,
+            "item" : {
+              "name" : "cycleQuarters",
+              "kind" : "window",
+              "owner" : "windowmanager"
+            }
+          }
+        ]
+      ],
+      "listing" : [
+        {
+          "detail" : "switch output or microphone",
+          "tool" : "audio",
+          "prefix" : "Plugin",
+          "keywords" : "sound output, microphone, mic, speakers, headphones, airpods",
+          "title" : "Audio Devices",
+          "hint" : " (au, audio)",
+          "name" : "audio",
+          "icon" : "audio"
+        },
+        {
+          "prefix" : "Plugin",
+          "chord" : {
+            "key" : "w",
+            "leader" : "hyper"
+          },
+          "tool" : "browserTabs",
+          "title" : "Browser Tabs",
+          "hint" : " (t, tabs)",
+          "name" : "browserTabs",
+          "icon" : "browsertabs"
+        },
+        {
+          "prefix" : "Plugin",
+          "chord" : {
+            "key" : "k",
+            "leader" : "hyper"
+          },
+          "tool" : "caffeinate",
+          "title" : "Keep Awake",
+          "hint" : " (k, awake)",
+          "name" : "caffeinate",
+          "icon" : "caffeinate"
+        },
+        {
+          "prefix" : "Plugin",
+          "chord" : {
+            "key" : "x",
+            "leader" : "hyper"
+          },
+          "tool" : "clipboard",
+          "title" : "Clipboard History",
+          "hint" : "",
+          "name" : "clipboard",
+          "icon" : "clipboard"
+        },
+        {
+          "prefix" : "Plugin",
+          "chord" : {
+            "key" : "1",
+            "leader" : "hyper"
+          },
+          "tool" : "colorPicker",
+          "title" : "Color Picker",
+          "hint" : "",
+          "name" : "colorPicker",
+          "icon" : "eyedropper"
+        },
+        {
+          "prefix" : "Plugin",
+          "detail" : "inspect and manage arrangements",
+          "tool" : "displayProfiles",
+          "title" : "Display Profiles",
+          "hint" : "",
+          "name" : "displayProfiles",
+          "icon" : "profile"
+        },
+        {
+          "detail" : "hide or show the Dock",
+          "tool" : "dockAutoHide",
+          "prefix" : "System Action",
+          "keywords" : "autohide, hide dock, show dock",
+          "title" : "Dock",
+          "hint" : " (d, dock)",
+          "name" : "dockAutoHide",
+          "icon" : "dockautohide"
+        },
+        {
+          "prefix" : "Plugin",
+          "chord" : {
+            "key" : "j",
+            "leader" : "hyper"
+          },
+          "tool" : "emoji",
+          "title" : "Emoji & Symbol Picker",
+          "hint" : " (e, em, emoji)",
+          "name" : "emoji",
+          "icon" : "emoji"
+        },
+        {
+          "chord" : {
+            "key" : "č",
+            "leader" : "hyper"
+          },
+          "tool" : "fileSearch",
+          "prefix" : "Plugin",
+          "keywords" : "find, folders, locate, finder search",
+          "title" : "File Search",
+          "hint" : " (\/)",
+          "name" : "fileSearch",
+          "icon" : "filesearch"
+        },
+        {
+          "detail" : "switch the input source",
+          "tool" : "inputsources",
+          "prefix" : "Plugin",
+          "keywords" : "keyboard layout, language, ime, japanese, chinese, pinyin, korean, abc, serbian, cyrillic, latin",
+          "title" : "Input Sources",
+          "hint" : " (kb, input)",
+          "name" : "inputsources",
+          "icon" : "inputsources"
+        },
+        {
+          "detail" : "search and open notes",
+          "tool" : "obsidian",
+          "prefix" : "Plugin",
+          "keywords" : "notes, vault, markdown",
+          "bundle" : "md.obsidian",
+          "title" : "Obsidian",
+          "hint" : " (ob, obsidian)",
+          "name" : "obsidian",
+          "icon" : "obsidian"
+        },
+        {
+          "prefix" : "Plugin",
+          "tool" : "textCase",
+          "keywords" : "uppercase, lowercase, camel case, snake case, kebab case, capitalize",
+          "title" : "Text Case",
+          "detailLive" : true,
+          "hint" : " (tc, case)",
+          "name" : "textCase",
+          "icon" : "textcase"
+        },
+        {
+          "chord" : {
+            "key" : "u",
+            "leader" : "hyper"
+          },
+          "tool" : "tmuxSessions",
+          "prefix" : "Plugin",
+          "keywords" : "terminal, ghostty",
+          "title" : "Tmux Sessions",
+          "hint" : " (u, tmux)",
+          "name" : "tmuxSessions",
+          "icon" : "tmuxsessions"
+        },
+        {
+          "detail" : "set or mute the volume",
+          "tool" : "volume",
+          "prefix" : "Plugin",
+          "keywords" : "mute, unmute, louder, quieter",
+          "title" : "Volume",
+          "hint" : " (vol)",
+          "name" : "volume",
+          "icon" : "volume"
+        },
+        {
+          "prefix" : "Plugin",
+          "chord" : {
+            "key" : "p",
+            "leader" : "hyper"
+          },
+          "tool" : "vpn",
+          "title" : "VPN",
+          "hint" : " (v, vpn)",
+          "name" : "vpn",
+          "icon" : "vpn"
+        },
+        {
+          "detail" : "join or leave a network",
+          "tool" : "wifi",
+          "prefix" : "Plugin",
+          "keywords" : "wifi, wireless, network, ssid, join network, disconnect, airport",
+          "title" : "Wi-Fi",
+          "hint" : " (wi, wifi)",
+          "name" : "wifi",
+          "icon" : "wifi"
+        },
+        {
+          "detail" : "save and restore layouts",
+          "tool" : "workspaces",
+          "prefix" : "Plugin",
+          "keywords" : "layout, snapshot, arrange windows, restore windows",
+          "title" : "Workspaces",
+          "hint" : " (ws, layout)",
+          "name" : "workspaces",
+          "icon" : "workspaces"
+        },
+        {
+          "detail" : "how every list is drawn",
+          "tool" : "olmchooser",
+          "prefix" : "Olm Settings",
+          "keywords" : "glass, canvas, native, provider, picker, look",
+          "title" : "Olm Chooser",
+          "hint" : "",
+          "name" : "olmchooser",
+          "icon" : "chooser"
+        },
+        {
+          "detail" : "which display Olm opens on",
+          "tool" : "olmplacement",
+          "prefix" : "Olm Settings",
+          "keywords" : "position, cursor, display, screen, monitor",
+          "title" : "Olm Placement",
+          "hint" : "",
+          "name" : "olmplacement",
+          "icon" : "placement"
+        },
+        {
+          "detail" : "switch plugins on or off",
+          "tool" : "olmplugins",
+          "prefix" : "Olm Settings",
+          "keywords" : "extensions, enable, disable, modules",
+          "title" : "Olm Plugins",
+          "hint" : "",
+          "name" : "olmplugins",
+          "icon" : "plugins"
+        },
+        {
+          "detail" : "the look of the chooser in use",
+          "tool" : "olmtheme",
+          "prefix" : "Olm Settings",
+          "keywords" : "colour, color, appearance, palette, dark, light, highlight, accent",
+          "title" : "Olm Theme",
+          "hint" : "",
+          "name" : "olmtheme",
+          "icon" : "theme"
+        },
+        {
+          "detail" : "stops a dev server, container, or watcher",
+          "tool" : "processes",
+          "prefix" : "Plugin",
+          "keywords" : "dev server, port, kill process, node, docker, container",
+          "title" : "Local Servers",
+          "hint" : "",
+          "name" : "processes",
+          "icon" : "processes"
+        },
+        {
+          "detail" : "measure and keep a history",
+          "tool" : "speedtest",
+          "prefix" : "Plugin",
+          "keywords" : "internet speed, bandwidth, latency, ping, network quality, rpm",
+          "title" : "Speed Test",
+          "hint" : " (st, speed)",
+          "name" : "speedtest",
+          "icon" : "speedtest"
+        }
+      ],
+      "rows" : [
+        {
+          "item" : {
+            "name" : "audio",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · switch output or microphone (au, audio)",
+          "keywords" : [
+            "sound output, microphone, mic, speakers, headphones, airpods",
+            "Plugin",
+            " (au, audio)"
+          ],
+          "title" : "Audio Devices",
+          "key" : "special:audio",
+          "icon" : {
+            "key" : "audio",
+            "owner" : "audio"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "browserTabs",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · ✦W (t, tabs)",
+          "keywords" : [
+            "Plugin",
+            " (t, tabs)"
+          ],
+          "title" : "Browser Tabs",
+          "key" : "special:browserTabs",
+          "icon" : {
+            "key" : "browsertabs",
+            "owner" : "browserTabs"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "caffeinate",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · ✦K (k, awake)",
+          "keywords" : [
+            "Plugin",
+            " (k, awake)"
+          ],
+          "title" : "Keep Awake",
+          "key" : "special:caffeinate",
+          "icon" : {
+            "key" : "caffeinate",
+            "owner" : "caffeinate"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "clipboard",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · ✦X",
+          "keywords" : [
+            "Plugin"
+          ],
+          "title" : "Clipboard History",
+          "key" : "special:clipboard",
+          "icon" : {
+            "key" : "clipboard",
+            "owner" : "clipboard"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "appendCopy",
+            "kind" : "special",
+            "owner" : "clipboard"
+          },
+          "subtitle" : "Clipboard History · ⌃⌥C",
+          "keywords" : [
+            "accumulate, add to clipboard, collect",
+            "Clipboard History"
+          ],
+          "title" : "Append Copy",
+          "key" : "special:appendCopy",
+          "icon" : {
+            "key" : "append",
+            "owner" : "clipboard"
+          },
+          "word" : "Clipboard History"
+        },
+        {
+          "item" : {
+            "name" : "manageHistory",
+            "kind" : "special",
+            "owner" : "clipboard"
+          },
+          "subtitle" : "Clipboard History",
+          "keywords" : [
+            "clear history, wipe, prune, delete old",
+            "Clipboard History"
+          ],
+          "title" : "Manage History",
+          "key" : "special:manageHistory",
+          "icon" : {
+            "key" : "sweep",
+            "owner" : "clipboard"
+          },
+          "word" : "Clipboard History"
+        },
+        {
+          "item" : {
+            "name" : "pasteNext",
+            "kind" : "special",
+            "owner" : "clipboard"
+          },
+          "subtitle" : "Clipboard History · ⌃⌥V",
+          "keywords" : [
+            "paste in order, sequential paste, paste stack",
+            "Clipboard History"
+          ],
+          "title" : "Paste Next",
+          "key" : "special:pasteNext",
+          "icon" : {
+            "key" : "pasteNext",
+            "owner" : "clipboard"
+          },
+          "word" : "Clipboard History"
+        },
+        {
+          "item" : {
+            "name" : "colorPicker",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · ✦1",
+          "keywords" : [
+            "Plugin"
+          ],
+          "title" : "Color Picker",
+          "key" : "special:colorPicker",
+          "icon" : {
+            "key" : "eyedropper",
+            "owner" : "colorPicker"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "displayProfiles",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · inspect and manage arrangements",
+          "keywords" : [
+            "Plugin"
+          ],
+          "title" : "Display Profiles",
+          "key" : "special:displayProfiles",
+          "icon" : {
+            "key" : "profile",
+            "owner" : "displayProfiles"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "dockAutoHide",
+            "kind" : "special"
+          },
+          "subtitle" : "System Action · hide or show the Dock (d, dock)",
+          "keywords" : [
+            "autohide, hide dock, show dock",
+            "System Action",
+            " (d, dock)"
+          ],
+          "title" : "Dock",
+          "key" : "special:dockAutoHide",
+          "icon" : {
+            "key" : "dockautohide",
+            "owner" : "dockAutoHide"
+          },
+          "word" : "System Action"
+        },
+        {
+          "item" : {
+            "name" : "emoji",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · ✦J (e, em, emoji)",
+          "keywords" : [
+            "Plugin",
+            " (e, em, emoji)"
+          ],
+          "title" : "Emoji & Symbol Picker",
+          "key" : "special:emoji",
+          "icon" : {
+            "key" : "emoji",
+            "owner" : "emoji"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "fileSearch",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · ✦č (\/)",
+          "keywords" : [
+            "find, folders, locate, finder search",
+            "Plugin",
+            " (\/)"
+          ],
+          "title" : "File Search",
+          "key" : "special:fileSearch",
+          "icon" : {
+            "key" : "filesearch",
+            "owner" : "fileSearch"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "inputsources",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · switch the input source (kb, input)",
+          "keywords" : [
+            "keyboard layout, language, ime, japanese, chinese, pinyin, korean, abc, serbian, cyrillic, latin",
+            "Plugin",
+            " (kb, input)"
+          ],
+          "title" : "Input Sources",
+          "key" : "special:inputsources",
+          "icon" : {
+            "key" : "inputsources",
+            "owner" : "inputsources"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "previous",
+            "kind" : "inputsources",
+            "owner" : "inputsources"
+          },
+          "subtitle" : "Input Sources",
+          "keywords" : [
+            "switch layout, globe, fn, toggle",
+            "Input Sources"
+          ],
+          "title" : "Previous Input Source",
+          "key" : "inputsources:previous",
+          "icon" : {
+            "key" : "inputsources",
+            "owner" : "inputsources"
+          },
+          "word" : "Input Sources"
+        },
+        {
+          "word" : "Plugin",
+          "key" : "special:obsidian",
+          "title" : "Obsidian",
+          "keywords" : [
+            "notes, vault, markdown",
+            "Plugin",
+            " (ob, obsidian)"
+          ],
+          "item" : {
+            "name" : "obsidian",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · search and open notes (ob, obsidian)"
+        },
+        {
+          "item" : {
+            "name" : "textCase",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · no text selected, select some first (tc, case)",
+          "keywords" : [
+            "uppercase, lowercase, camel case, snake case, kebab case, capitalize",
+            "Plugin",
+            " (tc, case)"
+          ],
+          "live" : {
+            "prefix" : "Plugin",
+            "hint" : " (tc, case)"
+          },
+          "title" : "Text Case",
+          "key" : "special:textCase",
+          "icon" : {
+            "key" : "textcase",
+            "owner" : "textCase"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "tmuxSessions",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · ✦U (u, tmux)",
+          "keywords" : [
+            "terminal, ghostty",
+            "Plugin",
+            " (u, tmux)"
+          ],
+          "title" : "Tmux Sessions",
+          "key" : "special:tmuxSessions",
+          "icon" : {
+            "key" : "tmuxsessions",
+            "owner" : "tmuxSessions"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "volume",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · set or mute the volume (vol)",
+          "keywords" : [
+            "mute, unmute, louder, quieter",
+            "Plugin",
+            " (vol)"
+          ],
+          "title" : "Volume",
+          "key" : "special:volume",
+          "icon" : {
+            "key" : "volume",
+            "owner" : "volume"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "vpn",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · ✦P (v, vpn)",
+          "keywords" : [
+            "Plugin",
+            " (v, vpn)"
+          ],
+          "title" : "VPN",
+          "key" : "special:vpn",
+          "icon" : {
+            "key" : "vpn",
+            "owner" : "vpn"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "wifi",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · join or leave a network (wi, wifi)",
+          "keywords" : [
+            "wifi, wireless, network, ssid, join network, disconnect, airport",
+            "Plugin",
+            " (wi, wifi)"
+          ],
+          "title" : "Wi-Fi",
+          "key" : "special:wifi",
+          "icon" : {
+            "key" : "wifi",
+            "owner" : "wifi"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "workspaces",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · save and restore layouts (ws, layout)",
+          "keywords" : [
+            "layout, snapshot, arrange windows, restore windows",
+            "Plugin",
+            " (ws, layout)"
+          ],
+          "title" : "Workspaces",
+          "key" : "special:workspaces",
+          "icon" : {
+            "key" : "workspaces",
+            "owner" : "workspaces"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "olmchooser",
+            "kind" : "special"
+          },
+          "subtitle" : "Olm Settings · how every list is drawn",
+          "keywords" : [
+            "glass, canvas, native, provider, picker, look",
+            "Olm Settings"
+          ],
+          "title" : "Olm Chooser",
+          "key" : "special:olmchooser",
+          "icon" : {
+            "key" : "chooser",
+            "owner" : "olmchooser"
+          },
+          "word" : "Olm Settings"
+        },
+        {
+          "item" : {
+            "name" : "olmplacement",
+            "kind" : "special"
+          },
+          "subtitle" : "Olm Settings · which display Olm opens on",
+          "keywords" : [
+            "position, cursor, display, screen, monitor",
+            "Olm Settings"
+          ],
+          "title" : "Olm Placement",
+          "key" : "special:olmplacement",
+          "icon" : {
+            "key" : "placement",
+            "owner" : "olmplacement"
+          },
+          "word" : "Olm Settings"
+        },
+        {
+          "item" : {
+            "name" : "olmplugins",
+            "kind" : "special"
+          },
+          "subtitle" : "Olm Settings · switch plugins on or off",
+          "keywords" : [
+            "extensions, enable, disable, modules",
+            "Olm Settings"
+          ],
+          "title" : "Olm Plugins",
+          "key" : "special:olmplugins",
+          "icon" : {
+            "key" : "plugins",
+            "owner" : "olmplugins"
+          },
+          "word" : "Olm Settings"
+        },
+        {
+          "item" : {
+            "name" : "olmtheme",
+            "kind" : "special"
+          },
+          "subtitle" : "Olm Settings · the look of the chooser in use",
+          "keywords" : [
+            "colour, color, appearance, palette, dark, light, highlight, accent",
+            "Olm Settings"
+          ],
+          "title" : "Olm Theme",
+          "key" : "special:olmtheme",
+          "icon" : {
+            "key" : "theme",
+            "owner" : "olmtheme"
+          },
+          "word" : "Olm Settings"
+        },
+        {
+          "item" : {
+            "name" : "processes",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · stops a dev server, container, or watcher",
+          "keywords" : [
+            "dev server, port, kill process, node, docker, container",
+            "Plugin"
+          ],
+          "title" : "Local Servers",
+          "key" : "special:processes",
+          "icon" : {
+            "key" : "processes",
+            "owner" : "processes"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "speedtest",
+            "kind" : "special"
+          },
+          "subtitle" : "Plugin · measure and keep a history (st, speed)",
+          "keywords" : [
+            "internet speed, bandwidth, latency, ping, network quality, rpm",
+            "Plugin",
+            " (st, speed)"
+          ],
+          "title" : "Speed Test",
+          "key" : "special:speedtest",
+          "icon" : {
+            "key" : "speedtest",
+            "owner" : "speedtest"
+          },
+          "word" : "Plugin"
+        },
+        {
+          "item" : {
+            "name" : "ocrArea",
+            "kind" : "capture",
+            "owner" : "capture"
+          },
+          "subtitle" : "Screen Capture · ✦2",
+          "keywords" : [
+            "Screen Capture"
+          ],
+          "title" : "OCR",
+          "key" : "capture:ocrArea",
+          "icon" : {
+            "key" : "ocr",
+            "owner" : "capture"
+          },
+          "word" : "Screen Capture"
+        },
+        {
+          "item" : {
+            "name" : "captureArea",
+            "kind" : "capture",
+            "owner" : "capture"
+          },
+          "subtitle" : "Screen Capture · ✦3",
+          "keywords" : [
+            "Screen Capture"
+          ],
+          "title" : "Screenshot",
+          "key" : "capture:captureArea",
+          "icon" : {
+            "key" : "screenshot",
+            "owner" : "capture"
+          },
+          "word" : "Screen Capture"
+        },
+        {
+          "item" : {
+            "name" : "captureAreaClipboard",
+            "kind" : "capture",
+            "owner" : "capture"
+          },
+          "subtitle" : "Screen Capture · ✦4",
+          "keywords" : [
+            "Screen Capture"
+          ],
+          "title" : "Screenshot to Clipboard",
+          "key" : "capture:captureAreaClipboard",
+          "icon" : {
+            "key" : "screenshot",
+            "owner" : "capture"
+          },
+          "word" : "Screen Capture"
+        },
+        {
+          "item" : {
+            "name" : "recordArea",
+            "kind" : "capture",
+            "owner" : "capture"
+          },
+          "subtitle" : "Screen Capture · ✦5",
+          "keywords" : [
+            "Screen Capture"
+          ],
+          "title" : "Record Screen",
+          "key" : "capture:recordArea",
+          "icon" : {
+            "key" : "record",
+            "owner" : "capture"
+          },
+          "word" : "Screen Capture"
+        },
+        {
+          "item" : {
+            "name" : "searchSettings",
+            "kind" : "special",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings · opens the search field",
+          "keywords" : [
+            "System Settings"
+          ],
+          "title" : "Search Settings",
+          "key" : "special:searchSettings",
+          "icon" : {
+            "key" : "search",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "name" : "aliasDirectory",
+            "kind" : "special"
+          },
+          "subtitle" : "Olm · every word that scopes this list (?)",
+          "keywords" : [
+            "alias, scope, shortcut, prefix",
+            "Olm",
+            " (?)"
+          ],
+          "title" : "Olm Aliases",
+          "key" : "special:aliasDirectory",
+          "icon" : {
+            "key" : "aliases",
+            "owner" : "launcher"
+          },
+          "word" : "Olm"
+        },
+        {
+          "item" : {
+            "name" : "keys",
+            "kind" : "special"
+          },
+          "subtitle" : "Olm · every key Olm binds",
+          "keywords" : [
+            "shortcuts, hotkeys, keybindings, chords",
+            "Olm"
+          ],
+          "title" : "Olm Keys",
+          "key" : "special:keys",
+          "icon" : {
+            "key" : "keys",
+            "owner" : "launcher"
+          },
+          "word" : "Olm"
+        },
+        {
+          "item" : {
+            "name" : "lock",
+            "kind" : "special",
+            "owner" : "launcher"
+          },
+          "subtitle" : "System Action · ✦§",
+          "keywords" : [
+            "System Action"
+          ],
+          "title" : "Lock Screen",
+          "key" : "special:lock",
+          "icon" : {
+            "key" : "lock",
+            "owner" : "launcher"
+          },
+          "word" : "System Action"
+        },
+        {
+          "item" : {
+            "name" : "sleep",
+            "kind" : "special",
+            "owner" : "launcher"
+          },
+          "subtitle" : "System Action",
+          "keywords" : [
+            "System Action"
+          ],
+          "title" : "Sleep",
+          "key" : "special:sleep",
+          "icon" : {
+            "key" : "sleep",
+            "owner" : "launcher"
+          },
+          "word" : "System Action"
+        },
+        {
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆,",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Previous Display",
+          "key" : "window:previousDisplay",
+          "when" : "multipleDisplays",
+          "item" : {
+            "name" : "previousDisplay",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆.",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Next Display",
+          "key" : "window:nextDisplay",
+          "when" : "multipleDisplays",
+          "item" : {
+            "name" : "nextDisplay",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "leftHalf",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆←",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Left Half",
+          "key" : "window:leftHalf",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "rightHalf",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆→",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Right Half",
+          "key" : "window:rightHalf",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "fullHeight",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆↑",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Full Height",
+          "key" : "window:fullHeight",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "reasonableSize",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆↓",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Reasonable Size",
+          "key" : "window:reasonableSize",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "maximize",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆↩",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Maximize",
+          "key" : "window:maximize",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "increaseSize",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆+",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Increase Size",
+          "key" : "window:increaseSize",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "decreaseSize",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆-",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Decrease Size",
+          "key" : "window:decreaseSize",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "moveLeft",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆A",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Move Left",
+          "key" : "window:moveLeft",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "moveRight",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆D",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Move Right",
+          "key" : "window:moveRight",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "moveUp",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆W",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Move Up",
+          "key" : "window:moveUp",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "moveDown",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆S",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Move Down",
+          "key" : "window:moveDown",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "center",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆C",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Center",
+          "key" : "window:center",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "hideAllExceptFocused",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆H",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Hide All Except Focused",
+          "key" : "window:hideAllExceptFocused",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "smallSize",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager · ◆Z",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Small",
+          "key" : "window:smallSize",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "screenRecording",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Recording",
+          "key" : "window:screenRecording",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "cycleHalves",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Halves, Left and Right",
+          "key" : "window:cycleHalves",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "cycleHalvesStacked",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Halves, Top and Bottom",
+          "key" : "window:cycleHalvesStacked",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "cycleThirds",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Thirds",
+          "key" : "window:cycleThirds",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "cycleTwoThirds",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Two Thirds",
+          "key" : "window:cycleTwoThirds",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "cycleFourths",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Fourths",
+          "key" : "window:cycleFourths",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "name" : "cycleQuarters",
+            "kind" : "window",
+            "owner" : "windowmanager"
+          },
+          "subtitle" : "Window Manager",
+          "keywords" : [
+            "Window Manager"
+          ],
+          "title" : "Quarters",
+          "key" : "window:cycleQuarters",
+          "icon" : {
+            "key" : "windows",
+            "owner" : "windowmanager"
+          },
+          "word" : "Window Manager"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.wifi-settings-extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.wifi-settings-extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "wifi, wireless, airport",
+            "System Settings"
+          ],
+          "title" : "Wi-Fi",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.wifi-settings-extension",
+          "icon" : {
+            "key" : "wifi",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.BluetoothSettings",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.BluetoothSettings",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "headphones, pairing",
+            "System Settings"
+          ],
+          "title" : "Bluetooth",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.BluetoothSettings",
+          "icon" : {
+            "key" : "bluetooth",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Network-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Network-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "ethernet, vpn, dns, proxy, ip address",
+            "System Settings"
+          ],
+          "title" : "Network",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Network-Settings.extension",
+          "icon" : {
+            "key" : "network",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Battery-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Battery-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "power, energy saver, low power mode",
+            "System Settings"
+          ],
+          "title" : "Battery",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Battery-Settings.extension",
+          "icon" : {
+            "key" : "battery",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.systempreferences.GeneralSettings",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.systempreferences.GeneralSettings",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "about this mac, airdrop, handoff",
+            "System Settings"
+          ],
+          "title" : "General",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.systempreferences.GeneralSettings",
+          "icon" : {
+            "key" : "general",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Accessibility-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Accessibility-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "a11y, vision, hearing, zoom, voiceover",
+            "System Settings"
+          ],
+          "title" : "Accessibility",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Accessibility-Settings.extension",
+          "icon" : {
+            "key" : "accessibility",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Appearance-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Appearance-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "dark mode, light mode, accent colour, theme",
+            "System Settings"
+          ],
+          "title" : "Appearance",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Appearance-Settings.extension",
+          "icon" : {
+            "key" : "appearance",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Siri-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Siri-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "ai, assistant, hey siri",
+            "System Settings"
+          ],
+          "title" : "Apple Intelligence & Siri",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Siri-Settings.extension",
+          "icon" : {
+            "key" : "siri",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Desktop-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Desktop-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "mission control, stage manager, hot corners",
+            "System Settings"
+          ],
+          "title" : "Desktop & Dock",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Desktop-Settings.extension",
+          "icon" : {
+            "key" : "desktopDock",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Displays-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Displays-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "monitor, resolution, brightness, night shift, true tone",
+            "System Settings"
+          ],
+          "title" : "Displays",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Displays-Settings.extension",
+          "icon" : {
+            "key" : "displays",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "control center, status icons",
+            "System Settings"
+          ],
+          "title" : "Menu Bar",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.ControlCenter-Settings.extension",
+          "icon" : {
+            "key" : "menuBar",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Spotlight-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Spotlight-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "indexing",
+            "System Settings"
+          ],
+          "title" : "Spotlight",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Spotlight-Settings.extension",
+          "icon" : {
+            "key" : "spotlight",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Wallpaper-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Wallpaper-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "background, desktop picture, screensaver",
+            "System Settings"
+          ],
+          "title" : "Wallpaper",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Wallpaper-Settings.extension",
+          "icon" : {
+            "key" : "wallpaper",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Notifications-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Notifications-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "alerts, badges, banners",
+            "System Settings"
+          ],
+          "title" : "Notifications",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Notifications-Settings.extension",
+          "icon" : {
+            "key" : "notifications",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Sound-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Sound-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "audio, alert sound, output device, input device",
+            "System Settings"
+          ],
+          "title" : "Sound",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Sound-Settings.extension",
+          "icon" : {
+            "key" : "sound",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Focus-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Focus-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "do not disturb, dnd, quiet hours",
+            "System Settings"
+          ],
+          "title" : "Focus",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Focus-Settings.extension",
+          "icon" : {
+            "key" : "focus",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Screen-Time-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Screen-Time-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "downtime, app limits, parental controls",
+            "System Settings"
+          ],
+          "title" : "Screen Time",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Screen-Time-Settings.extension",
+          "icon" : {
+            "key" : "screenTime",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Lock-Screen-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Lock-Screen-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "screensaver, require password",
+            "System Settings"
+          ],
+          "title" : "Lock Screen",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Lock-Screen-Settings.extension",
+          "icon" : {
+            "key" : "lockScreen",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "permissions, filevault, firewall, camera access, microphone access, accessibility access",
+            "System Settings"
+          ],
+          "title" : "Privacy & Security",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension",
+          "icon" : {
+            "key" : "privacy",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Touch-ID-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Touch-ID-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "fingerprint, login password",
+            "System Settings"
+          ],
+          "title" : "Touch ID & Password",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Touch-ID-Settings.extension",
+          "icon" : {
+            "key" : "touchId",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "apple id, icloud",
+            "System Settings"
+          ],
+          "title" : "Apple Account",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.systempreferences.AppleIDSettings",
+          "icon" : {
+            "key" : "appleAccount",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Family-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Family-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "family sharing, kids",
+            "System Settings"
+          ],
+          "title" : "Family",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Family-Settings.extension",
+          "icon" : {
+            "key" : "family",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Keyboard-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Keyboard-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "shortcuts, input sources, text replacement, dictation",
+            "System Settings"
+          ],
+          "title" : "Keyboard",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Keyboard-Settings.extension",
+          "icon" : {
+            "key" : "keyboard",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Mouse-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Mouse-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "pointer, scroll direction, tracking speed",
+            "System Settings"
+          ],
+          "title" : "Mouse",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Mouse-Settings.extension",
+          "icon" : {
+            "key" : "mouse",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Trackpad-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Trackpad-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "gestures, tap to click, natural scrolling",
+            "System Settings"
+          ],
+          "title" : "Trackpad",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Trackpad-Settings.extension",
+          "icon" : {
+            "key" : "trackpad",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Print-Scan-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Print-Scan-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "add printer",
+            "System Settings"
+          ],
+          "title" : "Printers & Scanners",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Print-Scan-Settings.extension",
+          "icon" : {
+            "key" : "printers",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Users-Groups-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Users-Groups-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "accounts, guest user",
+            "System Settings"
+          ],
+          "title" : "Users & Groups",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Users-Groups-Settings.extension",
+          "icon" : {
+            "key" : "users",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "mail accounts, google, exchange",
+            "System Settings"
+          ],
+          "title" : "Internet Accounts",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Internet-Accounts-Settings.extension",
+          "icon" : {
+            "key" : "internetAccounts",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Game-Center-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Game-Center-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "friends, achievements",
+            "System Settings"
+          ],
+          "title" : "Game Center",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Game-Center-Settings.extension",
+          "icon" : {
+            "key" : "gameCenter",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Game-Controller-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Game-Controller-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "gamepad, joystick",
+            "System Settings"
+          ],
+          "title" : "Game Controllers",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Game-Controller-Settings.extension",
+          "icon" : {
+            "key" : "gameControllers",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Date-Time-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Date-Time-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "clock, timezone, time zone",
+            "System Settings"
+          ],
+          "title" : "Date & Time",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Date-Time-Settings.extension",
+          "icon" : {
+            "key" : "dateTime",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Localization-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Localization-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "locale, date format, number format",
+            "System Settings"
+          ],
+          "title" : "Language & Region",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Localization-Settings.extension",
+          "icon" : {
+            "key" : "language",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Sharing-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Sharing-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "screen sharing, file sharing, remote login, computer name",
+            "System Settings"
+          ],
+          "title" : "Sharing",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Sharing-Settings.extension",
+          "icon" : {
+            "key" : "sharing",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Time-Machine-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Time-Machine-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "backup",
+            "System Settings"
+          ],
+          "title" : "Time Machine",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Time-Machine-Settings.extension",
+          "icon" : {
+            "key" : "timeMachine",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Startup-Disk-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Startup-Disk-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "boot",
+            "System Settings"
+          ],
+          "title" : "Startup Disk",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Startup-Disk-Settings.extension",
+          "icon" : {
+            "key" : "startupDisk",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.LoginItems-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.LoginItems-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "startup apps, open at login, background items",
+            "System Settings"
+          ],
+          "title" : "Login Items & Extensions",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.LoginItems-Settings.extension",
+          "icon" : {
+            "key" : "loginItems",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Software-Update-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Software-Update-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "upgrade, macos update",
+            "System Settings"
+          ],
+          "title" : "Software Update",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Software-Update-Settings.extension",
+          "icon" : {
+            "key" : "softwareUpdate",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.settings.Storage",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.settings.Storage",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "disk space, free space",
+            "System Settings"
+          ],
+          "title" : "Storage",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.settings.Storage",
+          "icon" : {
+            "key" : "storage",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "item" : {
+            "key" : "x-apple.systempreferences:com.apple.Profiles-Settings.extension",
+            "kind" : "settingsPane",
+            "url" : "x-apple.systempreferences:com.apple.Profiles-Settings.extension",
+            "owner" : "systemsettings"
+          },
+          "subtitle" : "System Settings",
+          "keywords" : [
+            "profiles, mdm",
+            "System Settings"
+          ],
+          "title" : "Device Management",
+          "key" : "settingsPane:x-apple.systempreferences:com.apple.Profiles-Settings.extension",
+          "icon" : {
+            "key" : "deviceManagement",
+            "owner" : "systemsettings"
+          },
+          "word" : "System Settings"
+        },
+        {
+          "icon" : {
+            "key" : "launcher",
+            "owner" : "bridge"
+          },
+          "subtitle" : "Olm · ✦0",
+          "keywords" : [
+            "Olm"
+          ],
+          "title" : "App Launcher",
+          "key" : "bridge:launcher",
+          "when" : "olmAppLauncher",
+          "item" : {
+            "name" : "launcher",
+            "kind" : "bridge",
+            "owner" : "bridge"
+          },
+          "word" : "Olm"
+        },
+        {
+          "icon" : {
+            "key" : "quit",
+            "owner" : "bridge"
+          },
+          "subtitle" : "Olm",
+          "keywords" : [
+            "olm.app, stop, exit",
+            "Olm"
+          ],
+          "title" : "Quit Olm App",
+          "key" : "bridge:quit",
+          "when" : "inOlmApp",
+          "item" : {
+            "name" : "quit",
+            "kind" : "bridge",
+            "owner" : "bridge"
+          },
+          "word" : "Olm"
+        },
+        {
+          "icon" : {
+            "key" : "settings",
+            "owner" : "bridge"
+          },
+          "subtitle" : "Olm",
+          "keywords" : [
+            "preferences, options, configure, theme, placement, chooser, plugins",
+            "Olm"
+          ],
+          "title" : "Olm Settings",
+          "key" : "bridge:settings",
+          "when" : "inOlmApp",
+          "item" : {
+            "name" : "settings",
+            "kind" : "bridge",
+            "owner" : "bridge"
+          },
+          "word" : "Olm"
+        }
+      ],
+      "order" : 30,
+      "special" : [
+        {
+          "name" : "aliasDirectory",
+          "detail" : "every word that scopes this list",
+          "keywords" : "alias, scope, shortcut, prefix",
+          "description" : "Olm Aliases",
+          "hint" : " (?)",
+          "icon" : "aliases"
+        },
+        {
+          "name" : "keys",
+          "detail" : "every key Olm binds",
+          "keywords" : "shortcuts, hotkeys, keybindings, chords",
+          "description" : "Olm Keys",
+          "hint" : "",
+          "icon" : "keys"
+        }
+      ],
+      "name" : "this load"
+    }
+  ]
+}

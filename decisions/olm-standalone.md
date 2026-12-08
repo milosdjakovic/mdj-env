@@ -3316,3 +3316,17 @@ Found while checking, and not changed: the keymap shadow names two rows, `launch
 `§` and `-`. Their chords agree by name. The keycode tables are compared only on an ABC or US layout,
 so this layout's table is unchecked, and that belongs to 9.2d, when the app binds every key itself.
 `test/swiftpane.sh` failed once inside `suite.sh dry` and passed alone and on the rerun.
+
+## 2026-12-08 22:13, step 9.2b1, the catalog built in Swift, held to a recording
+
+`OlmLauncher/CatalogBuild.swift` ports host/launcher's `_buildActionRows` and the rows `catalogShare`
+hands the app. It is pure over what the Lua reads: each registered tool's row in order, every
+supplier's rows, the launcher's own rows, a chord lookup and an alias hint.
+`test/launcher-catalog-record.lua` records those inputs and the 101 rows they give into
+`test/fixtures/launcher/catalog.json`. olm-fixtures runs the recording through the port and
+`test/fixtures.lua` runs it through the real Lua, so both sides are held to one recording.
+
+Found on the way: `Kbd.named` raised a key's name with Swift's `uppercased()`, which raises `č` to
+`Č`, where Lua's `string.upper` raises only a to z. It now raises only a to z, so File Search's
+`✦č` reads the same in both. The app's own inputs, the chords from its keymap and the declarations
+written once in Swift, are 9.2b2, compared live with Hammerspoon's share before anything flips.

@@ -75,6 +75,7 @@ enc.use(json, assert(loadfile(spoon .. "lib/kbd.lua"))())
 
 local SETTINGS_KEY = "fixtures.queryassoc"
 
+
 -- Plain values for a message, a table as JSON like text.
 local function show(v)
   if v == nil or v == null then return "null" end
@@ -1099,6 +1100,80 @@ local function runWindowSize(case)
   return {}
 end
 
+-- launcher.catalog, step 9.2b: the recorded inputs through host/launcher's own _buildActionRows and
+-- catalogShare, every row as recorded, the twin of OlmLauncher's CatalogBuild.
+local catalogKbd = assert(loadfile(spoon .. "lib/kbd.lua"))()
+local catalogLabels = assert(loadfile(spoon .. "lib/labels.lua"))()
+local function runCatalog(c)
+  local problems = {}
+  local byName, hints = {}, {}
+  for _, e in ipairs(c.listing or {}) do byName[e.name] = e; hints[e.name] = e.hint end
+  for _, r in ipairs(c.special or {}) do hints[r.name] = r.hint end
+  local function chord(v)
+    if type(v) ~= "table" or v == null then return nil end
+    local mods = (v.mods ~= null and v.mods) or nil
+    return { leader = v.leader == null and false or v.leader, key = v.key, mods = mods }
+  end
+  local L = setmetatable({ _mru = {} }, { __index = Launcher })
+  L._iconOwner = "launcher"
+  L._kbd = catalogKbd
+  L._chordLabel = catalogLabels.chordLabel()
+  L._leaderNames = setmetatable({}, { __index = function(_, name) return catalogKbd.leader(name) end })
+  L._registry = {
+    listing = function()
+      local out = {}
+      for i, e in ipairs(c.listing or {}) do out[i] = { name = e.name, tool = e.tool } end
+      return out
+    end,
+    rowFor = function(name)
+      local e = byName[name]
+      if not e then return nil end
+      return { title = e.title, prefix = e.prefix, keywords = e.keywords, icon = e.icon,
+        bundle = e.bundle ~= null and e.bundle or nil,
+        detail = e.detailLive and function() return nil end or e.detail }
+    end,
+  }
+  L._chordOf = function(name) return byName[name] and chord(byName[name].chord) end
+  L._aliasHint = function(name) return hints[name] or "" end
+  L._specialRows = c.special
+  L._launcherOrder = c.order
+  L._rowSuppliers = {}
+  for i, list in ipairs(c.suppliers or {}) do
+    L._rowSuppliers[i] = function()
+      local out = {}
+      for j, r in ipairs(list) do
+        local copy = {}
+        for k, v in pairs(r) do copy[k] = v end
+        copy.chord = chord(r.chord)
+        out[j] = copy
+      end
+      return out
+    end
+  end
+  L._buildConfiguredApps = function() return {} end
+  local savedImage = hs.image
+  hs.image = { imageFromAppBundle = function() return {} end }
+  local ok, share = pcall(L.catalogShare, L)
+  hs.image = savedImage
+  if not ok then return { "raised " .. tostring(share) } end
+  local want = c.rows or {}
+  if #share.rows ~= #want then problems[#problems + 1] = #share.rows .. " rows, recorded " .. #want end
+  for i = 1, math.min(#share.rows, #want) do
+    local b, w = share.rows[i], want[i]
+    for _, field in ipairs({ "title", "word", "key", "when" }) do
+      local wv = w[field] ~= null and w[field] or nil
+      if b[field] ~= wv then problems[#problems + 1] = "row " .. i .. " " .. field .. " " .. show(b[field]) end
+    end
+    if (w.live == nil or w.live == null) and b.subtitle ~= w.subtitle then
+      problems[#problems + 1] = "row " .. i .. " subtitle " .. show(b.subtitle)
+    end
+    if show(b.keywords) ~= show(w.keywords) then problems[#problems + 1] = "row " .. i .. " keywords" end
+    if show(b.icon) ~= show(w.icon ~= null and w.icon or nil) then problems[#problems + 1] = "row " .. i .. " icon" end
+    if show(b.item) ~= show(w.item) then problems[#problems + 1] = "row " .. i .. " item" end
+  end
+  return problems
+end
+
 local KINDS = {
   ["windowsize.rows"] = runWindowSize,
   ["convert.parts"] = runConvertParts,
@@ -1106,6 +1181,7 @@ local KINDS = {
   ["config.filesearch"] = runConfigFilesearch,
   ["arithmetic.rows"] = runArithmetic,
   ["launcher.typedgate"] = runTypedGate,
+  ["launcher.catalog"] = runCatalog,
   ["keepawake.rows"] = runKeepAwake,
   ["menusearch.rows"] = runMenuSearch,
   ["workspaces.model"] = runWorkspaces,

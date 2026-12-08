@@ -12,6 +12,7 @@ import Foundation
 import ImageIO
 import CoreGraphics
 import OlmApps
+import OlmBridge
 import OlmCore
 import OlmKit
 import OlmLook
@@ -742,6 +743,43 @@ func runConfigFilesearch(_ file: String, _ doc: [String: Any]) {
       passed += 1
     } else {
       fail(file, name, got == want ? "read only the defaults" : "read \(got), the share gives \(want)")
+    }
+  }
+}
+
+// The launcher's catalog built in the app, step 9.2b: each recorded load's inputs through
+// CatalogBuild, every row as catalogShare answered it.
+func runCatalog(_ file: String, _ doc: [String: Any]) {
+  func chord(_ v: Any?) -> CatalogBuild.Chord? {
+    guard let c = v as? [String: Any], let key = c["key"] as? String else { return nil }
+    return CatalogBuild.Chord(leader: c["leader"] as? String, key: key, mods: c["mods"] as? [String] ?? [])
+  }
+  for c in (doc["cases"] as? [Any] ?? []).compactMap({ $0 as? [String: Any] }) {
+    let name = c["name"] as? String ?? "?"
+    let listing = (c["listing"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
+    let input = CatalogBuild.Inputs(listing: listing,
+      suppliers: (c["suppliers"] as? [Any] ?? []).map { ($0 as? [Any] ?? []).compactMap { $0 as? [String: Any] } },
+      special: (c["special"] as? [Any] ?? []).compactMap { $0 as? [String: Any] },
+      order: (c["order"] as? NSNumber)?.doubleValue)
+    let byName = Dictionary(listing.compactMap { e in (e["name"] as? String).map { ($0, e) } }, uniquingKeysWith: { a, _ in a })
+    let built = CatalogBuild.build(input, toolChord: { chord(byName[$0]?["chord"]) }, rowChord: { chord($0["chord"]) },
+      hint: { n in byName[n]?["hint"] as? String
+        ?? input.special.first { $0["name"] as? String == n }?["hint"] as? String ?? "" })
+    let want = (c["rows"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
+    if built.count != want.count { fail(file, name, "\(built.count) rows, recorded \(want.count)"); continue }
+    for (i, (b, w)) in zip(built, want).enumerated() {
+      var why: [String] = []
+      let wl = w["live"] as? [String: Any]
+      if b.title != w["title"] as? String ?? "" { why.append("title \(b.title)") }
+      if wl == nil, b.subtitle != w["subtitle"] as? String ?? "" { why.append("subtitle \(b.subtitle), recorded \(w["subtitle"] ?? "")") }
+      if b.keywords != CatalogBuild.keywordList(w["keywords"]) { why.append("keywords \(b.keywords)") }
+      if b.word != w["word"] as? String { why.append("word") }
+      if b.key != w["key"] as? String { why.append("key \(b.key ?? "nil")") }
+      if b.when != w["when"] as? String { why.append("when") }
+      if b.icon != OlmBridge.JSON(w["icon"]) { why.append("icon \(b.icon)") }
+      if b.item != OlmBridge.JSON(w["item"]) { why.append("item \(b.item)") }
+      if (b.live == nil) != (wl == nil) || (b.live.map { $0.prefix + "|" + $0.hint } != wl.map { "\($0["prefix"] ?? "")|\($0["hint"] ?? "")" }) { why.append("live") }
+      if why.isEmpty { passed += 1 } else { fail(file, "\(name) row \(i + 1) \(b.title)", why.joined(separator: "; ")) }
     }
   }
 }
@@ -3254,6 +3292,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "rank.corpus": runCorpus,
   "queryassoc": { runMemory($0, $1, launcher: false) },
   "launcher": { runMemory($0, $1, launcher: true) },
+  "launcher.catalog": runCatalog,
 ]
 
 guard CommandLine.arguments.count == 2 else {

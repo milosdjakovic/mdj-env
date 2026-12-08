@@ -1,0 +1,65 @@
+-- Records the launcher's catalog into test/fixtures/launcher/catalog.json, step 9.2b of
+-- docs/PLAN-STANDALONE.md, docs/DESIGN-APP-ALONE.md. Run inside Hammerspoon,
+-- hs -q -c "return dofile('<spoon>/test/launcher-catalog-record.lua')". It writes what
+-- host/launcher's _buildActionRows reads, the registry's rows in order, every supplier's rows, its
+-- own special rows and its order, each chord resolved to a leader's name, and the rows catalogShare
+-- answers from them, so the app's port, OlmLauncher's CatalogBuild, is held to the same rows.
+local spoonDir = debug.getinfo(1, "S").source:sub(2):match("(.*/)test/")
+local L = spoon.Olm:module("launcher")
+
+local function leaderOf(role)
+  if role == false then return false end
+  local k = L:_leaderName(role)
+  return type(k) == "table" and k.name or tostring(k)
+end
+local function chordOf(c)
+  if type(c) ~= "table" or c.key == nil then return nil end
+  local mods = {}
+  for i, m in ipairs(c.mods or {}) do mods[i] = m end
+  return { leader = leaderOf(c.leader), key = c.key, mods = #mods > 0 and mods or nil }
+end
+local function plain(v)
+  if type(v) ~= "table" then return type(v) ~= "function" and v or nil end
+  local o = {}
+  for k, x in pairs(v) do if type(x) ~= "function" then o[k] = plain(x) end end
+  return o
+end
+
+local listing = {}
+for _, e in ipairs(L._registry.listing()) do
+  local row = L._registry.rowFor(e.name)
+  if row then
+    listing[#listing + 1] = { name = e.name, tool = e.tool or e.name, title = row.title or row.description,
+      prefix = row.prefix, detail = type(row.detail) == "string" and row.detail or nil,
+      detailLive = type(row.detail) == "function" or nil, keywords = row.keywords, icon = row.icon, bundle = row.bundle,
+      chord = chordOf(L._chordOf and L._chordOf(e.name)), hint = L._aliasHint(e.name) }
+  end
+end
+local suppliers = {}
+for _, s in ipairs(L._rowSuppliers or {}) do
+  local ok, rows = pcall(s)
+  local list = {}
+  for _, r in ipairs(ok and rows or {}) do
+    local copy = plain(r)
+    copy.chord = chordOf(r.chord)
+    list[#list + 1] = copy
+  end
+  suppliers[#suppliers + 1] = list
+end
+local special = {}
+for i, r in ipairs(L._specialRows or {}) do
+  special[i] = plain(r)
+  special[i].hint = L._aliasHint(r.name)
+end
+local share = L:catalogShare()
+
+local doc = {
+  kind = "launcher.catalog",
+  about = "The launcher's rows that are not applications, from what host/launcher's _buildActionRows reads, recorded by test/launcher-catalog-record.lua, for the app's CatalogBuild.",
+  cases = { { name = "this load", listing = listing, suppliers = suppliers, special = special,
+    order = L._launcherOrder, rows = share.rows } },
+}
+local f = assert(io.open(spoonDir .. "test/fixtures/launcher/catalog.json", "w"))
+f:write(hs.json.encode(doc, true))
+f:close()
+return "recorded " .. #share.rows .. " rows"

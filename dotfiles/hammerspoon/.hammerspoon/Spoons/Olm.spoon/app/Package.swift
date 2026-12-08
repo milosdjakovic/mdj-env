@@ -47,7 +47,7 @@ let package = Package(
     // The Olm Settings window, drawn from the share Hammerspoon writes, docs/DESIGN-APP-SETTINGS.md.
     .target(name: "OlmSettings", dependencies: ["OlmApps", "OlmPlugins", "WorkspacesPlugin"], path: "Sources/OlmSettings"),
     // The launcher's catalog built in the app, its typed rows still Hammerspoon's, step 6.1.
-    .target(name: "OlmLauncher", dependencies: ["OlmKit", "OlmBridge", "OlmSearch"], path: "Sources/OlmLauncher"),
+    .target(name: "OlmLauncher", dependencies: ["OlmKit", "OlmBridge", "OlmSearch", "OlmKeys"], path: "Sources/OlmLauncher"),
     // Olm's config read by the app itself, the TOML subset of docs/DESIGN-APP-CONFIG.md and the
     // files in ~/.config/olm, step 8.2, held to test/fixtures/config like lib/toml.lua.
     .target(name: "OlmConfig", path: "Sources/OlmConfig"),
@@ -123,7 +123,7 @@ let package = Package(
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",
-      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "VpnPlugin", "WifiPlugin", "AudioPlugin", "VolumePlugin", "DockPlugin", "SpeedTestPlugin", "ProcessesPlugin", "ObsidianPlugin", "BrowserTabsPlugin", "CapturePlugin", "ColorPickerPlugin", "OlmLauncher", "OlmConfig", "OlmKeys", "OlmSettingsModel", "OlmLookModel"],
+      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "VpnPlugin", "WifiPlugin", "AudioPlugin", "VolumePlugin", "DockPlugin", "SpeedTestPlugin", "ProcessesPlugin", "ObsidianPlugin", "BrowserTabsPlugin", "CapturePlugin", "ColorPickerPlugin", "OlmLauncher", "OlmConfig", "OlmKeys", "OlmSettingsModel", "OlmLookModel", "OlmBridge"],
       path: "Sources/olm-fixtures", swiftSettings: v5),
     // The bridge checked over a socket of its own, a fake Hammerspoon answering it.
     .executableTarget(name: "olm-bridge-check", dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings"],

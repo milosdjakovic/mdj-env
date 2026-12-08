@@ -81,10 +81,15 @@ public enum Kbd {
     (modifiers.map { ($0.name, $0.glyph) }, named.mapValues(\.glyph), shifted.mapValues(\.glyph))
   }
 
+  /// Lua's string.upper, which raises only a to z, so a key like č reads as Lua spells it.
+  static func asciiUpper(_ s: String) -> String {
+    String(String.UnicodeScalarView(s.unicodeScalars.map { $0.value >= 97 && $0.value <= 122 ? Unicode.Scalar($0.value - 32)! : $0 }))
+  }
+
   /// kbd.named, a key name that is data to its key, any other a plain key drawn upper cased.
   public static func named(_ name: String) -> Key {
     let lower = name.lowercased()
-    return named[lower] ?? Key(lower, name.uppercased(), "key")
+    return named[lower] ?? Key(lower, asciiUpper(name), "key")
   }
 
   /// kbd.leader, a shipped leader's constant or a leader the person named, read as its word.
