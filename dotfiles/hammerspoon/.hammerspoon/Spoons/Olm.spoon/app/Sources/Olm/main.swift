@@ -561,6 +561,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   @MainActor static func appSheets() -> [SheetModel.Leader] {
     let made = AppKeymap.buildForSheets(keymap: AppKeymap.config(keymapFile: configTOML("keymap.toml"),
       machineApps: configTOML("machine/apps.toml")), values: savedValues(), keycodes: KeyCodeTable.live())
+    // Each leader's set of real modifiers, for the hold that shows its sheet, step 8.6e1.
+    var mods: [String: Set<Mod>] = [:]
+    for l in made.config.leaders { if let m = l.mods { mods[l.name.lowercased()] = Set(m.compactMap(Mod.init(rawValue:))) } }
+    sheetLeaderMods = mods
     var titles = SheetModel.shippedRoleTitles
     let person = (configTOML("settings.toml")?["policy"] as? [String: Any])?["roleTitles"] as? [String: Any] ?? [:]
     for (role, title) in person { if let t = title as? String, !t.isEmpty { titles[role] = t } }
@@ -602,6 +606,131 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     let padding = number((configTOML("settings.toml")?["cheatSheet"] as? [String: Any])?["padding"])
     return SheetGrid.build(sections, layout: layout, tokens: SheetLook.paneTokens(), padding: padding, measure: sheetMeasure)
+  }
+
+  // MARK: The hold that shows a sheet, step 8.6e1
+
+  /// Whether the app shows a modifier leader's sheet on the hold, migration.toml's sheetHoldInApp,
+  /// only where the app catalog keys apps, as sheetsLaidInApp, since the sheet shown is the app's own.
+  nonisolated static func sheetHoldInApp() -> Bool {
+    configTOML("migration.toml")?["sheetHoldInApp"] as? Bool == true && keySwitches().appCatalog
+  }
+  /// root/compose.lua's policy.chord.holdDelay, how long a leader is held before its sheet shows.
+  static let sheetHoldDelay = 0.6
+  /// How often the live modifiers are asked while a sheet is up, lib/leader/triggers/modifier.lua's.
+  static let sheetPollInterval = 0.25
+  /// Every sheet leader's set of real modifiers, from the keymap the sheets were built with.
+  static var sheetLeaderMods: [String: Set<Mod>] = [:]
+  private var sheetHold = SheetHold(leaders: [:])
+  /// The leaders the app asked to show the sheet of, and those it holds now, the two met.
+  private var sheetHoldWanted: Set<String> = []
+  private var sheetHoldOwned: Set<String> = []
+  private var sheetArmTimer: Timer?
+  private var sheetPollTimer: Timer?
+  /// Hammerspoon's answer, as a hold began, whether one of its lists is open, by leader.
+  private var sheetListOpen: [String: Bool] = [:]
+
+  /// The leaders of a release whose sheet the app may show: switched on, a sheet the app lays out,
+  /// and held as a set of modifiers.
+  fileprivate func sheetHoldNames(_ names: [String]) -> [String] {
+    guard Self.sheetHoldInApp() else { return [] }
+    let shown = Set(Self.cachedSheets().map(\.name))
+    return names.filter { shown.contains($0) && !(Self.sheetLeaderMods[$0]?.isEmpty ?? true) }
+  }
+  /// A release of these leaders, the app showing the sheet of those taken and of no other of them.
+  fileprivate func sheetHoldTaken(_ released: [String], _ taken: [String]) {
+    sheetHoldWanted.subtract(released)
+    sheetHoldWanted.formUnion(taken)
+    sheetHoldRefresh()
+  }
+  fileprivate func sheetHoldGiven(_ names: [String]) {
+    sheetHoldWanted.subtract(names)
+    sheetHoldRefresh()
+  }
+  fileprivate func sheetHoldHeld(_ leaders: Set<String>) {
+    sheetHoldOwned = leaders
+    sheetHoldRefresh()
+  }
+  private func sheetHoldRefresh() {
+    var leaders: [String: Set<Mod>] = [:]
+    for name in sheetHoldWanted.intersection(sheetHoldOwned) { leaders[name] = Self.sheetLeaderMods[name] }
+    guard leaders != sheetHold.leaders else { return }
+    // A leader given back takes down the sheet the app put up for it.
+    if let up = sheetHold.shown, leaders[up] == nil { sheetHoldApply([.hide]) }
+    sheetHold = SheetHold(leaders: leaders)
+    sheetArmTimer?.invalidate()
+    // Which leaders the app shows the sheet of on the hold, ~/.olm/run/sheet-hold.json, so a look from
+    // outside the app reads it, as keys-owned.json says what it holds.
+    let doc: [String: Any] = ["leaders": leaders.keys.sorted(), "updated": ISO8601DateFormatter().string(from: Date())]
+    if let data = try? JSONSerialization.data(withJSONObject: doc, options: [.sortedKeys]) {
+      try? data.write(to: olm.appendingPathComponent("run/sheet-hold.json"), options: .atomic)
+    }
+  }
+
+  fileprivate func sheetHoldHeard(_ event: KeyEvent) {
+    guard !sheetHold.leaders.isEmpty else { return }
+    switch event.kind {
+    case .flags: sheetHoldApply(sheetHold.flags(event.mods))
+    case .down: sheetHoldApply(sheetHold.keyDown())
+    case .up: break
+    }
+  }
+
+  private static func liveMods() -> Set<Mod> { KeyEvent.live() }
+
+  private func sheetHoldApply(_ effects: [SheetHold.Effect]) {
+    for effect in effects {
+      switch effect {
+      case .arm(let name):
+        sheetArmTimer?.invalidate()
+        sheetListOpen[name] = nil
+        // Asked now, so the answer is back long before the delay passes.
+        let bridge = self.bridge
+        Task { [weak self] in
+          let answer = try? await bridge.request("sheetHold", .object(["leader": .string(name)]))
+          await MainActor.run { self?.sheetListOpen[name] = answer?["listOpen"].bool ?? false }
+        }
+        sheetArmTimer = Timer.scheduledTimer(withTimeInterval: Self.sheetHoldDelay, repeats: false) { [weak self] _ in
+          MainActor.assumeIsolated {
+            guard let self else { return }
+            let allowed = !self.stage.isOpen && self.sheetListOpen[name] != true
+            self.sheetHoldApply(self.sheetHold.fired(name, live: Self.liveMods(), allowed: allowed))
+          }
+        }
+      case .disarm:
+        sheetArmTimer?.invalidate()
+        sheetArmTimer = nil
+      case .show(let name):
+        guard let leader = Self.cachedSheets().first(where: { $0.name == name }), let own = Self.sheetGrid(leader),
+          let frame = Self.sheetFrame(own) else {
+          sheetHold.dropped()
+          continue
+        }
+        sheets.take(["frame": frame, "radius": own.radius, "elements": SheetGrid.shifted(own)])
+        sheetPollTimer?.invalidate()
+        sheetPollTimer = Timer.scheduledTimer(withTimeInterval: Self.sheetPollInterval, repeats: true) { [weak self] _ in
+          MainActor.assumeIsolated {
+            guard let self else { return }
+            self.sheetHoldApply(self.sheetHold.poll(live: Self.liveMods()))
+          }
+        }
+      case .hide:
+        sheetPollTimer?.invalidate()
+        sheetPollTimer = nil
+        sheets.take(["hide": true])
+      }
+    }
+  }
+
+  /// A sheet centred in the visible frame of the screen Olm's placement picks, lib/panel.lua's centred
+  /// panel, in Hammerspoon's screen space, measured from the top of the primary screen.
+  static func sheetFrame(_ own: SheetGrid.Built) -> [String: Double]? {
+    let mode = (savedValues()["placement"] as? String)
+      ?? ((configTOML("settings.toml")?["overlayDisplay"] as? [String: Any])?["mode"] as? String) ?? "cursor"
+    guard let screen = SheetLook.screen(mode), let primary = NSScreen.screens.first?.frame.height else { return nil }
+    let vf = screen.visibleFrame
+    let w = own.w + 2 * own.pad, h = own.h + 2 * own.pad
+    return ["x": vf.minX + (vf.width - w) / 2, "y": primary - vf.maxY + (vf.height - h) / 2, "w": w, "h": h]
   }
 
   /// Step 8.6d4. Whether the app draws its own cheat sheets, migration.toml's sheetsLaidInApp, only
@@ -1165,6 +1294,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let grants = Grants(olm.appendingPathComponent("state/app/grants.json"))
     let keyTap = KeyTap(handle: { [weak self] event in
       keyShadow.heard(event)
+      // The hold that shows a modifier leader's sheet, step 8.6e1, in the order the tap heard it.
+      if event.kind != .up {
+        DispatchQueue.main.async { MainActor.assumeIsolated { self?.sheetHoldHeard(event) } }
+      }
       // A plain Command and V ends a Paste Next walk, the monitor's watchPaste in the Lua side.
       if event.kind == .down, event.code == 9, event.mods == [.cmd], !event.autorepeat {
         Task { @MainActor in self?.clipboardSession?.userPasted() }
@@ -1216,8 +1349,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
               .object(["code": .number(Double(c.code)), "mods": .array(c.mods.map(\.rawValue).sorted().map { .string($0) })])
             })
           }
+          // The leaders whose sheet the app shows on the hold, step 8.6e1, while sheetHoldInApp says so.
+          let sheetNames: [String] = await MainActor.run { [weak self] in self?.sheetHoldNames(names) ?? [] }
           let answer = try? await bridgeForApps.request("releaseKeys", .object(["leaders": .array(names.map { .string($0) }),
-            "chords": .object(named)]))
+            "chords": .object(named), "sheets": .array(sheetNames.map { .string($0) })]))
+          let releasedNow = Set(answer?["released"].array?.compactMap(\.string) ?? [])
+          await MainActor.run { [weak self] in self?.sheetHoldTaken(names, sheetNames.filter { releasedNow.contains($0) }) }
           var lists: [String: [KeyOwner.ListCombo]] = [:]
           for (name, combos) in answer?["lists"].object ?? [:] {
             lists[name] = (combos.array ?? []).compactMap { c in
@@ -1229,6 +1366,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         },
         reclaim: { names in
           _ = try? await bridgeForApps.request("reclaimKeys", .object(["leaders": .array(names.map { .string($0) })]))
+          await MainActor.run { [weak self] in self?.sheetHoldGiven(names) }
         },
         run: { id, depth in
           // A row of the app's own keymap, step 8.3d, run here, and Hammerspoon told only so the
@@ -1272,7 +1410,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       // look from outside the app reads it rather than guessing.
       let ownedURL = context.run.appendingPathComponent("keys-owned.json")
       await MainActor.run {
-        owner.onChange = { held in
+        owner.onChange = { [weak self] held in
+          self?.sheetHoldHeld(Set(held.filter { $0.value > 0 }.keys))
           let doc: [String: Any] = ["held": held, "updated": ISO8601DateFormatter().string(from: Date())]
           if let data = try? JSONSerialization.data(withJSONObject: doc, options: [.sortedKeys]) {
             try? data.write(to: ownedURL, options: .atomic)

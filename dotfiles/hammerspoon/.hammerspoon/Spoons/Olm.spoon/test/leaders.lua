@@ -816,6 +816,24 @@ do
   timers[1].fn()
   eq(#sheet5.shown, 0, "reveal: nothing shows over an open list")
   eq(#timers, 1, "reveal: and no poll runs for a sheet that is not up")
+  -- Olm.app shows the sheet on the hold of a leader it holds with its sheet, step 8.6e1, so the
+  -- reveal stands aside, and takes it back with the leader.
+  local l6, sheet6 = setup(HYPER, true)
+  local ok = l6:releaseModifiers({ combos = { { code = 4, mods = HYPER } }, sheet = true })
+  eq(ok, true, "reveal: a leader is released with its sheet")
+  heldMods = allOf(HYPER)
+  flags(taps[1], allOf(HYPER))
+  eq(#timers, 0, "reveal: a hold of a leader whose sheet the app shows arms nothing")
+  l6:reclaimModifiers()
+  flags(taps[1], allOf(HYPER))
+  eq(#timers, 1, "reveal: reclaimed, the same hold arms again")
+  timers[1].fn()
+  eq(#sheet6.shown, 1, "reveal: and shows the sheet here")
+  local l7, sheet7 = setup(HYPER, true)
+  l7:releaseModifiers({ combos = { { code = 4, mods = HYPER } } })
+  flags(taps[1], allOf(HYPER))
+  eq(#timers, 1, "reveal: a leader released without its sheet keeps its hold here")
+  heldMods = {}
   -- No tap without a sheet, or without a base set.
   setup(HYPER, false)
   eq(#taps, 0, "reveal: a leader with no sheet runs no tap")

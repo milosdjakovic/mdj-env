@@ -245,3 +245,20 @@ held.
 the app's own layout, centred on the panel Hammerspoon placed, and the shadow keeps comparing each
 show with what Hammerspoon sent. False is the way back.
 
+**8.6e1, the hold that shows a sheet, 2026-12-08.** `app/Sources/OlmKeys/SheetHold.swift` ports the
+reveal of `lib/leader/triggers/modifier.lua`: exactly a leader's set of real modifiers arms the hold
+delay, 0.6 seconds, `policy.chord.holdDelay`, the delay passing with the set unchanged and no key
+shows the sheet, any key or change of the set takes it down, and a quarter second poll of the live
+modifiers takes down a sheet whose release the listener missed, held by sixteen checks in
+`olm-keys-check`. The app feeds it from the listen only tap of 5.1, asks Hammerspoon as the hold
+begins whether one of its lists is open, the request `sheetHold` answered by `lib/listopen.lua`, and
+shows nothing over a list of its own either. It shows the sheet it lays out, centred in the visible
+frame of the screen Olm's placement picks, `Look.screen`, as `lib/panel.lua` centres a panel. The
+hand over rides on the release of 5.3: the app names the leaders whose sheet it shows in
+`releaseKeys`, `sheets`, the modifier trigger's reveal stands aside for those, `test/leaders.lua`
+holding it, and the reclaim when the socket goes gives the hold back, so a hold still shows a sheet
+with the app down. The app writes the leaders it holds the sheet of to `~/.olm/run/sheet-hold.json`.
+A held key, Caps Lock as F18 where kanata is off, keeps Hammerspoon's hold until e3. A sheet the app
+shows itself never crosses the bridge, so the sheets' shadow of 8.6d4 reads only the held key's.
+`sheetHoldInApp` in `migration.toml`, on, false the way back.
+

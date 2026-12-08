@@ -618,11 +618,13 @@ end
 --- for a release naming no combination. A list key on a combination the app claims comes back
 --- through runListKey.
 --- opts.plain releases the plain leader, an empty base set, which is otherwise refused.
+--- opts.sheet hands the app the hold that shows this leader's sheet on its modifiers, step 8.6e1,
+--- the held key's hold staying here.
 function obj:releaseModifiers(opts)
   opts = opts or {}
   if not (self._trigger and type(self._trigger.release) == "function") then return false, "it has no modifiers" end
   if type(opts.combos) ~= "table" or #opts.combos == 0 then return false, "the app named no combination" end
-  if not self._trigger.release(opts.plain == true, opts.combos) then return false, "it has no modifiers" end
+  if not self._trigger.release(opts.plain == true, opts.combos, opts.sheet == true) then return false, "it has no modifiers" end
   return true
 end
 

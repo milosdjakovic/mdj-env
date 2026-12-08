@@ -158,6 +158,15 @@ barsInApp = true
 # appCatalog is on. False is the way back, the app drawing what Hammerspoon sends.
 sheetsLaidInApp = true
 
+# Whether Olm.app decides when holding a leader of modifiers shows its cheat sheet, step 8.6e1,
+# docs/DESIGN-APP-BARS.md: its key listener arms the hold delay when exactly the leader's modifiers
+# are held, shows the sheet it lays out itself centred on the screen Olm's placement picks, and takes
+# it down on any key or change, with Hammerspoon asked as the hold begins whether one of its lists is
+# open. Hammerspoon's own watcher stands aside for each leader the app holds, and takes the hold back
+# when the app's socket goes. A held key, Caps Lock as F18 where kanata is off, stays Hammerspoon's.
+# It takes effect only where appCatalog is on. False is the way back.
+sheetHoldInApp = true
+
 # The tools whose own list the app shows inside its launcher, step 3.3, so the launcher's row for one
 # replaces its rows in place in the app's window. A tool joins in the step that hosts it, and taking
 # it out leaves its row put in the app's launcher, as before. Since step 3.6 every tool a launcher

@@ -407,6 +407,9 @@ function obj:_keyMethods(methods)
     local allowed = {}
     for _, name in ipairs(self._appKeys or {}) do allowed[name] = true end
     local chords = type(params.chords) == "table" and params.chords or {}
+    -- The leaders whose sheet the app shows on the hold, step 8.6e1.
+    local sheets = {}
+    for _, name in ipairs(type(params.sheets) == "table" and params.sheets or {}) do sheets[name] = true end
     local released, refused, lists = {}, {}, {}
     for _, name in ipairs(type(params.leaders) == "table" and params.leaders or {}) do
       local leader = (self._keyLeaders or {})[name]
@@ -416,7 +419,7 @@ function obj:_keyMethods(methods)
         refused[#refused + 1] = { leader = name, why = "it is not in use" }
       else
         -- The plain leader, the rows with no leader on their own modifiers, is released by name.
-        local ok, why = leader:releaseModifiers({ plain = name == "plain", combos = chords[name] })
+        local ok, why = leader:releaseModifiers({ plain = name == "plain", combos = chords[name], sheet = sheets[name] == true })
         if ok then
           released[#released + 1] = name
           lists[name] = type(leader.listCombos) == "function" and leader:listCombos() or {}
@@ -429,6 +432,13 @@ function obj:_keyMethods(methods)
     end
     for _, r in ipairs(refused) do log.i("the app does not claim " .. r.leader .. "'s keys, " .. tostring(r.why)) end
     return { released = released, refused = refused, lists = lists }
+  end }
+  -- Whether a hold may show a sheet, asked by the app as a hold of a leader it holds begins, step
+  -- 8.6e1: no hold reveals over an open list, lib/listopen.lua's anyShowing as every leader asks it.
+  methods.sheetHold = { run = function(params)
+    local leader = (self._released or {})[tostring(params.leader)]
+    local open = leader and leader._listOpen
+    return { listOpen = type(open) == "function" and open() == true or false }
   end }
   methods.reclaimKeys = { run = function(params)
     for _, name in ipairs(type(params.leaders) == "table" and params.leaders or {}) do

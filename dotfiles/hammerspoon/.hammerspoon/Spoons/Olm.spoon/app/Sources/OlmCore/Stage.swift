@@ -165,6 +165,8 @@ public final class Stage {
   /// Told a tool's name and true as its list opens and false as it hides. Olm.app's composition
   /// root posts it to Hammerspoon.
   public var onShowing: ((String, Bool) -> Void)?
+  /// Whether a list of the app's is up or about to show, so no hold shows a sheet over it, step 8.6e1.
+  public var isOpen: Bool { panel.isVisible || revealPending }
   /// Whether Hammerspoon serves the keys of a tool's list itself, the serves share, step 3.4. A list
   /// of such a tool pushed over another is told up and the one under it down, so its own keys are
   /// the live ones, and a pop tells the one under it up again. Any other push, a hosted Lua level,

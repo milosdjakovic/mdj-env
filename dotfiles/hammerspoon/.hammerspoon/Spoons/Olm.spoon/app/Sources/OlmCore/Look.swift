@@ -222,4 +222,6 @@ public func useOwnLook(_ source: @escaping @Sendable () -> [String: Any]?) { Loo
 /// lays out, step 8.6d3, SheetGrid.
 @MainActor public enum SheetLook {
   public static func paneTokens() -> Any? { Look.paneTokensDocument() }
+  /// The screen a centred overlay stands on for Olm's placement choice, lib/overlaydisplay.lua.
+  public static func screen(_ mode: String) -> NSScreen? { Look.screen(for: mode) }
 }

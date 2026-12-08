@@ -445,5 +445,36 @@ do {
   check(savedKeys?["hyper+E"] == nil && saved.1.count == 1, "saved keys: one another action holds in the file is left out with a line")
 }
 
+// Step 8.6e1, the hold that shows a modifier leader's sheet, lib/leader/triggers/modifier.lua's reveal.
+do {
+  let hyper: Set<Mod> = [.shift, .ctrl, .alt, .cmd], meta: Set<Mod> = [.shift, .ctrl, .alt]
+  var h = SheetHold(leaders: ["hyper": hyper, "meta": meta])
+  check(h.flags([.shift]) == [], "sheet hold: a set that is no leader's arms nothing")
+  check(h.flags([.shift, .ctrl]) == [], "sheet hold: a part of a leader's set arms nothing")
+  check(h.flags(meta) == [.arm("meta")], "sheet hold: exactly META's set arms META")
+  check(h.flags(meta) == [], "sheet hold: the same set again, a change of fn or Caps Lock alone, is no change")
+  check(h.flags(hyper) == [.disarm, .arm("hyper")], "sheet hold: a fourth modifier moves the arm to Hyper")
+  check(h.fired("meta", live: hyper, allowed: true) == [], "sheet hold: a delay replaced by another shows nothing")
+  check(h.fired("hyper", live: hyper, allowed: true) == [.show("hyper")], "sheet hold: the delay passing shows the sheet")
+  check(h.keyDown() == [.hide], "sheet hold: a key down takes the sheet down")
+  check(h.flags(hyper) == [], "sheet hold: a key does not reset the set heard")
+  _ = h.flags([])
+  check(h.flags(hyper) == [.arm("hyper")] && h.keyDown() == [.disarm], "sheet hold: a key before the delay disarms it")
+  _ = h.flags([])
+  _ = h.flags(hyper)
+  check(h.fired("hyper", live: meta, allowed: true) == [], "sheet hold: a set no longer held when the delay passes shows nothing")
+  _ = h.flags([])
+  _ = h.flags(hyper)
+  check(h.fired("hyper", live: hyper, allowed: false) == [], "sheet hold: no sheet over an open list")
+  _ = h.flags([])
+  _ = h.flags(hyper)
+  _ = h.fired("hyper", live: hyper, allowed: true)
+  check(h.poll(live: hyper) == [], "sheet hold: the poll leaves a held sheet up")
+  check(h.poll(live: []) == [.hide] && h.lastSet == nil, "sheet hold: the poll takes down a sheet whose release the tap missed, and forgets the set")
+  check(h.flags(hyper) == [.arm("hyper")], "sheet hold: after a missed release the next hold arms again")
+  _ = h.fired("hyper", live: hyper, allowed: true)
+  check(h.flags(meta) == [.hide, .arm("meta")], "sheet hold: a change of set takes the sheet down and arms the new leader")
+}
+
 print("olm-keys-check, \(checks) checks, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

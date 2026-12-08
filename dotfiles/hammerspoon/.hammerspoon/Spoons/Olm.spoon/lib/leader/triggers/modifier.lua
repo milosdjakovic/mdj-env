@@ -68,6 +68,8 @@ function obj.new(spec)
   -- none, or since step 8.3d a set of the combinations it named, by "code|mods". While it does each
   -- of them is made and kept disabled here, so the app can claim it, and reclaim enables them again.
   local released = false
+  -- Whether Olm.app shows this leader's sheet on the hold, step 8.6e1.
+  local sheetReleased = false
   local function held(id)
     return released == true or (type(released) == "table" and released[id] == true)
   end
@@ -252,6 +254,13 @@ function obj.new(spec)
   local function startReveal(host)
     trigger._lastSet = nil
     local function onFlags(flags)
+      -- Olm.app shows this sheet while it holds the leader, step 8.6e1, and gives it back with the
+      -- leader when its socket goes.
+      if sheetReleased then
+        trigger._lastSet = nil
+        stopTimer("_armTimer")
+        return conceal(host)
+      end
       local now = spelled(flags)
       -- A change of fn or caps lock alone leaves the counted set as it was, which is no change.
       if now == trigger._lastSet then return end
@@ -315,9 +324,11 @@ function obj.new(spec)
   --- them disabled and one made later on one of them made disabled, so every other combination stays
   --- here. Answers false for an empty base set unless plain says this is the plain leader, whose
   --- combinations are each row's own modifiers, and false with no combination named.
-  function trigger.release(plain, combos)
+  function trigger.release(plain, combos, sheet)
     if #baseMods == 0 and not plain then return false end
     if type(combos) ~= "table" or #combos == 0 then return false end
+    -- The app shows this leader's sheet on the hold too, step 8.6e1, so the reveal stands aside.
+    sheetReleased = sheet == true
     local named = {}
     for _, c in ipairs(combos) do
       local has = {}
@@ -350,6 +361,7 @@ function obj.new(spec)
   --- moment ago is registered afresh.
   function trigger.reclaim()
     released = false
+    sheetReleased = false
     for _, held in pairs(claimed) do
       if held.hotkey then
         pcall(held.hotkey.disable, held.hotkey)
@@ -360,6 +372,7 @@ function obj.new(spec)
   end
 
   function trigger.isReleased() return released ~= false end
+  function trigger.sheetReleased() return sheetReleased end
 
   -- The base set, read by the leader's listCombos, step 5.3.
   trigger.baseMods = baseMods

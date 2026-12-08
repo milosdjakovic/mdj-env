@@ -26,6 +26,9 @@ public struct KeyEvent: Sendable, Equatable {
     self.at = at
   }
 
+  /// The real modifiers held now, the keyboard asked rather than an event read.
+  public static func live() -> Set<Mod> { mods(CGEventSource.flagsState(.combinedSessionState)) }
+
   static func mods(_ flags: CGEventFlags) -> Set<Mod> {
     var out: Set<Mod> = []
     if flags.contains(.maskShift) { out.insert(.shift) }
