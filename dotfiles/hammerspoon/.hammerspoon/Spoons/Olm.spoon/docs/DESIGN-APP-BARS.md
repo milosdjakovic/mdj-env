@@ -72,3 +72,15 @@ Each piece is its own commit, and none changes what a person sees before its fli
 list's bindings after the call, and the 7 `fieldKeys` cases. All 14 pass. The watcher half of
 `fieldKeys`, what a key down runs, is the app's already, `Bars.verb`.
 
+**8.6a, the bar model, 2026-12-08.** `app/Sources/OlmKeys/Kbd.swift` ports `lib/kbd.lua`'s
+vocabulary, the keys, `named`, `leader`, `binding`, `modifiers`, `physical` and a chord's text and
+wire shape. It is the one other file the dry gate's key rule skips, `test/drygate-kbd.lua`, since
+the app will spell every chord it lays out itself. `app/Sources/OlmKeys/BarModel.swift` ports
+`bottomBarModel` with `chordFor`, `labelFor`, the info pane's badges and `actionKinds`, every
+collaborator a closure, and answers the Lua's table with `Chord` values. `actionKinds` reads the
+lists in name order where the Lua reads them in `pairs` order, which only matters for an action two
+lists class differently. `olm-fixtures` replays the 23 recorded cases, reading `$key` and `$chord`
+back as keys and chords and writing the answer the recorder's way. All pass, and one word changed in
+the port failed 4 of them, so the comparison holds. `rowsFor` and `barShare` are left, with no case
+recorded yet.
+

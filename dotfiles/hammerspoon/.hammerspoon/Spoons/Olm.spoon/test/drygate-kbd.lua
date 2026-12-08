@@ -24,6 +24,9 @@ local M = {}
 -- The files the rule never reads, by their path inside the spoon.
 M.SKIP = {
   ["lib/kbd.lua"] = true,
+  -- Olm.app's port of the vocabulary, step 8.6a, the one place the app writes a key glyph, held to
+  -- lib/kbd.lua by the recorded bar cases.
+  ["app/Sources/OlmKeys/Kbd.swift"] = true,
   ["plugins/emoji/data.lua"] = true,
 }
 

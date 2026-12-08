@@ -984,6 +984,43 @@ func canon(_ v: Any?) -> String {
   }
 }
 
+// A key and a chord as the recorder writes lib/kbd.lua's, under $key and $chord.
+func recKey(_ v: Any?) -> Key? {
+  guard let d = (v as? [String: Any])?["$key"] as? [String: Any] else { return nil }
+  return Key(d["name"] as? String ?? "", d["glyph"] as? String ?? "", d["kind"] as? String ?? "", d["symbol"] as? String)
+}
+func recChord(_ v: Any?) -> Chord? {
+  guard let a = (v as? [String: Any])?["$chord"] as? [Any] else { return nil }
+  let keys = a.compactMap(recKey)
+  return keys.isEmpty ? nil : Chord(keys)
+}
+func keyRec(_ k: Key) -> [String: Any] {
+  var d: [String: Any] = ["name": k.name, "glyph": k.glyph, "kind": k.kind]
+  d["symbol"] = k.symbol
+  return ["$key": d]
+}
+// A value with every Key and Chord written back as the recorder writes them.
+func kbdRec(_ v: Any?) -> Any? {
+  if let k = v as? Key { return keyRec(k) }
+  if let c = v as? Chord { return ["$chord": c.keys.map(keyRec)] }
+  if let a = v as? [Chord] { return a.map { kbdRec($0) as Any } }
+  if let d = v as? [String: Any] { return d.mapValues { kbdRec($0) as Any } }
+  if let a = v as? [Any] { return a.map { kbdRec($0) as Any } }
+  return v
+}
+// A recorded value with every $key and $chord read back as Key and Chord.
+func recKbd(_ v: Any?) -> Any? {
+  if let k = recKey(v) { return k }
+  if let c = recChord(v) { return c }
+  if let d = v as? [String: Any] { return d.mapValues { recKbd($0) as Any } }
+  if let a = v as? [Any] {
+    let m = a.map { recKbd($0) as Any }
+    if !m.isEmpty, m.allSatisfy({ $0 is Chord }) { return m.map { $0 as! Chord } }
+    return m
+  }
+  return v
+}
+
 // A function the recording saw called, answered from those calls by their arguments.
 func recordedFn(_ spec: Any?) -> ((Any?) -> Any?)? {
   guard let fn = (spec as? [String: Any])?["$fn"] as? [String: Any] else { return nil }
@@ -1211,6 +1248,40 @@ func runCalls(_ file: String, _ doc: [String: Any]) {
         r["priority"] = k.priority
         return r
       }]
+    case ("lib/hints.lua", "bottomBarModel"):
+      let context = arg(0) as? String ?? ""
+      let plan = opaqueFns(luaTables(arg(1))) as? [String: Any] ?? [:]
+      let raw = arg(2) as? [String: Any] ?? [:]
+      var deps = BarModel.Deps()
+      if let ps = raw["predicates"] as? [String: Any] {
+        var out: [String: () -> Bool] = [:]
+        for (k, v) in ps { if let f = recordedFnN(v) { out[k] = { KeymapReader.isTrueValue(try? f([])) } } }
+        deps.predicates = out
+      }
+      if let f = recordedFnN(raw["chordLabel"]) {
+        deps.chordLabel = { leader, key, mods in
+          recChord(try? f([keyRec(leader), key, mods.map { $0 as Any } ?? NSNull()])) ?? Kbd.binding(key, mods)
+        }
+      }
+      deps.leaderName = recKey(raw["leaderName"])
+      if let names = raw["leaderNames"] as? [String: Any] { deps.leaderNames = names.compactMapValues(recKey) }
+      if let f = recordedFnN(raw["labelsFor"]) { deps.labelsFor = { (try? f([$0])) as? [String: Any] } }
+      if let k = raw["kinds"] as? [String: Any] { deps.kinds = k.compactMapValues { $0 as? String } }
+      if let f = recordedFnN(raw["backs"]) { deps.backs = { KeymapReader.isTrueValue(try? f([$0])) } }
+      if let f = recordedFnN(raw["actionsPane"]) {
+        deps.actionsPane = {
+          guard let v = try? f([]), !(v is NSNull) else { return nil }
+          return v as? [String: Any] ?? [:]
+        }
+      }
+      if let f = recordedFnN(raw["actionsPaneTitle"]) { deps.actionsPaneTitle = { try? f([]) } }
+      if let f = recordedFnN(raw["actionsPaneField"]) { deps.actionsPaneField = { try? f([]) } }
+      if let f = recordedFnN(raw["actionsPaneHasRows"]) { deps.actionsPaneHasRows = { KeymapReader.isTrueValue(try? f([$0])) } }
+      if let o = raw["omitShared"] as? [String: Any] { deps.omitShared = Set(o.keys.filter { KeymapReader.isTrueValue(o[$0]) }) }
+      if let l = raw["legend"] as? [Any] { deps.legend = l.compactMap { recKbd($0) as? [String: Any] } }
+      deps.title = raw["title"]
+      deps.panelOwner = raw["panelOwner"]
+      got = [kbdRec(BarModel.bottomBar(context, contexts: plan["contexts"] as? [String: Any] ?? [:], deps: deps))]
     case ("lib/keymap.lua", "modsText"):
       got = [KeymapReader.modsText(arg(0) as? [Any] ?? (arg(0) == nil ? nil : []))]
     default:
