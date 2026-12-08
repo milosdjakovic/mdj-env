@@ -123,11 +123,16 @@ compared 19 lists with no difference, and a changed rename failed in all three p
 
 Owed before 8.6c, each named so the flip loses nothing:
 
-1. **The field's own keys**, the swift field's `uses`, `fieldkeys.lua` with the engine's, handed to
-   `applyLists` as `fieldUses`. Without it every field chord in a `lists` entry is refused. This
-   machine's `lists` section is empty, so the shadow cannot see the gap.
+1. **The field's own keys**, done the same day. `app/Sources/OlmKeys/FieldUses.swift` ports the
+   engine's `uses` over `fieldkeys.lua`'s table, and `ListShare.inputs` hands it to `applyLists`, so
+   a list chord the field already reads is refused with the same words. `test/fielduses-record.lua`
+   writes `test/fixtures/chooser/fielduses.json`, the answer for every key code from 0 to 127 under
+   every set of the four modifiers, 2048 cases, which `olm-fixtures` holds the port to and
+   `test/fixtures.lua` replays in plain Lua.
 2. **The icons**, each row's icon key and owner turned into a symbol or a picture as the swift view's
    `besideText` does, from the manifests' `icons`.
 3. **The title**, Olm's name and version over the info pane, which the shadow takes from
-   Hammerspoon's launcher file.
+   Hammerspoon's launcher file. Decided on 2026-12-08: after the flip the app's info pane names the
+   app's own version, `CFBundleShortVersionString`, 0.1 today where the spoon is 0.2, since each Olm
+   names itself under the two products rule.
 

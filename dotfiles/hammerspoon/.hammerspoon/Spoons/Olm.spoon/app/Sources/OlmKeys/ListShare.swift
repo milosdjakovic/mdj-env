@@ -30,7 +30,7 @@ public enum ListShare {
     /// The leader the list role lands on, lowercase.
     public var listLeader = "hyper"
     public var keycodes: KeymapReader.Keycodes?
-    /// What the list's own field already reads, nil while it is not ported.
+    /// What the list's own field already reads, the swift chooser's, FieldUses.
     public var fieldUses: ((String, [String]) -> String?)?
     /// The info pane's header, Olm's name and version.
     public var title: String?
@@ -232,6 +232,7 @@ public enum ListShare {
     inputs.leaders = made.config.leaders
     inputs.listLeader = (made.config.roles[AppKeymap.listRole] ?? "HYPER").lowercased()
     inputs.keycodes = keycodes
+    inputs.fieldUses = FieldUses.forKeys(keycodes)
     inputs.title = title
     return inputs
   }

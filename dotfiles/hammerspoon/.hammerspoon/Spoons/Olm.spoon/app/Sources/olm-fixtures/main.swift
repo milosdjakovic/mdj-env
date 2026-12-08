@@ -2854,8 +2854,22 @@ func runDisplayProfiles(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+// chooser.fielduses, what the swift chooser's field reads for every key code and set of modifiers,
+// recorded by test/fielduses-record.lua, against FieldUses, step 8.6.
+func runFieldUses(_ file: String, _ doc: [String: Any]) {
+  for c in doc["cases"] as? [[String: Any]] ?? [] {
+    let code = (c["code"] as? NSNumber)?.intValue ?? -1
+    let mods = c["mods"] as? [String] ?? []
+    let got = FieldUses.uses(code, mods)
+    if got == c["uses"] as? String { passed += 1 } else {
+      fail(file, "uses \(code) \(mods)", "answered \(got ?? "nil")\n        wanted   \(c["uses"] as? String ?? "nil")")
+    }
+  }
+}
+
 let runners: [String: (String, [String: Any]) -> Void] = [
   "calls": runCalls,
+  "chooser.fielduses": runFieldUses,
   "windowsize.rows": runWindowSize,
   "convert.parts": runConvertParts,
   "arithmetic.rows": runArithmetic,

@@ -343,6 +343,21 @@ local function runNarrows(case, file)
   return problems
 end
 
+-- chooser.fielduses, recorded by test/fielduses-record.lua, what the swift chooser's field reads for
+-- one key code and set of modifiers, asked again of the engine over the field's table.
+local fieldUsesEngine, fieldKeysTable
+local function runFieldUses(case)
+  fieldUsesEngine = fieldUsesEngine or dofile(spoon .. "lib/chooser/engine/init.lua")
+  fieldKeysTable = fieldKeysTable or dofile(spoon .. "lib/chooser/providers/swift/fieldkeys.lua")
+  local mods = {}
+  for i, m in ipairs(case.mods or {}) do mods[i] = m end
+  local got = fieldUsesEngine.uses(case.code, mods, fieldKeysTable.resolve)
+  local want = case.uses
+  if want == null then want = nil end
+  if got ~= want then return { "uses wanted " .. tostring(want) .. ", got " .. tostring(got) } end
+  return {}
+end
+
 local function runGeometry(case, file)
   local layout = plain(file.layout)
   for k, v in pairs(plain(case.layout) or {}) do layout[k] = v end
@@ -956,6 +971,7 @@ local KINDS = {
   ["filesearch.parse"] = runParse,
   ["filesearch.narrows"] = runNarrows,
   ["chooser.geometry"] = runGeometry,
+  ["chooser.fielduses"] = runFieldUses,
   ["chooser.pane"] = runPane,
   ["rank.order"] = function(case) return runOrder(case) end,
   queryassoc = function(case) return runSteps(case, false) end,
