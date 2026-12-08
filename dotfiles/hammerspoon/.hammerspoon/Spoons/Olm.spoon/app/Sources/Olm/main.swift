@@ -472,8 +472,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// the aliases of keymap.toml.
   @MainActor static func ownCatalog() -> [CatalogShare.Entry] {
     let file = configTOML("keymap.toml")
+    // Every default the catalog spells, the keys Hammerspoon still binds for the app included, until
+    // 9.2d makes them the app's own.
     let made = AppKeymap.build(keymap: AppKeymap.config(keymapFile: file, machineApps: configTOML("machine/apps.toml")),
-      values: savedValues(), keycodes: KeyCodeTable.live())
+      values: savedValues(), keycodes: KeyCodeTable.live(),
+      defaults: AppKeyDefaults.all + AppKeyDefaults.listed.filter { $0.owner != "apptoggler" })
     let chords = AppKeymap.chordParts(made).mapValues { CatalogBuild.Chord(leader: $0.leader, key: $0.key, mods: $0.mods) }
     return CatalogBuild.own(chords: chords, aliases: made.config.aliases)
   }

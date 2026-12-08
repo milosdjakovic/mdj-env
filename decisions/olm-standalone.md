@@ -3341,3 +3341,12 @@ two rows. olm-fixtures fails if it drifts from `test/fixtures/launcher/catalog.j
 alias hint from `keymap.toml`'s aliases over the shipped ones. The app compares that with
 Hammerspoon's `launchercatalog.json` ten seconds after launch and on `olm://catalog?do=shadow`, into
 `~/.olm/log/shadow-catalog.jsonl` and `shadow-catalog-count.json`. Nothing reads the app's rows yet.
+
+## 2026-12-08 22:24, step 9.2b2 checked live, 0 differences
+
+The first live shadow named 14 rows, every one a subtitle's chord. Twelve were keys Hammerspoon still
+binds for the app, `AppKeyDefaults.listed`, which the catalog now reads beside `all`, and
+`AppKeymap.build` now carries a plain combination's own modifiers with leader false. Two, File
+Search `;` against `č` and Increase Size `=` against `+`, were not a defect: Hammerspoon's share was
+written at a load made under another input source, and each side names a key by the layout at its
+build. After a reload under the same layout the shadow read 0 differences in 101 rows.

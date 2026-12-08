@@ -165,7 +165,10 @@ public enum AppKeymap {
       var bindings: [Any] = [], descriptors: [String: Any] = [:]
       var description: String?
       for b in defaults where b.owner == owner {
-        bindings.append(["action": b.action, "key": b.key, "leader": b.role])
+        // A plain combination names no leader and carries its own modifiers, as a manifest row does.
+        var row: [String: Any] = ["action": b.action, "key": b.key, "leader": b.role.isEmpty ? false : b.role]
+        if !b.mods.isEmpty { row["mods"] = b.mods }
+        bindings.append(row)
         if b.action == "open" {
           description = b.description
         } else {
