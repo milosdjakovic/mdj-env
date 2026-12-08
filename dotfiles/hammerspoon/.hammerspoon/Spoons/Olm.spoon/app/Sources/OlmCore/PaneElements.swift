@@ -144,7 +144,14 @@ public enum PaneElements {
   // MARK: Images
 
   private static func image(_ t: [String: Any], size: NSSize) -> Result<PaneElement?, Unsupported> {
-    guard let path = (t["image"] as? [String: Any])?["path"] as? String else { return .success(nil) }
+    // A picture standing for an app, SheetGrid's { app = bundle }, drawn from the app's own icon, step 8.6d3.
+    if let bundle = (t["image"] as? [String: Any])?["app"] as? String, pictures["app:" + bundle] == nil {
+      guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return .success(nil) }
+      pictures["app:" + bundle] = NSWorkspace.shared.icon(forFile: url.path)
+    }
+    let path = ((t["image"] as? [String: Any])?["app"] as? String).map { "app:" + $0 }
+      ?? (t["image"] as? [String: Any])?["path"] as? String
+    guard let path else { return .success(nil) }
     let picture: NSImage
     if let held = pictures[path] {
       picture = held

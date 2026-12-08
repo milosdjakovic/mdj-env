@@ -633,6 +633,20 @@ local function rgbaOf(c)
     alpha = tonumber(c.alpha) or 1 }
 end
 
+-- Whether a font is fixed pitch, asked once per font name. hs.styledtext's asTable reads a paragraph's
+-- tighteningFactorForTruncation as 0 whether the kit set it or not, so every text crossed as tight
+-- until 2026-12-08, and the kit sets it only on the mono font.
+local pitch = {}
+local function fixedPitch(font)
+  local name = font and font.name
+  if not name then return false end
+  if pitch[name] == nil then
+    local ok, info = pcall(hs.styledtext.fontInfo, { name = name, size = tonumber(font.size) or 14 })
+    pitch[name] = ok and type(info) == "table" and info.fixedPitch == true
+  end
+  return pitch[name]
+end
+
 -- An hs.styledtext of the kit's, one run, as a Text, docs/PROTOCOL-BRIDGE.md The preview pane.
 local function textOf(st)
   if not (type(st) == "userdata" and st.asTable) then return nil end
@@ -644,9 +658,9 @@ local function textOf(st)
     alignment = para.alignment, lineBreak = para.lineBreak,
     -- type-exempt, the kit's own line height read off its styled text to cross to Olm.app, set nowhere here
     lineHeight = tonumber(para.maximumLineHeight) or tonumber(para.minimumLineHeight),
-    -- The kit pins the mono font's tightening to zero, layout.lua's textElement, and NSParagraphStyle's
-    -- own default is above it.
-    tight = tonumber(para.tighteningFactorForTruncation) == 0 or nil }
+    -- The kit pins the mono font's tightening to zero, layout.lua's textElement. asTable reads 0 for
+    -- NSParagraphStyle's own default as well, so the font decides, step 8.6d3.
+    tight = tonumber(para.tighteningFactorForTruncation) == 0 and fixedPitch(font) or nil }
 end
 
 local paneLib = nil

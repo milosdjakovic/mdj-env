@@ -207,3 +207,22 @@ descriptors carried the words of `bridge.launcher` and `systemsettings.General`.
 assume `appCatalog` on, since with it off the app toggler's rows are the sheet's apps and the app
 has no descriptor for them, so d4 switches only with it on.
 
+**8.6d3, the grid, 2026-12-08.** `app/Sources/OlmCore/SheetGrid.swift` ports `lib/cheatsheet.lua`'s
+`_build`, the widest section's width, each section's rows filled across its columns, the title band,
+the trims to the ink at the top and the bottom, and the kit nodes it places, the key chip of
+`lib/ui/keycap.lua`, a text through the app's `PaneLayoutEngine` and an icon, answering the very
+elements the sheet notification carries as `host/bridge/pane.lua` encodes them, so the app paints its
+own sheet through `PaneElements` as it paints Hammerspoon's. A picture is `{ app = bundle }`, which
+`PaneElements` now draws from the app's own icon. The pane tokens in `~/.olm/run/chooser.json` carry
+what a sheet needs beside a pane's, the cheat chip, its fill from `keycapColor` and the surface
+radius, from `lib/chooser/providers/swift/pane.lua` and `OlmLookModel` alike, `test/fixtures/look`
+recorded again for them. `test/sheetgridfixture.lua` lays a sheet out through the real
+`lib/cheatsheet.lua` and kit over measured fonts, `test/fixtures-sheetgrid-record.lua` records ten
+cases in the live Hammerspoon from the sections already in `test/fixtures/keys/sheets-*.json`, so no
+machine data is written, into `test/fixtures/keys/sheetgrid.json`, and both runners hold to it, frames
+within half a point. A glyph moved down a point failed all ten. Live, `olm://sheets?do=dump` also
+writes each leader's sheet as the app lays it out into `~/.olm/log/sheets-app-grid.json`, and it
+equalled the live renderer's own build of the same sheets on this machine, 122 elements on Hyper and
+43 on Meta, pictures by their place. That comparison found the bridge marking every text tight, since
+`asTable` reads Apple's default as 0, now decided by whether the font is fixed pitch.
+

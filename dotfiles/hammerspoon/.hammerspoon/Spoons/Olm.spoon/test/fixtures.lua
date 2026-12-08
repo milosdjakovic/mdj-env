@@ -504,6 +504,49 @@ local function runPane(case, file)
   return paneHarness.compare(paneHarness.plain(case.expect, null), got)
 end
 
+-- A leader's cheat sheet laid out again over the recorded measurements, step 8.6d3, every element
+-- held to the one recorded, numbers within a millionth.
+local gridHarness = assert(loadfile(here .. "sheetgridfixture.lua"))()
+local gridRunners = {}
+local function sameValue(want, got, at, out)
+  if #out >= 5 then return end
+  if type(want) == "number" and type(got) == "number" then
+    if math.abs(want - got) > 1e-6 then out[#out + 1] = at .. " wanted " .. show(want) .. ", got " .. show(got) end
+  elseif type(want) == "table" and type(got) == "table" then
+    for k, v in pairs(want) do sameValue(v, got[k], at .. "." .. tostring(k), out) end
+    for k, v in pairs(got) do
+      if want[k] == nil then out[#out + 1] = at .. "." .. tostring(k) .. " not recorded, got " .. show(v) end
+    end
+  elseif want ~= got then
+    out[#out + 1] = at .. " wanted " .. show(want) .. ", got " .. show(got)
+  end
+end
+local function runSheetGrid(case, file)
+  local runner = gridRunners[file]
+  if not runner then
+    local sizes, fonts = file.measured.sizes, file.measured.fonts
+    local function key(font, size) return tostring(font) .. "|" .. string.format("%g", size) end
+    runner = gridHarness.new(spoon, {
+      size = function(str, style)
+        local w = (sizes[key(style.font, style.size)] or {})[str]
+        if w == nil then error("the recording never measured " .. show(str) .. " in " .. key(style.font, style.size), 0) end
+        return { w = w, h = 0 }
+      end,
+      info = function(f)
+        local m = fonts[key(f.name, f.size)]
+        if m == nil then error("the recording holds no metrics for " .. key(f.name, f.size), 0) end
+        return m
+      end,
+    })
+    gridRunners[file] = runner
+  end
+  local c = plain(case)
+  local got = runner.run(c, plain(file.tokens[case.half]), c.padding)
+  local out = {}
+  sameValue(c.expect, got, "sheet", out)
+  return out
+end
+
 --------------------------------------------------------------------------------
 -- calls.
 --------------------------------------------------------------------------------
@@ -1067,6 +1110,7 @@ local KINDS = {
   ["sheets.model"] = runSheets,
   ["surfaces.data"] = runSurfaceData,
   ["chooser.pane"] = runPane,
+  ["sheets.grid"] = runSheetGrid,
   ["rank.order"] = function(case) return runOrder(case) end,
   queryassoc = function(case) return runSteps(case, false) end,
   launcher = function(case) return runSteps(case, true) end,

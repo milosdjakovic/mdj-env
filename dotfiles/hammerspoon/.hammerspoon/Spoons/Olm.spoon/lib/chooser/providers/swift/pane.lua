@@ -45,6 +45,9 @@ local M = {}
 -- Every name already reported, so a repaint never says one twice.
 local reported = {}
 
+-- lib/ui/style.lua, for the one rule a key chip is filled by, keycapColor.
+local styleLib = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "../../../ui/style.lua"))()
+
 -- The corner of the surface's fill, or of its stroke widened by half the stroke, which is how
 -- lib/panel.lua nests the one inside the other. Zero for a surface with neither.
 local function radiusOf(surface)
@@ -83,7 +86,7 @@ function M.tokens(T, interior)
   return {
     pad = T.pad or 0,
     space = space,
-    radius = { nested = (T.radius and T.radius.nested) or 0 },
+    radius = { nested = (T.radius and T.radius.nested) or 0, surface = (T.radius and T.radius.surface) or 0 },
     interior = { inset = interior.x or 0, radius = interior.radius or 0 },
     fonts = { mono = T.fonts and T.fonts.mono, ui = T.fonts and T.fonts.ui },
     text = text,
@@ -93,6 +96,14 @@ function M.tokens(T, interior)
     -- The outline and a graph line's widths, lib/ui/style.lua's stroke, so a graph the app draws
     -- is as heavy as the one drawn here.
     stroke = T.stroke and { border = T.stroke.border, graph = T.stroke.graph } or nil,
+    -- The cheat sheet's key chip and its fill, lib/ui/style.lua's badge.cheat and keycapColor, so the
+    -- app lays a sheet out with the chip lib/cheatsheet.lua draws, step 8.6d3.
+    badge = T.badge and T.badge.cheat and { cheat = { height = T.badge.cheat.height, padX = T.badge.cheat.padX,
+      gap = T.badge.cheat.gap or 0, text = T.badge.cheat.text } } or nil,
+    keycap = (T.alpha and T.colors and T.colors.foreground) and (function()
+      local c = styleLib.keycapColor(T)
+      return { red = c.red, green = c.green, blue = c.blue, alpha = c.alpha or 1 }
+    end)() or nil,
   }
 end
 

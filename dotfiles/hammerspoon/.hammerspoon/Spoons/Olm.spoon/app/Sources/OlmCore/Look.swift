@@ -85,6 +85,12 @@ struct Look {
   // The half the system is on, as lib/ui/style.lua asks hs.host.interfaceStyle.
   func style() -> Style { Self.isDark ? dark : light }
 
+  /// The pane tokens of the half the system is on as the look document carries them, what SheetGrid
+  /// lays a cheat sheet out with, step 8.6d3. nil when there is no look.
+  @MainActor static func paneTokensDocument() -> Any? {
+    (document()?["pane"] as? [String: Any])?[isDark ? "dark" : "light"]
+  }
+
   // The pane tokens of the same half, nil when the look carries none.
   func paneTokens() -> PaneTokens? { Self.isDark ? paneDark : paneLight }
 
@@ -211,3 +217,9 @@ struct Look {
 
 /// Hands the look the app's own document, step 8.5c, Look.own.
 public func useOwnLook(_ source: @escaping @Sendable () -> [String: Any]?) { Look.own = source }
+
+/// The pane tokens of the half the system is on, from the look document, for a cheat sheet the app
+/// lays out, step 8.6d3, SheetGrid.
+@MainActor public enum SheetLook {
+  public static func paneTokens() -> Any? { Look.paneTokensDocument() }
+}

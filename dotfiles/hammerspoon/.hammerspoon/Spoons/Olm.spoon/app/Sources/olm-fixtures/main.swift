@@ -313,6 +313,75 @@ func runGeometry(_ file: String, _ doc: [String: Any]) {
 // plugin and laid out by OlmCore's port of the Lua pane with the app's own measurer, against the
 // elements the Lua pane drew, frames and the height within half a point. Every width Hammerspoon
 // measured is measured again first, since a pane can only lay out alike when the two measure alike.
+// A leader's cheat sheet laid out by the app, step 8.6d3: every width the recording measured answered
+// by the app's measurer, and each case's elements held to the Lua's, frames within half a point and
+// every other number within a millionth.
+func runSheetGrid(_ file: String, _ doc: [String: Any]) {
+  func num(_ v: Any?) -> Double? {
+    guard let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
+    return n.doubleValue
+  }
+  var off = 0
+  for (key, raw) in (doc["measured"] as? [String: Any])?["sizes"] as? [String: Any] ?? [:] {
+    let parts = key.split(separator: "|", maxSplits: 1)
+    guard parts.count == 2, let size = Double(parts[1]) else { continue }
+    for (str, w) in raw as? [String: Any] ?? [:] {
+      let got = PaneMeasure.measure(str, font: String(parts[0]), size: size)
+      if let w = num(w), abs(got - w) > 1e-9 {
+        off += 1
+        if off <= 5 { fail(file, "the measurer", "\(show(str)) in \(key) wanted \(w), got \(got)") }
+      }
+    }
+  }
+  if off == 0 { passed += 1 }
+
+  let tokens = doc["tokens"] as? [String: Any] ?? [:]
+  for c in doc["cases"] as? [[String: Any]] ?? [] {
+    let name = c["name"] as? String ?? "?"
+    var layout: [String: Double] = [:]
+    for (k, v) in c["layout"] as? [String: Any] ?? [:] { if let n = num(v) { layout[k] = n } }
+    let sections = (c["sections"] as? [[String: Any]] ?? []).map { s -> SheetGrid.Section in
+      var own: [String: Double] = [:]
+      for k in ["columns", "colWidth", "iconSize", "gap", "groupGap", "badgeWidth", "badgeHeight", "rowHeight", "titleHeight"] {
+        if let n = num(s[k]) { own[k] = n }
+      }
+      let rows = (s["rows"] as? [[String: Any]] ?? []).map { r -> SheetGrid.Row in
+        let keys = ((r["badge"] as? [String: Any])?["$chord"] as? [[String: Any]] ?? [])
+        let glyphs = keys.compactMap { ($0["$key"] as? [String: Any])?["glyph"] as? String }
+        return SheetGrid.Row(glyphs: glyphs, label: r["label"] as? String ?? "", icon: r["icon"] as? String)
+      }
+      return SheetGrid.Section(title: s["title"] as? String, alpha: num(s["alpha"]) ?? 1, titleAlpha: num(s["titleAlpha"]),
+        layout: own, rows: rows)
+    }
+    guard let built = SheetGrid.build(sections, layout: layout, tokens: tokens[c["half"] as? String ?? "dark"],
+      padding: num(c["padding"])) else { fail(file, name, "the tokens hold no type roles"); continue }
+    let expect = c["expect"] as? [String: Any] ?? [:]
+    var problems: [String] = []
+    func same(_ want: Any?, _ got: Any?, _ at: String, frame: Bool) {
+      guard problems.count < 5 else { return }
+      if let w = num(want), let g = num(got) {
+        if abs(w - g) > (frame ? 0.5 : 1e-6) { problems.append("\(at) wanted \(w), got \(g)") }
+      } else if let w = want as? [String: Any], let g = got as? [String: Any] {
+        for k in Set(w.keys).union(g.keys) { same(w[k], g[k], at + "." + k, frame: frame || k == "frame") }
+      } else if let w = want as? String, let g = got as? String {
+        if w != g { problems.append("\(at) wanted \(show(w)), got \(show(g))") }
+      } else if let w = want as? Bool, let g = got as? Bool {
+        if w != g { problems.append("\(at) wanted \(w), got \(g)") }
+      } else if want != nil || got != nil {
+        problems.append("\(at) wanted \(show(want)), got \(show(got))")
+      }
+    }
+    same(expect["w"], built.w, "w", frame: true)
+    same(expect["h"], built.h, "h", frame: true)
+    let want = expect["elements"] as? [[String: Any]] ?? []
+    if want.count != built.elements.count {
+      problems.append("\(want.count) elements wanted, \(built.elements.count) drawn")
+    }
+    for (i, (w, g)) in zip(want, built.elements).enumerated() { same(w, g, "element \(i + 1)", frame: false) }
+    if problems.isEmpty { passed += 1 } else { fail(file, name, problems.joined(separator: "; ")) }
+  }
+}
+
 func runPane(_ file: String, _ doc: [String: Any]) {
   func num(_ v: Any?) -> Double? {
     guard let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
@@ -3005,6 +3074,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "filesearch.narrows": runNarrows,
   "chooser.geometry": runGeometry,
   "chooser.pane": runPane,
+  "sheets.grid": runSheetGrid,
   "rank.order": runOrder,
   "rank.corpus": runCorpus,
   "queryassoc": { runMemory($0, $1, launcher: false) },

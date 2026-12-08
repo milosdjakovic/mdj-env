@@ -97,6 +97,9 @@ public enum LookModel {
 
   public static func nestedRadius(_ outer: Double, _ gap: Double) -> Double { max(0, outer - gap) }
 
+  /// lib/ui/style.lua's keycapColor, a key chip's fill, the foreground at the keycap alpha.
+  static func keycapColor(_ T: Tokens) -> Color { faded(T.colors["foreground"]!, T.alpha["keycap"]!) }
+
   // MARK: lib/ui/toml.lua
 
   /// The kit's subset, sections, key = "string" and, with numbers, key = whole number, nil when a
@@ -393,10 +396,14 @@ tertiary   = "#ff8d28"
     var text: [String: Any] = [:]
     for (role, v) in T.text { text[role] = ["font": v["font"]!, "size": v["size"]!, "lineHeight": v["lineHeight"]!, "color": v["color"]!] }
     return [
-      "pad": T.pad, "space": T.space, "radius": ["nested": T.radius["nested"]!],
+      "pad": T.pad, "space": T.space, "radius": ["nested": T.radius["nested"]!, "surface": T.radius["surface"]!],
       "interior": ["inset": bw, "radius": max(0, corner - bw)],
       "fonts": ["mono": T.fonts["mono"]!, "ui": T.fonts["ui"]!], "text": text, "colors": T.colors,
       "meter": T.meter, "stroke": ["border": T.stroke["border"]!, "graph": T.stroke["graph"]!],
+      // The cheat sheet's key chip and its fill, step 8.6d3, pane.lua's tokens.
+      "badge": ["cheat": ["height": T.badgeNumber("cheat", "height"), "padX": T.badgeNumber("cheat", "padX"),
+        "gap": T.badgeNumber("cheat", "gap"), "text": T.badge["cheat"]?["text"] as? String ?? "body"]],
+      "keycap": keycapColor(T),
     ]
   }
 

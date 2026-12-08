@@ -581,6 +581,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       })
   }
 
+  /// Step 8.6d3. One leader's sheet laid out by the app as the sheet notification carries it, its
+  /// sections asked now, the renderer fields its layout states, the padding settings.toml's
+  /// cheatSheet block sets, else the renderer's own. nil where the look carries no pane tokens.
+  @MainActor static func sheetGrid(_ leader: SheetModel.Leader) -> SheetGrid.Built? {
+    func number(_ v: Any?) -> Double? {
+      guard let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
+      return n.doubleValue
+    }
+    var layout: [String: Double] = [:]
+    for field in SheetGrid.rendererFields { if let n = number(leader.layout[field]) { layout[field] = n } }
+    let sections = SheetModel.sections(leader.entries, layout: leader.layout, active: { Self.sheetGate($0) }).map { s in
+      var own: [String: Double] = [:]
+      if let n = number(s.columns) { own["columns"] = n }
+      if let n = number(s.colWidth) { own["colWidth"] = n }
+      if let n = number(s.iconSize) { own["iconSize"] = n }
+      return SheetGrid.Section(title: s.title, alpha: s.alpha, titleAlpha: s.titleAlpha, layout: own,
+        rows: s.rows.map { SheetGrid.Row(glyphs: $0.badge.keys.map(\.glyph), label: $0.label, icon: $0.icon) })
+    }
+    let padding = number((configTOML("settings.toml")?["cheatSheet"] as? [String: Any])?["padding"])
+    return SheetGrid.build(sections, layout: layout, tokens: SheetLook.paneTokens(), padding: padding)
+  }
+
   /// Whether a sheet row's gate is open, the predicates Hammerspoon answers for a sheet, an unknown
   /// name open as the sheet host takes it.
   @MainActor static func sheetGate(_ when: String?) -> Bool {
@@ -1414,6 +1436,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let lines = SheetModel.lines(Self.appSheets(), active: { Self.sheetGate($0) })
         try? (lines.joined(separator: "\n") + "\n").write(to: olm.appendingPathComponent("log/sheets-app.txt"),
           atomically: true, encoding: .utf8)
+        // And each one laid out, step 8.6d3, the elements the app would paint.
+        var grids: [String: Any] = [:]
+        for leader in Self.appSheets() {
+          if let g = Self.sheetGrid(leader) { grids[leader.name] = ["w": g.w, "h": g.h, "elements": g.elements] }
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: grids, options: [.prettyPrinted, .sortedKeys]) {
+          try? data.write(to: olm.appendingPathComponent("log/sheets-app-grid.json"))
+        }
       } else if url.host == "bars", item("do") == "shadow" {
         // The bars shadow alone, run now whatever the keys files' times, step 8.6b.
         DispatchQueue.global().async { Self.shadowBars(force: true) }
