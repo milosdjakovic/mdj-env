@@ -131,6 +131,9 @@ struct Placement {
   // A key cap's height, the room either side of its glyphs and between two keys, the kit's hint
   // badge.
   var keycapH: CGFloat = 0
+  // A key cap's corner, lib/ui/style.lua's keycapRadius, below 0 when the look sends none and the
+  // corner nests in its holder's as before.
+  var keycapRadius: CGFloat = -1
   var keycapPadX: CGFloat = 0
   var keycapGap: CGFloat = 0
   // The word between two alternative keys, bottombar.lua's ALT_WORD.

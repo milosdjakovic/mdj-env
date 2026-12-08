@@ -92,7 +92,8 @@ final class KeyCap: FlippedView {
     height = placement.keycapH
     // The chip's corner nests in its holder's, unless the host drives it, the Quick Look pane's
     // Return cap on the pane's own curve, asked by Milos on 2026-11-10.
-    radius = chipRadius ?? max(0, holderRadius - max(0, holderH - height) / 2)
+    radius = chipRadius ?? (placement.keycapRadius >= 0 ? placement.keycapRadius
+      : max(0, holderRadius - max(0, holderH - height) / 2))
     lineH = NSAttributedString(string: "X", attributes: [.font: font]).size().height
     capMiddle = font.ascender - font.capHeight / 2
     // A larger font than the badge's, a row's shortcut, stands in a box its own line tall.

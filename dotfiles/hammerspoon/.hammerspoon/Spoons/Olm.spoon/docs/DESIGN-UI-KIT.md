@@ -63,11 +63,18 @@ row, is in the alpha group and is not a role. The rule and what each role is for
 other corner Olm draws is derived from it by one formula, inner radius equals outer radius less
 the padding between the two edges, never below zero. `ui.nestedRadius(outer, gap)` is that
 formula and `radius.nested` is it applied once, the surface radius less `pad`, the padding every
-panel and pane takes on all four sides. So the bottom bar's key badges, the Dismiss chip, the
-colour toast's swatch, a preview picture in a pane and the clipboard's colour chip all take
-`radius.nested`. Something with its own padding works out its own corner with the same call,
-the chooser's highlighted row from the list margin and the cheat sheet's badges from its doubled
-padding. The inside of a surface's border takes the surface radius less the border width, the
+panel and pane takes on all four sides. So the Dismiss chip, the colour toast's swatch, a preview
+picture in a pane and the clipboard's colour chip all take `radius.nested`. Something with its own
+padding works out its own corner with the same call, the chooser's highlighted row from the list
+margin.
+
+A key chip is the one exception, since nesting left every one square, the bar's inside a group's
+padding and a cheat sheet's inside its doubled padding. Its corner is its own height times the
+badge's `round` share in `BADGE_RULES`, a fifth for `hint` and `cheat` alike, `keycapRadius` in
+`lib/ui/style.lua` and `keycap.lua`'s `radius`, so a chip in the bar and a bigger one on a sheet are
+rounded alike, and 0 where the surface corner is 0, which still squares everything at once. The
+glass chooser's `KeyCap` takes it as the placement's `keycapRadius`, and Olm.app's look and its
+cheat sheet layout compute the same. Milos's call on 2026-12-08. The inside of a surface's border takes the surface radius less the border width, the
 same rule again, which is what a scroll clip follows.
 
 `pad` is the outer padding and `inner` the inner one, both set in the `spacing` block of

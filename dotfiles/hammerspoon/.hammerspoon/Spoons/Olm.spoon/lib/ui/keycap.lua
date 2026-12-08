@@ -79,6 +79,16 @@ function M.width(measure, T, chords, size, opts)
   return total
 end
 
+--- M.radius(T, size) -> a chip's corner, its height times the badge's round share, lib/ui/style.lua's
+--- keycapRadius rule, 0 where the surface is square, nil for a badge with no share. Kept here too, since
+--- this file loads alone where the style is not loaded.
+function M.radius(T, size)
+  local b = (T.badge or {})[size] or {}
+  if not b.round then return nil end
+  if ((T.radius or {}).surface or 0) <= 0 then return 0 end
+  return (b.height or 0) * b.round
+end
+
 --- M.elements(measure, T, chords, size, x, top, holderH, opts) -> elements
 --- The chips from x, centred in a holder holderH tall from top. opts.width constrains each chip,
 --- opts.radius is the chip's corner, the badge's own radius token when not given, opts.alpha
@@ -94,7 +104,7 @@ function M.elements(measure, T, chords, size, x, top, holderH, opts)
   local c = T.text.caption
   local alpha = opts.alpha or 1
   local y = top + (holderH - b.height) / 2
-  local r = opts.radius or T.radius[b.radius or "nested"] or 0
+  local r = opts.radius or M.radius(T, size) or T.radius[b.radius or "nested"] or 0
   local function centred(str, font, sz, color, cx, w)
     local m = measure:metrics(font, sz)
     local baseline = y + b.height / 2 + m.capHeight / 2

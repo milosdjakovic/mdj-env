@@ -188,13 +188,7 @@ function obj:_rowsElements(els, rows, contentY, L, alpha, T)
   local cheat = {}
   for k, v in pairs(T.badge.cheat) do cheat[k] = v end
   cheat.height = L.badgeHeight
-  -- The badge corner nests in the panel's own corner across this panel's own padding, which
-  -- is wider than every other panel's, so it is derived here rather than read as radius.nested.
-  local radius = {}
-  for k, v in pairs(T.radius) do radius[k] = v end
-  radius.sheet = ui.nestedRadius(radius.surface, self:_padding())
-  T.radius = radius
-  cheat.radius = "sheet"
+  -- The chip's corner is the kit's keycap rule over this height, lib/ui/style.lua's round share.
   local badge = {}
   for k, v in pairs(T.badge) do badge[k] = v end
   badge.cheat = cheat

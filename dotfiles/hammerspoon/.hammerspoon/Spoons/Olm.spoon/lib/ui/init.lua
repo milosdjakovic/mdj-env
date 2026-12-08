@@ -103,6 +103,7 @@ ui.nestedRadius = styleLib.nestedRadius
 --- lib/ui/style.lua. The bottom bar, its floating panes and the glass bar call it, and the
 --- kit's own badge does too, so a change to how a key looks reaches all of them at once.
 ui.keycapColor = styleLib.keycapColor
+ui.keycapRadius = styleLib.keycapRadius
 
 --- ui.keycapWidth(T, chords, size, opts) -> the width a kit.keycap node takes for these chords, so
 --- a caller lining labels up past a column of keys measures them by the one rule that draws them.

@@ -106,6 +106,7 @@ extension Placement {
     barPillH = f.number("barPillH") ?? barPillH
     barPillPad = f.number("barPillPad") ?? barPillPad
     keycapH = f.number("keycapH") ?? keycapH
+    keycapRadius = f.number("keycapRadius") ?? keycapRadius
     keycapPadX = f.number("keycapPadX") ?? keycapPadX
     keycapGap = f.number("keycapGap") ?? keycapGap
     keycapOr = f.string("keycapOr") ?? keycapOr

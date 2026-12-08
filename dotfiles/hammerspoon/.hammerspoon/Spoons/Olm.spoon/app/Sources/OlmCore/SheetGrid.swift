@@ -58,6 +58,8 @@ public enum SheetGrid {
     /// The chip's fill, lib/ui/style.lua's keycapColor resolved for the half.
     var keycap: PaneColor?
     var surfaceRadius = 0.0
+    /// The chip's corner as a share of its height, lib/ui/style.lua's badge round, nil for none.
+    var round: Double?
     init(_ value: Any?) {
       let o = value as? [String: Any] ?? [:]
       func number(_ v: Any?) -> Double? {
@@ -69,6 +71,7 @@ public enum SheetGrid {
       padX = number(cheat["padX"]) ?? 0
       gap = number(cheat["gap"]) ?? 0
       role = cheat["text"] as? String ?? "body"
+      round = number(cheat["round"])
       if let c = o["keycap"] as? [String: Any], let r = number(c["red"]), let g = number(c["green"]), let b = number(c["blue"]) {
         keycap = PaneColor(red: r, green: g, blue: b, alpha: number(c["alpha"]) ?? 1)
       }
@@ -151,7 +154,9 @@ public enum SheetGrid {
     let foreground = T.colors["foreground"] ?? PaneColor(red: 0, green: 0, blue: 0, alpha: 1)
     let key = T.role(chip.role)
     let ascender = Double(key.nsFont.ascender), descender = key.descender
-    let radius = max(0, chip.surfaceRadius - pad)
+    // keycap.lua's radius, the sheet's badge height times the round share, 0 on a square surface,
+    // the corner nested across the padding where the tokens name no share.
+    let radius = chip.surfaceRadius <= 0 ? 0 : chip.round.map { L["badgeHeight"]! * $0 } ?? max(0, chip.surfaceRadius - pad)
 
     var cursor = -topTrim
     for (i, s) in shown.enumerated() {

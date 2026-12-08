@@ -200,9 +200,12 @@ local SHIPPED = {
 -- a field and a row.
 local INSET_RULE = { x = "l", y = "m" }
 
+-- round is a key chip's corner as a share of its height, so a cap in the bar and a bigger one on a
+-- cheat sheet are rounded alike, M.keycapRadius, Milos's call on 2026-12-08 after the nested corner
+-- left every chip square.
 local BADGE_RULES = {
-  cheat = { role = "body", padY = "s", padX = "m", radius = "nested" },
-  hint = { role = "code", padY = "xs", padX = "s", gap = "xss", minWidth = 0, radius = "nested" },
+  cheat = { role = "body", padY = "s", padX = "m", radius = "nested", round = 0.2 },
+  hint = { role = "code", padY = "xs", padX = "s", gap = "xss", minWidth = 0, radius = "nested", round = 0.2 },
   button = { role = "caption", padY = "s", padX = "l", radius = "nested" },
 }
 
@@ -279,6 +282,17 @@ end
 --- corners share one centre and the inner one reads as fitting the outer one.
 function M.nestedRadius(outer, gap)
   return math.max(0, (outer or 0) - (gap or 0))
+end
+
+--- M.keycapRadius(T, size, height) -> the corner of a key chip of the badge size, its height times
+--- the badge's round share, or 0 where the surface is square, since a surface corner of 0 squares
+--- every corner inside it. height is the chip's own, which a cheat sheet sets from its layout.
+function M.keycapRadius(T, size, height)
+  local b = T.badge and T.badge[size] or {}
+  local h = height or b.height or 0
+  if not b.round then return nil end
+  if ((T.radius or {}).surface or 0) <= 0 then return 0 end
+  return h * b.round
 end
 
 function M.withAlpha(color, factor)
@@ -468,6 +482,7 @@ function M.new(opts)
         text = rule.role,
         minWidth = rule.minWidth,
         radius = rule.radius,
+        round = rule.round,
       }
     end
 

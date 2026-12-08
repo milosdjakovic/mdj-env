@@ -53,6 +53,8 @@ end
 local listModel = load("../default/list/model.lua")
 local geometry = load("../default/geometry.lua")
 local bottomBarLib = load("../default/bottombar.lua")
+-- The kit's key chip, for the one rule a chip's corner follows.
+local keycapLib = load("../../../ui/keycap.lua")
 -- The one vocabulary of keys. A chord crosses into Swift as lists of glyphs, one entry per key,
 -- through its wire, so the bridge never carries a chord joined into a string.
 local kbd = load("../../../kbd.lua")
@@ -243,6 +245,8 @@ function View:place(rects)
     barPillH = bottomBarLib.height(T),
     barPillPad = bottomBarLib.padding(T),
     keycapH = T.badge.hint.height,
+    -- The chip's corner, the kit's keycap rule, a share of its height.
+    keycapRadius = keycapLib.radius(T, "hint") or -1,
     keycapPadX = T.badge.hint.padX,
     keycapGap = T.badge.hint.gap,
     keycapOr = bottomBarLib.ALT_WORD,

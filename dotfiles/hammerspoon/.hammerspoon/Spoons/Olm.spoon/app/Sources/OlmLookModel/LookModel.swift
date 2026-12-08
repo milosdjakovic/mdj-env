@@ -97,6 +97,14 @@ public enum LookModel {
 
   public static func nestedRadius(_ outer: Double, _ gap: Double) -> Double { max(0, outer - gap) }
 
+  /// lib/ui/style.lua's round share of a key chip's height, the cheat and hint badges alike.
+  static let keycapRound = 0.2
+
+  /// lib/ui/style.lua's keycapRadius, a chip's height times its round share, 0 on a square surface.
+  static func keycapRadius(_ T: Tokens, _ size: String) -> Double {
+    (T.radius["surface"] ?? 0) <= 0 ? 0 : T.badgeNumber(size, "height") * keycapRound
+  }
+
   /// lib/ui/style.lua's keycapColor, a key chip's fill, the foreground at the keycap alpha.
   static func keycapColor(_ T: Tokens) -> Color { faded(T.colors["foreground"]!, T.alpha["keycap"]!) }
 
@@ -385,7 +393,8 @@ tertiary   = "#ff8d28"
       "padBottom": n("marginY"), "pad": T.pad, "showNumbers": L["showRowNumbers"] as? Bool == true,
       "barInset": n("marginX"), "barGap": T.space["s"]!, "barGapWide": T.space["l"]!, "infoIcon": T.line("section"),
       "keysPad": T.pad, "barPad": T.pad, "barPillH": barHeight(T), "barPillPad": barPadding(T),
-      "keycapH": T.badgeNumber("hint", "height"), "keycapPadX": T.badgeNumber("hint", "padX"),
+      "keycapH": T.badgeNumber("hint", "height"), "keycapRadius": keycapRadius(T, "hint"),
+      "keycapPadX": T.badgeNumber("hint", "padX"),
       "keycapGap": T.badgeNumber("hint", "gap"), "keycapOr": "/",
     ]
   }
@@ -402,7 +411,8 @@ tertiary   = "#ff8d28"
       "meter": T.meter, "stroke": ["border": T.stroke["border"]!, "graph": T.stroke["graph"]!],
       // The cheat sheet's key chip and its fill, step 8.6d3, pane.lua's tokens.
       "badge": ["cheat": ["height": T.badgeNumber("cheat", "height"), "padX": T.badgeNumber("cheat", "padX"),
-        "gap": T.badgeNumber("cheat", "gap"), "text": T.badge["cheat"]?["text"] as? String ?? "body"]],
+        "gap": T.badgeNumber("cheat", "gap"), "text": T.badge["cheat"]?["text"] as? String ?? "body",
+        "round": keycapRound]],
       "keycap": keycapColor(T),
     ]
   }

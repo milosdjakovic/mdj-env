@@ -99,7 +99,7 @@ function M.tokens(T, interior)
     -- The cheat sheet's key chip and its fill, lib/ui/style.lua's badge.cheat and keycapColor, so the
     -- app lays a sheet out with the chip lib/cheatsheet.lua draws, step 8.6d3.
     badge = T.badge and T.badge.cheat and { cheat = { height = T.badge.cheat.height, padX = T.badge.cheat.padX,
-      gap = T.badge.cheat.gap or 0, text = T.badge.cheat.text } } or nil,
+      gap = T.badge.cheat.gap or 0, text = T.badge.cheat.text, round = T.badge.cheat.round } } or nil,
     keycap = (T.alpha and T.colors and T.colors.foreground) and (function()
       local c = styleLib.keycapColor(T)
       return { red = c.red, green = c.green, blue = c.blue, alpha = c.alpha or 1 }
