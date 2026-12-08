@@ -1,0 +1,39 @@
+# What Olm.app needs on the machine, name | kind | locator | policy | consumer | reason, then
+# optionally origin | detail. The format and the kinds are in the repository root AGENTS.md. This file
+# names tools and never how to install one, since that mapping is DEPENDENCIES.map one layer up.
+#
+# Written by hand, step 8.8 of the Olm spoon's docs/PLAN-STANDALONE.md. Olm.app's tools are Swift and
+# declare nothing in Lua, so unlike the hammerspoon module nothing is collected here, and a machine
+# that runs Olm.app without Hammerspoon still has every need of the app declared, its grants walked
+# where the olmapp piece is on. The consumer is the app's own tool, as the app's sources name it.
+
+# The application itself, built from the Olm spoon's Swift package where the olmapp piece is on.
+olmapp | app | local.olm.Olm | required | olmapp | the application this module declares, every key, list and toast Olm.app serves
+
+# The three grants Olm.app asks for itself with macOS's own prompts. Only the app can be asked about
+# the app, so it writes what macOS answers it to a file of its own, which the grants-probe beside
+# this file reads.
+olmapp-input-monitoring | grant | olmapp-input-monitoring | optional | olmapp | hearing the keyboard, the held keys, the hold that shows a sheet and the keys' shadow
+olmapp-accessibility | grant | olmapp-accessibility | optional | olmapp | bringing an app forward, a Hyper app key and an app row in the launcher, and the held keys' tap
+olmapp-location | grant | olmapp-location | optional | olmapp/wifi | reading Wi-Fi network names, which macOS hides from an app without Location Services, so the Wi-Fi list names no network until it is given
+
+# The tools the app's own tools run, each optional, since a tool without its command says so and the
+# rest of the app keeps working.
+displayplacer | path | displayplacer | optional | olmapp/displayprofiles | reading and applying display arrangements | brew | displayplacer
+qalc | path | qalc | optional | olmapp/convert | evaluating unit and currency conversions in the launcher | brew | libqalculate
+mullvad | path | mullvad | optional | olmapp/vpn | the relay CLI behind every VPN control and location | manual | the mullvad-vpn cask, installed by hand when this backend is wanted
+macshot | app | com.sw33tlie.macshot.macshot | optional | olmapp/capture | the preferred screenshot backend, the system's screencapture the fallback | manual | the macshot cask, installed by hand when this backend is wanted
+docker | path | docker | optional | olmapp/processes | lists running containers and stops one by name | cask | docker-desktop
+screencapture | system | /usr/sbin/screencapture | optional | olmapp/capture | taking a screenshot when macshot is not installed | macos | ships with the system
+networksetup | system | /usr/sbin/networksetup | optional | olmapp/wifi | joining a network and reading which networks this Mac has saved | macos | ships with the system
+networkQuality | system | /usr/bin/networkQuality | optional | olmapp/speedtest | measures capacity and responsiveness under load, the whole of what Speed Test reports | macos | ships with the system
+qlmanage | system | /usr/bin/qlmanage | optional | olmapp/filesearch | drawing a preview of a pdf, a video, or anything else only Quick Look can render | macos | ships with the system
+tccutil | system | /usr/bin/tccutil | optional | olmapp/filesearch | asking again for a folder macOS refused Olm.app, by forgetting the app's own answer | macos | ships with the system
+osascript | system | /usr/bin/osascript | optional | olmapp/browsertabs | asking each browser for its open tabs, telling the Dock about a hiding change, and Finder's folder for a paste | macos | ships with the system
+ps | system | /bin/ps | optional | olmapp/processes | sampling cpu and memory and reading a port holder's command | macos | ships with the system
+lsof | system | /usr/sbin/lsof | optional | olmapp/processes | finding which process holds a listening port | macos | ships with the system
+caffeinate | system | /usr/bin/caffeinate | optional | olmapp/keepawake | holding the Mac awake for as long as Keep Awake says | macos | ships with the system
+sandbox-exec | system | /usr/bin/sandbox-exec | optional | olmapp/plugins | running each external plugin, and its install, inside its sandbox | macos | ships with the system
+ditto | system | /usr/bin/ditto | optional | olmapp/plugins | unpacking an external plugin's archive as it is installed | macos | ships with the system
+log | system | /usr/bin/log | optional | olmapp/plugins | reading what an external plugin's sandbox refused, so its page in Olm Settings can say | macos | ships with the system
+open | system | /usr/bin/open | optional | olmapp/capture | showing a screenshot or a recording once it is taken | macos | ships with the system

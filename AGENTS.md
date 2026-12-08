@@ -147,8 +147,9 @@ the Brewfile and the reconciler all ask it. A piece that needs another turns it 
 **Where a piece is on:** rex, ghostty, tmux, hammerspoon, herdr, herdr-app, mise, kanata, and olm
 wherever hammerspoon or olmapp is on.
 
-**Kept, never stowed:** alacritty, kitty and wezterm, legacy hosts for tmux or herdr, and mole,
-which ships only a declaration until it has a config worth keeping, `dotfiles/mole/AGENTS.md`.
+**Kept, never stowed:** alacritty, kitty and wezterm, legacy hosts for tmux or herdr, mole,
+which ships only a declaration until it has a config worth keeping, `dotfiles/mole/AGENTS.md`, and
+olmapp, Olm.app's declaration and grants-probe, `dotfiles/olmapp/AGENTS.md`.
 
 What setup does to a machine already in use, each with its reasons in the file named:
 
@@ -255,6 +256,8 @@ Each line says what to read before changing the module. The module's own `AGENTS
   only what mise installed.
 - **kanata**, `dotfiles/kanata/AGENTS.md`, for applying a config, the two root daemons, the three
   grants, the driver pairing in `DRIVER`, and why the config never enables commands.
+- **Olm.app**, `dotfiles/olmapp/AGENTS.md`, its needs and grants where the olmapp piece is on,
+  built by `src/setup-olmapp.sh`, and its config the `olm` package's.
 - **mddog**, `dotfiles/mddog/AGENTS.md`, Markdown read in the terminal, painted from its own theme map.
 - **lf**, `dotfiles/lf/AGENTS.md`. **Neovim**, LazyVim, pinned by `lazy-lock.json`, which
   `bootstrap-nvim.sh` restores and never updates past. To record this machine's plugins run

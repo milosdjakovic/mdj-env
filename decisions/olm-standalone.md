@@ -3256,3 +3256,23 @@ Rejected, on 2026-12-08: a bridge method answering Hammerspoon's saved values so
 **2026-12-08 19:39, decided, the secure input notice moves with the held keys, 8.6e4.** Built on Milos's proceed. The app claims a held key it serves as a hotkey only while secure input is on, as Hammerspoon's notice does, and Hammerspoon's notice now skips any key its engine has suspended, asked on every poll rather than told, since the app takes and gives keys back at its own moments and a stale answer would claim a key twice. The holder is read from the IORegistry in process rather than through ioreg, which the app has no dependency declaration for and Hammerspoon needed a streaming read to survive. Found: secure input enabled by a command line process is credited to the terminal application that runs it, Rex here, which is the name a person would look for.
 
 **2026-12-08 20:06, decided, the app draws its own toasts, 8.7.** Built on Milos's proceed. Every message, colour and report the app says now goes through one door, `Messages`, which draws it on the app's own toast or, with `toastsInApp` off, hands it to Hammerspoon's as before. A toast the app could not lay out falls back to Hammerspoon's rather than being dropped, since an app tool must never fail silently. The layout is ported from lib/hints.lua and held to a fixture recorded from the live Lua rather than redesigned, so the two toasts read as one while both exist. Shipped on after a message toast was seen drawn by the app's window alone. Found: the bridge's pane encoder drops a click's id, so the recorder writes the Dismiss chip's id back by element index. Hammerspoon's JSON writer orders keys at random, so a re-recorded look fixture was merged into the old file's key order to keep its diff to the lines that changed. Also found: reloading Hammerspoon and restarting Olm.app leaves Hyper deaf for about twenty seconds, which Milos ran into mid trial, so a restart is announced before it is run.
+
+## 2026-12-08 20:20, step 8.8, Olm.app's own module in the repository
+
+Olm.app's grants were declared by the hammerspoon module and answered by its grants-probe, so a
+machine with olmapp on and hammerspoon off would never have been asked for them, since
+`src/setup-grants.sh` skips a module whose piece is off. They moved into `dotfiles/olmapp`, a module
+named for the piece, never stowed, with a hand written `DEPENDENCIES` declaring the app, its three
+grants and the tools its Swift tools run, and a grants-probe that reads the app's own
+`~/.olm/state/app/grants.json` as before. Every tool already had a map line except four macOS ones,
+screencapture, sandbox-exec, ditto and log, added. A tool both Olms run is declared twice, once per
+consumer, accepted rather than collected from one place, since the hammerspoon module's manifest is
+generated from Lua and the app's tools are not.
+
+`setup.sh` gained `step_if_any`, a step run under the first of several pieces that is on, and the
+machine files and macOS shortcuts steps run where hammerspoon or olmapp is on. The step count
+pattern counts it, 26 steps as before.
+
+Turned down: replacing the dry gate's Lua checks with app checks. The Lua checks test Hammerspoon's
+Olm, which stays a product of its own after 9.2, and every app check already runs in `suite.sh dry`
+beside them, so nothing was left reading Lua on the app's behalf.

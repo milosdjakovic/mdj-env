@@ -61,7 +61,7 @@ export MDJ_GRANTS_LATER=1
 #
 # The total is read out of this file rather than written down, so adding a step below cannot
 # leave a hardcoded number behind to go quietly wrong.
-STEP_TOTAL="$(grep -cE '^step(_if [a-z]+ [a-z]+)? "' "${BASH_SOURCE[0]}")"
+STEP_TOTAL="$(grep -cE '^step(_if [a-z]+ [a-z]+|_if_any "[a-z ]+")? "' "${BASH_SOURCE[0]}")"
 STEP_DONE=0
 STEP_NOW=""
 
@@ -86,6 +86,27 @@ step_if() {
         STEP_DONE=$((STEP_DONE + 1))
     else
         echo "==> Skipping $(basename "${1%.sh}"), $key is not $want on $("$SRC_DIR/machine.sh" name)"
+        STEP_DONE=$((STEP_DONE + 1))
+    fi
+}
+
+# A step for a machine where any of the pieces named is on, run under the first that is, as Olm's
+# config steps are for both Olms, Hammerspoon's and Olm.app.
+step_if_any() {
+    local keys="$1" key
+    shift
+    # The piece --only names first, so a step it asks for runs under it.
+    [[ -n "$ONLY" && " $keys " == *" $ONLY "* ]] && keys="$ONLY $keys"
+    for key in $keys; do
+        if [[ "$("$SRC_DIR/machine.sh" get "$key")" == on ]]; then
+            STEP_PIECE="$key" step "$@"
+            return
+        fi
+    done
+    if [[ -n "$ONLY" && " $keys " != *" $ONLY "* ]]; then
+        STEP_DONE=$((STEP_DONE + 1))
+    else
+        echo "==> Skipping $(basename "${1%.sh}"), none of $keys is on on $("$SRC_DIR/machine.sh" name)"
         STEP_DONE=$((STEP_DONE + 1))
     fi
 }
@@ -252,13 +273,13 @@ step "$SRC_DIR/setup-dev-defaults.sh"
 step_if hammerspoon on "$SRC_DIR/setup-capslock-hyper.sh"
 
 # Turn off the macOS shortcuts that take a chord Olm uses, Show Help menu on Command and ?, which
-# Olm's key panel answers inside every list. Changes only the one flag, says so, and does nothing
-# when it is already off. decisions/macos-shortcuts.md has why.
-step_if hammerspoon on "$SRC_DIR/setup-macos-shortcuts.sh"
+# Olm's key panel answers inside every list, in either Olm. Changes only the one flag, says so, and
+# does nothing when it is already off. decisions/macos-shortcuts.md has why.
+step_if_any "hammerspoon olmapp" "$SRC_DIR/setup-macos-shortcuts.sh"
 
 # Copy this machine's Hyper app keys, display profiles and pieces, machines/<name>/ or the default,
-# to ~/.config/olm/machine/, where Olm reads them. Writes only on a difference.
-step_if hammerspoon on "$SRC_DIR/setup-hammerspoon-apps.sh"
+# to ~/.config/olm/machine/, where both Olms read them. Writes only on a difference.
+step_if_any "hammerspoon olmapp" "$SRC_DIR/setup-hammerspoon-apps.sh"
 
 # Build Olm.app from the spoon's own sources into /Applications and register it for olm:// URLs, where
 # the olmapp piece is on. Nothing starts it yet, docs/PLAN-STANDALONE.md in the spoon, step 1.1.

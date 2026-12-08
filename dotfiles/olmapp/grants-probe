@@ -1,0 +1,62 @@
+#!/bin/bash
+set -uo pipefail
+
+# Answers for one of Olm.app's grants, the contract the repository root AGENTS.md states: one
+# locator in, granted, notDetermined or denied out, exit 0, exit 2 when this machine cannot answer
+# now, any other nonzero for a locator this module does not know. --subject LOCATOR names what a
+# person acts on.
+#
+# macOS reports a permission for the process asking, so a check run from a terminal would answer
+# for the terminal. Olm.app writes what macOS answers it to ~/.olm/state/app/grants.json at launch
+# and on every change, CGPreflightListenEventAccess, AXIsProcessTrusted and Core Location, and this
+# reads that file. No file is an app that has not said yet, which is a machine fact.
+#
+# Moved here from the hammerspoon module's grants-probe at step 8.8 of the Olm spoon's
+# docs/PLAN-STANDALONE.md, so a machine running Olm.app without Hammerspoon is still asked.
+
+CANNOT_ANSWER_HERE=2
+
+if [[ "${1:-}" == --subject ]]; then
+    case "${2:-}" in
+        olmapp-input-monitoring|olmapp-accessibility|olmapp-location)
+            # Olm.app asks for each itself and macOS lists it, so the app is what a person opens.
+            here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+            app="$(awk -F'|' '/^[[:space:]]*#/ { next } { k = $2; gsub(/[[:space:]]/, "", k) } k == "app" { v = $3; gsub(/^[[:space:]]+|[[:space:]]+$/, "", v); print v; exit }' "$here/DEPENDENCIES")"
+            [[ -n "$app" ]] && echo "app $app"
+            exit 0
+            ;;
+        *)
+            echo "grants-probe: '${2:-}' is not a grant this module knows how to answer for" >&2
+            exit 1
+            ;;
+    esac
+fi
+
+locator="${1:-}"
+case "$locator" in
+    olmapp-input-monitoring) key=inputMonitoring what="may hear the keyboard" ;;
+    olmapp-accessibility)    key=accessibility   what="may bring an app forward" ;;
+    olmapp-location)         key=location        what="may read Wi-Fi names" ;;
+    "")
+        echo "grants-probe: takes one locator, and was given none" >&2
+        exit 1
+        ;;
+    *)
+        echo "grants-probe: '$locator' is not a grant this module knows how to answer for" >&2
+        exit 1
+        ;;
+esac
+
+grants="$HOME/.olm/state/app/grants.json"
+if [[ ! -f "$grants" ]]; then
+    echo "grants-probe: Olm.app has not said whether it $what, start it once" >&2
+    exit $CANNOT_ANSWER_HERE
+fi
+case "$(tr -d ' \n' < "$grants")" in
+    *"\"$key\":true"*)  echo "granted" ;;
+    *"\"$key\":false"*) echo "notDetermined" ;;
+    *)
+        echo "grants-probe: $grants says nothing about $key, an Olm.app older than the grant" >&2
+        exit $CANNOT_ANSWER_HERE
+        ;;
+esac

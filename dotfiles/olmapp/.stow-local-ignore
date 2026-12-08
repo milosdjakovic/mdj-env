@@ -1,0 +1,6 @@
+# Never stowed, the olmapp piece installs Olm.app through src/setup-olmapp.sh and this package
+# holds only its declaration, its grants-probe and its notes for a person reading the repository.
+^/AGENTS\.md
+^/CLAUDE\.md
+DEPENDENCIES
+grants-probe

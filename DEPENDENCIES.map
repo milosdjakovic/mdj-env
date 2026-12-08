@@ -43,6 +43,7 @@
 # Applications a module configures, which are dependencies like any other. A module cannot
 # work without the program it configures, so it declares it and this is where it comes from.
 hammerspoon   | cask      | hammerspoon
+olmapp        | manual    | Olm.app, built from the Olm spoon's Swift package and signed on this Mac by src/setup-olmapp.sh where the olmapp piece is on
 ghostty       | cask      | ghostty
 tmux          | brew      | tmux
 nvim          | brew      | neovim
@@ -116,6 +117,10 @@ ps                       | macos     | ships with macOS
 kill                     | macos     | ships with macOS
 killall                  | macos     | ships with macOS
 lsof                     | macos     | ships with macOS
+screencapture            | macos     | ships with macOS
+sandbox-exec             | macos     | ships with macOS
+ditto                    | macos     | ships with macOS
+log                      | macos     | ships with macOS
 ioreg                    | macos     | ships with macOS
 open                     | macos     | ships with macOS
 codesign                 | macos     | ships with macOS
