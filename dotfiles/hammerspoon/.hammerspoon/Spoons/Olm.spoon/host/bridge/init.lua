@@ -678,11 +678,12 @@ function obj:paneBackend(owner, localFactory)
   return lib.router(localFactory, remote, function() return self:hosting(owner) end)
 end
 
---- obj:sheetBackend() -> the cheat sheet panel's backend, lib/panel.lua's per instance one, step
---- 5.2. While sheetsShown says yes a show goes to the app as the notification sheet, the panel's
---- frame, its corner and its content elements, and a hide as sheet with hide true. Otherwise, and
---- for a show the app could not be sent, it draws through the configured backend as before.
-function obj:sheetBackend()
+--- obj:sheetBackend(leaderNow) -> the cheat sheet panel's backend, lib/panel.lua's per instance one,
+--- step 5.2. While sheetsShown says yes a show goes to the app as the notification sheet, the panel's
+--- frame, its corner, its content elements and, since step 8.6d4, the leader leaderNow answers, and a
+--- hide as sheet with hide true. Otherwise, and for a show the app could not be sent, it draws
+--- through the configured backend as before.
+function obj:sheetBackend(leaderNow)
   return function(frame, window, configured)
     local lib = panes()
     local remote = lib.sheetBackend(function(placed, surface, content)
@@ -694,8 +695,10 @@ function obj:sheetBackend()
           log.w("a " .. kind .. " element of a cheat sheet could not cross to Olm.app and was left out")
         end
       end
+      -- The leader whose sheet this is, step 8.6d4, which the app lays out itself where it may.
+      local leader = type(leaderNow) == "function" and leaderNow() or nil
       return self:notify("sheet", { frame = { x = placed.x, y = placed.y, w = placed.w, h = placed.h },
-        radius = lib.radiusOf(surface), elements = elements }) == true
+        radius = lib.radiusOf(surface), elements = elements, leader = leader }) == true
     end, function() self:notify("sheet", { hide = true }) end)
     local localFactory = function(f, w) return configured and configured(f, w) or nil end
     return lib.router(localFactory, remote, function() return self:sheetsShown() end)(frame, window)

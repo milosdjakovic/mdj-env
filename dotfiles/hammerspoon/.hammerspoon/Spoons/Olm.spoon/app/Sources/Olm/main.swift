@@ -572,7 +572,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
     return SheetModel.leaders(made, plan: SheetModel.Plan(CoreSurfaces.sheetPlan), roleTitles: titles, apps: apps,
-      running: { running.contains($0) },
+      // Asked at each show, from what takeSheet read as the sheet came, else from now.
+      running: { runningNow.isEmpty ? running.contains($0) : runningNow.contains($0) },
       appInfo: { bundle in
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return nil }
         let name = Bundle(url: url)?.object(forInfoDictionaryKey: "CFBundleName") as? String
@@ -600,7 +601,69 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         rows: s.rows.map { SheetGrid.Row(glyphs: $0.badge.keys.map(\.glyph), label: $0.label, icon: $0.icon) })
     }
     let padding = number((configTOML("settings.toml")?["cheatSheet"] as? [String: Any])?["padding"])
-    return SheetGrid.build(sections, layout: layout, tokens: SheetLook.paneTokens(), padding: padding)
+    return SheetGrid.build(sections, layout: layout, tokens: SheetLook.paneTokens(), padding: padding, measure: sheetMeasure)
+  }
+
+  /// Step 8.6d4. Whether the app draws its own cheat sheets, migration.toml's sheetsLaidInApp, only
+  /// where the app catalog keys apps, since the app toggler's rows are otherwise the sheet's apps.
+  @MainActor static func sheetsLaidInApp() -> Bool {
+    configTOML("migration.toml")?["sheetsLaidInApp"] as? Bool == true && keySwitches().appCatalog
+  }
+
+  /// Every leader's sheet model, kept while keymap.toml, machine/apps.toml, settings.toml and the
+  /// settings store in use are unchanged. Whether an app runs is asked at each show.
+  @MainActor static var sheetCache: (stamp: [Date?], leaders: [SheetModel.Leader])?
+  /// The widths a sheet measured, kept across shows, since its labels seldom change.
+  static let sheetMeasure = PaneMeasure()
+  @MainActor static var runningNow: Set<String> = []
+  /// The leaders whose sheet the shadow has written once this launch, so a match is said once a leader.
+  @MainActor static var sheetsSaid: Set<String> = []
+
+  @MainActor static func cachedSheets() -> [SheetModel.Leader] {
+    let config = home.appendingPathComponent(".config/olm")
+    let files = [config.appendingPathComponent("keymap.toml"), config.appendingPathComponent("machine/apps.toml"),
+      config.appendingPathComponent("settings.toml"), settingsInApp() ? appStorePath : hammerspoonStore]
+    let stamp = files.map { (try? FileManager.default.attributesOfItem(atPath: $0.path))?[.modificationDate] as? Date }
+    if let cache = sheetCache, cache.stamp == stamp { return cache.leaders }
+    let leaders = appSheets()
+    sheetCache = (stamp, leaders)
+    return leaders
+  }
+
+  /// One sheet notification: a hide passes on, a show is laid out by the app for its leader, drawn as
+  /// the app's own where sheetsLaidInApp says so and as Hammerspoon's otherwise, and the two compared
+  /// after it is up, into log/shadow-sheets.jsonl, every difference and the first match of a leader.
+  @MainActor static func takeSheet(_ params: Any, into host: SheetHost) {
+    guard let sent = params as? [String: Any], sent["hide"] as? Bool != true,
+      let leader = sent["leader"] as? String else { return host.take(params) }
+    let laid = sheetsLaidInApp()
+    // With the switch off Hammerspoon's sheet goes up first, and the app's own is laid out after.
+    if !laid { host.take(sent) }
+    let box = UncheckedSendable(sent)
+    let work = {
+      runningNow = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+      let own = cachedSheets().first { $0.name == leader }.flatMap { sheetGrid($0) }
+      if laid {
+        var drawn = box.value
+        if let own, let f = box.value["frame"] as? [String: Any], let x = f["x"] as? Double, let y = f["y"] as? Double,
+          let w = f["w"] as? Double, let h = f["h"] as? Double {
+          // Hammerspoon still places the panel, so the app's own is centred where its panel was.
+          let ow = own.w + 2 * own.pad, oh = own.h + 2 * own.pad
+          drawn["frame"] = ["x": x + (w - ow) / 2, "y": y + (h - oh) / 2, "w": ow, "h": oh]
+          drawn["radius"] = own.radius
+          drawn["elements"] = SheetGrid.shifted(own)
+        }
+        host.take(drawn)
+      }
+      let differences = own.map { SheetGrid.differences(sent: box.value, own: $0) } ?? ["the app has no sheet for this leader"]
+      guard !differences.isEmpty || !sheetsSaid.contains(leader) else { return }
+      sheetsSaid.insert(leader)
+      appendLine(["at": ISO8601DateFormatter().string(from: Date()), "leader": leader,
+        "drawn": laid && own != nil ? "app" : "hammerspoon",
+        "elements": (box.value["elements"] as? [Any])?.count ?? 0, "differences": differences],
+        to: olm.appendingPathComponent("log/shadow-sheets.jsonl"))
+    }
+    if laid { work() } else { DispatchQueue.main.async { MainActor.assumeIsolated { work() } } }
   }
 
   /// Whether a sheet row's gate is open, the predicates Hammerspoon answers for a sheet, an unknown
@@ -1133,10 +1196,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
       }
       // A leader's cheat sheet Hammerspoon laid out, drawn here, step 5.2, docs/DESIGN-APP-KEYS.md.
+      // Since step 8.6d4 the app lays the same leader's sheet out itself, compares the two, and draws
+      // its own where sheetsLaidInApp says so.
       let sheets = self.sheets
       await bridgeForApps.onSheet { params in
         let box = UncheckedSendable(params)
-        Task { @MainActor in sheets.take(box.value) }
+        Task { @MainActor in Self.takeSheet(box.value, into: sheets) }
       }
       // The keys the app claims, step 5.3. Asked each time a session opens and each time Hammerspoon
       // says its leaders started, the keymap read afresh, and every claim dropped as the session goes.
@@ -1297,6 +1362,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // on, built once now so the first list opened does not wait for it.
     AppBars.docs = { Self.appBarDocs() }
     DispatchQueue.global(qos: .utility).async { _ = Self.appBarDocs(); Self.shadowLook(); Self.shadowBars() }
+    // Every leader's sheet model built once ahead of the first hold, step 8.6d4.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { MainActor.assumeIsolated { _ = Self.cachedSheets() } }
     lookShadowTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in
       DispatchQueue.global(qos: .utility).async { Self.shadowLook(); Self.shadowBars() }
     }
@@ -1443,6 +1510,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if let data = try? JSONSerialization.data(withJSONObject: grids, options: [.prettyPrinted, .sortedKeys]) {
           try? data.write(to: olm.appendingPathComponent("log/sheets-app-grid.json"))
+        }
+      } else if url.host == "sheets", item("do") == "compare" {
+        // Each sheet notification written to log/sheet-probe.json compared with the app's own as the
+        // shadow compares one, drawing nothing, into log/sheets-compare.json, step 8.6d4.
+        let probe = olm.appendingPathComponent("log/sheet-probe.json")
+        let sent = (try? Data(contentsOf: probe)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [[String: Any]] ?? []
+        Self.runningNow = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+        var out: [String: Any] = [:]
+        for one in sent {
+          guard let leader = one["leader"] as? String else { continue }
+          let own = Self.cachedSheets().first { $0.name == leader }.flatMap { Self.sheetGrid($0) }
+          out[leader] = own.map { SheetGrid.differences(sent: one, own: $0) } ?? ["the app has no sheet for this leader"]
+        }
+        if let data = try? JSONSerialization.data(withJSONObject: out, options: [.prettyPrinted, .sortedKeys]) {
+          try? data.write(to: olm.appendingPathComponent("log/sheets-compare.json"))
         }
       } else if url.host == "bars", item("do") == "shadow" {
         // The bars shadow alone, run now whatever the keys files' times, step 8.6b.

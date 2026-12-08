@@ -405,7 +405,9 @@ function obj:show(keyCode)
   local drawn = 0
   for _, section in ipairs(sections) do drawn = drawn + #section.rows end
   if drawn == 0 then return self end
-  local model = { sections = sections }
+  -- The leader's name rides along, which the renderer never reads and the bridge sends Olm.app with
+  -- the sheet, step 8.6d4, so the app can lay out the same leader's sheet itself.
+  local model = { sections = sections, leader = sheet.name }
   for _, field in ipairs(RENDERER_FIELDS) do
     if sheet.layout[field] ~= nil then model[field] = sheet.layout[field] end
   end

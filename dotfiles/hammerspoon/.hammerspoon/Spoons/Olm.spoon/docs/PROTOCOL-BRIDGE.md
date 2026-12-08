@@ -787,7 +787,9 @@ Hammerspoon for the app, retired with 8.3d.
 While the `sheetsInApp` switch is on and a session is open, a leader's cheat sheet is sent to the app
 as the notification `sheet`, `{"frame":{"x":..,"y":..,"w":..,"h":..},"radius":14,"elements":[..]}`,
 the panel's frame in Hammerspoon's screen space, its surface's corner, which the app's glass takes,
-and the content elements encoded as a preview pane's are. `{"hide":true}` takes it down.
+and the content elements encoded as a preview pane's are. `{"hide":true}` takes it down. Since step
+8.6d4 a show also names its leader, `"leader":"hyper"`, so the app lays the same leader's sheet out
+itself, compares the two and, where `sheetsLaidInApp` is on, draws its own centred where the panel was.
 
 ## Bringing an app forward, step 6.2
 

@@ -273,6 +273,7 @@ start.plugins.bridge.data.shares.filesearch.types.xls[3] = "numbers"
 start.plugins.bridge.data.shares.filesearch.types.xls[4] = "csv"
 start.plugins.bridge.data.shares.filesearch.types.xls[5] = "tsv"
 start.plugins.bridge.data.sheetsInApp = true
+start.plugins.bridge.data.sheetsLaidInApp = false
 start.plugins.bridge.data.socket = true
 start.plugins.bridge.data.windowsInApp = true
 start.plugins.browserTabs.data.chromeBundleID = "com.google.Chrome"

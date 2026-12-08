@@ -226,3 +226,17 @@ equalled the live renderer's own build of the same sheets on this machine, 122 e
 43 on Meta, pictures by their place. That comparison found the bridge marking every text tight, since
 `asTable` reads Apple's default as 0, now decided by whether the font is fixed pitch.
 
+**8.6d4, the shadow and the switch, 2026-12-08.** The sheet notification names its leader, the host
+putting it on the model it shows and the bridge reading it off the renderer as it sends. The app
+lays the same leader's sheet out from its cached model, the files it reads stamped, which apps run
+asked at each show, and `SheetGrid.differences` compares the two, the panel's size, its corner and
+every element, a picture by its place and fade, writing every difference and each leader's first
+match to `~/.olm/log/shadow-sheets.jsonl`. With `sheetsLaidInApp` off Hammerspoon's sheet goes up
+first and the app's is laid out after it, and with it on, only where `appCatalog` is on too, the app
+draws its own, centred on the panel Hammerspoon placed, since Hammerspoon still says when and where.
+`olm://sheets?do=compare` compares notifications written to `~/.olm/log/sheet-probe.json` and draws
+nothing. Both leaders' notifications, built in the live Hammerspoon through a second renderer and
+the real panel into a backend that only records, compared with no difference, and a moved element and
+a different corner were each named. The switch stays off until the shadow has read sheets a person
+held.
+

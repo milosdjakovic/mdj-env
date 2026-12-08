@@ -81,6 +81,10 @@ public enum SheetGrid {
     public var w: Double
     public var h: Double
     public var elements: [[String: Any]]
+    /// The panel's padding on every side, which the content is shifted by inside the panel.
+    public var pad: Double = 0
+    /// The surface's corner, what the panel's glass takes.
+    public var radius: Double = 0
   }
 
   private static func px(_ n: Double) -> Double { (n + 0.5).rounded(.down) }
@@ -100,8 +104,8 @@ public enum SheetGrid {
     guard let T = PaneTokens(tokens) else { return nil }
     let chip = Chip(tokens)
     let shown = sections.filter { !$0.rows.isEmpty }
-    guard !shown.isEmpty else { return Built(w: 0, h: 0, elements: []) }
     let pad = padding ?? paddingScale * T.pad
+    guard !shown.isEmpty else { return Built(w: 0, h: 0, elements: [], pad: pad, radius: chip.surfaceRadius) }
     let engine = PaneLayoutEngine(T: T, measure: measure)
 
     // The derived heights under the fixed defaults, then the model's fields, then each section's.
@@ -201,6 +205,57 @@ public enum SheetGrid {
       }
       cursor += rowsFor(s.rows.count, columns) * rowHeight
     }
-    return Built(w: w, h: h, elements: els)
+    return Built(w: w, h: h, elements: els, pad: pad, radius: chip.surfaceRadius)
+  }
+
+  /// The elements moved by the panel's padding, as lib/panel.lua hands its backend the content.
+  public static func shifted(_ built: Built) -> [[String: Any]] {
+    built.elements.map { e in
+      var e = e
+      if var f = e["frame"] as? [String: Any] {
+        f["x"] = ((f["x"] as? Double) ?? 0) + built.pad
+        f["y"] = ((f["y"] as? Double) ?? 0) + built.pad
+        e["frame"] = f
+      }
+      return e
+    }
+  }
+
+  /// What differs between a sheet Hammerspoon sent and the app's own, its size, its corner and each
+  /// element, frames within half a point and every other number within a millionth, a picture by
+  /// its place and fade alone since the two name it differently. Five at most.
+  public static func differences(sent: [String: Any], own: Built) -> [String] {
+    var out: [String] = []
+    func num(_ v: Any?) -> Double? {
+      guard let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() else { return nil }
+      return n.doubleValue
+    }
+    func same(_ want: Any?, _ got: Any?, _ at: String, frame: Bool) {
+      guard out.count < 5 else { return }
+      if let w = num(want), let g = num(got) {
+        if abs(w - g) > (frame ? 0.5 : 1e-6) { out.append("\(at) \(w) against \(g)") }
+      } else if let w = want as? [String: Any], let g = got as? [String: Any] {
+        for k in Set(w.keys).union(g.keys).sorted() { same(w[k], g[k], at + "." + k, frame: frame || k == "frame") }
+      } else if let w = want as? String, let g = got as? String {
+        if w != g { out.append("\(at) \(w) against \(g)") }
+      } else if let w = want as? Bool, let g = got as? Bool {
+        if w != g { out.append("\(at) \(w) against \(g)") }
+      } else if want != nil || got != nil {
+        out.append("\(at) \(want.map { "\($0)" } ?? "nil") against \(got.map { "\($0)" } ?? "nil")")
+      }
+    }
+    let f = sent["frame"] as? [String: Any] ?? [:]
+    same(f["w"], own.w + 2 * own.pad, "w", frame: true)
+    same(f["h"], own.h + 2 * own.pad, "h", frame: true)
+    same(sent["radius"], own.radius, "radius", frame: true)
+    let want = sent["elements"] as? [[String: Any]] ?? []
+    let got = shifted(own)
+    if want.count != got.count { out.append("\(want.count) elements sent, \(got.count) laid out") }
+    for (i, (w, g)) in zip(want, got).enumerated() {
+      var w = w, g = g
+      if w["type"] as? String == "image", g["type"] as? String == "image" { w["image"] = nil; g["image"] = nil }
+      same(w, g, "element \(i + 1)", frame: false)
+    }
+    return out
   }
 }

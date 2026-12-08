@@ -117,7 +117,7 @@ end
 -- docs/DESIGN-APP-KEYS.md. A call rather than locals at its caller, which is at Lua's limit.
 local function routeSheets(cheatSheet, bridge)
   if cheatSheet and type(cheatSheet.setBackend) == "function" and bridge and type(bridge.sheetBackend) == "function" then
-    cheatSheet:setBackend(bridge:sheetBackend())
+    cheatSheet:setBackend(bridge:sheetBackend(function() return (cheatSheet._model or {}).leader end))
   end
 end
 -- How rows other plugins contribute reach the launcher and how a chosen one runs, assembled
