@@ -143,3 +143,19 @@ Owed before 8.6c, each named so the flip loses nothing:
    app's own version, `CFBundleShortVersionString`, 0.1 today where the spoon is 0.2, since each Olm
    names itself under the two products rule.
 
+**8.6c, the flip, 2026-12-08.** `barsInApp` in `migration.toml`, on. `AppBars.docs` in
+`OlmCore/Bars.swift` is the one seam: the app's root answers it with every list's keys document,
+`appBarDocs` in `main.swift`, by the list's name in lower case, and nil while the switch is off.
+`Bars.read` takes the app's document first then, and Hammerspoon's file otherwise, an external
+plugin's own document either way. The documents are built on first use and again only when
+`keymap.toml`, `machine/apps.toml`, `icons.toml` or the settings store in use has a new modification
+time, so a moved list key reaches the next list opened. Each build is one line in
+`~/.olm/log/bars-app.jsonl`: the first on this machine laid out 24 lists with no problem, every list
+Hammerspoon writes a file for among them. An external plugin's bar takes the leader legend, the
+shared keys and the actions pane's chord from the app's launcher document in place of
+`launcherkeys.json`. Under the emoji set the app draws a row's or the info icon's emoji itself, with
+the stage's `emojiImage`, the 72 point picture the emoji source draws, and under the sf set it names
+the symbol, as before. The info pane's header reads the app's own name and version, Olm 0.1.
+Hammerspoon still writes every keys file, and the shadow goes on comparing them, so turning the
+switch off is the way back with nothing to rebuild.
+

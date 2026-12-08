@@ -1127,7 +1127,7 @@ public final class Stage {
 
   // An emoji as Olm's emoji icon source draws it, the glyph at 60 points on a 72 point square,
   // lib/icons, which the list scales down to a row's icon.
-  private static func emojiImage(_ glyph: String) -> NSImage {
+  nonisolated static func emojiImage(_ glyph: String) -> NSImage {
     let side = 72.0
     return NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
       let text = glyph as NSString

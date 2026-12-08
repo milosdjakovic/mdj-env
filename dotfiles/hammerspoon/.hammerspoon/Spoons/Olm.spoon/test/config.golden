@@ -61,6 +61,7 @@ start.plugins.bridge.data.appKeys[1] = "meta"
 start.plugins.bridge.data.appKeys[2] = "hyper"
 start.plugins.bridge.data.appKeys[3] = "plain"
 start.plugins.bridge.data.appToggler = true
+start.plugins.bridge.data.barsInApp = true
 start.plugins.bridge.data.hosts[1] = "volume"
 start.plugins.bridge.data.hosts[2] = "audio"
 start.plugins.bridge.data.hosts[3] = "wifi"

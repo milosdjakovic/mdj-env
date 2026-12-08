@@ -640,12 +640,16 @@ final class PluginHost {
       guard let data = try? Data(contentsOf: run.appendingPathComponent(name)) else { return nil }
       return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
     }
-    let launcher = doc("launcherkeys.json") ?? [:]
+    // The app's own documents while barsInApp is on, step 8.6c, else Hammerspoon's files.
+    let app = AppBars.docs?()
+    let launcher = app?["launcher"] ?? doc("launcherkeys.json") ?? [:]
     // The actions pane's chord as the person's keymap has it, read off any list that carries one.
     var actionsChord: Any = [[["glyph": "\u{2726}", "symbol": "sparkle"], ["glyph": "O"]]] // kbd-exempt, the bar share's own shape for a plugin Hammerspoon writes no share for, until the keys move to the app
-    let names = (try? FileManager.default.contentsOfDirectory(atPath: run.path)) ?? []
-    search: for name in names where name.hasSuffix("keys.json") {
-      for item in ((doc(name)?["bar"] as? [String: Any])?["right"] as? [[String: Any]]) ?? []
+    let docs: [[String: Any]] = app.map { $0.keys.sorted().compactMap { app?[$0] } }
+      ?? ((try? FileManager.default.contentsOfDirectory(atPath: run.path)) ?? []).sorted()
+        .filter { $0.hasSuffix("keys.json") }.compactMap { doc($0) }
+    search: for d in docs {
+      for item in ((d["bar"] as? [String: Any])?["right"] as? [[String: Any]]) ?? []
       where item["action"] as? String == "openActionsPane" {
         actionsChord = item["chord"] ?? actionsChord
         break search

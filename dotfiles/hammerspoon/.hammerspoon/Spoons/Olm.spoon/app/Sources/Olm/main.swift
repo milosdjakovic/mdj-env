@@ -516,6 +516,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     appendLine(entry, to: olm.appendingPathComponent("log/shadow-look.jsonl"))
   }
 
+  /// Step 8.6c. Whether the app lays out every list's bar, actions pane and field keys itself,
+  /// migration.toml's barsInApp, docs/DESIGN-APP-BARS.md. Off, it reads Hammerspoon's keys files.
+  nonisolated static func barsInApp() -> Bool { configTOML("migration.toml")?["barsInApp"] as? Bool == true }
+
+  /// The info pane's header, the app's own name and version, since each Olm names itself.
+  nonisolated static var ownTitle: String {
+    "Olm " + (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
+  }
+
+  nonisolated static func barInputs(title: String?) -> ListShare.Inputs {
+    ListShare.inputs(keymapFile: configTOML("keymap.toml"), machineApps: configTOML("machine/apps.toml"),
+      values: savedValues(), keycodes: KeyCodeTable.live(), title: title, iconsFile: configTOML("icons.toml"))
+  }
+
+  nonisolated(unsafe) static var appBarsCache: (stamp: [Date?], docs: [String: [String: Any]])?
+  nonisolated static let appBarsLock = NSLock()
+
+  /// Every list's keys document worked out by the app, by the list's name in lower case, built again
+  /// only when a file it reads has changed, the keymap, this machine's apps, the icon set or the
+  /// saved settings, so a change reaches the next list opened. Nil while barsInApp is off.
+  nonisolated static func appBarDocs() -> [String: [String: Any]]? {
+    guard barsInApp() else { return nil }
+    let config = home.appendingPathComponent(".config/olm")
+    let files = [config.appendingPathComponent("keymap.toml"), config.appendingPathComponent("machine/apps.toml"),
+      config.appendingPathComponent("icons.toml"), settingsInApp() ? appStorePath : hammerspoonStore]
+    let stamp = files.map { (try? FileManager.default.attributesOfItem(atPath: $0.path))?[.modificationDate] as? Date }
+    appBarsLock.lock()
+    defer { appBarsLock.unlock() }
+    if let cache = appBarsCache, cache.stamp == stamp { return cache.docs }
+    let inputs = barInputs(title: ownTitle)
+    let built = ListShare.build(inputs)
+    var docs: [String: [String: Any]] = [:]
+    for name in built.contexts.keys { docs[name.lowercased()] = ListShare.document(name, built, inputs) }
+    appBarsCache = (stamp, docs)
+    appendLine(["at": ISO8601DateFormatter().string(from: Date()), "lists": docs.count, "title": ownTitle,
+      "problems": built.problems.count], to: olm.appendingPathComponent("log/bars-app.jsonl"))
+    return docs
+  }
+
   /// When launcherkeys.json was last compared, so a timer that finds it unchanged does nothing.
   nonisolated(unsafe) static var barsShadowStamp: Date?
 
@@ -531,9 +570,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     barsShadowStamp = stamp
     guard stamp != nil else { return }
     let launcher = (try? JSONSerialization.jsonObject(with: Data(contentsOf: url))) as? [String: Any]
-    let inputs = ListShare.inputs(keymapFile: configTOML("keymap.toml"), machineApps: configTOML("machine/apps.toml"),
-      values: savedValues(), keycodes: KeyCodeTable.live(), title: (launcher?["bar"] as? [String: Any])?["title"] as? String,
-      iconsFile: configTOML("icons.toml"))
+    let inputs = barInputs(title: (launcher?["bar"] as? [String: Any])?["title"] as? String)
     let shadow = ListShare.shadow(inputs, run: run)
     var entry: [String: Any] = ["at": ISO8601DateFormatter().string(from: Date()), "compared": shadow.compared.count,
       "differences": shadow.differences.values.reduce(0) { $0 + $1.count }]
@@ -1197,7 +1234,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // store in use, the app's own once settingsInApp is on.
     SettingsShare.current = { Self.currentShare() }
     SettingsShare.store = { Self.settingsInApp() ? Self.appStorePath : Self.hammerspoonStore }
-    DispatchQueue.global(qos: .utility).async { Self.shadowLook(); Self.shadowBars() }
+    // Step 8.6c, every list's bar, actions pane and field keys laid out by the app while barsInApp is
+    // on, built once now so the first list opened does not wait for it.
+    AppBars.docs = { Self.appBarDocs() }
+    DispatchQueue.global(qos: .utility).async { _ = Self.appBarDocs(); Self.shadowLook(); Self.shadowBars() }
     lookShadowTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in
       DispatchQueue.global(qos: .utility).async { Self.shadowLook(); Self.shadowBars() }
     }

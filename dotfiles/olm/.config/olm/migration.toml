@@ -140,6 +140,15 @@ lookInApp = true
 # ~/.olm/state/settings.json. False is the way back, the window drawing Hammerspoon's share again.
 settingsInApp = true
 
+# Whether Olm.app lays out every list's bottom bar, actions pane and field keys itself, step 8.6c,
+# docs/DESIGN-APP-BARS.md, on since 2026-12-08 after the shadow compared 19 lists with each
+# ~/.olm/run/<tool>keys.json and found no difference. The app reads the manifests' lists, keymap.toml's
+# lists section, the leaders, the icon set and the saved settings, and lays them out again whenever
+# one of those files moves. The info pane's header names the app's own version. Hammerspoon still
+# writes the keys files, which the app compares in shadow. False is the way back, the app reading
+# Hammerspoon's files again.
+barsInApp = true
+
 # The tools whose own list the app shows inside its launcher, step 3.3, so the launcher's row for one
 # replaces its rows in place in the app's window. A tool joins in the step that hosts it, and taking
 # it out leaves its row put in the app's launcher, as before. Since step 3.6 every tool a launcher

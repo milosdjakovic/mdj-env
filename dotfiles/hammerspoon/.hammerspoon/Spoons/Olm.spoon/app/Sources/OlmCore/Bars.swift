@@ -15,6 +15,13 @@ public enum ExternalBars {
   nonisolated(unsafe) public static var docs: [String: [String: Any]] = [:]
 }
 
+/// Step 8.6c, docs/DESIGN-APP-BARS.md. Every list's keys document the app works out itself, by the
+/// list's name in lower case, answered by the app's root while migration.toml's barsInApp is on and
+/// nil while it is off, so Bars.read then takes the file Hammerspoon's last load wrote.
+public enum AppBars {
+  nonisolated(unsafe) public static var docs: (() -> [String: [String: Any]]?)?
+}
+
 // What the share holds for one tool, the bar, the actions pane's rows and the keys the list's own
 // field answers.
 struct Bars {
@@ -43,16 +50,31 @@ struct Bars {
 
   // What the bridge last wrote for the tool, or nothing when there is none, so the list shows no
   // bar rather than a wrong one and its field answers no key it was not told of.
+  // The app's own document first while barsInApp is on, a symbol named or an emoji drawn by the app,
+  // else the file Hammerspoon's last load wrote, and an external plugin's either way.
   static func read(_ tool: String) -> Bars {
-    let path = FileManager.default.homeDirectoryForCurrentUser.path + "/.olm/run/\(tool.lowercased())keys.json"
-    let read = FileManager.default.contents(atPath: path).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-    guard let doc = read ?? ExternalBars.docs[tool.lowercased()] else { return Bars() }
+    let name = tool.lowercased()
+    var read: [String: Any]?
+    if let app = AppBars.docs?() {
+      read = app[name]
+    } else {
+      let path = FileManager.default.homeDirectoryForCurrentUser.path + "/.olm/run/\(name)keys.json"
+      read = FileManager.default.contents(atPath: path).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    }
+    guard let doc = read ?? ExternalBars.docs[name] else { return Bars() }
+    func bottomBar(_ d: [String: Any]) -> BottomBar {
+      var bar = BottomBar(JSONFields(d))
+      if bar.keysImage == nil, bar.keysSymbol == nil, let e = d["keysEmoji"] as? String { bar.keysImage = Stage.emojiImage(e) }
+      return bar
+    }
     var out = Bars()
-    if let bar = doc["bar"] as? [String: Any] { out.bar = BottomBar(JSONFields(bar)) }
-    if let bar = doc["panelBar"] as? [String: Any] { out.panelBar = BottomBar(JSONFields(bar)) }
+    if let bar = doc["bar"] as? [String: Any] { out.bar = bottomBar(bar) }
+    if let bar = doc["panelBar"] as? [String: Any] { out.panelBar = bottomBar(bar) }
     for item in doc["actions"] as? [[String: Any]] ?? [] {
       guard let verb = item["action"] as? String else { continue }
-      out.actions.append(ActionRow(row: Row(JSONFields(item)), verb: verb, applies: item["applies"] as? String,
+      var row = Row(JSONFields(item))
+      if row.image == nil, row.symbol == nil, let e = item["emoji"] as? String { row.image = Stage.emojiImage(e) }
+      out.actions.append(ActionRow(row: row, verb: verb, applies: item["applies"] as? String,
         confirm: item["confirm"] as? Bool ?? false, choices: item["choices"] as? Bool ?? false))
     }
     for item in doc["fieldKeys"] as? [[String: Any]] ?? [] {
