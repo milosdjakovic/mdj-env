@@ -476,5 +476,63 @@ do {
   check(h.flags(meta) == [.hide, .arm("meta")], "sheet hold: a change of set takes the sheet down and arms the new leader")
 }
 
+// Step 8.6e3, the app's share of the remapping table, merged beside another tool's.
+do {
+  let caps = KeyAllocation.usage["capsLock"]!, f18 = KeyAllocation.usage["f18"]!
+  let ropt = KeyAllocation.usage["rightOption"]!, f16 = KeyAllocation.usage["f16"]!
+  let lctl = KeyAllocation.usage["leftControl"]!, lcmd = KeyAllocation.usage["leftCommand"]!
+  let ours = RemapTable.entries(["remaps": [["name": "hyper", "key": "capsLock", "target": "f18"],
+    ["name": "meta", "key": "rightOption", "target": "f16"]]])
+  check(ours == [.init(src: caps, dst: f18), .init(src: ropt, dst: f16)], "remap: the allocation's remaps are the app's entries")
+  check(RemapTable.entries(["remaps": [] as [Any]]).isEmpty, "remap: a leader of modifiers alone remaps nothing")
+  let other = RemapTable.Entry(src: lctl, dst: lcmd)
+  check(RemapTable.merged([other], ours) == [other] + ours, "remap: another tool's entry stays when the app merges")
+  check(RemapTable.merged([.init(src: caps, dst: lctl), other], ours) == [other] + ours,
+    "remap: an entry on a key the app remaps is replaced, never doubled")
+  check(RemapTable.merged(ours, ours) == ours, "remap: merging again changes nothing")
+  check(RemapTable.without([other] + ours, ours) == [other], "remap: taking the app's out leaves the other tool's")
+  check(RemapTable.without([.init(src: caps, dst: lctl)], ours) == [.init(src: caps, dst: lctl)],
+    "remap: an entry the app did not make is never taken out")
+}
+
+// Step 8.6e3, where a key pressed under a held leader goes.
+do {
+  let hyper = KeyLeader(name: "hyper", held: true, keyCode: 79, mods: [.shift, .ctrl, .alt, .cmd], ranked: true)
+  let meta = KeyLeader(name: "meta", held: true, keyCode: 106, mods: [.shift, .ctrl, .alt], ranked: false)
+  let shared = Keymap(leaders: [hyper, meta], rows: [
+    KeyRow(id: "apptoggler.Finder", leader: "hyper", key: "f", keyCode: 3, mods: []),
+    KeyRow(id: "capture.region", leader: "hyper", key: "4", keyCode: 21, mods: [], afterRelease: true),
+    KeyRow(id: "clipboard.open", leader: "hyper", key: "v", keyCode: 9, mods: [], gate: "off"),
+    KeyRow(id: "windowmanager.left", leader: "meta", key: "h", keyCode: 4, mods: [], repeats: true),
+  ])
+  let own = Keymap(leaders: [], rows: [
+    KeyRow(id: "apps.com.apple.finder", leader: "hyper", key: "f", keyCode: 3, mods: []),
+    KeyRow(id: "windowmanager.left", leader: "meta", key: "h", keyCode: 4, mods: [], repeats: true),
+  ])
+  let routes = HeldRoutes(own: own, shared: shared, replaced: "apptoggler.", serving: ["hyper", "meta"],
+    lists: ["hyper": [KeyOwner.ListCombo(code: 38, mods: [])]])
+  let gate: (String) -> Bool = { $0 != "off" }
+  check(routes.leader(fkey: 79)?.name == "hyper" && routes.leader(fkey: 106)?.name == "meta" && routes.leader(fkey: 80) == nil,
+    "held routes: each served leader by its function key")
+  if case .app(let row)? = routes.target("hyper", code: 3, mods: [], gate: gate) {
+    check(row.id == "apps.com.apple.finder", "held routes: the app's own key stands in for the toggler's row")
+  } else { check(false, "held routes: the app's own key stands in for the toggler's row") }
+  if case .hammerspoon(let row)? = routes.target("hyper", code: 21, mods: [], gate: gate) {
+    check(row.afterRelease, "held routes: a row Hammerspoon runs goes there, its release wait with it")
+  } else { check(false, "held routes: a row Hammerspoon runs goes there, its release wait with it") }
+  check(routes.target("hyper", code: 9, mods: [], gate: gate) == .swallowed, "held routes: a row gated off is a no op")
+  check(routes.bound("hyper", code: 9, mods: []) != nil, "held routes: and its key is still swallowed")
+  check(routes.bound("hyper", code: 7, mods: []) == nil, "held routes: a key no row sits on passes on")
+  check(routes.bound("hyper", code: 3, mods: [.shift]) == nil, "held routes: nor one with modifiers its row does not ask for")
+  check(routes.bound("meta", code: 4, mods: [])?.repeats == true, "held routes: a repeating row's autorepeat is handed on")
+  check(routes.bound("hyper", code: 3, mods: [])?.repeats == false, "held routes: a row that does not repeat swallows its autorepeat")
+  check(routes.bound("hyper", code: 38, mods: [])?.list == true, "held routes: a list binding alone keeps its key")
+  check(routes.target("hyper", code: 38, mods: [], gate: gate) == nil, "held routes: with no global row behind it")
+  check(routes.target("hyper", code: 4, mods: [], gate: gate) == nil, "held routes: another leader's row is not this one's")
+  let alone = HeldRoutes(own: own, shared: Keymap(leaders: [KeyLeader(name: "hyper", held: false, keyCode: nil,
+    mods: [.shift, .ctrl, .alt, .cmd], ranked: true)], rows: shared.rows), serving: ["hyper"], lists: [:])
+  check(alone.leaders.isEmpty, "held routes: a leader of modifiers alone, a key another tool sends, is never served")
+}
+
 print("olm-keys-check, \(checks) checks, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

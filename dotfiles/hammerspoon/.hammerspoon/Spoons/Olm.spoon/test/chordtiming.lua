@@ -134,6 +134,22 @@ lines[#lines + 1] = "  ]"
 lines[#lines + 1] = "}"
 local text = table.concat(lines, "\n") .. "\n"
 
+-- Olm.app taking the key mid hold and giving it back, step 8.6e3, Hammerspoon's side alone and so
+-- outside the fixture the app answers: the hold ends with a line, the key passes whole while the app
+-- serves it, and the next press after the reclaim is a hold here again.
+do
+  local got = clock.line(clock.run({ settings = OLM, script = { { at = 0, down = L }, { at = 0.1, suspend = true },
+    { at = 0.2, up = L }, { at = 0.3, down = L }, { at = 0.4, down = 4 }, { at = 0.5, up = 4 }, { at = 0.6, up = L },
+    { at = 0.7, resume = true }, { at = 0.8, down = L }, { at = 0.85, up = L } } }))
+  local want = "0:down 79 swallow | 100:lost leader 79 was released without its key-up, because Olm.app took it over"
+    .. " | 200:up 79 pass | 300:down 79 pass | 400:down 4 pass | 500:up 4 pass | 600:up 79 pass"
+    .. " | 800:down 79 swallow | 850:up 79 swallow | 850:tap"
+  if got ~= want then
+    print("chordtiming, FAILED, a suspended key, wanted\n  " .. want .. "\ngot\n  " .. got)
+    os.exit(1)
+  end
+end
+
 if arg[1] == "--record" then
   local f = assert(io.open(FILE, "w"))
   f:write(text)

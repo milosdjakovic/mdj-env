@@ -274,3 +274,39 @@ and the thirty second window, and records them into `test/fixtures/keys/chord.js
 checks the file both through the recorder and through `test/fixtures.lua`'s `keys.chord`, and
 olm-fixtures counts the kind as not ported until e3.
 
+**8.6e3, the held keys in the app, 2026-12-08.** `app/Sources/OlmKeys/ChordEngine.swift` ports
+`lib/chordkey.lua` line for line, handed a clock and the world, and answers all 26 cases of
+`keys.chord` in olm-fixtures on a virtual clock with the Lua harness's rules. `app/Sources/Olm/HeldKeys.swift`
+runs it inside a session tap at the head that swallows, on a thread of its own with the engine's timers
+on that thread's run loop, so a busy main thread never delays a key. An event a program posted passes,
+read off its source state, and the engine posts its passthrough from a private source, so neither tap
+takes the other's for the keyboard's. A tap macOS switches off goes straight back on with no hold
+running and is left to the engine's watch during one, as ChordKey's is.
+
+Where a press goes is `app/Sources/OlmKeys/HeldRoutes.swift`, two questions on two threads. On the
+tap's, inside the event, whether the key is bound, any row of the leader or any list binding on it,
+gates aside, which is exactly when the Lua leader swallows, and whether its autorepeat is handed on.
+On the main thread, with the gates, which row runs: a list binding is asked of Hammerspoon first,
+`heldKey` with `listOnly`, since only it knows whether its list is open, then the app's own row runs in
+the app and any other is asked of Hammerspoon, `heldKey`, which resolves it with its own gates through
+`Leader:runHeldKey`. A row marked `afterRelease` waits for the leader's key to come up, since
+Hammerspoon's wait asks its own engine, which no longer holds the key. The app's own keys for apps
+stand in for the toggler's rows as they do on the modifiers. Thirteen checks hold the routing.
+
+The hand over is the release of 5.3 again. `releaseHeld` has Hammerspoon's engine let each named
+leader's function key pass, `ChordKey:suspendKey`, ending a hold in progress with a line, and answers
+every list binding of it, `Leader:heldListCombos`. `reclaimHeld` and the socket going take it back.
+A quick tap of Caps Lock toggles it through IOKit, as `hs.hid.capslock.toggle` does. A hold shows the
+leader's sheet from the app's own layout as e1's does, never over a list of either program's, asked as
+the hold begins. The key remap is written through IOKit's event system client rather than hidutil, and
+merged, `RemapTable`: an entry on a key the app remaps is replaced, every other tool's entry stays, so
+Hyperkey.app or Karabiner keeping entries in the same table loses none. A leader's modifiers, what
+kanata or such a tool sends, are served by 5.3 and e1 whatever this switch says, and a leader defined
+by its modifiers alone has no held key, so it is never remapped and never served here. The app writes
+the leaders it serves to `~/.olm/run/held-keys.json`.
+
+`leadersInApp` in `migration.toml`, off. Tried with it on, on a machine whose kanata sends modifiers:
+both sides agreed the app served Hyper's and Meta's held keys, the remap table kept its two entries,
+and switching off gave both back. The keys themselves are tried with kanata stopped, the one thing
+left before the flip.
+

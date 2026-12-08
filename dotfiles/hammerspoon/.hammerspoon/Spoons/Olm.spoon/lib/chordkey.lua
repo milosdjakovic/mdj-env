@@ -231,6 +231,28 @@ function obj:isActive(keyCode)
   return k ~= nil and k.active
 end
 
+--- ChordKey:suspendKey(keyCode, why)
+--- Method
+--- Lets every event of a registered key pass untouched, its hold ended first, while Olm.app serves the
+--- key itself, step 8.6e3 of docs/PLAN-STANDALONE.md. resumeKey takes it back.
+function obj:suspendKey(keyCode, why)
+  local k = self._keys[keyCode]
+  if not k then return false end
+  if k.active then self:_release(k, { lost = why or "Olm.app took it over" }) end
+  k.suspended = true
+  return true
+end
+
+--- ChordKey:resumeKey(keyCode)
+--- Method
+--- Serves a suspended key here again, from its next key down.
+function obj:resumeKey(keyCode)
+  local k = self._keys[keyCode]
+  if not k then return false end
+  k.suspended = false
+  return true
+end
+
 --- ChordKey:_cancelHold(k)
 --- Method
 --- Cancel a key's pending hold-overlay timer
@@ -527,6 +549,8 @@ function obj:start()
     -- A registered chord key itself: track held state, arm the hold overlay,
     -- decide tap-vs-hold on release, and swallow it entirely.
     local k = self._keys[code]
+    -- A key Olm.app serves passes on to it whole, step 8.6e3.
+    if k and k.suspended then return false end
     if k then
       if t == types.keyDown then
         -- Held keys auto-repeat key-down; only the first press starts a hold.

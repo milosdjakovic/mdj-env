@@ -436,9 +436,57 @@ function obj:_keyMethods(methods)
   -- Whether a hold may show a sheet, asked by the app as a hold of a leader it holds begins, step
   -- 8.6e1: no hold reveals over an open list, lib/listopen.lua's anyShowing as every leader asks it.
   methods.sheetHold = { run = function(params)
-    local leader = (self._released or {})[tostring(params.leader)]
+    local leader = (self._released or {})[tostring(params.leader)] or (self._heldReleased or {})[tostring(params.leader)]
     local open = leader and leader._listOpen
     return { listOpen = type(open) == "function" and open() == true or false }
+  end }
+  -- The held keys, step 8.6e3: the leaders whose held key the app serves, each answered with its list
+  -- key combinations and its function key, and every press under one that resolves to a row the app
+  -- does not run, run here.
+  methods.releaseHeld = { run = function(params)
+    local allowed = {}
+    for _, name in ipairs(self._appKeys or {}) do allowed[name] = true end
+    local released, refused, lists = {}, {}, {}
+    for _, name in ipairs(type(params.leaders) == "table" and params.leaders or {}) do
+      local leader = (self._keyLeaders or {})[name]
+      local ok, why = false, "it is not in use"
+      if not allowed[name] then
+        why = "the config does not hand it to the app"
+      elseif leader then
+        ok, why = leader:releaseHeld()
+      end
+      if ok then
+        released[#released + 1] = name
+        lists[name] = leader:heldListCombos()
+        self._heldReleased = self._heldReleased or {}
+        self._heldReleased[name] = leader
+      else
+        refused[#refused + 1] = { leader = name, why = why }
+      end
+    end
+    for _, r in ipairs(refused) do log.i("the app does not serve " .. r.leader .. "'s held key, " .. tostring(r.why)) end
+    return { released = released, refused = refused, lists = lists }
+  end }
+  methods.reclaimHeld = { run = function(params)
+    for _, name in ipairs(type(params.leaders) == "table" and params.leaders or {}) do
+      local leader = self._heldReleased and self._heldReleased[name]
+      if leader then
+        leader:reclaimHeld()
+        self._heldReleased[name] = nil
+      end
+    end
+    return true
+  end }
+  methods.heldKey = { run = function(params)
+    local leader = (self._heldReleased or {})[tostring(params.leader)]
+    if not leader then return { ran = false, repeats = false } end
+    local flags = {}
+    for _, m in ipairs(type(params.mods) == "table" and params.mods or {}) do flags[m] = true end
+    local ran, repeats = leader:runHeldKey(tonumber(params.code), flags, tonumber(params.depth) or 0,
+      { listOnly = params.listOnly == true, autorepeat = params.autorepeat == true })
+    -- A list key that ran takes the leader's sheet down, as one under the engine does.
+    if ran then leader:conceal() end
+    return { ran = ran == true, repeats = repeats == true }
   end }
   methods.reclaimKeys = { run = function(params)
     for _, name in ipairs(type(params.leaders) == "table" and params.leaders or {}) do
@@ -486,6 +534,10 @@ end
 -- Every leader the app held, taken back when the socket goes, at once and again a second later, since
 -- the app may still have held a combination at the first.
 function obj:_reclaimKeys()
+  -- The held keys first, at once, since nothing claims a function key exclusively, step 8.6e3.
+  local heldKeys = self._heldReleased
+  self._heldReleased = nil
+  for _, leader in pairs(heldKeys or {}) do leader:reclaimHeld() end
   local held = self._released
   self._released = nil
   if not held or next(held) == nil then return end

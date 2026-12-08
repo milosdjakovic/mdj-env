@@ -167,6 +167,16 @@ sheetsLaidInApp = true
 # It takes effect only where appCatalog is on. False is the way back.
 sheetHoldInApp = true
 
+# Whether Olm.app serves the held keys, step 8.6e3, docs/DESIGN-APP-BARS.md: a leader's own key, Caps
+# Lock as F18 and Right Option as F16, swallowed by the app's tap, its tap, hold, sheet and the keys
+# pressed under it timed by the app's port of ChordKey, the rows the app runs run there and every other
+# one asked of Hammerspoon. The key remap is merged beside any other tool's. A leader's modifiers, what
+# kanata, Hyperkey.app or another tool sends, are served as before whatever this says, and a leader
+# defined by its modifiers alone is never remapped. Hammerspoon's engine lets each key pass while the
+# app serves it and takes it back when the socket goes. It takes effect only where appCatalog is on and
+# the app has Accessibility. False is the way back.
+leadersInApp = false
+
 # The tools whose own list the app shows inside its launcher, step 3.3, so the launcher's row for one
 # replaces its rows in place in the app's window. A tool joins in the step that hosts it, and taking
 # it out leaves its row put in the app's launcher, as before. Since step 3.6 every tool a launcher

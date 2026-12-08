@@ -608,6 +608,178 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return SheetGrid.build(sections, layout: layout, tokens: SheetLook.paneTokens(), padding: padding, measure: sheetMeasure)
   }
 
+  // MARK: The held keys, step 8.6e3
+
+  /// Whether the app serves the held keys, migration.toml's leadersInApp, only where the app catalog
+  /// keys apps, as the sheets' switches.
+  nonisolated static func leadersInApp() -> Bool {
+    configTOML("migration.toml")?["leadersInApp"] as? Bool == true && keySwitches().appCatalog
+  }
+  struct HeldFacts { var key: String?; var driven: Bool; var sheet: Bool }
+  static var heldLeaderFacts: [String: HeldFacts] = [:]
+  static var heldAllocation: [String: Any]?
+  static var heldHook: (@MainActor (Keymap, Keymap?) async -> Void)?
+  static var heldDropHook: (@MainActor () -> Void)?
+  private var heldTap: HeldTap?
+  private var heldRoutes: HeldRoutes?
+  private var heldServed: [String] = []
+  private var heldDown: Set<String> = []
+  private var heldAfter: [String: [() -> Void]] = [:]
+  private var heldListOpen: [String: Bool] = [:]
+  private var heldSheetUp: String?
+
+  /// Serves the held key of every held leader the config hands the app, Hammerspoon letting each go,
+  /// or none with the switch off, any served before given back.
+  fileprivate func heldTake(own: Keymap, shared: Keymap?) async {
+    guard Self.leadersInApp(), let shared else { return await heldStop() }
+    let wanted = shared.leaders.filter { $0.held && $0.keyCode != nil && own.appKeys.contains($0.name) }.map(\.name)
+    guard !wanted.isEmpty else { return await heldStop() }
+    guard AppFocus.allowed else {
+      NSLog("Olm keys: Accessibility is not allowed, so the held keys stay Hammerspoon's")
+      return await heldStop()
+    }
+    if heldTap == nil {
+      let tap = HeldTap(told: HeldTap.Told(
+        leader: { [weak self] name, down in self?.heldLeader(name, down: down) },
+        press: { [weak self] name, code, mods, depth, auto in self?.heldPress(name, code, mods, depth, auto) },
+        hold: { [weak self] name in self?.heldShowSheet(name) },
+        holdEnd: { [weak self] name in self?.heldHideSheet(name) },
+        tap: { _ in CapsLock.toggle() },
+        log: { NSLog("Olm keys: %@", $0) }))
+      guard tap.start() else {
+        NSLog("Olm keys: macOS refused the tap for the held keys, so they stay Hammerspoon's")
+        return
+      }
+      heldTap = tap
+    }
+    let answer = try? await bridge.request("releaseHeld", .object(["leaders": .array(wanted.map { .string($0) })]))
+    let released = answer?["released"].array?.compactMap(\.string) ?? []
+    var lists: [String: [KeyOwner.ListCombo]] = [:]
+    if case .object(let o)? = answer?["lists"] {
+      for (name, combos) in o {
+        lists[name] = (combos.array ?? []).compactMap { c in
+          guard let code = c["code"].number else { return nil }
+          return KeyOwner.ListCombo(code: Int(code), mods: Set((c["mods"].array ?? []).compactMap { $0.string }.compactMap(Mod.init(rawValue:))))
+        }
+      }
+    }
+    // Leaders served before and not now are given back.
+    let gone = heldServed.filter { !released.contains($0) }
+    if !gone.isEmpty { _ = try? await bridge.request("reclaimHeld", .object(["leaders": .array(gone.map { .string($0) })])) }
+    let routes = HeldRoutes(own: own, shared: shared, replaced: own.appCatalog ? AppCatalog.luaPrefix : nil,
+      serving: released, lists: lists)
+    heldRoutes = routes
+    heldServed = released
+    let specs = released.compactMap { name -> HeldTap.Spec? in
+      guard let fkey = routes.leaders[name]?.keyCode else { return nil }
+      let facts = Self.heldLeaderFacts[name]
+      return HeldTap.Spec(name: name, fkey: fkey, driven: facts?.driven ?? false, capsLock: facts?.key == "capsLock",
+        sheet: facts?.sheet ?? false)
+    }
+    heldTap?.serve(specs, routes: routes, repeatDelay: NSEvent.keyRepeatDelay, repeatInterval: NSEvent.keyRepeatInterval)
+    // The remap merged beside any other tool's entries, the app's only for the leaders it serves.
+    var allocation = Self.heldAllocation ?? [:]
+    allocation["remaps"] = (allocation["remaps"] as? [[String: Any]] ?? []).filter { released.contains(($0["name"] as? String ?? "").lowercased()) }
+    let entries = RemapTable.entries(allocation)
+    if !entries.isEmpty, !HIDRemap.merge(entries) { NSLog("Olm keys: the key remap could not be written") }
+    heldWrite()
+    if !released.isEmpty { NSLog("Olm keys: the app serves the held key of %@", released.joined(separator: ", ")) }
+  }
+
+  /// Every held key given back, Hammerspoon told.
+  private func heldStop() async {
+    heldTap?.serve([], routes: nil, repeatDelay: 0.5, repeatInterval: 0.083)
+    let gone = heldServed
+    heldReset()
+    if !gone.isEmpty { _ = try? await bridge.request("reclaimHeld", .object(["leaders": .array(gone.map { .string($0) })])) }
+  }
+
+  /// The socket gone, every held key let go at once, Hammerspoon taking them back on its side.
+  fileprivate func heldDrop() {
+    heldTap?.serve([], routes: nil, repeatDelay: 0.5, repeatInterval: 0.083)
+    heldReset()
+  }
+
+  private func heldReset() {
+    heldHideSheet(heldSheetUp ?? "")
+    heldServed = []
+    heldRoutes = nil
+    heldDown = []
+    heldAfter = [:]
+    heldWrite()
+  }
+
+  /// Which leaders' held keys the app serves, ~/.olm/run/held-keys.json, for a look from outside.
+  private func heldWrite() {
+    let doc: [String: Any] = ["leaders": heldServed, "updated": ISO8601DateFormatter().string(from: Date())]
+    if let data = try? JSONSerialization.data(withJSONObject: doc, options: [.sortedKeys]) {
+      try? data.write(to: olm.appendingPathComponent("run/held-keys.json"), options: .atomic)
+    }
+  }
+
+  fileprivate func heldLeader(_ name: String, down: Bool) {
+    if down {
+      heldDown.insert(name)
+      heldListOpen[name] = nil
+      // Asked as the hold begins, so the answer is back before the delay passes.
+      let bridge = self.bridge
+      Task { [weak self] in
+        let answer = try? await bridge.request("sheetHold", .object(["leader": .string(name)]))
+        await MainActor.run { self?.heldListOpen[name] = answer?["listOpen"].bool ?? false }
+      }
+    } else {
+      heldDown.remove(name)
+      // A row that waits for the leader's release runs now, lib/leader.lua's afterRelease.
+      let waiting = heldAfter[name] ?? []
+      heldAfter[name] = nil
+      for run in waiting { run() }
+    }
+  }
+
+  fileprivate func heldPress(_ name: String, _ code: Int, _ mods: Set<Mod>, _ depth: Int, _ autorepeat: Bool) {
+    guard let routes = heldRoutes, let owner = keyOwner else { return }
+    let bridge = self.bridge
+    func hammerspoon(listOnly: Bool) async -> Bool {
+      let answer = try? await bridge.request("heldKey", .object(["leader": .string(name), "code": .number(Double(code)),
+        "mods": .array(mods.map(\.rawValue).sorted().map { .string($0) }), "depth": .number(Double(depth)),
+        "listOnly": .bool(listOnly), "autorepeat": .bool(autorepeat)]))
+      return answer?["ran"].bool ?? false
+    }
+    Task { @MainActor [weak self] in
+      // A list binding first, which only Hammerspoon can answer, its list being open or not.
+      if routes.isList(name, code: code, mods: mods), await hammerspoon(listOnly: true) { return }
+      guard let self else { return }
+      let run: () -> Void
+      let waits: Bool
+      switch routes.target(name, code: code, mods: mods, gate: { owner.gateAnswers($0) }) {
+      case .app(let row)?:
+        if autorepeat && !row.repeats { return }
+        run = { owner.runRow(row.id, depth: depth) }
+        waits = row.afterRelease
+      case .hammerspoon(let row)?:
+        run = { Task { _ = await hammerspoon(listOnly: false) } }
+        waits = row.afterRelease
+      default:
+        return
+      }
+      if waits && self.heldDown.contains(name) { self.heldAfter[name, default: []].append(run) } else { run() }
+    }
+  }
+
+  fileprivate func heldShowSheet(_ name: String) {
+    guard !stage.isOpen, heldListOpen[name] != true, heldSheetUp == nil,
+      let leader = Self.cachedSheets().first(where: { $0.name == name }), let own = Self.sheetGrid(leader),
+      let frame = Self.sheetFrame(own) else { return }
+    sheets.take(["frame": frame, "radius": own.radius, "elements": SheetGrid.shifted(own)])
+    heldSheetUp = name
+  }
+
+  fileprivate func heldHideSheet(_ name: String) {
+    guard heldSheetUp == name else { return }
+    heldSheetUp = nil
+    sheets.take(["hide": true])
+  }
+
   // MARK: The hold that shows a sheet, step 8.6e1
 
   /// Whether the app shows a modifier leader's sheet on the hold, migration.toml's sheetHoldInApp,
@@ -616,7 +788,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     configTOML("migration.toml")?["sheetHoldInApp"] as? Bool == true && keySwitches().appCatalog
   }
   /// root/compose.lua's policy.chord.holdDelay, how long a leader is held before its sheet shows.
-  static let sheetHoldDelay = 0.6
+  nonisolated static let sheetHoldDelay = 0.6
   /// How often the live modifiers are asked while a sheet is up, lib/leader/triggers/modifier.lua's.
   static let sheetPollInterval = 0.25
   /// Every sheet leader's set of real modifiers, from the keymap the sheets were built with.
@@ -962,6 +1134,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let made = AppKeymap.build(keymap: AppKeymap.config(keymapFile: configTOML("keymap.toml"),
       machineApps: configTOML("machine/apps.toml")), values: savedValues(), keycodes: keycodes)
     var keymap = AppKeymap.keymap(made, keycodes: keycodes, runs: { runsItself($0, switches) })
+    // What serving a held key needs of each leader, step 8.6e3, and the remap the allocation answered.
+    heldLeaderFacts = Dictionary(made.config.leaders.map { l in
+      (l.name.lowercased(), HeldFacts(key: l.key as? String, driven: l.policy["drivenRepeat"] as? Bool == true,
+        sheet: !KeymapReader.isNil(l.policy["sheet"]) && l.policy["sheet"] as? Bool != false))
+    }, uniquingKeysWith: { a, _ in a })
+    heldAllocation = made.config.allocation
     keymap.appKeys = switches.appKeys
     keymap.windowsInApp = switches.windowsInApp
     keymap.appCatalog = switches.appCatalog
@@ -1427,13 +1605,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       // Hammerspoon shares. keymap.json is still read for the shadow of 8.3c while Hammerspoon writes it.
       let takeKeys: @Sendable () -> Void = {
         Task { @MainActor in
-          if let share = try? Keymap.read(keymapURL) { Self.shadowKeymap(share) }
+          let sharedKeymap = try? Keymap.read(keymapURL)
+          // Every take serves the held keys after the combinations, step 8.6e3.
+          func took(_ keymap: Keymap) async {
+            await owner.take(keymap)
+            await Self.heldHook?(keymap, sharedKeymap)
+          }
+          if let share = sharedKeymap { Self.shadowKeymap(share) }
           let switches = Self.keySwitches()
           WindowsSwitch.on = switches.windowsInApp
           let keymap = Self.ownKeymap(switches)
           guard switches.appCatalog else {
             AppsHeld.shared.set(on: false, share: nil)
-            return await owner.take(keymap)
+            return await took(keymap)
           }
           var share = Self.currentShare()
           // Seeded once from what Hammerspoon binds and styles, so the flip loses no key and no popup.
@@ -1454,7 +1638,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           // Hammerspoon's and its own toggler runs them.
           guard AppFocus.allowed else {
             NSLog("Olm apps: Accessibility is not allowed, so the app keys stay Hammerspoon's")
-            return await owner.take(keymap)
+            return await took(keymap)
           }
           let own = AppCatalog.keyed(AppCatalog.table(share))
           for bundle in own.clashes { NSLog("Olm apps: %@'s key is another app's, so it is left out", bundle) }
@@ -1464,7 +1648,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           }
           let made = keymap.replacing(AppCatalog.luaPrefix, with: rows)
           for row in made.clashes { NSLog("Olm apps: %@'s key is held by another action, so it is left out", row.id) }
-          await owner.take(made.keymap)
+          await took(made.keymap)
           // The keys claimed, told to Hammerspoon so its Hyper sheet and the launcher's app rows say
           // what a press does, in place of the toggler's own rows.
           let claimed = made.keymap.rows.filter { $0.id.hasPrefix(AppCatalog.prefix) }
@@ -1481,7 +1665,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       Self.retakeKeys = takeKeys
       await bridgeForApps.onOpen(takeKeys)
       await bridgeForApps.onKeysReady(takeKeys)
-      await bridgeForApps.onClose { Task { @MainActor in owner.drop() } }
+      await MainActor.run {
+        Self.heldHook = { [weak self] own, shared in await self?.heldTake(own: own, shared: shared) }
+        Self.heldDropHook = { [weak self] in self?.heldDrop() }
+      }
+      await bridgeForApps.onClose { Task { @MainActor in owner.drop(); Self.heldDropHook?() } }
       // Step 8.4d2, a change Hammerspoon missed while it was away told as it connects.
       let teller = Self.teller(bridgeForApps)
       await bridgeForApps.onOpen { Task { if Self.settingsInApp() { await teller.catchUp() } } }

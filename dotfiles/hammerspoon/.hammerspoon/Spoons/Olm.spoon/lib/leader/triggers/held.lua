@@ -47,6 +47,21 @@ function obj.new(spec)
 
   function trigger.bound() end
 
+  -- Olm.app serving the key itself, step 8.6e3, the engine letting it pass until it is reclaimed.
+  local heldReleased = false
+  function trigger.releaseHeld()
+    if not chord or keyCode == nil or type(chord.suspendKey) ~= "function" then return false end
+    heldReleased = chord:suspendKey(keyCode) == true
+    return heldReleased
+  end
+  function trigger.reclaimHeld()
+    if heldReleased and chord then chord:resumeKey(keyCode) end
+    heldReleased = false
+    return true
+  end
+  function trigger.heldReleased() return heldReleased end
+  function trigger.heldKeyCode() return keyCode end
+
   -- Registers the key with everything the leader decided. Answers false and a reason when there is
   -- nothing to register into, which the leader says once.
   function trigger.start(host)

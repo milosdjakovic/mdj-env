@@ -1003,6 +1003,32 @@ do
   flags({ shift = true })
   eq(sheet.hid, 2, "sheet: and a change of the set takes it down")
   heldMods = {}
+
+  -- Olm.app serving the held key, step 8.6e3: the engine suspends it, the modifier half keeps its
+  -- claims, a press the app forwards runs here, and the reclaim resumes the key.
+  local suspended = {}
+  engine.suspendKey = function(_, code) suspended[code] = true return true end
+  engine.resumeKey = function(_, code) suspended[code] = nil return true end
+  local served = build()
+  local ran = 0
+  served:bind("a", function() ran = ran + 1 end)
+  served:start()
+  local ok = served:releaseHeld()
+  eq(ok, true, "held: a composite leader lets the app serve its held key")
+  eq(suspended[F18], true, "held: the engine lets F18 pass")
+  eq(#hotkeysBound, 1, "held: and the modifiers stay claimed here")
+  local wentOn, repeats = served:runHeldKey(0, {}, 0)
+  eq(wentOn == true and ran == 1 and repeats == false, true, "held: a press the app forwards runs the row here")
+  eq((served:runHeldKey(11, {}, 0)), false, "held: a key nothing binds runs nothing")
+  local again = served:runHeldKey(0, {}, 0, { autorepeat = true })
+  eq(again == true and ran == 1, true, "held: an autorepeat of a row that does not repeat runs nothing more")
+  eq((served:runHeldKey(0, {}, 0, { listOnly = true })), false, "held: with no list open the list layer runs nothing")
+  eq(#served:heldListCombos(), 0, "held: a leader with no list binding answers none")
+  served:reclaimHeld()
+  eq(suspended[F18], nil, "held: the reclaim serves F18 here again")
+  local bare = newLeader(HYPER_POLICY, predicates, { name = "meta", trigger = modifier.new({ mods = FOUR }) })
+  eq((bare:releaseHeld()), false, "held: a leader of modifiers alone has no held key to give")
+  engine.suspendKey, engine.resumeKey = nil, nil
 end
 
 -- Olm.app holding a leader's modifiers, step 5.3, narrowed to the combinations it names in 8.3d.

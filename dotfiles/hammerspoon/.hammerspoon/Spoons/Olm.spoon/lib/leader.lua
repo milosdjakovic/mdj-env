@@ -682,6 +682,74 @@ function obj:runListKey(code, flags, depth)
   return true, chosen.repeats == true
 end
 
+--- Leader:releaseHeld() -> ok, why
+--- Method
+--- Lets Olm.app serve this leader's held key, step 8.6e3 of docs/PLAN-STANDALONE.md: the engine lets
+--- the function key pass and the app swallows it, times it and runs what is pressed under it, asking
+--- heldKey of the bridge for every row it does not run itself. The modifier half is untouched.
+function obj:releaseHeld()
+  local t = self._trigger
+  if not t or type(t.releaseHeld) ~= "function" then return false, "it has no held key" end
+  if not t.releaseHeld() then return false, "its held key is not registered" end
+  return true
+end
+
+--- Leader:reclaimHeld()
+--- Method
+--- Serves the held key here again, for a socket gone.
+function obj:reclaimHeld()
+  local t = self._trigger
+  if t and type(t.reclaimHeld) == "function" then t.reclaimHeld() end
+  return self
+end
+
+--- Leader:runHeldKey(code, flags, depth, opts) -> ran, repeats
+--- Method
+--- A key pressed under the held key the app serves, step 8.6e3, resolved and run here as a press under
+--- the engine runs it, list bindings first, gates and all. Nothing bound is false. opts.listOnly asks
+--- the list bindings alone, as runListKey does, the app then running a global row of its own when none
+--- ran. opts.autorepeat is the system's autorepeat of the key, which runs only a binding that repeats,
+--- answering true for one that does not, since the press already ran it.
+function obj:runHeldKey(code, flags, depth, opts)
+  opts = opts or {}
+  local fn, repeats
+  if opts.listOnly then
+    if not self:_modal() then return false, false end
+    local list = self._bindings[code]
+    if not list then return false, false end
+    local chosen = rankedPassOf(self, list, heldSet(flags or {}), isList)
+    if not chosen then return false, false end
+    fn, repeats = self:_handlerOf(chosen), chosen.repeats == true
+  else
+    fn, repeats = self:_onKey(code, flags or {})
+  end
+  if not fn then return false, false end
+  if opts.autorepeat and not repeats then return true, false end
+  if self:_repeatMode() == "driven" then fn(depth or 0) else fn() end
+  return true, repeats == true
+end
+
+--- Leader:heldListCombos() -> every list binding's key and its own modifiers, for the app's tap to
+--- swallow while it serves the held key, step 8.6e3. Unlike listCombos no base set is taken out, since
+--- the held key adds no modifiers.
+function obj:heldListCombos()
+  local seen, out = {}, {}
+  for _, b in ipairs(self._sequence or {}) do
+    if b.when and b.code then
+      local mods = {}
+      for _, m in ipairs(REAL_MODS) do
+        for _, own in ipairs(b.mods or {}) do if own == m then mods[#mods + 1] = m end end
+      end
+      local id = tostring(b.code) .. "|" .. table.concat(mods, "+")
+      if not seen[id] then
+        seen[id] = true
+        out[#out + 1] = { code = b.code, mods = mods }
+      end
+    end
+  end
+  return out
+end
+
 --- Leader:reclaimModifiers()
 --- Method
 --- Takes them back, for a socket gone or an app that could not claim them.

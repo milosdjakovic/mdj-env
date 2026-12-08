@@ -73,6 +73,26 @@ function obj.new(spec)
     return any
   end
 
+  -- Olm.app serving the held half's key, step 8.6e3, the modifier half unchanged.
+  function trigger.releaseHeld()
+    for _, half in ipairs(halves) do
+      if type(half.releaseHeld) == "function" then return half.releaseHeld() end
+    end
+    return false
+  end
+  function trigger.reclaimHeld()
+    for _, half in ipairs(halves) do
+      if type(half.reclaimHeld) == "function" then half.reclaimHeld() end
+    end
+    return true
+  end
+  function trigger.heldKeyCode()
+    for _, half in ipairs(halves) do
+      if type(half.heldKeyCode) == "function" then return half.heldKeyCode() end
+    end
+    return nil
+  end
+
   -- Whether Olm.app shows the sheet on the modifier half's hold, step 8.6e1.
   function trigger.sheetReleased()
     for _, half in ipairs(halves) do

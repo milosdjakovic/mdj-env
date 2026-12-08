@@ -3037,7 +3037,115 @@ func runSheets(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+// Step 8.6e3, the held key's engine on the virtual clock test/chordclock.lua runs lib/chordkey.lua on,
+// every case's timeline compared line by line.
+final class VirtualClock: ChordClock {
+  final class Timer: ChordTimer {
+    var due: Double, live = true
+    let seq: Int, every: Double?, fn: () -> Void
+    init(due: Double, seq: Int, every: Double?, fn: @escaping () -> Void) {
+      self.due = due; self.seq = seq; self.every = every; self.fn = fn
+    }
+    func stop() { live = false }
+  }
+  var now = 0.0
+  var seq = 0
+  var queue: [Timer] = []
+  func make(_ wait: Double, _ every: Double?, _ fn: @escaping () -> Void) -> ChordTimer {
+    seq += 1
+    let t = Timer(due: now + wait, seq: seq, every: every, fn: fn)
+    queue.append(t)
+    return t
+  }
+  func after(_ seconds: Double, _ fn: @escaping () -> Void) -> ChordTimer { make(seconds, nil, fn) }
+  func every(_ seconds: Double, _ fn: @escaping () -> Void) -> ChordTimer { make(seconds, seconds, fn) }
+  func run(until t: Double) {
+    while true {
+      var best: Int?
+      for (i, q) in queue.enumerated() where q.live && q.due <= t {
+        if let b = best, !(q.due < queue[b].due || (q.due == queue[b].due && q.seq < queue[b].seq)) { continue }
+        best = i
+      }
+      guard let b = best else { break }
+      let timer = queue.remove(at: b)
+      now = max(now, timer.due)
+      if let every = timer.every {
+        timer.due += every
+        queue.append(timer)
+      }
+      timer.fn()
+    }
+    now = max(now, t)
+  }
+}
+
+func chordTimeline(_ c: [String: Any]) -> [String] {
+  let clock = VirtualClock()
+  var lines: [String] = []
+  func note(_ what: String) { lines.append("\(Int((clock.now * 1000 + 0.5).rounded(.down))) \(what)") }
+  var secure = false, tapEnabled = true
+  let os = c["osRepeat"] as? [String: Any] ?? [:]
+  let osDelay = (os["delay"] as? NSNumber)?.doubleValue ?? 0.5
+  let osInterval = (os["interval"] as? NSNumber)?.doubleValue ?? 0.083
+  let engine = ChordEngine(clock: clock, world: ChordEngine.World(
+    post: { code, down, mods in note("post \(code) \(down ? "down" : "up")" + (mods.isEmpty ? "" : " " + mods.joined(separator: "+"))) },
+    secureInput: { secure }, tapEnabled: { tapEnabled }, restartTap: { tapEnabled = true },
+    log: { note("lost " + $0) }, repeatDelay: { osDelay }, repeatInterval: { osInterval }))
+  let settings = c["settings"] as? [String: Any] ?? [:]
+  if let v = settings["holdDelay"] as? NSNumber { engine.holdDelay = v.doubleValue }
+  if let v = settings["tapThreshold"] as? NSNumber { engine.tapThreshold = v.doubleValue }
+  if let v = settings["passthrough"] as? Bool { engine.passthrough = v }
+  if let v = settings["repeatMode"] as? String, let m = ChordEngine.RepeatMode(rawValue: v) { engine.repeatMode = m }
+  let leader = (c["leader"] as? NSNumber)?.intValue ?? 79
+  let cb = c["callbacks"] as? [String: Any] ?? ["onTap": true, "onHold": true, "onHoldEnd": true]
+  let bound = c["bound"] as? [String: Any] ?? [:]
+  var o = ChordEngine.Options()
+  let timing = settings["repeatTiming"] as? [String: Any] ?? [:]
+  o.repeatDelay = (timing["delay"] as? NSNumber)?.doubleValue
+  o.repeatInterval = (timing["interval"] as? NSNumber)?.doubleValue
+  if cb["onTap"] as? Bool == true { o.onTap = { note("tap") } }
+  if cb["onHold"] as? Bool == true { o.onHold = { _ in note("hold") } }
+  if cb["onHoldEnd"] as? Bool == true { o.onHoldEnd = { _ in note("holdEnd") } }
+  o.onKey = { code, _ in
+    guard let b = bound[String(code)] as? [String: Any] else { return nil }
+    return ({ depth in note("run \(code) " + (depth.map(String.init) ?? "-")) }, b["repeats"] as? Bool == true)
+  }
+  engine.addKey(leader, o)
+  var last = 0.0
+  for case let step as [String: Any] in c["script"] as? [Any] ?? [] {
+    let at = (step["at"] as? NSNumber)?.doubleValue ?? 0
+    clock.run(until: at)
+    last = at
+    if let s = step["secure"] as? Bool { secure = s }
+    if step["tapOff"] as? Bool == true { tapEnabled = false }
+    for (field, down) in [("down", true), ("up", false)] {
+      guard let which = step[field] else { continue }
+      let code = (which as? String) == "leader" ? leader : ((which as? NSNumber)?.intValue ?? 0)
+      guard tapEnabled, !secure else { continue }
+      let auto = step["auto"] as? Bool == true
+      let swallowed = engine.handle(down: down, code: code, flags: Set(step["flags"] as? [String] ?? []),
+        autorepeat: auto, fromKeyboard: step["posted"] as? Bool != true)
+      note((down ? "down " : "up ") + String(code) + (auto ? " auto" : "") + (swallowed ? " swallow" : " pass"))
+    }
+  }
+  clock.run(until: (c["stop"] as? NSNumber)?.doubleValue ?? (last + 1))
+  engine.stop()
+  return lines
+}
+
+func runChord(_ file: String, _ doc: [String: Any]) {
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let name = c["name"] as? String ?? "?"
+    let want = c["timeline"] as? [String] ?? []
+    let got = chordTimeline(c)
+    if got == want { passed += 1; continue }
+    let i = (0..<min(want.count, got.count)).first { want[$0] != got[$0] } ?? min(want.count, got.count)
+    fail(file, name, "line \(i + 1) wanted \(i < want.count ? want[i] : "nothing"), got \(i < got.count ? got[i] : "nothing")")
+  }
+}
+
 let runners: [String: (String, [String: Any]) -> Void] = [
+  "keys.chord": runChord,
   "calls": runCalls,
   "sheets.model": runSheets,
   "surfaces.data": runSurfaceData,

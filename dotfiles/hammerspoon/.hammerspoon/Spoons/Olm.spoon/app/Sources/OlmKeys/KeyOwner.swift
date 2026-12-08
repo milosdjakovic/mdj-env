@@ -97,6 +97,15 @@ public final class KeyOwner {
     self.log = log
   }
 
+  /// A row of the app's run by its id, for a key pressed under a held leader the app serves, step 8.6e3.
+  public func runRow(_ id: String, depth: Int) {
+    let words = self.words
+    Task { await words.run(id, depth) }
+  }
+
+  /// How a row's gate answers now.
+  public func gateAnswers(_ name: String) -> Bool { gate(name) }
+
   /// The leaders the app holds now.
   public var owned: [String] { Array(Set(claims.values.map(\.leader))).sorted() }
 
