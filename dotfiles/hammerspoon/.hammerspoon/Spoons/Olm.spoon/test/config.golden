@@ -277,6 +277,7 @@ start.plugins.bridge.data.sheetHoldInApp = true
 start.plugins.bridge.data.sheetsInApp = true
 start.plugins.bridge.data.sheetsLaidInApp = true
 start.plugins.bridge.data.socket = true
+start.plugins.bridge.data.toastsInApp = true
 start.plugins.bridge.data.windowsInApp = true
 start.plugins.browserTabs.data.chromeBundleID = "com.google.Chrome"
 start.plugins.browserTabs.global = "BrowserTabs"

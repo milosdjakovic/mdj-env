@@ -177,6 +177,13 @@ sheetHoldInApp = true
 # the app has Accessibility. False is the way back.
 leadersInApp = false
 
+# Whether Olm.app draws its own message, colour and report toasts, step 8.7, docs/DESIGN-APP-TOASTS.md,
+# laid out as lib/hints.lua's toasts are and shown on the cheat sheet's glass, centred on the screen
+# Olm's placement picks, rather than handing each to Hammerspoon's over the bridge. A toast the app
+# could not lay out still goes to Hammerspoon's. Hammerspoon's own plugins keep its toasts. On since
+# 2026-12-08, after a message toast was seen drawn by the app's own window. False is the way back.
+toastsInApp = true
+
 # The tools whose own list the app shows inside its launcher, step 3.3, so the launcher's row for one
 # replaces its rows in place in the app's window. A tool joins in the step that hosts it, and taking
 # it out leaves its row put in the app's launcher, as before. Since step 3.6 every tool a launcher

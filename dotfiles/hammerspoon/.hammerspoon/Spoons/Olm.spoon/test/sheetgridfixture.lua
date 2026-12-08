@@ -145,6 +145,51 @@ function M.new(spoon, measured)
     return { w = built.w, h = built.h, elements = elements }
   end
 
+  -- A hex as the colour table compose.lua's colorOf makes of it, the swatch's fill.
+  local function hexColor(hex)
+    local r, g, b = tostring(hex or ""):gsub("^#", ""):match("^(%x%x)(%x%x)(%x%x)$")
+    if not r then return { white = 0.5 } end
+    return { red = tonumber(r, 16) / 255, green = tonumber(g, 16) / 255, blue = tonumber(b, 16) / 255, alpha = 1 }
+  end
+
+  --- runner.toast(case, tokens) -> { w, h, elements }, one toast of lib/hints.lua's, the message, the
+  --- colour or the report, laid out over the tokens the app is handed, step 8.7. A report row's icon
+  --- is the bundle its app stands for.
+  function runner.toast(case, tokens)
+    local T = tokensOf(tokens)
+    T.alpha = T.alpha or {}
+    T.alpha.muted = T.muted
+    T.badge.button = T.badge.button or {}
+    T.badge.button.radius = T.badge.button.radius or "nested"
+    local hints = load("lib/hints.lua")
+    local toast = hints.toast({ ui = kitOver(T) })
+    local content
+    if case.kind == "message" then
+      content = toast.message({ text = case.text })
+    elseif case.kind == "color" then
+      content = toast.color({ hex = case.hex, color = hexColor(case.hex) })
+    else
+      local rows = {}
+      for i, r in ipairs(case.rows or {}) do
+        rows[i] = { icon = r.bundle, label = r.label, detail = r.detail, dim = r.dim }
+      end
+      content = toast.list({ title = case.title, rows = rows, secondsLeft = case.secondsLeft }, function() end)
+    end
+    local ps = content.preferredSize()
+    local raw = content.draw(ps.w, ps.h)
+    local elements = pane.encode(raw, {
+      color = function(c) return { red = c.red or 0, green = c.green or 0, blue = c.blue or 0, alpha = c.alpha or 1 } end,
+      text = function(v) return type(v) == "table" and v.styled and styledOf(v) or nil end,
+      picture = function(v) return type(v) == "table" and v["$app"] and { app = v["$app"] } or nil end,
+    })
+    -- The wire drops a click's id, which the report's Dismiss chip carries, so it is written back.
+    assert(#elements == #raw, "toast, the wire left out an element")
+    for i, el in ipairs(raw) do
+      if el.id ~= nil then elements[i].id, elements[i].trackMouseUp = el.id, true end
+    end
+    return { w = ps.w, h = ps.h, elements = elements }
+  end
+
   return runner
 end
 

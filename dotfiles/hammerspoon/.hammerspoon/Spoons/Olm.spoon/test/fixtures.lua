@@ -521,7 +521,7 @@ local function sameValue(want, got, at, out)
     out[#out + 1] = at .. " wanted " .. show(want) .. ", got " .. show(got)
   end
 end
-local function runSheetGrid(case, file)
+local function gridRunner(file)
   local runner = gridRunners[file]
   if not runner then
     local sizes, fonts = file.measured.sizes, file.measured.fonts
@@ -540,10 +540,22 @@ local function runSheetGrid(case, file)
     })
     gridRunners[file] = runner
   end
+  return runner
+end
+local function runSheetGrid(case, file)
+  local runner = gridRunner(file)
   local c = plain(case)
   local got = runner.run(c, plain(file.tokens[case.half]), c.padding)
   local out = {}
   sameValue(c.expect, got, "sheet", out)
+  return out
+end
+-- A toast laid out again over the recorded measurements, step 8.7, test/fixtures-toast-record.lua's.
+local function runToast(case, file)
+  local c = plain(case)
+  local got = gridRunner(file).toast(c.case, plain(file.tokens[c.case.half]))
+  local out = {}
+  sameValue(c.expect, got, "toast", out)
   return out
 end
 
@@ -1127,6 +1139,7 @@ local KINDS = {
   ["surfaces.data"] = runSurfaceData,
   ["chooser.pane"] = runPane,
   ["sheets.grid"] = runSheetGrid,
+  ["toasts"] = runToast,
   ["rank.order"] = function(case) return runOrder(case) end,
   queryassoc = function(case) return runSteps(case, false) end,
   launcher = function(case) return runSteps(case, true) end,

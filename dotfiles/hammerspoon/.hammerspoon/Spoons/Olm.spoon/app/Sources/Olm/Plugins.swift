@@ -97,14 +97,13 @@ final class PluginHost {
     watcher = PluginWatcher(Self.root) { [weak self] in
       Task { @MainActor in await self?.rescan() }
     }
-    let bridge = self.bridge
     Task { @MainActor in
       await runner.onOff { id, why in
         ExternalPlugins.history.stop(id, why)
         Task { @MainActor in
           NotificationCenter.default.post(name: ExternalPlugins.changed, object: nil)
           let title = ExternalPlugins.plugin(id)?.title ?? id
-          _ = try? await bridge.request("notify", .object(["text": .string("\(title) was switched off, \(why)")]))
+          Messages.say("\(title) was switched off, \(why)")
         }
       }
       let reports = SandboxReports { block in Task { @MainActor [weak self] in self?.heard(block) } }
@@ -250,8 +249,7 @@ final class PluginHost {
       ExternalPlugins.log.add(p.id, "blocked by its sandbox, \(lower), by \(block.process), "
         + (offer.never.map { "not offered, \($0)" } ?? "its page in Olm Settings can allow it"))
       if offer.never == nil {
-        let bridge = self.bridge
-        Task { _ = try? await bridge.request("notify", .object(["text": .string("\(p.title) was blocked, it \(lower). Its page in Olm Settings can allow it.")])) }
+        Messages.say("\(p.title) was blocked, it \(lower). Its page in Olm Settings can allow it.")
       }
     }
     records.setBlocks(p.id, list)
@@ -462,8 +460,7 @@ final class PluginHost {
     if let p = ExternalPlugins.plugin(name) { text = "\(p.title) is switched off in Olm Settings" }
     else if let h = ExternalPlugins.held.first(where: { $0.id == name }) { text = "\(h.title). \(h.why)" }
     else { text = "Olm has no plugin called \(name)" }
-    let bridge = self.bridge
-    Task { _ = try? await bridge.request("notify", .object(["text": .string(text)])) }
+    Messages.say(text)
   }
 
   // MARK: Opening a list
@@ -529,7 +526,7 @@ final class PluginHost {
             NSPasteboard.general.setString(text, forType: .string)
           }
         },
-        notify: { text in Task { _ = try? await bridge.request("notify", .object(["text": .string(text)])) } })
+        notify: { text in Messages.say(text) })
       return BrowserSwitcher(host: host, link: extra["link"]?["url"].string, store: Self.store(id), actions: actions)
     default:
       return nil
@@ -590,7 +587,7 @@ final class PluginHost {
       return .success(.bool(true))
     case "notify":
       guard let text = params["text"].string else { return .failure(.init(-32602, "notify needs text")) }
-      _ = try? await bridge.request("notify", .object(["text": .string(text)]))
+      Messages.say(text)
       return .success(.bool(true))
     default:
       return .failure(.init(-32601, "Olm does nothing called \(method) for a plugin"))

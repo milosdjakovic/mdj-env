@@ -412,8 +412,14 @@ tertiary   = "#ff8d28"
       // The cheat sheet's key chip and its fill, step 8.6d3, pane.lua's tokens.
       "badge": ["cheat": ["height": T.badgeNumber("cheat", "height"), "padX": T.badgeNumber("cheat", "padX"),
         "gap": T.badgeNumber("cheat", "gap"), "text": T.badge["cheat"]?["text"] as? String ?? "body",
-        "round": keycapRound]],
+        "round": keycapRound],
+        // The report toast's Dismiss chip, step 8.7.
+        "button": ["height": T.badgeNumber("button", "height"), "padX": T.badgeNumber("button", "padX"),
+          "text": T.badge["button"]?["text"] as? String ?? "caption"]],
       "keycap": keycapColor(T),
+      // The toasts' row icon, swatch and the report's fade for a row naming nothing, step 8.7.
+      "icon": ["sheet": icon["sheet"]!, "swatch": icon["swatch"]!],
+      "muted": T.alpha["muted"]!,
     ]
   }
 

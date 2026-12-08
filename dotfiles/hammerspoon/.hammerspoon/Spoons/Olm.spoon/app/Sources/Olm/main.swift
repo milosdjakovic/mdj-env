@@ -129,7 +129,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       if let h = try? FileHandle(forWritingTo: file) { h.seekToEndOfFile(); h.write(data); try? h.close() }
       else { try? data.write(to: file) }
     },
-    say: { [bridge] text in Task { _ = try? await bridge.request("notify", .object(["text": .string(text)])) } })
+    say: { text in Messages.say(text) })
   /// Color Picker, step 7.12, docs/DESIGN-APP-EYEDROPPER.md, macOS's sampler shown by the app while
   /// it serves colorPicker, the colour copied and shown on Hammerspoon's colour toast.
   private lazy var colorPicker = ColorPicker(
@@ -140,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       if let h = try? FileHandle(forWritingTo: file) { h.seekToEndOfFile(); h.write(data); try? h.close() }
       else { try? data.write(to: file) }
     },
-    show: { [bridge] hex in Task { _ = try? await bridge.request("color", .object(["hex": .string(hex)])) } })
+    show: { hex in Messages.color(hex) })
   /// The attached displays read by the app beside displayplacer's list, step 7.1b,
   /// docs/DESIGN-APP-DISPLAY-PROFILES.md, logged and never applied.
   private let displayShadow = DPShadow(log: olm.appendingPathComponent("log"))
@@ -630,10 +630,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var heldNoticeMade: HeldNotice?
   private var heldNotice: HeldNotice {
     if let made = heldNoticeMade { return made }
-    let bridge = self.bridge
-    let made = HeldNotice(say: { text in
-      Task { _ = try? await bridge.request("notify", .object(["text": .string(text)])) }
-    })
+    let made = HeldNotice(say: { text in Messages.say(text) })
     heldNoticeMade = made
     return made
   }
@@ -1287,21 +1284,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Workspaces, step 6.4b, docs/DESIGN-APP-WORKSPACES.md, its launcher row and its typed words
     // ws and layout opening it here once migration.toml's serves names workspaces, step 6.4d. An
     // apply's report goes to Hammerspoon's toast until stage 8.
-    let workspaces = Workspaces(report: { [bridge] shown in
-      let rows: [JSON] = shown.rows.map { r in
-        .object(["bundle": .string(r.bundle), "label": .string(r.label), "detail": .string(r.detail), "dim": .bool(r.dim)])
-      }
-      _ = try? await bridge.request("report", .object(["title": .string(shown.title), "rows": .array(rows)]))
+    let workspaces = Workspaces(report: { shown in
+      Messages.report(title: shown.title, rows: shown.rows.map {
+        ToastLayout.Row(bundle: $0.bundle, label: $0.label, detail: $0.detail, dim: $0.dim)
+      })
     })
     // Clipboard History, step 6.5d, docs/DESIGN-APP-CLIPBOARD.md, its key, its launcher rows, Append
     // Copy, Paste Next and its capture the app's once migration.toml's serves names clipboard, step
     // 6.5f. A message goes to Hammerspoon's toast until stage 8.
-    let session = CBSession(engine: Paster.shared, notify: { [bridge] text in
-      Task { _ = try? await bridge.request("notify", .object(["text": .string(text)])) }
+    let session = CBSession(engine: Paster.shared, notify: { text in
+      Messages.say(text)
     }, frontmost: { NSWorkspace.shared.frontmostApplication?.bundleIdentifier }, folder: { CBPasting.finderFolder() })
     clipboardSession = session
-    let clipboard = Clipboard(cache: context.cache, notify: { [bridge] text in
-      _ = try? await bridge.request("notify", .object(["text": .string(text)]))
+    let clipboard = Clipboard(cache: context.cache, notify: { text in
+      Messages.say(text)
     }, accumulator: { await MainActor.run { session.accumulator() } })
     // The Emoji & Symbol Picker, step 6.6c, docs/DESIGN-APP-EMOJI.md, the dataset the bundle carries
     // and the pick memory Hammerspoon's list shares, its key, its launcher row and e, em and emoji
@@ -1309,12 +1305,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let emoji = Emoji(dataset: context.resources.appendingPathComponent("emoji/data.lua"))
     // Input Sources, step 6.8c, docs/DESIGN-APP-INPUT-SOURCES.md, Text Input Sources and the order
     // Hammerspoon's list shares, Previous Input Source's name said on Hammerspoon's toast until stage 8.
-    let inputSources = InputSources(notify: { [bridge] text in
-      do {
-        _ = try await bridge.request("notify", .object(["text": .string(text)]))
-      } catch {
-        NSLog("Olm input sources: %@ was not said on the toast, %@", text, String(describing: error))
-      }
+    let inputSources = InputSources(notify: { text in
+      Messages.say(text)
     })
     self.inputSources = inputSources
     // Text Case, step 6.9c, docs/DESIGN-APP-TEXT-CASE.md, the selection read through accessibility or
@@ -1346,14 +1338,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Wi-Fi, step 7.4c, docs/DESIGN-APP-WIFI.md, its launcher row, wi and wifi opening it here since
     // migration.toml's serves names wifi, step 7.4d. A failed join is said on Hammerspoon's toast
     // until stage 8, as Input Sources says its name.
-    let wifi = Wifi(notify: { [bridge] text in
-      Task {
-        do {
-          _ = try await bridge.request("notify", .object(["text": .string(text)]))
-        } catch {
-          NSLog("Olm wifi: %@ was not said on the toast, %@", text, String(describing: error))
-        }
-      }
+    let wifi = Wifi(notify: { text in
+      Messages.say(text)
     })
     // Audio Devices and Volume, step 7.5, docs/DESIGN-APP-AUDIO.md, their launcher rows, au, audio and
     // vol opening them here since migration.toml's serves names audio and volume, step 7.5d.
@@ -1369,14 +1355,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Local Servers, step 7.8b, docs/DESIGN-APP-PROCESSES.md, its launcher row opening it here since
     // migration.toml's serves names processes, step 7.8c. Its policy is processes.toml in the person's
     // config, and a stop's outcome is said on Hammerspoon's toast until stage 8, as Wi-Fi says its own.
-    let processes = Processes(config: context.config, notify: { [bridge] text in
-      Task {
-        do {
-          _ = try await bridge.request("notify", .object(["text": .string(text)]))
-        } catch {
-          NSLog("Olm processes: %@ was not said on the toast, %@", text, String(describing: error))
-        }
-      }
+    let processes = Processes(config: context.config, notify: { text in
+      Messages.say(text)
     })
     // Obsidian, step 7.9b, docs/DESIGN-APP-OBSIDIAN.md, its launcher row opening it here since
     // migration.toml's serves names obsidian, step 7.9c. The notes opened here are the recency.json under
@@ -1436,6 +1416,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   func applicationDidFinishLaunching(_ notification: Notification) {
     // The key table kept on the main thread, which alone may ask the layout, before any background work.
     KeyCodeTable.keepFresh()
+    // Every message the app says goes through Messages, onto the app's own toasts or Hammerspoon's,
+    // step 8.7. Toasts stand where a cheat sheet does, on the screen Olm's placement picks.
+    Messages.bridge = bridge
+    Messages.host = ToastHost(tokens: { SheetLook.paneTokens() }, place: { Self.sheetFrame($0) })
     // The browsers and their profiles for Browser Switcher, found once at launch and again before
     // each link and whenever its page is shown.
     DispatchQueue.global(qos: .utility).async { Browsers.refresh() }

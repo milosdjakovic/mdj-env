@@ -99,7 +99,15 @@ function M.tokens(T, interior)
     -- The cheat sheet's key chip and its fill, lib/ui/style.lua's badge.cheat and keycapColor, so the
     -- app lays a sheet out with the chip lib/cheatsheet.lua draws, step 8.6d3.
     badge = T.badge and T.badge.cheat and { cheat = { height = T.badge.cheat.height, padX = T.badge.cheat.padX,
-      gap = T.badge.cheat.gap or 0, text = T.badge.cheat.text, round = T.badge.cheat.round } } or nil,
+      gap = T.badge.cheat.gap or 0, text = T.badge.cheat.text, round = T.badge.cheat.round },
+      -- The report toast's Dismiss chip, lib/ui/style.lua's badge.button, step 8.7.
+      button = T.badge.button and { height = T.badge.button.height, padX = T.badge.button.padX,
+        text = T.badge.button.text, minWidth = T.badge.button.minWidth } or nil } or nil,
+    -- The toasts' two sizes no list shares, the report's row icon and the colour's swatch, and the
+    -- report's fade for a row naming something that was not there, so Olm.app lays the message,
+    -- colour and report toasts out as lib/hints.lua's toast does, step 8.7.
+    icon = T.icon and { sheet = T.icon.sheet, swatch = T.icon.swatch } or nil,
+    muted = T.alpha and T.alpha.muted or nil,
     keycap = (T.alpha and T.colors and T.colors.foreground) and (function()
       local c = styleLib.keycapColor(T)
       return { red = c.red, green = c.green, blue = c.blue, alpha = c.alpha or 1 }
