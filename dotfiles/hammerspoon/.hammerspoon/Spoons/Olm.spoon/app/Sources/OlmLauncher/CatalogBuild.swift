@@ -46,6 +46,50 @@ public enum CatalogBuild {
 
   static let plugin = "Plugin", olm = "Olm", ownIcons = "launcher"
 
+  /// The app's own catalog, step 9.2b2: the declarations written out of Hammerspoon, each chord the
+  /// app's keymap binds, a tool by <tool>.open and a contributed row by its owner and name, and each
+  /// alias hint from the tool's shipped aliases or the person's in keymap.toml.
+  public static func own(chords: [String: Chord], aliases person: [String: [String]]) -> [CatalogShare.Entry] {
+    let input = Inputs(listing: CatalogDeclarations.listing, suppliers: CatalogDeclarations.suppliers,
+      special: CatalogDeclarations.special, order: CatalogDeclarations.order)
+    var shipped: [String: [String]] = [:]
+    for e in input.listing + input.special {
+      if let name = e["name"] as? String, let words = e["aliases"] as? [String] { shipped[name] = words }
+    }
+    return build(input, toolChord: { chords[$0 + ".open"] }, rowChord: { r in
+      guard let item = r["item"] as? [String: Any], let owner = item["owner"] as? String,
+        let name = item["name"] as? String else { return nil }
+      return chords[owner + "." + name]
+    }, hint: { name in
+      let words = person[name] ?? shipped[name] ?? []
+      return words.isEmpty ? "" : " (" + words.joined(separator: ", ") + ")"
+    })
+  }
+
+  /// Where the app's catalog differs from the one Hammerspoon shared, one line a row, empty when
+  /// none does. A row whose detail is read live is not compared by its subtitle.
+  public static func differences(own: [CatalogShare.Entry], shared: [CatalogShare.Entry]) -> [String] {
+    var out: [String] = []
+    let mine = Dictionary(own.map { ($0.key ?? $0.title, $0) }, uniquingKeysWith: { a, _ in a })
+    let theirs = Dictionary(shared.map { ($0.key ?? $0.title, $0) }, uniquingKeysWith: { a, _ in a })
+    for e in shared where mine[e.key ?? e.title] == nil { out.append("only Hammerspoon's: \(e.key ?? e.title)") }
+    for e in own where theirs[e.key ?? e.title] == nil { out.append("only the app's: \(e.key ?? e.title)") }
+    for e in own {
+      guard let s = theirs[e.key ?? e.title] else { continue }
+      var why: [String] = []
+      if e.title != s.title { why.append("title") }
+      if e.live == nil, s.live == nil, e.subtitle != s.subtitle { why.append("subtitle \(e.subtitle) | \(s.subtitle)") }
+      if e.keywords != s.keywords { why.append("keywords") }
+      if e.word != s.word { why.append("word") }
+      if e.when != s.when { why.append("when") }
+      if e.icon != s.icon { why.append("icon") }
+      if e.item != s.item { why.append("item") }
+      if !why.isEmpty { out.append("\(e.key ?? e.title): " + why.joined(separator: ", ")) }
+    }
+    if out.isEmpty, own.map({ $0.key ?? $0.title }) != shared.map({ $0.key ?? $0.title }) { out.append("the order differs") }
+    return out
+  }
+
   /// A chord's text, the leader's glyph and the key's, or the plain combination's keys.
   public static func spell(_ c: Chord) -> String {
     Kbd.binding(c.key, c.mods.isEmpty ? nil : c.mods, leader: c.leader.map { Kbd.leader($0) }).text

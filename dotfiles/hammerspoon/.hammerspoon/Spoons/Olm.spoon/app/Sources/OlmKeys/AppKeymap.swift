@@ -257,6 +257,20 @@ public enum AppKeymap {
     return out
   }
 
+  /// Every bound row's chord as parts by action id, the first where an action has several: the
+  /// leader's name, nil for a plain combination, the key and the modifiers, what the launcher's
+  /// catalog spells a row's chord from, step 9.2b2.
+  public static func chordParts(_ made: Result) -> [String: (leader: String?, key: String, mods: [String])] {
+    var out: [String: (leader: String?, key: String, mods: [String])] = [:]
+    for case let row as [String: Any] in made.built["bound"] as? [Any] ?? [] {
+      guard let owner = row["owner"] as? String, let key = row["key"] else { continue }
+      let id = owner + "." + R.tostring(row["action"])
+      guard out[id] == nil else { continue }
+      out[id] = (row["leader"] as? String, R.tostring(key), (row["mods"] as? [Any] ?? []).map { R.tostring($0) })
+    }
+    return out
+  }
+
   public static func keymap(_ made: Result, keycodes: KeymapReader.Keycodes, runs: (String) -> Bool) -> Keymap {
     let leaders = made.config.leaders.map { l -> KeyLeader in
       KeyLeader(name: l.name.lowercased(), held: !R.isNil(l.key), keyCode: nil,

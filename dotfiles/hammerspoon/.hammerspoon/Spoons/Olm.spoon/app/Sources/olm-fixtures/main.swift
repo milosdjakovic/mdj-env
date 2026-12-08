@@ -765,6 +765,19 @@ func runCatalog(_ file: String, _ doc: [String: Any]) {
     let built = CatalogBuild.build(input, toolChord: { chord(byName[$0]?["chord"]) }, rowChord: { chord($0["chord"]) },
       hint: { n in byName[n]?["hint"] as? String
         ?? input.special.first { $0["name"] as? String == n }?["hint"] as? String ?? "" })
+    // The app's own declarations, written out of this recording, must still be it, step 9.2b2.
+    func strip(_ list: [[String: Any]], _ drop: Set<String>) -> [JSON] {
+      list.map { OlmBridge.JSON($0.filter { !drop.contains($0.key) }) }
+    }
+    let declared = (strip(CatalogDeclarations.listing, ["aliases"]), CatalogDeclarations.suppliers.map { strip($0, []) },
+      strip(CatalogDeclarations.special, ["aliases"]), CatalogDeclarations.order)
+    let recorded = (strip(listing, ["chord", "hint"]), input.suppliers.map { strip($0, ["chord"]) },
+      strip(input.special, ["hint"]), input.order ?? 0)
+    if declared.0 == recorded.0 && declared.1 == recorded.1 && declared.2 == recorded.2 && declared.3 == recorded.3 {
+      passed += 1
+    } else {
+      fail(file, name, "CatalogDeclarations differs from this recording, write it out again")
+    }
     let want = (c["rows"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
     if built.count != want.count { fail(file, name, "\(built.count) rows, recorded \(want.count)"); continue }
     for (i, (b, w)) in zip(built, want).enumerated() {

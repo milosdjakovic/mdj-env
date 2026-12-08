@@ -3330,3 +3330,14 @@ Found on the way: `Kbd.named` raised a key's name with Swift's `uppercased()`, w
 `Č`, where Lua's `string.upper` raises only a to z. It now raises only a to z, so File Search's
 `✦č` reads the same in both. The app's own inputs, the chords from its keymap and the declarations
 written once in Swift, are 9.2b2, compared live with Hammerspoon's share before anything flips.
+
+## 2026-12-08 22:19, step 9.2b2, the app's own catalog inputs and a live shadow
+
+`OlmLauncher/CatalogDeclarations.swift` holds what the catalog is built from, written once out of
+the recording: each tool's row with its shipped aliases, every supplier's rows and the launcher's own
+two rows. olm-fixtures fails if it drifts from `test/fixtures/launcher/catalog.json`.
+`CatalogBuild.own` builds the rows from it with each chord from the app's keymap,
+`AppKeymap.chordParts`, a tool by `<tool>.open` and a contributed row by owner and name, and each
+alias hint from `keymap.toml`'s aliases over the shipped ones. The app compares that with
+Hammerspoon's `launchercatalog.json` ten seconds after launch and on `olm://catalog?do=shadow`, into
+`~/.olm/log/shadow-catalog.jsonl` and `shadow-catalog-count.json`. Nothing reads the app's rows yet.

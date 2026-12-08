@@ -468,6 +468,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// each part's every value, a difference a line in ~/.olm/log/shadow-look.jsonl. Run when
   /// chooser.json has changed since the last check, or always when forced. The colours are left out
   /// while Hammerspoon serves the canvas chooser, whose theme the app's glass does not take.
+  /// The app's own launcher catalog, step 9.2b2: the declarations, the chords of its own keymap and
+  /// the aliases of keymap.toml.
+  @MainActor static func ownCatalog() -> [CatalogShare.Entry] {
+    let file = configTOML("keymap.toml")
+    let made = AppKeymap.build(keymap: AppKeymap.config(keymapFile: file, machineApps: configTOML("machine/apps.toml")),
+      values: savedValues(), keycodes: KeyCodeTable.live())
+    let chords = AppKeymap.chordParts(made).mapValues { CatalogBuild.Chord(leader: $0.leader, key: $0.key, mods: $0.mods) }
+    return CatalogBuild.own(chords: chords, aliases: made.config.aliases)
+  }
+
+  /// The catalog shadow, step 9.2b2: the app's own catalog against the one Hammerspoon shares, each
+  /// difference a line of ~/.olm/log/shadow-catalog.jsonl and the count in shadow-catalog-count.json.
+  @MainActor static func shadowCatalog() {
+    guard let data = try? Data(contentsOf: olm.appendingPathComponent("run/launchercatalog.json")),
+      let shared = CatalogShare.parse(data) else { return }
+    let diff = CatalogBuild.differences(own: ownCatalog(), shared: shared.entries)
+    let at = ISO8601DateFormatter().string(from: Date())
+    var lines = ""
+    for d in diff {
+      if let json = try? JSONSerialization.data(withJSONObject: ["at": at, "difference": d], options: [.sortedKeys]),
+        let line = String(data: json, encoding: .utf8) { lines += line + "\n" }
+    }
+    let log = olm.appendingPathComponent("log/shadow-catalog.jsonl")
+    if !lines.isEmpty {
+      if let handle = try? FileHandle(forWritingTo: log) {
+        handle.seekToEndOfFile(); handle.write(Data(lines.utf8)); try? handle.close()
+      } else { try? Data(lines.utf8).write(to: log) }
+    }
+    let count: [String: Any] = ["at": at, "rows": shared.entries.count, "differences": diff.count]
+    if let json = try? JSONSerialization.data(withJSONObject: count, options: [.sortedKeys]) {
+      try? json.write(to: olm.appendingPathComponent("log/shadow-catalog-count.json"), options: .atomic)
+    }
+  }
+
   nonisolated static func shadowLook(force: Bool = false) {
     let url = olm.appendingPathComponent("run/chooser.json")
     let stamp = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
@@ -1770,6 +1804,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       configuration.activates = true
       NSWorkspace.shared.open(url, configuration: configuration)
     }
+    // The catalog shadow once the load has settled and Hammerspoon has shared its own, step 9.2b2.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 10) { Self.shadowCatalog() }
     // The settings window built ahead, hidden, so its first open is quick and does not flicker.
     DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.settingsWindow.prepare() }
     // The first run, step 9.1: the first launch missing a permission Olm needs opens the Permissions
@@ -1903,6 +1939,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       } else if url.host == "bars", item("do") == "shadow" {
         // The bars shadow alone, run now whatever the keys files' times, step 8.6b.
         DispatchQueue.global().async { Self.shadowBars(force: true) }
+      } else if url.host == "catalog", item("do") == "shadow" {
+        // The catalog shadow alone, step 9.2b2.
+        Self.shadowCatalog()
       } else if url.host == "look", item("do") == "shadow" {
         // The look shadow alone, run now whatever chooser.json's time, step 8.5b.
         DispatchQueue.global().async { Self.shadowLook(force: true) }
