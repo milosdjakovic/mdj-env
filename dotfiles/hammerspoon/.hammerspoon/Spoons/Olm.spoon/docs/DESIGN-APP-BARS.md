@@ -102,3 +102,32 @@ root answers a binding's `needs`, so no binding is dropped in a real load, and t
 nothing either. All 24 pass, and a changed word failed all 24. The shadow of the whole document is
 next.
 
+**8.6b, the shadow, 2026-12-08.** `app/Sources/OlmKeys/ListShare.swift` answers each list's keys
+document as `root/compose.lua`'s call of `appShare` writes it. The lists are built from
+`CoreSurfaces`, the person's `lists` section is laid over them with the leaders and roles
+`AppKeymap` reads, Actions is dropped where the pane would repeat the bar, `dropIdleActionsPanes`
+with the root's four kind overrides, and the bar at rest, the bar over the actions pane, the pane's
+rows and the field's keys are flattened as the swift view's `barShare` and `actionsShare` flatten
+them, with `navMethodFor`'s three renames. The share is a snapshot taken at load with no list open,
+so every live gate answers false, the stage shows nothing and Backspace leaves nothing, which is why
+the clipboard's pane in the file holds Manage History alone. The app answers the same. Pictures are
+not compared, since the app will draw an icon from its name.
+
+`shadowBars` in `main.swift` runs at launch, on `olm://bars?do=shadow`, and on the look's
+half-minute timer whenever `launcherkeys.json` has moved, which every load rewrites. Each check is
+one line in `~/.olm/log/shadow-bars.jsonl`. `olm-keys-check --bars` runs the same compare from the
+command line and fails on a difference. A file older than the launcher's by more than a minute is
+skipped and named stale. On this machine the four Hammerspoon settings lists left such files, which
+no load writes any more. The first checks, at launch, on request and after a Hammerspoon reload,
+compared 19 lists with no difference, and a changed rename failed in all three places it shows.
+
+Owed before 8.6c, each named so the flip loses nothing:
+
+1. **The field's own keys**, the swift field's `uses`, `fieldkeys.lua` with the engine's, handed to
+   `applyLists` as `fieldUses`. Without it every field chord in a `lists` entry is refused. This
+   machine's `lists` section is empty, so the shadow cannot see the gap.
+2. **The icons**, each row's icon key and owner turned into a symbol or a picture as the swift view's
+   `besideText` does, from the manifests' `icons`.
+3. **The title**, Olm's name and version over the info pane, which the shadow takes from
+   Hammerspoon's launcher file.
+

@@ -220,6 +220,26 @@ if let i = CommandLine.arguments.firstIndex(of: "--live"), i + 1 < CommandLine.a
   }
 }
 
+// Step 8.6b, every list's keys document worked out by the app over this machine's files, compared
+// with each ~/.olm/run/<tool>keys.json Hammerspoon wrote, value for value, pictures aside. Nothing is
+// written, every difference is printed.
+if CommandLine.arguments.contains("--bars") {
+  let home = URL(fileURLWithPath: NSHomeDirectory())
+  let config = home.appendingPathComponent(".config/olm")
+  func toml(_ name: String) -> [String: Any]? { (try? TOML.read(config.appendingPathComponent(name)))?.foundation }
+  let store = home.appendingPathComponent(".olm/settings.json")
+  let values = ((try? JSONSerialization.jsonObject(with: Data(contentsOf: store))) as? [String: Any])?["values"] as? [String: Any]
+  let run = home.appendingPathComponent(".olm/run")
+  let launcher = (try? JSONSerialization.jsonObject(with: Data(contentsOf: run.appendingPathComponent("launcherkeys.json")))) as? [String: Any]
+  let inputs = ListShare.inputs(keymapFile: toml("keymap.toml"), machineApps: toml("machine/apps.toml"), values: values ?? [:],
+    keycodes: KeyCodeTable.live(), title: (launcher?["bar"] as? [String: Any])?["title"] as? String)
+  let shadow = ListShare.shadow(inputs, run: run)
+  for name in shadow.differences.keys.sorted() { for line in shadow.differences[name]!.prefix(12) { print("bars: " + line) } }
+  print("bars: \(shadow.compared.count) lists compared, \(shadow.differences.count) differ, Actions dropped in "
+    + shadow.idle.joined(separator: ", ") + ", stale and skipped " + shadow.stale.joined(separator: ", "))
+  check(shadow.differences.isEmpty && !shadow.compared.isEmpty, "bars: every list's keys document equals Hammerspoon's")
+}
+
 // The chord engine's repeat timing, fixture 0.3f, recorded from lib/chordkey.lua by
 // test/repeattiming.lua, answered by the port the app repeats a claimed key on, step 5.3.
 do {

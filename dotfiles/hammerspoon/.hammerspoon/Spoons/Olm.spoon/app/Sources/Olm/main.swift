@@ -516,6 +516,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     appendLine(entry, to: olm.appendingPathComponent("log/shadow-look.jsonl"))
   }
 
+  /// When launcherkeys.json was last compared, so a timer that finds it unchanged does nothing.
+  nonisolated(unsafe) static var barsShadowStamp: Date?
+
+  /// Step 8.6b. Every list's keys document worked out by the app, ListShare, compared with each
+  /// ~/.olm/run/<tool>keys.json the last load of Hammerspoon wrote, value for value, pictures aside,
+  /// one line in ~/.olm/log/shadow-bars.jsonl. Run when launcherkeys.json has changed since the last
+  /// check, which every load rewrites, or always when forced. The app still reads Hammerspoon's files.
+  nonisolated static func shadowBars(force: Bool = false) {
+    let run = olm.appendingPathComponent("run")
+    let url = run.appendingPathComponent("launcherkeys.json")
+    let stamp = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+    guard force || stamp != barsShadowStamp else { return }
+    barsShadowStamp = stamp
+    guard stamp != nil else { return }
+    let launcher = (try? JSONSerialization.jsonObject(with: Data(contentsOf: url))) as? [String: Any]
+    let inputs = ListShare.inputs(keymapFile: configTOML("keymap.toml"), machineApps: configTOML("machine/apps.toml"),
+      values: savedValues(), keycodes: KeyCodeTable.live(), title: (launcher?["bar"] as? [String: Any])?["title"] as? String)
+    let shadow = ListShare.shadow(inputs, run: run)
+    var entry: [String: Any] = ["at": ISO8601DateFormatter().string(from: Date()), "compared": shadow.compared.count,
+      "differences": shadow.differences.values.reduce(0) { $0 + $1.count }]
+    if !shadow.stale.isEmpty { entry["stale"] = shadow.stale }
+    if !shadow.differences.isEmpty { entry["lines"] = Array(shadow.differences.keys.sorted().flatMap { shadow.differences[$0]! }.prefix(60)) }
+    NSLog("Olm bars shadow: %d list(s) compared, %d differ", shadow.compared.count, shadow.differences.count)
+    appendLine(entry, to: olm.appendingPathComponent("log/shadow-bars.jsonl"))
+  }
+
   /// One JSON line added to a log file, the folder made when missing.
   nonisolated static func appendLine(_ entry: [String: Any], to log: URL) {
     guard var line = try? JSONSerialization.data(withJSONObject: entry, options: [.sortedKeys]) else { return }
@@ -1170,9 +1196,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // store in use, the app's own once settingsInApp is on.
     SettingsShare.current = { Self.currentShare() }
     SettingsShare.store = { Self.settingsInApp() ? Self.appStorePath : Self.hammerspoonStore }
-    DispatchQueue.global(qos: .utility).async { Self.shadowLook() }
+    DispatchQueue.global(qos: .utility).async { Self.shadowLook(); Self.shadowBars() }
     lookShadowTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in
-      DispatchQueue.global(qos: .utility).async { Self.shadowLook() }
+      DispatchQueue.global(qos: .utility).async { Self.shadowLook(); Self.shadowBars() }
     }
     appsTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated {
@@ -1305,6 +1331,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? data.write(to: out, options: .atomic)
           }
         }
+      } else if url.host == "bars", item("do") == "shadow" {
+        // The bars shadow alone, run now whatever the keys files' times, step 8.6b.
+        DispatchQueue.global().async { Self.shadowBars(force: true) }
       } else if url.host == "look", item("do") == "shadow" {
         // The look shadow alone, run now whatever chooser.json's time, step 8.5b.
         DispatchQueue.global().async { Self.shadowLook(force: true) }
