@@ -216,8 +216,24 @@ public enum ListShare {
       let a = b["action"] as? String ?? ""
       fieldKeys.append(["code": code, "mods": b["mods"] as? [String] ?? [], "verb": methodFor[a] ?? a])
     }
+    // Every row with its gate left open, which only the app reads: a list the app serves answers
+    // which actions apply itself, so a row gated off when this was written keeps its icon and chord.
+    var open = deps
+    open.predicates = nil
+    // A row's when gate rides as its applies gate, so the list's own source answers it over the row,
+    // as Clipboard History's two pages answer clipboardHistoryList and clipboardManagingHistory.
+    var when: [String: String] = [:]
+    for b in (ctx?["bindings"] as? [Binding] ?? []) + (ctx?["panel"] as? [Binding] ?? []) {
+      if let a = b["action"] as? String, let w = b["when"] as? String, when[a] == nil { when[a] = w }
+    }
+    let allRows = BarModel.rows(context, contexts: built.contexts, deps: open, owners: CoreSurfaces.owners).map { r in
+      var r = r
+      if KeymapReader.isNil(r["applies"]), let a = r["action"] as? String, let w = when[a] { r["applies"] = w }
+      return r
+    }
     return ["bar": barData(bar, set: inputs.iconSet), "panelBar": barData(panelBar, set: inputs.iconSet),
-      "actions": actionsData(rows, set: inputs.iconSet), "fieldKeys": fieldKeys]
+      "actions": actionsData(rows, set: inputs.iconSet), "fieldKeys": fieldKeys,
+      "allActions": actionsData(allRows, set: inputs.iconSet)]
   }
 
   /// The parts of a keys document the app answers, a file the bridge wrote read the same way, so
@@ -309,7 +325,10 @@ public enum ListShare {
       guard let data = try? Data(contentsOf: file), let theirs = try? JSONSerialization.jsonObject(with: data) else { continue }
       if let m = modified(file), m < loaded.addingTimeInterval(-60) { out.stale.append(name); continue }
       out.compared.append(name)
-      let lines = differences(comparable(document(name, built, inputs)), comparable(theirs), name)
+      // allActions is the app's alone, Hammerspoon writes none.
+      var mine = document(name, built, inputs)
+      mine["allActions"] = nil
+      let lines = differences(comparable(mine), comparable(theirs), name)
       if !lines.isEmpty { out.differences[name] = lines }
     }
     return out

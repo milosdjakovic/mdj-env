@@ -46,6 +46,9 @@ struct Bars {
   // The same bar while the actions pane is open, its Return label empty for the lit row's title.
   var panelBar: BottomBar?
   var actions: [ActionRow] = []
+  // Every row of the list with its gate left open, from the app's own document, so a row the share
+  // gated off when it was written still has its icon and chord.
+  var allActions: [ActionRow] = []
   var fieldKeys: [FieldKey] = []
 
   // What the bridge last wrote for the tool, or nothing when there is none, so the list shows no
@@ -70,13 +73,17 @@ struct Bars {
     var out = Bars()
     if let bar = doc["bar"] as? [String: Any] { out.bar = bottomBar(bar) }
     if let bar = doc["panelBar"] as? [String: Any] { out.panelBar = bottomBar(bar) }
-    for item in doc["actions"] as? [[String: Any]] ?? [] {
-      guard let verb = item["action"] as? String else { continue }
-      var row = Row(JSONFields(item))
-      if row.image == nil, row.symbol == nil, let e = item["emoji"] as? String { row.image = Stage.emojiImage(e) }
-      out.actions.append(ActionRow(row: row, verb: verb, applies: item["applies"] as? String,
-        confirm: item["confirm"] as? Bool ?? false, choices: item["choices"] as? Bool ?? false))
+    func actionRows(_ items: Any?) -> [ActionRow] {
+      (items as? [[String: Any]] ?? []).compactMap { item in
+        guard let verb = item["action"] as? String else { return nil }
+        var row = Row(JSONFields(item))
+        if row.image == nil, row.symbol == nil, let e = item["emoji"] as? String { row.image = Stage.emojiImage(e) }
+        return ActionRow(row: row, verb: verb, applies: item["applies"] as? String,
+          confirm: item["confirm"] as? Bool ?? false, choices: item["choices"] as? Bool ?? false)
+      }
     }
+    out.actions = actionRows(doc["actions"])
+    out.allActions = actionRows(doc["allActions"])
     for item in doc["fieldKeys"] as? [[String: Any]] ?? [] {
       guard let code = (item["code"] as? NSNumber)?.int64Value, let verb = item["verb"] as? String else { continue }
       out.fieldKeys.append(FieldKey(code: code, mods: Set(item["mods"] as? [String] ?? []), verb: verb))

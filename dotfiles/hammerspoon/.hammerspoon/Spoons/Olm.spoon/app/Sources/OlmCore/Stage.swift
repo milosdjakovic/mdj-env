@@ -1370,7 +1370,14 @@ public final class Stage {
   // the plugin's two halves, said once in the log rather than dropped in silence, found when Local
   // Servers' Rescan was refresh in the share and refreshList in the manifest.
   private func declared(_ source: any ListSource) -> [Bars.ActionRow] {
-    let shared = Dictionary(bars.actions.map { ($0.verb, $0) }, uniquingKeysWith: { first, _ in first })
+    // The share's rows first, then the same rows with their gates open, so a row the share gated off
+    // when it was written keeps its icon and chord, found 2026-12-08 when Clipboard History's
+    // actions pane drew Append to Batch and Delete with no icon beside Manage History's.
+    var shared = Dictionary(bars.allActions.map { ($0.verb, $0) }, uniquingKeysWith: { first, _ in first })
+    for row in bars.actions { shared[row.verb] = row }
+    // The primary and the secondary are on the bottom bar, so the pane never repeats them, the rule
+    // of 2026-12-01 that the share's rows already keep.
+    let onBar = Set((bars.bar?.right ?? []).compactMap(\.action))
     let ids = Set(source.manifest.actions.map(\.id))
     for row in bars.actions where row.verb != "insertSelected" && !ids.contains(row.verb) {
       if unknownVerbs.insert(source.manifest.name + ":" + row.verb).inserted {
@@ -1379,7 +1386,10 @@ public final class Stage {
       }
     }
     var out: [Bars.ActionRow] = bars.actions.filter { $0.verb == "insertSelected" }
-    for action in source.manifest.actions {
+    // With the app's own document an action it lists in no row is no pane row, a navigation verb such
+    // as Back to History, which the info pane lists on its key, as lib/hints.lua's rowsFor decides.
+    let ownDocument = !bars.allActions.isEmpty
+    for action in source.manifest.actions where shared[action.id] != nil || (!ownDocument && !onBar.contains(action.id)) {
       if let row = shared[action.id] {
         out.append(row)
       } else {
