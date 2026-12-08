@@ -323,7 +323,7 @@ from the Mac. Export and import of the whole config.
   from `migration.toml` as the bridge does, and the next check found none. The file
   `~/.olm/settings.json` is not written until the flip, so it is filled from the values as they
   stand at that moment and never holds a copy that went stale in between.
-- **8.4c, Hammerspoon's own store.** `~/.hammerspoon/olm/settings.json`, filled once from the old
+- **8.4c, Hammerspoon's own store, folded into 9.2 on 2026-12-08.** `~/.hammerspoon/olm/settings.json`, filled once from the old
   file, read and written only by Hammerspoon's four settings lists and the readers behind them,
   with its config watcher skipping that folder. Hammerspoon's Olm looks and works as before.
 - **8.4d, the flip.** `~/.olm/settings.json` filled once from the old file. The window draws the
