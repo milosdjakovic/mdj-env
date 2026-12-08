@@ -17,6 +17,13 @@ public enum CoreSurfaces {
   /// A plugin to the icons its manifest declares, a key to its spec, sf and emoji, the actions pane's
   /// own among them. Held to test/fixtures/keys/surfacedata.json, which test/surfacedata.lua records.
   public static var icons: [String: [String: [String: Any]]] { parsed.icons }
+  /// Every plugin in plan order with its identity, the tools in registration order and each owner's
+  /// cheatSheetOrder, what a leader's sheet orders its rows by, step 8.6d2. Held to the plan
+  /// test/sheets-record.lua writes into test/fixtures/keys/sheets-*.json.
+  public static var sheetPlan: [String: Any] { sheetPlanDoc }
+  nonisolated(unsafe) static let sheetPlanDoc: [String: Any] = {
+    ((try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any])?["sheetPlan"] as? [String: Any] ?? [:]
+  }()
 
   nonisolated(unsafe) static let parsed: (surfaces: [String: [String: Any]], listDefaults: [String: Any],
     owners: [String: String], icons: [String: [String: [String: Any]]]) = {
@@ -914,6 +921,423 @@ public enum CoreSurfaces {
   "vpn": "vpn",
   "wifi": "wifi",
   "workspaces": "workspaces"
+ },
+ "sheetPlan": {
+  "descriptors": {
+   "bridge": {
+    "launcher": {
+     "description": "App Launcher",
+     "when": "olmAppLauncher"
+    },
+    "quit": {
+     "description": "Quit Olm App",
+     "when": "inOlmApp"
+    },
+    "settings": {
+     "description": "Olm Settings",
+     "when": "inOlmApp"
+    }
+   },
+   "capture": {
+    "captureArea": {
+     "description": "Screenshot"
+    },
+    "captureAreaClipboard": {
+     "description": "Screenshot to Clipboard"
+    },
+    "ocrArea": {
+     "description": "OCR"
+    },
+    "recordArea": {
+     "description": "Record Screen"
+    }
+   },
+   "clipboard": {
+    "appendCopy": {
+     "description": "Append Copy"
+    },
+    "manageHistory": {
+     "description": "Manage History"
+    },
+    "pasteNext": {
+     "description": "Paste Next"
+    }
+   },
+   "inputsources": {
+    "previous": {
+     "description": "Previous Input Source"
+    }
+   },
+   "launcher": {
+    "lock": {
+     "description": "Lock Screen"
+    },
+    "sleep": {
+     "description": "Sleep"
+    }
+   },
+   "systemsettings": {
+    "Accessibility": {
+     "description": "Accessibility settings"
+    },
+    "Appearance": {
+     "description": "Appearance settings"
+    },
+    "AppleAccount": {
+     "description": "Apple Account settings"
+    },
+    "AppleIntelligenceSiri": {
+     "description": "Apple Intelligence & Siri settings"
+    },
+    "Battery": {
+     "description": "Battery settings"
+    },
+    "Bluetooth": {
+     "description": "Bluetooth settings"
+    },
+    "DateTime": {
+     "description": "Date & Time settings"
+    },
+    "DesktopDock": {
+     "description": "Desktop & Dock settings"
+    },
+    "DeviceManagement": {
+     "description": "Device Management settings"
+    },
+    "Displays": {
+     "description": "Displays settings"
+    },
+    "Family": {
+     "description": "Family settings"
+    },
+    "Focus": {
+     "description": "Focus settings"
+    },
+    "GameCenter": {
+     "description": "Game Center settings"
+    },
+    "GameControllers": {
+     "description": "Game Controllers settings"
+    },
+    "General": {
+     "description": "General settings"
+    },
+    "InternetAccounts": {
+     "description": "Internet Accounts settings"
+    },
+    "Keyboard": {
+     "description": "Keyboard settings"
+    },
+    "LanguageRegion": {
+     "description": "Language & Region settings"
+    },
+    "LockScreen": {
+     "description": "Lock Screen settings"
+    },
+    "LoginItemsExtensions": {
+     "description": "Login Items & Extensions settings"
+    },
+    "MenuBar": {
+     "description": "Menu Bar settings"
+    },
+    "Mouse": {
+     "description": "Mouse settings"
+    },
+    "Network": {
+     "description": "Network settings"
+    },
+    "Notifications": {
+     "description": "Notifications settings"
+    },
+    "PrintersScanners": {
+     "description": "Printers & Scanners settings"
+    },
+    "PrivacySecurity": {
+     "description": "Privacy & Security settings"
+    },
+    "ScreenTime": {
+     "description": "Screen Time settings"
+    },
+    "Sharing": {
+     "description": "Sharing settings"
+    },
+    "SoftwareUpdate": {
+     "description": "Software Update settings"
+    },
+    "Sound": {
+     "description": "Sound settings"
+    },
+    "Spotlight": {
+     "description": "Spotlight settings"
+    },
+    "StartupDisk": {
+     "description": "Startup Disk settings"
+    },
+    "Storage": {
+     "description": "Storage settings"
+    },
+    "TimeMachine": {
+     "description": "Time Machine settings"
+    },
+    "TouchIDPassword": {
+     "description": "Touch ID & Password settings"
+    },
+    "Trackpad": {
+     "description": "Trackpad settings"
+    },
+    "UsersGroups": {
+     "description": "Users & Groups settings"
+    },
+    "Wallpaper": {
+     "description": "Wallpaper settings"
+    },
+    "WiFi": {
+     "description": "Wi-Fi settings"
+    }
+   },
+   "windowmanager": {
+    "center": {
+     "description": "Center"
+    },
+    "cycleFourths": {
+     "description": "Fourths"
+    },
+    "cycleHalves": {
+     "description": "Halves, Left and Right"
+    },
+    "cycleHalvesStacked": {
+     "description": "Halves, Top and Bottom"
+    },
+    "cycleQuarters": {
+     "description": "Quarters"
+    },
+    "cycleThirds": {
+     "description": "Thirds"
+    },
+    "cycleTwoThirds": {
+     "description": "Two Thirds"
+    },
+    "decreaseSize": {
+     "description": "Decrease Size"
+    },
+    "exactSize": {
+     "description": "Exact Size"
+    },
+    "fullHeight": {
+     "description": "Full Height"
+    },
+    "hideAllExceptFocused": {
+     "description": "Hide All Except Focused"
+    },
+    "increaseSize": {
+     "description": "Increase Size"
+    },
+    "leftHalf": {
+     "description": "Left Half"
+    },
+    "maximize": {
+     "description": "Maximize"
+    },
+    "moveDown": {
+     "description": "Move Down"
+    },
+    "moveLeft": {
+     "description": "Move Left"
+    },
+    "moveRight": {
+     "description": "Move Right"
+    },
+    "moveUp": {
+     "description": "Move Up"
+    },
+    "nextDisplay": {
+     "description": "Next Display",
+     "when": "multipleDisplays"
+    },
+    "previousDisplay": {
+     "description": "Previous Display",
+     "when": "multipleDisplays"
+    },
+    "reasonableSize": {
+     "description": "Reasonable Size"
+    },
+    "rightHalf": {
+     "description": "Right Half"
+    },
+    "screenRecording": {
+     "description": "Recording"
+    },
+    "smallSize": {
+     "description": "Small"
+    }
+   }
+  },
+  "order": [
+   {
+    "directory": "actionspane",
+    "identity": "actionspane"
+   },
+   {
+    "directory": "apptoggler",
+    "identity": "apptoggler"
+   },
+   {
+    "directory": "arithmetic",
+    "identity": "arithmetic"
+   },
+   {
+    "directory": "audio",
+    "identity": "audio"
+   },
+   {
+    "directory": "bridge",
+    "identity": "bridge"
+   },
+   {
+    "directory": "browserTabs",
+    "identity": "browserTabs"
+   },
+   {
+    "directory": "caffeinate",
+    "identity": "caffeinate"
+   },
+   {
+    "directory": "capture",
+    "identity": "capture"
+   },
+   {
+    "directory": "clipboard",
+    "identity": "clipboard"
+   },
+   {
+    "directory": "colorPicker",
+    "identity": "colorPicker"
+   },
+   {
+    "directory": "convert",
+    "identity": "convert"
+   },
+   {
+    "directory": "displayProfiles",
+    "identity": "displayProfiles"
+   },
+   {
+    "directory": "dockAutoHide",
+    "identity": "dockAutoHide"
+   },
+   {
+    "directory": "emoji",
+    "identity": "emoji"
+   },
+   {
+    "directory": "fileSearch",
+    "identity": "fileSearch"
+   },
+   {
+    "directory": "inputsources",
+    "identity": "inputsources"
+   },
+   {
+    "directory": "systemsettings",
+    "identity": "systemsettings"
+   },
+   {
+    "directory": "windowsize",
+    "identity": "windowsize"
+   },
+   {
+    "directory": "menuSearch",
+    "identity": "menuSearch"
+   },
+   {
+    "directory": "obsidian",
+    "identity": "obsidian"
+   },
+   {
+    "directory": "textCase",
+    "identity": "textCase"
+   },
+   {
+    "directory": "tmuxSessions",
+    "identity": "tmuxSessions"
+   },
+   {
+    "directory": "volume",
+    "identity": "volume"
+   },
+   {
+    "directory": "vpn",
+    "identity": "vpn"
+   },
+   {
+    "directory": "wifi",
+    "identity": "wifi"
+   },
+   {
+    "directory": "workspaces",
+    "identity": "workspaces"
+   },
+   {
+    "directory": "olmchooser",
+    "identity": "olmchooser"
+   },
+   {
+    "directory": "olmplacement",
+    "identity": "olmplacement"
+   },
+   {
+    "directory": "olmplugins",
+    "identity": "olmplugins"
+   },
+   {
+    "directory": "olmtheme",
+    "identity": "olmtheme"
+   },
+   {
+    "directory": "processes",
+    "identity": "processes"
+   },
+   {
+    "directory": "speedtest",
+    "identity": "speedtest"
+   },
+   {
+    "directory": "launcher",
+    "identity": "launcher"
+   },
+   {
+    "directory": "leadersheet",
+    "identity": "leadersheet"
+   },
+   {
+    "directory": "queryscope",
+    "identity": "queryscope"
+   },
+   {
+    "directory": "stage",
+    "identity": "stage"
+   },
+   {
+    "directory": "windowmanager",
+    "identity": "windowmanager"
+   }
+  ],
+  "orders": {
+   "apptoggler": 10
+  },
+  "ownOrder": 50,
+  "tools": [
+   "inputsources",
+   "browserTabs",
+   "caffeinate",
+   "clipboard",
+   "colorPicker",
+   "emoji",
+   "fileSearch",
+   "menuSearch",
+   "tmuxSessions",
+   "vpn"
+  ]
  },
  "surfaces": {
   "audio": {

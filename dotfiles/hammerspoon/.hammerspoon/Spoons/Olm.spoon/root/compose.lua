@@ -4490,6 +4490,9 @@ function obj.run(olm, cfg)
   -- and a defensive copy would only make an inspector disagree with the config it is inspecting.
   record.plan = plan
   record.keymap = keymap
+  -- Every plugin's action descriptors by directory, which test/sheets-record.lua writes down for
+  -- Olm.app's own sheets, step 8.6d2.
+  record.actions = pluginActions
   -- Every held leader in use by the name a keymap row spells it with, so the key probe and the
   -- inventory read what each one holds. The plain leader is left out, since what it claims is
   -- every plain combo and hs.hotkey.getHotkeys already answers those.

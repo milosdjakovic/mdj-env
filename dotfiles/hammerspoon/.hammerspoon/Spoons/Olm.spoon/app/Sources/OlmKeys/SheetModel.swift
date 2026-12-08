@@ -224,4 +224,175 @@ public enum SheetModel {
     }
     return out
   }
+
+  // MARK: The rows, step 8.6d2
+
+  /// The order a sheet lists its rows in: the plugins in plan order, a directory and the identity
+  /// its rows are owned by, and the tools in registration order.
+  public struct Plan {
+    public var order: [(directory: String, identity: String)] = []
+    public var tools: [String] = []
+    /// Each owner's cheatSheetOrder, and the sheet host's own, where every other owner's rows sit.
+    public var orders: [String: Double] = [:]
+    public var ownOrder: Double?
+    public init(order: [(directory: String, identity: String)], tools: [String]) {
+      self.order = order
+      self.tools = tools
+    }
+    /// From the shape test/sheets-record.lua writes and CoreSurfaces keeps.
+    public init(_ doc: [String: Any]?) {
+      order = (doc?["order"] as? [[String: Any]] ?? []).compactMap {
+        guard let d = $0["directory"] as? String else { return nil }
+        return (d, $0["identity"] as? String ?? d)
+      }
+      tools = doc?["tools"] as? [String] ?? []
+      for (owner, v) in doc?["orders"] as? [String: Any] ?? [:] {
+        if let n = v as? NSNumber, CFGetTypeID(n) != CFBooleanGetTypeID() { orders[owner] = n.doubleValue }
+      }
+      ownOrder = (doc?["ownOrder"] as? NSNumber)?.doubleValue
+    }
+  }
+
+  /// lib/hints.lua's sheetRows, every global chord the keymap holds on one leader in the order its
+  /// sheet lists them: the tools first in registration order, then each plugin in plan order, its host
+  /// key and then its bindings, a chord listed once by its key and modifiers. bound is the keymap
+  /// build's bound rows in their own order.
+  public static func rows(bound: [Any], leader: String, plan: Plan) -> [Row] {
+    let mine = bound.compactMap { $0 as? [String: Any] }.filter {
+      ($0["leader"] as? String) == leader && (($0["layer"] as? String) ?? "global") == "global"
+    }
+    var out: [Row] = [], seen: Set<String> = []
+    func add(_ row: [String: Any], _ label: String?) {
+      guard let key = row["key"] as? String else { return }
+      let mods = row["shownMods"] as? [String]
+      let mark = key + "/" + (mods ?? []).joined(separator: "+")
+      guard seen.insert(mark).inserted else { return }
+      out.append(Row(key: key, mods: mods, action: row["action"] as? String, description: label,
+        when: row["when"] as? String, group: .none, app: row["app"] as? String, owner: row["owner"] as? String))
+    }
+    // A tool's rows in registration order, then any tool the plan does not name in bound order.
+    let rank = Dictionary(plan.tools.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+    let toolRows = mine.enumerated().filter { ["tool", "cycle"].contains($0.element["source"] as? String) }
+      .sorted { a, b in
+        let ra = rank[a.element["owner"] as? String ?? ""] ?? Int.max, rb = rank[b.element["owner"] as? String ?? ""] ?? Int.max
+        return ra != rb ? ra < rb : a.offset < b.offset
+      }
+    for (_, row) in toolRows {
+      add(row, row["description"] as? String ?? row["owner"] as? String)
+    }
+    for (directory, identity) in plan.order {
+      for source in ["host", "bindings"] {
+        for row in mine where row["source"] as? String == source && row["owner"] as? String == identity {
+          var fallback: String? = source == "host" ? directory : BarModel.humanize(row["action"] as? String ?? "")
+          if row["app"] != nil && source == "bindings" { fallback = nil }
+          add(row, row["description"] as? String ?? fallback)
+        }
+      }
+    }
+    return out
+  }
+
+  // MARK: Every leader's sheet
+
+  /// One app key from the app's own catalog.
+  public struct AppKeyed {
+    public var bundle: String
+    public var leader: String?
+    public var key: String
+    public var mods: [String]
+    public init(bundle: String, leader: String?, key: String, mods: [String]) {
+      self.bundle = bundle; self.leader = leader; self.key = key; self.mods = mods
+    }
+  }
+
+  /// The owner the app keys stand in for, root/compose.lua's appKeys.replaces.
+  public static let appsOwner = "apptoggler"
+
+  /// root/compose.lua's withAppKeyRows: the app toggler's app rows left out and the app's own app keys
+  /// on this leader in their place, each filed under RUNNING, or DORMANT faded, asked at every show.
+  public static func withAppKeys(_ rows: [Row], leader: String, apps: [AppKeyed],
+                                 running: @escaping (String) -> Bool) -> [Row] {
+    // Every row of the app toggler's, since its actions are all apps, the machine's apps.toml keys
+    // reaching the app's build with no descriptor to say so.
+    var out = rows.filter { $0.owner != appsOwner }
+    for a in apps where a.leader == leader {
+      let bundle = a.bundle
+      out.append(Row(key: a.key, mods: a.mods.isEmpty ? nil : a.mods, action: "app:" + bundle,
+        group: .live({ running(bundle) ? .titled("RUNNING", faded: false) : .titled("DORMANT", faded: true) }),
+        app: bundle, owner: appsOwner))
+    }
+    return out
+  }
+
+  /// lib/leader.lua's sheetHeading, the title of the first role by name the leader holds that has one,
+  /// else the leader's own name.
+  public static func sheetHeading(_ catalogName: String, roles: [String: String], titles: [String: String]) -> String {
+    for role in roles.keys.sorted(by: KeymapReader.byteLess) where roles[role] == catalogName {
+      if let t = titles[role], !t.isEmpty { return t }
+    }
+    return catalogName
+  }
+
+  /// lib/leader.lua's sheetLayout over lib/cheatsheet.lua's defaults.
+  public static func sheetLayout(_ policy: [String: Any], heading: String) -> [String: Any] {
+    var out: [String: Any] = ["title": heading, "columns": 2, "colWidth": 250, "gap": 12]
+    for (k, v) in policy["sheetLayout"] as? [String: Any] ?? [:] { out[k] = v }
+    return out
+  }
+
+  /// root/compose.lua's shipped role titles.
+  public static let shippedRoleTitles = ["app": "ACTIONS", "window": "WINDOW MANAGEMENT"]
+
+  public struct Leader {
+    public var name: String
+    public var layout: [String: Any]
+    public var entries: [Entry]
+  }
+
+  /// Every leader whose policy states a sheet and some row uses, in the keymap's order, each with its
+  /// layout and its entries, from the sheets keymap AppKeymap.buildForSheets answered.
+  public static func leaders(_ made: AppKeymap.Result, plan: Plan, roleTitles: [String: String] = shippedRoleTitles,
+                             apps: [AppKeyed] = [], running: @escaping (String) -> Bool = { _ in false },
+                             appInfo: ((String) -> (name: String?, icon: String?)?)? = nil) -> [Leader] {
+    var roles = ["app": "HYPER", "window": "META"]
+    for (role, name) in made.config.roles where role != AppKeymap.listRole { roles[role] = name }
+    let inUse = Set(KeymapBuild.leadersInUse(made.built).map { $0.lowercased() })
+    let bound = made.built["bound"] as? [Any] ?? []
+    var out: [Leader] = []
+    for leader in made.config.leaders where KeymapBuild.truthy(leader.policy["sheet"]) {
+      let name = leader.name.lowercased()
+      guard inUse.contains(name) else { continue }
+      let layout = sheetLayout(leader.policy, heading: sheetHeading(leader.name.uppercased(), roles: roles, titles: roleTitles))
+      let rows = withAppKeys(SheetModel.rows(bound: bound, leader: name, plan: plan), leader: name, apps: apps, running: running)
+      out.append(Leader(name: name, layout: layout,
+        entries: ownSections(rows, layout: layout, appInfo: appInfo, orderOf: { $0.flatMap { plan.orders[$0] } },
+          ownOrder: plan.ownOrder)))
+    }
+    return out
+  }
+
+  /// Every leader's sheet as lines, what it draws right now, for comparing with Hammerspoon's. Sorted
+  /// by leader, each section after its live groups and gates, each row its badge, label, whether it
+  /// draws an icon and its gate. test/sheets-lines.lua writes the same lines from Hammerspoon's host.
+  public static func lines(_ leaders: [Leader], active: (String?) -> Bool) -> [String] {
+    func n(_ v: Any?) -> String {
+      guard let v else { return "-" }
+      if let d = v as? Double { return d == d.rounded() ? String(Int(d)) : String(d) }
+      if let x = v as? NSNumber { return x.doubleValue == x.doubleValue.rounded() ? String(x.intValue) : x.stringValue }
+      return "\(v)"
+    }
+    var out: [String] = []
+    for leader in leaders.sorted(by: { KeymapReader.byteLess($0.name, $1.name) }) {
+      out.append(["leader", leader.name, n(leader.layout["title"]), n(leader.layout["columns"]), n(leader.layout["colWidth"]),
+        n(leader.layout["iconSize"])].joined(separator: "\t"))
+      for section in sections(leader.entries, layout: leader.layout, active: active) {
+        out.append(["section", section.title ?? "-", n(section.alpha), n(section.titleAlpha), n(section.columns),
+          n(section.colWidth), n(section.iconSize)].joined(separator: "\t"))
+        for r in section.rows {
+          out.append(["row", r.badge.text, r.label, r.icon == nil ? "-" : "icon", r.when ?? "-"].joined(separator: "\t"))
+        }
+      }
+    }
+    return out
+  }
 }

@@ -185,3 +185,25 @@ missing app. An app's name and icon are stated by the recorder, so a case is pur
 Running dormant first failed the three built cases on the Swift side, and a fade of 0.5 failed them
 on the Lua side.
 
+**8.6d2, the rows, 2026-12-08.** `SheetModel.rows` ports `hints.sheetRows`: a leader's global rows,
+the tools first in registration order, then each plugin in plan order, its host key and then its
+bindings, a chord listed once. It reads `AppKeymap.buildForSheets`, the app's own defaults and
+`AppKeyDefaults.listed` with the person's keymap laid over both and never bound, where an action of
+a plugin the app does not have yet takes its words and gate from the recorded descriptors.
+`SheetModel.withAppKeys` ports `withAppKeyRows`, every app toggler row left out and the app's own
+catalog keys on that leader in their place, each asked at every show whether its app runs, and
+`sheetHeading`, `sheetLayout` and `leaders` port which leaders show a sheet and how it is headed and
+laid out. The order these read, every plugin in plan order with its identity, the tools in
+registration order, each owner's `cheatSheetOrder` and each plugin's action descriptors, is written
+by `test/sheets-record.lua` beside each fixture's keymap and key table, from `record.actions`, which
+the root now publishes, and kept in `CoreSurfaces.sheetPlan`, held equal to the recording.
+`olm-fixtures` holds every leader's rows, which leaders have a sheet and their layouts to the three
+recordings, the app toggler's rows aside. Listing bindings before host keys failed three cases.
+Live, `olm://sheets?do=dump` writes every leader's sheet as the app works it out, its gates asked,
+to `~/.olm/log/sheets-app.txt` as `SheetModel.lines`, and `test/sheets-lines.lua` writes the same
+lines from Hammerspoon's host. On this machine the two were the same, every leader, section, row,
+label, icon and gate, once the app toggler's rows from `machine/apps.toml` were left out and the
+descriptors carried the words of `bridge.launcher` and `systemsettings.General`. The app's sheets
+assume `appCatalog` on, since with it off the app toggler's rows are the sheet's apps and the app
+has no descriptor for them, so d4 switches only with it on.
+

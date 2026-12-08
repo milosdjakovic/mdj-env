@@ -178,6 +178,55 @@ return function(record, olm, spoonDir)
       sections = out, missing = array({ "com.gone" }) }
   end
 
-  return encode({ kind = "sheets.model", cases = cases,
+  -- What Olm.app's own sheet rows are built from, step 8.6d2: the person's keymap the run was handed,
+  -- the key table, the plugins in plan order with their identities and the tools in the order the
+  -- keymap binds them, which is registration order.
+  local fixture = os.getenv("DRYGATE_KEYMAP_FIXTURE")
+  local keymapIn = fixture and fixture ~= "" and dofile(fixture) or nil
+  local keycodesPath = os.getenv("DRYGATE_KEYCODES")
+  local pairsOut = array()
+  if keycodesPath and keycodesPath ~= "" then
+    local names = {}
+    for name, code in pairs(dofile(keycodesPath)) do
+      if type(name) == "string" and type(code) == "number" then names[#names + 1] = name end
+    end
+    table.sort(names)
+    local map = dofile(keycodesPath)
+    for _, name in ipairs(names) do pairsOut[#pairsOut + 1] = array({ name, map[name] }) end
+    -- And each code to the name it answers back, which a key is spelled through.
+    local codes = {}
+    for code in pairs(map) do if type(code) == "number" then codes[#codes + 1] = code end end
+    table.sort(codes)
+    for _, code in ipairs(codes) do pairsOut[#pairsOut + 1] = array({ code, map[code] }) end
+  end
+  -- Each plugin's actions a keymap entry may name, its words and its gate, the app toggler's left
+  -- out since its actions are this machine's apps and the app keys stand in for them.
+  local descriptors = {}
+  for directory, answered in pairs(record.actions or {}) do
+    local owner = identity[directory] or directory
+    if owner ~= "apptoggler" and type(answered) == "table" then
+      local mine = {}
+      for action, d in pairs(answered) do
+        if type(action) == "string" and type(d) == "table" then
+          mine[action] = { description = d.description, when = d.when }
+        end
+      end
+      if next(mine) then descriptors[owner] = mine end
+    end
+  end
+  local order, tools, toolSeen, sheetOrders = array(), array(), {}, {}
+  for _, directory in ipairs(plan.order or {}) do
+    order[#order + 1] = { directory = directory, identity = identity[directory] or directory }
+    local o = ((plan.effective or {})[directory] or {}).cheatSheetOrder
+    if o ~= nil and directory ~= "leadersheet" then sheetOrders[identity[directory] or directory] = o end
+  end
+  for _, row in ipairs((keymap or {}).bound or {}) do
+    if (row.source == "tool" or row.source == "cycle") and row.owner and not toolSeen[row.owner] then
+      toolSeen[row.owner] = true
+      tools[#tools + 1] = row.owner
+    end
+  end
+  return encode({ kind = "sheets.model", cases = cases, keymap = keymapIn, keycodes = pairsOut,
+    plan = { order = order, tools = tools, orders = sheetOrders, ownOrder = ownOrder, descriptors = descriptors },
     about = "Recorded by test/sheets-record.lua through the dry composition run, each leader's sheet rows and the sections host/leadersheet builds from them. Record it again with test/fixtures-record.sh." })
 end

@@ -555,6 +555,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return docs
   }
 
+  /// Step 8.6d2. Every leader's cheat sheet worked out by the app: the sheets keymap over this machine's
+  /// keymap, the plan Olm's manifests give, the app keys of the app's own catalog filed by whether each
+  /// app runs, an app's name and icon from where it is installed, and an app not installed left off.
+  @MainActor static func appSheets() -> [SheetModel.Leader] {
+    let made = AppKeymap.buildForSheets(keymap: AppKeymap.config(keymapFile: configTOML("keymap.toml"),
+      machineApps: configTOML("machine/apps.toml")), values: savedValues(), keycodes: KeyCodeTable.live())
+    var titles = SheetModel.shippedRoleTitles
+    let person = (configTOML("settings.toml")?["policy"] as? [String: Any])?["roleTitles"] as? [String: Any] ?? [:]
+    for (role, title) in person { if let t = title as? String, !t.isEmpty { titles[role] = t } }
+    var apps: [SheetModel.AppKeyed] = []
+    if keySwitches().appCatalog {
+      apps = AppCatalog.keyed(AppCatalog.table(currentShare())).apps.map {
+        SheetModel.AppKeyed(bundle: $0.bundle, leader: $0.key.leader, key: $0.key.key, mods: $0.key.mods)
+      }
+    }
+    let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+    return SheetModel.leaders(made, plan: SheetModel.Plan(CoreSurfaces.sheetPlan), roleTitles: titles, apps: apps,
+      running: { running.contains($0) },
+      appInfo: { bundle in
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return nil }
+        let name = Bundle(url: url)?.object(forInfoDictionaryKey: "CFBundleName") as? String
+          ?? FileManager.default.displayName(atPath: url.path)
+        return (name, bundle)
+      })
+  }
+
+  /// Whether a sheet row's gate is open, the predicates Hammerspoon answers for a sheet, an unknown
+  /// name open as the sheet host takes it.
+  @MainActor static func sheetGate(_ when: String?) -> Bool {
+    switch when {
+    case nil: return true
+    case "multipleDisplays": return NSScreen.screens.count > 1
+    case "olmAppLauncher": return true
+    default: return true
+    }
+  }
+
   /// When launcherkeys.json was last compared, so a timer that finds it unchanged does nothing.
   nonisolated(unsafe) static var barsShadowStamp: Date?
 
@@ -1372,6 +1409,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? data.write(to: out, options: .atomic)
           }
         }
+      } else if url.host == "sheets", item("do") == "dump" {
+        // Every leader's sheet as the app works it out, written as lines beside the log, step 8.6d2.
+        let lines = SheetModel.lines(Self.appSheets(), active: { Self.sheetGate($0) })
+        try? (lines.joined(separator: "\n") + "\n").write(to: olm.appendingPathComponent("log/sheets-app.txt"),
+          atomically: true, encoding: .utf8)
       } else if url.host == "bars", item("do") == "shadow" {
         // The bars shadow alone, run now whatever the keys files' times, step 8.6b.
         DispatchQueue.global().async { Self.shadowBars(force: true) }

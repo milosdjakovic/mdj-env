@@ -131,7 +131,9 @@ public enum AppKeymap {
   }
 
   /// The app's keymap over lib/config.lua's keymap, the settings store's values and a key table.
-  public static func build(keymap: Any?, values: [String: Any], keycodes: KeymapReader.Keycodes) -> Result {
+  public static func build(keymap: Any?, values: [String: Any], keycodes: KeymapReader.Keycodes,
+                           defaults: [AppKeyDefaults.Binding] = AppKeyDefaults.all,
+                           descriptors: [String: Any] = [:]) -> Result {
     let (side, sideProblems) = R.forSide(keymap, "app")
     let (saved, savedLines) = savedKeys(side, values)
     var opts = KeymapReader.Options()
@@ -158,11 +160,11 @@ public enum AppKeymap {
     // The app's plugins, each binding naming its role and each action a descriptor whose run is its
     // id. An open key is a tool's, the launcher's a host's.
     var effective: [String: Any] = [:], actions: [String: Any] = [:], shortcuts: [Any] = []
-    let owners = AppKeyDefaults.all.map(\.owner).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+    let owners = defaults.map(\.owner).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
     for owner in owners {
       var bindings: [Any] = [], descriptors: [String: Any] = [:]
       var description: String?
-      for b in AppKeyDefaults.all where b.owner == owner {
+      for b in defaults where b.owner == owner {
         bindings.append(["action": b.action, "key": b.key, "leader": b.role])
         if b.action == "open" {
           description = b.description
@@ -187,9 +189,14 @@ public enum AppKeymap {
     for entry in config.keys where !entry.free {
       guard let owner = entry.owner, let action = entry.action, !owners.contains(owner) else { continue }
       if effective[owner] == nil { effective[owner] = ["bindings": [Any]()] }
-      var descriptors = actions[owner] as? [String: Any] ?? [:]
-      descriptors[action] = ["run": owner + "." + action]
-      actions[owner] = descriptors
+      var answered = actions[owner] as? [String: Any] ?? [:]
+      var d: [String: Any] = ["run": owner + "." + action]
+      // Its words and gate where the caller knows them, the sheets' build from the recorded plan.
+      if let known = (descriptors[owner] as? [String: Any])?[action] as? [String: Any] {
+        for k in ["description", "when"] { if let v = known[k] { d[k] = v } }
+      }
+      answered[action] = d
+      actions[owner] = answered
     }
 
     var inputs = KeymapBuild.Inputs()
@@ -217,10 +224,21 @@ public enum AppKeymap {
     return Result(built: built, config: config, problems: problems, notes: notes)
   }
 
+  /// Step 8.6d2. The keymap every leader's cheat sheet reads: the app's own defaults and the keys
+  /// Hammerspoon still binds for it, AppKeyDefaults.listed, with the person's keymap laid over both,
+  /// never bound. A plain combination is on no sheet, and the app toggler's rows are the app keys.
+  public static func buildForSheets(keymap: Any?, values: [String: Any], keycodes: KeymapReader.Keycodes,
+                                    descriptors: [String: Any] = CoreSurfaces.sheetPlan["descriptors"] as? [String: Any] ?? [:]) -> Result {
+    build(keymap: keymap, values: values, keycodes: keycodes,
+      defaults: AppKeyDefaults.all + AppKeyDefaults.listed.filter { !$0.role.isEmpty && $0.owner != "apptoggler" },
+      descriptors: descriptors)
+  }
+
   /// The keymap the app binds, step 8.3d: the leaders as the reader settled them, and the bound rows of
   /// its own plugins whose action runs answers true, each the row keymap.json shared for it, so the
   /// owner claims and resolves exactly what Hammerspoon bound for the same action. A row with no key
   /// code on this layout is left out, since no key presses it.
+
   public static func keymap(_ made: Result, keycodes: KeymapReader.Keycodes, runs: (String) -> Bool) -> Keymap {
     let leaders = made.config.leaders.map { l -> KeyLeader in
       KeyLeader(name: l.name.lowercased(), held: !R.isNil(l.key), keyCode: nil,

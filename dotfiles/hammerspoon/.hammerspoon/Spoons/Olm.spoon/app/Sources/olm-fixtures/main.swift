@@ -2890,6 +2890,45 @@ func sheetGroup(_ v: Any?) -> SheetModel.Group {
   return .none
 }
 func runSheets(_ file: String, _ doc: [String: Any]) {
+  // The rows, step 8.6d2: the app's sheets keymap over the same person's keymap and key table, each
+  // leader's rows held to the sheetRows recorded, the app toggler's left out since the app keys stand
+  // in for them.
+  var sheetsBuilt: [Any]?
+  if let pairs = doc["keycodes"] as? [[Any]], !pairs.isEmpty {
+    let made = AppKeymap.buildForSheets(keymap: doc["keymap"], values: [:], keycodes: KeymapReader.Keycodes(pairs: pairs))
+    sheetsBuilt = made.built["bound"] as? [Any] ?? []
+  }
+  let sheetPlan = SheetModel.Plan(doc["plan"] as? [String: Any])
+  if doc["plan"] != nil {
+    if canon(CoreSurfaces.sheetPlan) == canon(doc["plan"]) { passed += 1 } else {
+      fail(file, "plan", "CoreSurfaces' sheetPlan differs from the recorded plan, write it again from this file")
+    }
+  }
+  func rowSpelled(key: Any?, mods: Any?, action: Any?, description: Any?, when: Any?, app: Any?, owner: Any?) -> String {
+    [key, (mods as? [String])?.joined(separator: "+"), action, description, when, app, owner]
+      .map { ($0 as? String) ?? "-" }.joined(separator: "|")
+  }
+  // Which leaders have a sheet and each one's layout, from the same build.
+  if let pairs = doc["keycodes"] as? [[Any]], !pairs.isEmpty {
+    let made = AppKeymap.buildForSheets(keymap: doc["keymap"], values: [:], keycodes: KeymapReader.Keycodes(pairs: pairs))
+    let got = SheetModel.leaders(made, plan: sheetPlan).map { canon(["name": $0.name, "layout": $0.layout]) }.sorted()
+    let want = (doc["cases"] as? [[String: Any]] ?? []).filter { $0["name"] as? String != "built" }
+      .map { canon(["name": $0["name"] as Any, "layout": $0["layout"] as Any]) }.sorted()
+    if got == want { passed += 1 } else { fail(file, "leaders", "answered \(got)\n        wanted   \(want)") }
+  }
+  for c in doc["cases"] as? [[String: Any]] ?? [] where c["name"] as? String != "built" {
+    guard let bound = sheetsBuilt, let name = c["name"] as? String else { continue }
+    let got = SheetModel.rows(bound: bound, leader: name, plan: sheetPlan).map {
+      rowSpelled(key: $0.key, mods: $0.mods, action: $0.action, description: $0.description, when: $0.when, app: $0.app, owner: $0.owner)
+    }
+    let want = (c["rows"] as? [[String: Any]] ?? []).filter { $0["owner"] as? String != "apptoggler" }.map {
+      rowSpelled(key: $0["key"], mods: $0["mods"], action: $0["action"], description: $0["description"], when: $0["when"],
+        app: $0["app"], owner: $0["owner"])
+    }
+    if got == want { passed += 1 } else {
+      fail(file, name + " rows", "answered \(got)\n        wanted   \(want)")
+    }
+  }
   for c in doc["cases"] as? [[String: Any]] ?? [] {
     let name = c["name"] as? String ?? "?"
     let rows = (c["rows"] as? [[String: Any]] ?? []).map { r in
