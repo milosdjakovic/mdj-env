@@ -262,3 +262,15 @@ A held key, Caps Lock as F18 where kanata is off, keeps Hammerspoon's hold until
 shows itself never crosses the bridge, so the sheets' shadow of 8.6d4 reads only the held key's.
 `sheetHoldInApp` in `migration.toml`, on, false the way back.
 
+**8.6e2, the held key's timelines, 2026-12-08.** Before the held key moves, what ChordKey does is
+written down as data the port must answer. `test/chordclock.lua` loads the real `lib/chordkey.lua`,
+starts it, and hands its tap a script of keyboard events on a virtual clock, every timer, posted key
+event, secure input and the tap's own switch a fake that writes a line. `test/chordtiming.lua` holds
+26 cases, taps and the tap threshold's edge, the hold and its sheet, a key over the sheet waiting the
+50 millisecond settle, passthrough and the order a release lets keys up, autorepeats swallowed, the
+system's repeat and the driven one with its take over, and the three ways a key up is lost, secure
+input and a tap the system switched off caught by the quarter second watch from the hold's start,
+and the thirty second window, and records them into `test/fixtures/keys/chord.json`. The dry gate
+checks the file both through the recorder and through `test/fixtures.lua`'s `keys.chord`, and
+olm-fixtures counts the kind as not ported until e3.
+

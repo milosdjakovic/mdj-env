@@ -613,6 +613,21 @@ local function runRepeat(case)
   return {}
 end
 
+-- The held key's whole timeline, step 8.6e2, run on the virtual clock test/chordtiming.lua records
+-- it with, every line compared in order.
+local function runChord(case)
+  local clock = assert(loadfile(here .. "chordclock.lua"))()
+  local got = {}
+  for _, l in ipairs(clock.run(case)) do got[#got + 1] = l.at .. " " .. l.what end
+  local want = case.timeline or {}
+  for i = 1, math.max(#want, #got) do
+    if want[i] ~= got[i] then
+      return { "line " .. i .. " wanted " .. tostring(want[i]) .. ", got " .. tostring(got[i]) }
+    end
+  end
+  return {}
+end
+
 -- windows.plan, where a window action puts the focused window, plugins/windowmanager/plan.lua,
 -- recorded by test/windowplan-record.lua. Numbers compare within a millionth.
 local windowPlan = assert(loadfile(here .. "../plugins/windowmanager/plan.lua"))()
@@ -1101,6 +1116,7 @@ local KINDS = {
   look = runLook,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
+  ["keys.chord"] = runChord,
   ["stage.prefix"] = runPrefix,
   calls = function(case) return runCall(case) end,
   ["filesearch.parse"] = runParse,
