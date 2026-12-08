@@ -216,6 +216,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private let sheets = SheetHost()
   private let bridge = Bridge(path: context.run.appendingPathComponent("bridge.sock").path)
   private let bridgedLauncher: BridgedLauncher
+  /// The launcher a person opens, kept for the memory shadow's link, step 9.2b3a.
+  private var nativeLauncher: NativeLauncher?
   private let shownLauncher: BridgedLauncher
   private let typedLauncher: BridgedLauncher
   private let launcherShadow: Shadow
@@ -502,6 +504,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let count: [String: Any] = ["at": at, "rows": shared.entries.count, "differences": diff.count]
     if let json = try? JSONSerialization.data(withJSONObject: count, options: [.sortedKeys]) {
       try? json.write(to: olm.appendingPathComponent("log/shadow-catalog-count.json"), options: .atomic)
+    }
+  }
+
+  /// The launcher memory shadow's answer, step 9.2b3a: each difference a line of
+  /// log/shadow-memory.jsonl, and the count of the last comparison in shadow-memory-count.json.
+  nonisolated static func logMemoryShadow(picks: Int, differences: [String]) {
+    let at = ISO8601DateFormatter().string(from: Date())
+    var lines = ""
+    for d in differences {
+      if let json = try? JSONSerialization.data(withJSONObject: ["at": at, "difference": d], options: [.sortedKeys]),
+        let line = String(data: json, encoding: .utf8) { lines += line + "\n" }
+    }
+    let log = olm.appendingPathComponent("log/shadow-memory.jsonl")
+    if !lines.isEmpty {
+      if let handle = try? FileHandle(forWritingTo: log) {
+        handle.seekToEndOfFile(); handle.write(Data(lines.utf8)); try? handle.close()
+      } else { try? Data(lines.utf8).write(to: log) }
+    }
+    let count: [String: Any] = ["at": at, "picks": picks, "differences": differences.count]
+    if let json = try? JSONSerialization.data(withJSONObject: count, options: [.sortedKeys]) {
+      try? json.write(to: olm.appendingPathComponent("log/shadow-memory-count.json"), options: .atomic)
     }
   }
 
@@ -1418,7 +1441,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       externals: { PluginHost.launcherRows() }, external: { id in await plugins.source(id) },
       sizes: Self.sizeHooks(),
       // The Text Case row says whether there is a selection to recase, read at each open, step 6.9c.
-      details: [TextCase.id: { await textCase.launcherDetail() }])
+      details: [TextCase.id: { await textCase.launcherDetail() }],
+      // The launcher's own recency and query memory, step 9.2b3a, compared with Hammerspoon's at each open.
+      memory: olm.appendingPathComponent("state/launcher-memory.json"),
+      memoryCompared: { picks, differences in Self.logMemoryShadow(picks: picks, differences: differences) })
     // Passed through a tee, so each answer it settles on once typing pauses is compared with what
     // Hammerspoon's whole list would have been. A list a typed word handed over is left out.
     let compared = ShadowTee(inUse) { [searcher] query, answer, level in
@@ -1440,6 +1466,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       searcher: searcher, run: context.run, log: olm.appendingPathComponent("log"),
       skip: { FileSearchSource.shadowSkip($0, settings: .read(from: context.run, config: context.config)) })]
     bridgedLauncher = launcher
+    nativeLauncher = inUse
     launcherShadow = Shadow(tool: launcher.manifest.name, source: launcher, searcher: searcher,
       run: context.run, log: olm.appendingPathComponent("log"), skip: { _ in nil },
       named: { await launcher.remembered($0) }, toldAs: "app", answeredAs: "lua")
@@ -1945,6 +1972,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       } else if url.host == "catalog", item("do") == "shadow" {
         // The catalog shadow alone, step 9.2b2.
         Self.shadowCatalog()
+      } else if url.host == "catalog", item("do") == "memory" {
+        // The launcher memory shadow alone, with no list shown, seeding the memory first when it has none, step 9.2b3a.
+        let launcher = nativeLauncher
+        Task { await launcher?.checkMemory() }
       } else if url.host == "look", item("do") == "shadow" {
         // The look shadow alone, run now whatever chooser.json's time, step 8.5b.
         DispatchQueue.global().async { Self.shadowLook(force: true) }

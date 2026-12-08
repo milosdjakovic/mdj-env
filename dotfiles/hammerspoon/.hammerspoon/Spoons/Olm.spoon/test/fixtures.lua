@@ -1174,6 +1174,32 @@ local function runCatalog(c)
   return problems
 end
 
+-- launcher.memory, step 9.2b3a: lib/queryassoc.lua's recorded run of picks again, every query's
+-- order after each pick and the queries held at the end, the twin of OlmLauncher's QueryAssoc.
+local memoryCase = 0
+local function runMemory(c)
+  local problems = {}
+  memoryCase = memoryCase + 1
+  local p = c.policy or {}
+  local opts = { settingsKey = "fixtureMemory" .. memoryCase, decay = p.decay, margin = p.margin, floor = p.floor,
+    maxQueries = p.maxQueries, maxPrefix = p.maxPrefix, minPrefix = p.minPrefix }
+  hs.settings.set(opts.settingsKey, nil)
+  local store = Q.new(opts)
+  local probes = {}
+  for _, st in ipairs(c.steps or {}) do for q in pairs(st.orders or {}) do probes[q] = true end end
+  for i, st in ipairs(c.steps or {}) do
+    store.note(st.note[1], st.note[2])
+    for q in pairs(probes) do
+      local want = (st.orders or {})[q] or {}
+      if show(store.orderFor(q)) ~= show(want) then
+        problems[#problems + 1] = "step " .. i .. " " .. q .. " " .. show(store.orderFor(q))
+      end
+    end
+  end
+  if show(store.queries()) ~= show(c.queries or {}) then problems[#problems + 1] = "queries " .. #store.queries() end
+  return problems
+end
+
 local KINDS = {
   ["windowsize.rows"] = runWindowSize,
   ["convert.parts"] = runConvertParts,
@@ -1182,6 +1208,7 @@ local KINDS = {
   ["arithmetic.rows"] = runArithmetic,
   ["launcher.typedgate"] = runTypedGate,
   ["launcher.catalog"] = runCatalog,
+  ["launcher.memory"] = runMemory,
   ["keepawake.rows"] = runKeepAwake,
   ["menusearch.rows"] = runMenuSearch,
   ["workspaces.model"] = runWorkspaces,

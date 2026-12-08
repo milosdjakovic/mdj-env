@@ -469,6 +469,12 @@ step 6.9c. Without it the app showed the words this host read when it last wrote
 
 A late answer reaches the app's launcher too. The root's `refreshLauncher` redraws this launcher and also calls the bridge's `launcherRedraw`, a notification naming each launcher level open, and Olm.app asks the one it shows for its rows again. Without it menu search's reading row stayed in the app's launcher until the next keystroke, found by Milos on 2026-11-29.
 
+Since step 9.2b3a the app keeps the launcher's recency and query memory beside this host's,
+`app/Sources/OlmLauncher/LauncherMemory.swift`, a port of `lib/queryassoc.lua` and of `_promote` held
+to `test/fixtures/launcher/memory.json`. So a change to how a pick is promoted or noted, or to the
+store's numbers or rules, records that fixture again with `test/launcher-memory-record.lua` and moves
+the port with it. The app seeds its memory once from `memoryStore`, the store whole.
+
 ## App enumeration and caching
 
 The installed app list is scanned from the standard app directories and cached.

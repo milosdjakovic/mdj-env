@@ -797,6 +797,40 @@ func runCatalog(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+// The launcher's query memory kept in the app, step 9.2b3a: lib/queryassoc.lua's recorded run of
+// picks through QueryAssoc, every query's order after each pick and the queries held at the end.
+func runMemory(_ file: String, _ doc: [String: Any]) {
+  for (ci, c) in (doc["cases"] as? [Any] ?? []).compactMap({ $0 as? [String: Any] }).enumerated() {
+    let p = c["policy"] as? [String: Any] ?? [:]
+    func num(_ k: String) -> Double? { (p[k] as? NSNumber)?.doubleValue }
+    var policy = QueryAssoc.Policy(decay: num("decay") ?? 0.8, margin: num("margin") ?? 0.6)
+    if let v = num("floor") { policy.floor = v }
+    if let v = num("maxQueries") { policy.maxQueries = Int(v) }
+    if let v = num("maxPrefix") { policy.maxPrefix = Int(v) }
+    if let v = num("minPrefix") { policy.minPrefix = Int(v) }
+    var assoc = QueryAssoc(policy: policy)
+    let steps = (c["steps"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
+    var probes = Set<String>()
+    for s in steps { for k in (s["orders"] as? [String: Any] ?? [:]).keys { probes.insert(k) } }
+    for (i, s) in steps.enumerated() {
+      let note = s["note"] as? [String] ?? []
+      guard note.count == 2 else { fail(file, "case \(ci + 1) step \(i + 1)", "no note"); continue }
+      assoc.note(note[0], note[1])
+      let want = s["orders"] as? [String: [String]] ?? [:]
+      var why: [String] = []
+      for probe in probes.sorted() {
+        let got = assoc.orderFor(probe), w = want[probe] ?? []
+        if got != w { why.append("\(probe): \(got), recorded \(w)") }
+      }
+      if why.isEmpty { passed += 1 } else { fail(file, "case \(ci + 1) step \(i + 1) \(note)", why.joined(separator: "; ")) }
+    }
+    let queries = c["queries"] as? [String] ?? []
+    if assoc.queries() == queries { passed += 1 } else {
+      fail(file, "case \(ci + 1) queries", "\(assoc.queries().count) held, recorded \(queries.count)")
+    }
+  }
+}
+
 func runMenuSearch(_ file: String, _ doc: [String: Any]) {
   guard let vdata = try? JSONSerialization.data(withJSONObject: doc["vocabulary"] ?? [:]),
     let vocabulary = KeyVocabulary.parse(vdata) else { fail(file, "vocabulary", "not readable"); return }
@@ -3306,6 +3340,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "queryassoc": { runMemory($0, $1, launcher: false) },
   "launcher": { runMemory($0, $1, launcher: true) },
   "launcher.catalog": runCatalog,
+  "launcher.memory": runMemory,
 ]
 
 guard CommandLine.arguments.count == 2 else {

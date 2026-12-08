@@ -3350,3 +3350,32 @@ binds for the app, `AppKeyDefaults.listed`, which the catalog now reads beside `
 Search `;` against `č` and Increase Size `=` against `+`, were not a defect: Hammerspoon's share was
 written at a load made under another input source, and each side names a key by the layout at its
 build. After a reload under the same layout the shadow read 0 differences in 101 rows.
+
+## 2026-12-08 23:49, step 9.2b3a, the launcher's memory kept in the app
+
+9.2b3 is split in three, so each piece is checked before the next leans on it: 9.2b3a the memory,
+9.2b3b running a chosen row in the app, 9.2b3c the icons, then the `catalogInApp` flip.
+
+`OlmLauncher/LauncherMemory.swift` ports `lib/queryassoc.lua`, `QueryAssoc`, and host/launcher's
+recency timeline, `Recency`, kept in `~/.olm/state/launcher-memory.json`. Both are held to
+`test/fixtures/launcher/memory.json`, which `test/launcher-memory-record.lua` records from the real
+Lua: 200 picks under two policies, every query's order after each pick. olm-fixtures runs it through
+the port and `test/fixtures.lua` through the Lua again. A query cut inside a letter is left out of
+the app's store. The bridge already leaves such a query out, and the app looks a query up only at
+letter boundaries.
+
+The app records each pick of a catalog row as host/launcher records it, by the effect the pick had.
+A row that ran or showed a list is promoted and noted. One that typed a word or acted in place is
+only promoted. Hammerspoon still runs every pick and keeps its own memory, so the two are kept side
+by side and compared, at most once a minute off the open's path and on
+`olm://catalog?do=memory`, into `~/.olm/log/shadow-memory.jsonl` and `shadow-memory-count.json`.
+
+The seed is exact. Seeding from the orders the bridge sends would start each query with made-up
+scores, and the first pick after it could change a leader where Hammerspoon's would not. So the
+bridge answers a new `memoryStore`, the store whole as `queryassoc` keeps it, read once, and nothing
+is seeded until Hammerspoon answers.
+
+Found on the way: the bridged launcher has Hammerspoon's memory only once a level opened, so a
+comparison read from it saw an empty memory and named 151 queries. The shadow reads `memoryStore`
+instead, and read 0 differences on 167 queries and 46 recent rows. Nothing reads the app's memory
+until the flip.

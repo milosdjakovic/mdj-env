@@ -1236,6 +1236,24 @@ function obj:memory()
   return out
 end
 
+--- Launcher:recency() -> the timeline's keys, the most recent first, a copy
+--- Method
+function obj:recency()
+  local out = {}
+  for i, k in ipairs(self._mru or {}) do out[i] = k end
+  return out
+end
+
+--- Launcher:memoryStore() -> table
+--- Method
+--- The query memory as lib/queryassoc.lua keeps it, each query's leader, clock and scores, for the
+--- app's one-time seed of its own, step 9.2b3a of docs/PLAN-STANDALONE.md, so the app's memory
+--- starts where this one stands rather than from orders alone. Read only.
+function obj:memoryStore()
+  local raw = hs.settings.get(ASSOC_SETTINGS_KEY)
+  return type(raw) == "table" and raw or {}
+end
+
 --- Launcher:placeholderText() -> the words the empty field shows
 --- Method
 function obj:placeholderText()

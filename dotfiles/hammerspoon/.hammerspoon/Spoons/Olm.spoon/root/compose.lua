@@ -3668,6 +3668,9 @@ function obj.run(olm, cfg)
             choose = function(item, query, hosted) return launcher:bridgeChoose(item, query, hosted) end,
             memoryKey = function(item) return launcher:memoryKeyOf(item) end,
             memory = function() return launcher:memory() end,
+            -- The memory and the timeline whole, for the app's one-time seed, step 9.2b3a.
+            memoryStore = function() return launcher:memoryStore() end,
+            recency = function() return launcher:recency() end,
             placeholder = function() return launcher:placeholderText() end,
           },
           icons = function(owner)

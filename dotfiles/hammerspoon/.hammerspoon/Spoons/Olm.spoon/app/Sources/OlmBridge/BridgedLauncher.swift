@@ -140,6 +140,15 @@ public actor BridgedLauncher: ListSource {
   /// The memory as it stands, for a check.
   public func memorySnapshot() -> [String: [String]] { memory }
 
+  /// The launcher's query memory and timeline whole, for the app's one-time seed, step 9.2b3a, nil
+  /// when Hammerspoon does not answer.
+  public func memoryStore() async -> JSON? {
+    do { return try await bridge.request("memoryStore", .object([:])) } catch {
+      log("memoryStore did not answer, \(error)")
+      return nil
+    }
+  }
+
   /// Whether a launcher level is open.
   public var isOpen: Bool { level != nil }
 

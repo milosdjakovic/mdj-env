@@ -23,7 +23,8 @@ local SF, GLYPH = "sf", "emoji"
 --- opts.rpc        the rpc module, for its codes and fail
 --- opts.clean      frame.clean, valid UTF-8 and whether anything was replaced
 --- opts.launcher   { rows = function(query) -> rows, exclusive, memoryKey = function(item) -> key,
----                   memory = function() -> { [query] = { key, ... } }, placeholder = function() }
+---                   memory = function() -> { [query] = { key, ... } }, placeholder = function(),
+---                   memoryStore = function() -> queryassoc's store, recency = function() -> keys }
 --- opts.icons      function(owner) -> the icons its manifest declares, or nil
 --- opts.version    the olm version hello names
 --- opts.styled     function(value) -> plain text, for an hs.styledtext, optional
@@ -228,6 +229,18 @@ function M.new(opts)
   end
 
   local methods = {}
+
+  -- The launcher's query memory as its store keeps it, for the app's one-time seed of its own, step
+  -- 9.2b3a. A spelling cut inside a letter is left out, as memoryOut leaves it out.
+  local function memoryStoreOut()
+    local out = {}
+    local raw = opts.launcher and opts.launcher.memoryStore and opts.launcher.memoryStore() or {}
+    for query, entry in pairs(raw) do
+      local _, lossy = opts.clean(query)
+      if not lossy and type(entry) == "table" then out[query] = entry end
+    end
+    return out
+  end
 
   methods.hello = { run = function(params, session)
     if params.protocol ~= M.PROTOCOL then
@@ -444,6 +457,11 @@ function M.new(opts)
     if not level or level.kind ~= "launcher" then rpc.fail(rpc.GONE, "no launcher level " .. tostring(params.level)) end
     if type(params.item) ~= "table" then rpc.fail(rpc.PARAMS, "chooseItem needs an item") end
     return service.launcherChose(level, params.item, type(params.query) == "string" and params.query or "")
+  end }
+
+  -- The launcher's whole query memory, step 9.2b3a, read once by the app to seed its own.
+  methods.memoryStore = { run = function()
+    return { queries = memoryStoreOut(), recency = opts.launcher.recency and opts.launcher.recency() or {} }
   end }
 
   -- Whether the app may bring an application forward, step 6.2, docs/DESIGN-APP-APPS.md, told once

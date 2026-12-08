@@ -750,6 +750,11 @@ rows the query sources make from what was typed, a claim answering the whole lis
 `chooseItem {level, item, query}` chooses a catalog row the app built, by the item the share carried,
 answered as `choose` is.
 
+`memoryStore` answers the launcher's query memory as `lib/queryassoc.lua` keeps it, `{queries:
+{query: {lead, n, s: {key: {v, k}}}}, recency: [key]}`, a spelling cut inside a letter left out. The
+app asks it once, to seed the memory it keeps itself, step 9.2b3a, and never again once its own file
+is written.
+
 ## The keys, step 5.1
 
 Hammerspoon writes what its binder binds to `~/.olm/run/keymap.json` on every load, through

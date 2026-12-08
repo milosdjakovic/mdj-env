@@ -78,6 +78,12 @@ public actor NativeLauncher: ListSource {
   /// asked once an open, Text Case's selection, step 6.9c, and what they said at the last open.
   private let details: [String: @Sendable () async -> String?]
   private var said: [String: String] = [:]
+  /// The launcher's own recency and query memory, step 9.2b3a, ~/.olm/state/launcher-memory.json,
+  /// nil for the shadow's. Kept beside Hammerspoon's while the app still hands picks over, and
+  /// compared with it at each open, so the switch that makes it the one read loses no order.
+  private let memoryURL: URL?
+  private var mine: LauncherMemory?
+  private let onMemoryCompared: @Sendable (_ picks: Int, _ differences: [String]) -> Void
 
   /// Seconds a scan of the applications is kept before an open scans again.
   static let scanAge: TimeInterval = 30
@@ -88,7 +94,11 @@ public actor NativeLauncher: ListSource {
               externals: @escaping @Sendable () -> [Row] = { [] },
               external: @escaping @Sendable (String) async -> (any ListSource)? = { _ in nil },
               sizes: SizeHooks? = nil,
-              details: [String: @Sendable () async -> String?] = [:]) {
+              details: [String: @Sendable () async -> String?] = [:],
+              memory: URL? = nil,
+              memoryCompared: @escaping @Sendable (Int, [String]) -> Void = { _, _ in }) {
+    memoryURL = memory
+    onMemoryCompared = memoryCompared
     self.sizes = sizes
     self.details = details
     self.externals = externals
@@ -171,6 +181,11 @@ public actor NativeLauncher: ListSource {
     said = now
     await refresh(force: true)
     native = fallback == nil || (share?.inApp ?? false)
+    // Off the open's path, at most once a minute, since it asks Hammerspoon for its whole store.
+    if memoryURL != nil, Date().timeIntervalSince(compared) > 60 {
+      compared = Date()
+      Task { await self.compareMemory() }
+    }
     if !native, let fallback { return await fallback.open(query: query) }
     return await inner.open(query: query)
   }
@@ -353,7 +368,81 @@ public actor NativeLauncher: ListSource {
     }
     if await inner.holds(pick.key) { return await inner.choose(pick) }
     guard let item = built?.items[pick.key] else { return [] }
-    return await inner.chooseItem(item, query: pick.query)
+    let effects = await inner.chooseItem(item, query: pick.query)
+    await remember(pick.key, query: pick.query, effects: effects)
+    return effects
+  }
+
+  // MARK: The app's own memory, step 9.2b3a
+
+  /// The memory, loaded once, else seeded once from Hammerspoon's, nil for the shadow's or while
+  /// Hammerspoon does not answer.
+  private func ownMemory() async -> LauncherMemory? {
+    guard let memoryURL else { return nil }
+    if let mine { return mine }
+    if let loaded = LauncherMemory.load(memoryURL) {
+      mine = loaded
+      return loaded
+    }
+    // Hammerspoon's store whole, and nothing until it answers, so the seed is never a partial one.
+    guard let seeded = await inner.memoryStore().flatMap({ LauncherMemory.seeded(store: $0) }) else { return nil }
+    do {
+      try seeded.save(memoryURL)
+      say("the launcher's memory is seeded from Hammerspoon's, \(seeded.recency.keys.count) recent and \(seeded.assoc.store.count) queries")
+    } catch {
+      say("the launcher's memory could not be written to \(memoryURL.path), \(error)")
+    }
+    mine = seeded
+    return seeded
+  }
+
+  /// A pick recorded as host/launcher records it, by what choosing it did: a row that ran or showed
+  /// a list promoted and noted under the query, _promote and _noteAssociation, one that seeded a word
+  /// or acted in place promoted alone, and one nothing served neither.
+  private func remember(_ key: String, query: String, effects: [Effect]) async {
+    guard memoryURL != nil, built?.remembered.contains(key) == true, var memory = await ownMemory() else { return }
+    let notes = effects.contains { if case .hide = $0 { return true }; if case .push = $0 { return true }; return false }
+    let promotes = notes || effects.contains {
+      if case .setQuery = $0 { return true }; if case .rows = $0 { return true }; return false
+    }
+    guard promotes else { return }
+    memory.recency.promote(key, selfKey: share?.selfBundle.map { "app:" + $0 })
+    if notes { memory.assoc.note(query, key) }
+    picks += 1
+    mine = memory
+    if let memoryURL {
+      do { try memory.save(memoryURL) } catch { say("the launcher's memory could not be written, \(error)") }
+    }
+  }
+  private var picks = 0
+  private var compared = Date.distantPast
+
+  /// The comparison alone, with no list open, olm://catalog?do=memory.
+  public func checkMemory() async {
+    await refresh(force: true)
+    await compareMemory()
+  }
+
+  /// The app's memory against Hammerspoon's store, the recency and each query's order, every
+  /// difference a line, handed to whoever logs it.
+  private func compareMemory() async {
+    // Hammerspoon's store whole, read the way the seed reads it, since the memory the bridge sends
+    // reaches a launcher only once a level opens.
+    guard memoryURL != nil, let memory = await ownMemory(),
+      let held = await inner.memoryStore().flatMap({ LauncherMemory.seeded(store: $0) }) else { return }
+    var out: [String] = []
+    if memory.recency.keys != held.recency.keys {
+      let first = zip(memory.recency.keys, held.recency.keys).enumerated().first { $0.element.0 != $0.element.1 }?.offset
+        ?? min(memory.recency.keys.count, held.recency.keys.count)
+      out.append("recency differs from place \(first + 1), the app's \(memory.recency.keys.prefix(first + 3)), Hammerspoon's \(held.recency.keys.prefix(first + 3))")
+    }
+    let free = built?.usageFree ?? []
+    let theirs = held.assoc.memory(usageFree: free)
+    let ours = memory.assoc.memory(usageFree: free)
+    for query in Set(theirs.keys).union(ours.keys).sorted() where theirs[query] != ours[query] {
+      out.append("\(query): the app's \(ours[query] ?? []), Hammerspoon's \(theirs[query] ?? [])")
+    }
+    onMemoryCompared(picks, out)
   }
 
   public func run(_ action: String, on pick: Pick) async -> [Effect] { [] }
