@@ -1,0 +1,100 @@
+# Step 8.5, the look in the app
+
+Step 8.5 of `docs/PLAN-STANDALONE.md`. Written on 2026-12-08.
+
+## What it is today
+
+Olm.app draws every list, pane, bar and sheet with one document, `~/.olm/run/chooser.json`, which
+Hammerspoon writes on every load. The document comes from `look` in
+`lib/chooser/providers/swift/init.lua`. That function builds a chooser engine over a view that only
+records, and asks it to describe each half. The app reads the document in one place,
+`Look.document()` in `app/Sources/OlmCore/Look.swift`, and nothing in the app writes a colour, a
+font or a size of its own. That is rule 9 of the plan.
+
+The document has five parts:
+
+- **style**, each half: the eight colours as the swift view turns them into its fields (text,
+  textDim, sub, subDim, highlight, number, background, caption, badge, keycap), the five fonts and
+  their sizes, the key cap fonts, the row shortcut glyphs, the symbol weight, the surface radius and
+  the highlighted row's radius.
+- **layout**: the engine's layout, `geometry.DEFAULT_LAYOUT` with the inset, the inner padding, the
+  row and field heights from the type roles' cap heights, the icon size, the shortcut column's width
+  measured from the key caps, and the bar's height.
+- **metrics**: what `place` sends besides the rectangles, the bar's paddings, gaps and key cap sizes.
+- **motion**: the kit's motion tokens with `settings.toml`'s `motion` block laid over them.
+- **pane**: each half's preview pane tokens, `SwiftPane.tokens`, with the interior's inset and radius.
+
+The inputs are:
+
+- `settings.toml`: `surface` (cornerRadius, borderWidth), `spacing` (outer, inner, bar) and `motion`.
+- `typography.toml`, with the fonts and sizes saved in Olm Settings laid over it.
+- The colours. When the glass serves, these are the swift provider's palette,
+  `lib/chooser/providers/swift/palette/glass.toml`, with the saved highlight choice over it. That
+  choice is the palette's own wash or the macOS accent, which is read live. When the canvas serves,
+  the colours are the canvas theme saved in `~/.config/olm/themes`.
+- Two measurements, which only a font answers: each type role's cap height, and the width of the
+  widest row shortcut drawn as bare key caps.
+
+## Parity, what must not be lost
+
+1. Every value of the five parts, for both halves, equal to what Hammerspoon writes today.
+2. A change in `settings.toml`, `typography.toml` or the palette reaches the app on its next read,
+   as a Hammerspoon reload does today.
+3. A font, a size or the highlight changed in Olm Settings reaches the app at once, as it does now.
+   Today that happens through Hammerspoon's reload and rewrite.
+4. The macOS accent changed in System Settings reaches a look that follows it at once. Hammerspoon
+   watches `AppleColorPreferencesChangedNotification` for this today.
+5. The light and dark halves both stay in the document, so the app follows the system by itself.
+6. Hammerspoon's own choosers, the canvas and the swift one, keep their look as they are. Only the
+   app stops reading Hammerspoon's file.
+
+## The pieces
+
+- **8.5a, the pure look in Swift.** Ported into a new target, `OlmLookModel`:
+  - the kit's token builder, `lib/ui/style.lua`'s `_build`, with its shipped colours, typography,
+    space, radius, stroke, alpha, icon sizes, motion and badge rules;
+  - `loadTypography`'s checks;
+  - `root/uispec.lua`'s spec;
+  - the glass appearance, the palette with a highlight choice over it and the accent;
+  - the engine's derived layout, `rowHeight.heights` and the shortcut column;
+  - the swift view's `restyle` and `place` fields;
+  - `SwiftPane.tokens`;
+  - the bar's height and padding.
+
+  It answers the whole document from the inputs, with the two measurements handed in. A recorder,
+  `test/look-record.lua`, writes `test/fixtures/look/look.json`. It runs read-only inside the running
+  Hammerspoon, as the pane recorder does, since only there do the fonts measure as they draw. For
+  each case it records the inputs, every measurement asked for and the document `look` answers. The
+  cases are the shipped values, this machine's files, each spacing and surface value moved, fonts
+  and sizes moved, both highlight choices with an accent, and a motion block with `show` alone.
+  `olm-fixtures` replays them with the recorded measurements, so the port is held exactly.
+
+- **8.5b, the app works out its look, in shadow.** The app builds the document from
+  `~/.config/olm`, the saved values and the palette, measuring with `NSFont`. Each time
+  `chooser.json` changes it compares the two, part by part, and writes every difference to
+  `~/.olm/log/shadow-look.jsonl`. `olm://look?do=shadow` runs the check with no window. The app
+  still draws from `chooser.json`. A measurement that differs from Hammerspoon's shows up here first.
+
+- **8.5c, the flip.** `lookInApp = true` in `migration.toml`. `Look.document()` answers the app's
+  own document. The app rebuilds it when a config file changes, through the watcher 8.2 built, and
+  when a look setting is saved. It also watches the accent notification itself. False is the way
+  back, to `chooser.json`. Hammerspoon keeps writing `chooser.json` until stage 9 removes the
+  bridge, so going back costs nothing. The palette moves into the app as its own copy, held to
+  `glass.toml` by the fixture while both exist.
+
+## The look comes before the settings flip
+
+8.4d, the settings flip, comes after 8.5c. Once the app owns its look, a font, a size or the
+highlight saved in the app's own store is read by the app's own look, and the wiring that would
+have told Hammerspoon each value is never written. `docs/DESIGN-APP-SETTINGS.md` under 8.4 has the
+order.
+
+## Open question for Milos
+
+1. **The canvas themes.** When Hammerspoon serves the canvas chooser, `chooser.json` carries the
+   canvas theme's colours, and the app draws them on its glass today. The app's own chooser is the
+   glass one, so the recommendation is that the app always takes the glass look with its highlight
+   choice. A canvas theme would then stay Hammerspoon's canvas chooser's alone. The other way is for
+   the app to offer the canvas themes too, the `theme` setting beside `highlight`. This machine
+   serves the glass, so 8.5a and 8.5b do not wait on the answer. The shadow skips the colours when
+   Hammerspoon serves the canvas, and says so.

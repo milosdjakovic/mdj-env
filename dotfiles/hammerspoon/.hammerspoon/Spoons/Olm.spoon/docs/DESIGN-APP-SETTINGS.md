@@ -334,8 +334,11 @@ from the Mac. Export and import of the whole config.
 **The look comes before the flip.** The theme, the highlight, the fonts and sizes, the corners,
 the padding, the motion and the row limit all reach Olm.app through `chooser.json`, which
 Hammerspoon writes until 8.5. Flipping them in 8.4d would mean telling Hammerspoon each value over
-the bridge, and that wiring would go again in 8.5. So the recommendation is 8.4a to 8.4c now, then
-8.5, then 8.4d, the reasoning Milos applied on 2026-11-29 and 2026-12-02.
+the bridge, and that wiring would go again in 8.5. So the recommendation was 8.4a to 8.4c now, then
+8.5, then 8.4d, the reasoning Milos applied on 2026-11-29 and 2026-12-02. 8.4c moved after 8.4d on
+2026-12-08: the app reads the old store itself until the flip, for the placement, the saved keys, the
+fn cycle's wait and the settle delay, which Hammerspoon writes there as the window saves, so
+Hammerspoon keeps that file until the app has its own. The order is 8.4a, 8.4b, 8.5, 8.4d, 8.4c.
 
 ## Open questions
 
