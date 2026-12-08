@@ -1,0 +1,74 @@
+# Step 8.6, the bars, the panes, the cheat sheets and the held keys in the app
+
+Step 8.6 of `docs/PLAN-STANDALONE.md`. Written on 2026-12-08, after 8.4 and 8.5. Milos added the held
+leader keys to this step on 2026-12-08.
+
+## What it is today
+
+Three things the app shows are still laid out by Hammerspoon, and one thing it needs is still done
+by Hammerspoon.
+
+- **The bottom bar, the info pane, the actions pane and a list's field keys.** At every load the
+  bridge writes `~/.olm/run/<tool>keys.json` for each list, from `lib/hints.lua`'s `appShare`. That is
+  the bar model, `bottomBarModel`, at rest and with the actions pane open, flattened by the swift
+  view's `barShare`, plus the pane's rows, `rowsFor`, and every key the list's own field answers.
+  The bindings it reads are the plan's contexts: each manifest's `surface` block built by
+  `lib/surface.lua` over Olm's own list keys, `keymap.listDefaults`, with the person's `lists`
+  section laid over them by `keymap.applyLists`. The app reads the file in `Bars.read`, in
+  `OlmCore/Bars.swift`. A plugin installed from outside has its bar laid out by the app,
+  `Plugins.bars`, from the launcher's file.
+- **The cheat sheets.** Hammerspoon decides when a sheet shows, builds its content with
+  `host/leadersheet` over `hints.sheetRows`, lays it out with `lib/cheatsheet.lua`, and sends the
+  drawn elements to the app, which only puts them on glass, `OlmCore/SheetHost.swift`, while
+  `sheetsInApp` is on.
+- **The held leader keys.** Hammerspoon remaps Caps Lock and Right Option to F18 and F16 with
+  `hidutil`, `lib/keyremap.lua`, and its ChordKey tap, `lib/chordkey.lua`, holds them: a tap of
+  Caps Lock toggles it, a hold shows the sheet, a chord runs or passes on. The app claims only the
+  modifier combinations of its own rows through Carbon, `OlmKeys/KeyOwner.swift`.
+
+## Parity, what must not be lost
+
+1. Every bar, both floating panes and every field key, word for word and key for key, for every list
+   in both halves, the person's `lists` section and `roles` included.
+2. A key moved in `keymap.toml` or saved in Olm Settings moves in the bar, the info pane, the actions
+   pane and the sheet at the next open, as a reload does today.
+3. Each sheet's rows, groups, headings, icons, running and dormant apps, gates and layout.
+4. The tap of Caps Lock, the hold delay, the sheet only over no open list, driven repeat on META,
+   passthrough of a free chord, and the remap cleared when the holder quits.
+5. Hammerspoon's Olm keeps all of this for itself while it runs alone. Only one side may hold a
+   physical key at a time, so the app holds them only while it serves them, and Hammerspoon stands
+   aside then, the rule every served tool follows.
+
+## The pieces
+
+- **8.6a, the pure half.** `keymap.applyLists`, `nav.fieldKeys`, `hints.bottomBarModel`,
+  `hints.rowsFor`, `hints.actionKinds` and the swift view's `barShare` ported, the list keys in
+  `OlmKeys/ListKeys.swift` beside the keymap they come from, the bar in a new target, held to the recorded cases: 7 `applyLists`, 7 `fieldKeys` and 23 `bottomBarModel`,
+  with `rowsFor` and `barShare` recorded fresh.
+- **8.6b, each list's keys worked out by the app, in shadow.** Every list's `surface` block written
+  out of the manifests once, as `CorePlugins` was, held to a case recorded from every manifest. The
+  app builds each list's contexts with `lib/surface.lua`'s rules over `listDefaults`, lays the
+  person's `lists` section over them, and compares the document it would read with
+  `<tool>keys.json` whenever that file changes, in `~/.olm/log/shadow-bars.jsonl`.
+- **8.6c, the flip of the bars.** `barsInApp` in `migration.toml`. `Bars.read` asks the app's own
+  answer first, and the external plugins' bars are built the same way, no longer from the launcher's
+  file.
+- **8.6d, the sheets laid out by the app.** `hints.sheetRows`, `host/leadersheet`'s content model and
+  `lib/cheatsheet.lua`'s layout ported and held to recorded sheets, compared in shadow with what
+  Hammerspoon sends, then drawn from the app's own layout. Hammerspoon still says when.
+- **8.6e, the held keys.** The remap through `hidutil` from the app, `KeyAllocation` already ported, a
+  tap that swallows, with ChordKey's hold, tap, chord and passthrough ported and held to recorded
+  timelines, the sheet's timing with it. `leadersInApp` in `migration.toml`, Hammerspoon's held
+  triggers standing aside while the app serves them, as `appServes` does for a tool. It needs the
+  Accessibility grant the app already asks for and Input Monitoring.
+
+Each piece is its own commit, and none changes what a person sees before its flip.
+
+## As built
+
+**8.6a, first half, 2026-12-08.** `app/Sources/OlmKeys/ListKeys.swift` ports `keymap.applyLists`, with
+`navigationProblems`, and the keys half of `nav.fieldKeys`, over the same tables the Lua reads.
+`olm-fixtures` replays the 7 recorded `applyLists` cases, comparing the problems, the notes and every
+list's bindings after the call, and the 7 `fieldKeys` cases. All 14 pass. The watcher half of
+`fieldKeys`, what a key down runs, is the app's already, `Bars.verb`.
+

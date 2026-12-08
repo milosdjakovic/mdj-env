@@ -1182,6 +1182,35 @@ func runCalls(_ file: String, _ doc: [String: Any]) {
       got = [entries, problems]
     case ("lib/keyremap.lua", "allocate"):
       got = [KeyAllocation.allocate((luaTables(arg(0)) as? [Any] ?? []).compactMap { $0 as? [String: Any] })]
+    case ("lib/keymap.lua", "applyLists"):
+      var contexts = opaqueFns(luaTables(arg(0))) as? [String: Any] ?? [:]
+      let o = arg(2) as? [String: Any] ?? [:]
+      var opts = ListKeys.Options()
+      opts.listLeader = o["listLeader"] as? String
+      if let h = o["heldLeaders"] as? [String: Any] { opts.heldLeaders = Set(h.keys.filter { KeymapReader.isTrueValue(h[$0]) }) }
+      for (k, v) in o["modifierLeaders"] as? [String: Any] ?? [:] { opts.modifierLeaders[k] = (v as? [Any] ?? []).compactMap { $0 as? String } }
+      if let f = recordedFnN(o["fieldUses"]) { opts.fieldUses = { (try? f([$0, $1])) as? String } }
+      if let k = recordedFnN(o["known"]) { opts.known = { ((try? k([$0])) as? Bool) ?? false } }
+      opts.keycodes = keycodesOf(o["keycodes"])
+      let (problems, notes) = ListKeys.applyLists(&contexts, arg(1), opts)
+      got = [problems, notes]
+      let after = ((c["after"] as? [String: Any])?["values"] as? [Any])?.first
+      if canon(contexts) != canon(after) {
+        fail(file, "applyLists case \(i + 1) contexts after", "differ")
+        continue
+      }
+    case ("lib/nav.lua", "fieldKeys"):
+      let contexts = opaqueFns(luaTables(arg(0))) as? [String: Any] ?? [:]
+      let d = arg(1) as? [String: Any] ?? [:]
+      var named: [String: [String]] = [:]
+      for (k, v) in d["modifierLeaders"] as? [String: Any] ?? [:] { named[k] = (v as? [Any] ?? []).compactMap { $0 as? String } }
+      let keys = ListKeys.fieldKeys(contexts, keycodes: keycodesOf(d["keycodes"]), modifierLeaders: named)
+      got = [["$fn": "opaque"], keys.map { k -> [String: Any] in
+        var r: [String: Any] = ["context": k.context, "key": k.key, "mods": k.mods]
+        r["when"] = k.when
+        r["priority"] = k.priority
+        return r
+      }]
     case ("lib/keymap.lua", "modsText"):
       got = [KeymapReader.modsText(arg(0) as? [Any] ?? (arg(0) == nil ? nil : []))]
     default:
