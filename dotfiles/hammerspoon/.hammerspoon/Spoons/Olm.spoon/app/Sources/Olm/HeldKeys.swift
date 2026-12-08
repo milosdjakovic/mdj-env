@@ -276,3 +276,71 @@ final class HeldTap: @unchecked Sendable {
     return f
   }
 }
+
+/// The held keys' notice under secure input, step 8.6e4, lib/securenotice.lua's: while secure input is
+/// on, each held key the app serves is claimed as a hotkey, which still fires, and its press says which
+/// application holds secure input. While it is off nothing is claimed and the tap hears the keys.
+@MainActor
+final class HeldNotice {
+  private var keys: [(code: Int, name: String)] = []
+  private var claims: [UInt32: String] = [:]
+  private var on = false
+  private var timer: Timer?
+  private let say: (String) -> Void
+  private lazy var hotKeys = HotKeys { [weak self] id, down in
+    guard down, let self, let name = self.claims[id] else { return }
+    let holder = Self.holder()
+    self.say(SecureNotice.message(holder: holder, leader: SecureNotice.spelled(name)))
+  }
+
+  init(say: @escaping (String) -> Void) { self.say = say }
+
+  /// Watches for these keys, every earlier one let go.
+  func watch(_ next: [(code: Int, name: String)]) {
+    release()
+    keys = next
+    timer?.invalidate()
+    timer = nil
+    guard !keys.isEmpty else { return }
+    sync()
+    timer = Timer.scheduledTimer(withTimeInterval: SecureNotice.poll, repeats: true) { [weak self] _ in
+      MainActor.assumeIsolated { self?.sync() }
+    }
+  }
+
+  private func sync() {
+    let want = IsSecureEventInputEnabled()
+    guard want != on else { return }
+    on = want
+    AppDelegate.heldLog(want ? "secure input is on, the held keys say why when pressed" : "secure input is off, the tap hears the held keys")
+    if want {
+      for k in keys {
+        if let id = hotKeys.claim(code: k.code, mods: [], exclusive: false) {
+          claims[id] = k.name
+        } else {
+          AppDelegate.heldLog("the notice could not claim %@'s key %d", k.name, k.code)
+        }
+      }
+    } else {
+      release()
+    }
+  }
+
+  private func release() {
+    for id in claims.keys { hotKeys.release(id) }
+    claims = [:]
+    on = false
+  }
+
+  /// The application holding secure input, from the registry's console sessions, nil when none is known.
+  static func holder() -> String? {
+    let root = IORegistryGetRootEntry(kIOMainPortDefault)
+    defer { IOObjectRelease(root) }
+    let users = IORegistryEntryCreateCFProperty(root, "IOConsoleUsers" as CFString, kCFAllocatorDefault, 0)?
+      .takeRetainedValue() as? [[String: Any]] ?? []
+    for pid in SecureNotice.holders(users) {
+      if let name = NSRunningApplication(processIdentifier: pid)?.localizedName { return name }
+    }
+    return nil
+  }
+}

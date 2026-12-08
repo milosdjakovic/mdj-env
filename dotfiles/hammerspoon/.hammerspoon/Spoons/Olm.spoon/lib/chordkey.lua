@@ -243,6 +243,14 @@ function obj:suspendKey(keyCode, why)
   return true
 end
 
+--- ChordKey:isSuspended(keyCode)
+--- Method
+--- Whether Olm.app serves the key now, so nothing here claims it.
+function obj:isSuspended(keyCode)
+  local k = self._keys[keyCode]
+  return k ~= nil and k.suspended == true
+end
+
 --- ChordKey:resumeKey(keyCode)
 --- Method
 --- Serves a suspended key here again, from its next key down.

@@ -627,6 +627,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var heldAfter: [String: [() -> Void]] = [:]
   private var heldListOpen: [String: Bool] = [:]
   private var heldSheetUp: String?
+  private var heldNoticeMade: HeldNotice?
+  private var heldNotice: HeldNotice {
+    if let made = heldNoticeMade { return made }
+    let bridge = self.bridge
+    let made = HeldNotice(say: { text in
+      Task { _ = try? await bridge.request("notify", .object(["text": .string(text)])) }
+    })
+    heldNoticeMade = made
+    return made
+  }
 
   /// Serves the held key of every held leader the config hands the app, Hammerspoon letting each go,
   /// or none with the switch off, any served before given back.
@@ -677,6 +687,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sheet: facts?.sheet ?? false)
     }
     heldTap?.serve(specs, routes: routes, repeatDelay: NSEvent.keyRepeatDelay, repeatInterval: NSEvent.keyRepeatInterval)
+    // Under secure input the tap is deaf, so each key says why when pressed, step 8.6e4.
+    heldNotice.watch(specs.map { ($0.fkey, $0.name) })
     // The remap merged beside any other tool's entries, the app's only for the leaders it serves.
     var allocation = Self.heldAllocation ?? [:]
     allocation["remaps"] = (allocation["remaps"] as? [[String: Any]] ?? []).filter { released.contains(($0["name"] as? String ?? "").lowercased()) }
@@ -704,6 +716,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   private func heldReset() {
+    heldNotice.watch([])
     heldHideSheet(heldSheetUp ?? "")
     heldServed = []
     heldRoutes = nil

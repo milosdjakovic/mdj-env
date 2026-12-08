@@ -3916,7 +3916,8 @@ function obj.run(olm, cfg)
       noticeKeys[#noticeKeys + 1] = { code = spec.keyCode, name = displayName(spec.catalogName) }
     end
   end
-  secureNoticeLib.start({ keys = noticeKeys, ioreg = sharedDepsScope.path("ioreg"), notify = notify })
+  secureNoticeLib.start({ keys = noticeKeys, ioreg = sharedDepsScope.path("ioreg"), notify = notify,
+    served = function(code) return chordKeyAtom:isSuspended(code) end })
 
   ------------------------------------------------------------------------------
   -- ActionsPane's own configure. Deferred to here for the identical reason step

@@ -320,3 +320,18 @@ where it went, and why a sheet stays down. Not tried by posting: an autorepeat a
 the app in front, both held by the recorded timelines. Left off, since `migration.toml` reaches every
 machine and one without kanata would take the path a physical key has not yet been tried on.
 
+**8.6e4, the rest of the held keys, 2026-12-08.** Two of its three parts came with e3: a row marked
+`afterRelease` waits in the app for the leader's key to come up, and every list key under a held key
+is asked of Hammerspoon first. The third, the notice under secure input, is `HeldNotice` in
+`app/Sources/Olm/HeldKeys.swift` over `app/Sources/OlmKeys/SecureNotice.swift`, `lib/securenotice.lua`
+ported: a quarter second poll of secure input, and while it is on each held key the app serves is
+claimed as a hotkey, which fires where the tap is blind, its press naming the application holding
+secure input through Hammerspoon's toast with `lib/securenotice.lua`'s words. The holder is the
+window server's `kCGSSessionSecureInputPID` read from the IORegistry's `IOConsoleUsers` in the app,
+with no `ioreg` run. Hammerspoon's notice asks `ChordKey:isSuspended` on each poll and leaves a key
+the app serves unclaimed, so one press never says it twice, `test/securenotice.lua` holding it, and
+five checks hold the words. Tried: with secure input turned on by a process run from Rex, the app's
+notice claimed and let go with it, `~/.olm/log/held-keys.log`, and the registry named Rex as the
+holder, the application macOS credits. A hotkey is not fired by a posted key, so the message itself is
+seen on a real press over a password field.
+

@@ -534,5 +534,20 @@ do {
   check(alone.leaders.isEmpty, "held routes: a leader of modifiers alone, a key another tool sends, is never served")
 }
 
+// Step 8.6e4, what a held key says under secure input.
+do {
+  check(SecureNotice.holders([["kCGSSessionUserNameKey": "a"], ["kCGSSessionSecureInputPID": NSNumber(value: 412)]]) == [412],
+    "secure notice: the holder is read from the session that records one")
+  check(SecureNotice.holders([]).isEmpty, "secure notice: no session, no holder")
+  check(SecureNotice.message(holder: "Safari", leader: "Hyper")
+    == "Safari holds secure input, so Hyper is not heard until its password field loses focus",
+    "secure notice: a known holder is named, lib/securenotice.lua's words")
+  check(SecureNotice.message(holder: nil, leader: "Hyper")
+    == "Secure input is on, so Hyper is not heard until the password field loses focus",
+    "secure notice: an unknown one is not")
+  check(SecureNotice.spelled("hyper") == Kbd.hyper.glyph + "\u{2009}Hyper" && SecureNotice.spelled("super2") == "Super2",
+    "secure notice: a shipped leader is spelled with its symbol, a named one by its word")
+}
+
 print("olm-keys-check, \(checks) checks, \(failures) failed")
 exit(failures == 0 ? 0 : 1)
