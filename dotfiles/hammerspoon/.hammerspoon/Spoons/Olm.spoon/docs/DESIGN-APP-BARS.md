@@ -310,3 +310,13 @@ both sides agreed the app served Hyper's and Meta's held keys, the remap table k
 and switching off gave both back. The keys themselves are tried with kanata stopped, the one thing
 left before the flip.
 
+Tried the same day with keyboard events posted from the HID system source, which the tap takes for the
+keyboard's, so kanata stayed on: a quick tap of F18 toggled Caps Lock on and off, a hold showed the
+Hyper sheet from the app's layout and the release took it down, Hyper and F ran the app's own Finder
+key, Hyper and Space opened the app's launcher and two Hyper and J moved its selection two rows as a
+passed key, and META and H ran the window manager's key in the app. Each is a line in
+`~/.olm/log/held-keys.log`, where the app writes what it serves, every press under a held key and
+where it went, and why a sheet stays down. Not tried by posting: an autorepeat and a key passed into
+the app in front, both held by the recorded timelines. Left off, since `migration.toml` reaches every
+machine and one without kanata would take the path a physical key has not yet been tried on.
+

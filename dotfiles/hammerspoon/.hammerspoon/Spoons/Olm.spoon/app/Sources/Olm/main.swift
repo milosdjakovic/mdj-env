@@ -635,7 +635,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let wanted = shared.leaders.filter { $0.held && $0.keyCode != nil && own.appKeys.contains($0.name) }.map(\.name)
     guard !wanted.isEmpty else { return await heldStop() }
     guard AppFocus.allowed else {
-      NSLog("Olm keys: Accessibility is not allowed, so the held keys stay Hammerspoon's")
+      Self.heldLog("Accessibility is not allowed, so the held keys stay Hammerspoon's")
       return await heldStop()
     }
     if heldTap == nil {
@@ -645,9 +645,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hold: { [weak self] name in self?.heldShowSheet(name) },
         holdEnd: { [weak self] name in self?.heldHideSheet(name) },
         tap: { _ in CapsLock.toggle() },
-        log: { NSLog("Olm keys: %@", $0) }))
+        log: { Self.heldLog("%@", $0) }))
       guard tap.start() else {
-        NSLog("Olm keys: macOS refused the tap for the held keys, so they stay Hammerspoon's")
+        Self.heldLog("macOS refused the tap for the held keys, so they stay Hammerspoon's")
         return
       }
       heldTap = tap
@@ -681,9 +681,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var allocation = Self.heldAllocation ?? [:]
     allocation["remaps"] = (allocation["remaps"] as? [[String: Any]] ?? []).filter { released.contains(($0["name"] as? String ?? "").lowercased()) }
     let entries = RemapTable.entries(allocation)
-    if !entries.isEmpty, !HIDRemap.merge(entries) { NSLog("Olm keys: the key remap could not be written") }
+    if !entries.isEmpty, !HIDRemap.merge(entries) { Self.heldLog("the key remap could not be written") }
     heldWrite()
-    if !released.isEmpty { NSLog("Olm keys: the app serves the held key of %@", released.joined(separator: ", ")) }
+    for s in specs {
+      Self.heldLog("the app serves %@'s held key %d%@%@%@", s.name, s.fkey, s.sheet ? ", its sheet" : "",
+        s.capsLock ? ", Caps Lock on a tap" : "", s.driven ? ", repeating on its own schedule" : "")
+    }
   }
 
   /// Every held key given back, Hammerspoon told.
@@ -709,6 +712,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     heldWrite()
   }
 
+  /// One line in ~/.olm/log/held-keys.log, what the held keys did, so a trial is read afterwards.
+  nonisolated static func heldLog(_ format: String, _ args: CVarArg...) {
+    let line = ISO8601DateFormatter().string(from: Date()) + " " + String(format: format, arguments: args) + "\n"
+    let url = olm.appendingPathComponent("log/held-keys.log")
+    if let h = try? FileHandle(forWritingTo: url) {
+      h.seekToEndOfFile()
+      h.write(Data(line.utf8))
+      try? h.close()
+    } else {
+      try? Data(line.utf8).write(to: url)
+    }
+  }
+
   /// Which leaders' held keys the app serves, ~/.olm/run/held-keys.json, for a look from outside.
   private func heldWrite() {
     let doc: [String: Any] = ["leaders": heldServed, "updated": ISO8601DateFormatter().string(from: Date())]
@@ -718,6 +734,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   fileprivate func heldLeader(_ name: String, down: Bool) {
+    Self.heldLog("%@'s key %@", name, down ? "down" : "up")
     if down {
       heldDown.insert(name)
       heldListOpen[name] = nil
@@ -751,7 +768,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       guard let self else { return }
       let run: () -> Void
       let waits: Bool
-      switch routes.target(name, code: code, mods: mods, gate: { owner.gateAnswers($0) }) {
+      let target = routes.target(name, code: code, mods: mods, gate: { owner.gateAnswers($0) })
+      if !autorepeat {
+        let to: String
+        switch target {
+        case .app(let row)?: to = "the app runs " + row.id
+        case .hammerspoon(let row)?: to = "Hammerspoon runs " + row.id
+        case .swallowed?: to = "every row on it is gated off"
+        case nil: to = "a list key no list took"
+        }
+        Self.heldLog("%@ key %d %@: %@", name, code, mods.map(\.rawValue).sorted().joined(separator: "+"), to)
+      }
+      switch target {
       case .app(let row)?:
         if autorepeat && !row.repeats { return }
         run = { owner.runRow(row.id, depth: depth) }
@@ -767,11 +795,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   fileprivate func heldShowSheet(_ name: String) {
-    guard !stage.isOpen, heldListOpen[name] != true, heldSheetUp == nil,
-      let leader = Self.cachedSheets().first(where: { $0.name == name }), let own = Self.sheetGrid(leader),
-      let frame = Self.sheetFrame(own) else { return }
+    Self.heldLog("%@ held past the delay", name)
+    guard !stage.isOpen, heldListOpen[name] != true, heldSheetUp == nil else {
+      return Self.heldLog("%@'s sheet stays down: a list of the app's open %d, Hammerspoon's %@, one up %@", name,
+        stage.isOpen ? 1 : 0, String(describing: heldListOpen[name]), heldSheetUp ?? "-")
+    }
+    guard let leader = Self.cachedSheets().first(where: { $0.name == name }), let own = Self.sheetGrid(leader),
+      let frame = Self.sheetFrame(own) else {
+      return Self.heldLog("%@'s sheet could not be laid out, the app has %@", name,
+        Self.cachedSheets().map(\.name).joined(separator: ", "))
+    }
     sheets.take(["frame": frame, "radius": own.radius, "elements": SheetGrid.shifted(own)])
     heldSheetUp = name
+    Self.heldLog("%@'s sheet shows", name)
   }
 
   fileprivate func heldHideSheet(_ name: String) {
