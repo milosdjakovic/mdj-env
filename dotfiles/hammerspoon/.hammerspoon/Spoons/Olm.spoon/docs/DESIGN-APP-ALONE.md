@@ -90,12 +90,11 @@ with what to expect.
     `~/.olm/state/settings.json`, 8.4c's piece.
   - A check proves the app starts, lists, runs and takes its keys with Hammerspoon quit.
 
-## Open questions for Milos
+## Decided by Milos on 2026-12-08
 
-- **Where both Olms run, on this machine until the `hammerspoon` piece is switched off, both claim
-  Hyper and Meta.** Today the bridge hands keys over, so only one answers. After 9.2e a key both
-  claim answers in whichever claimed it last. The proposal is that 9.2d keeps the handover while
-  Hammerspoon is connected and the app claims everything only when it is not, and 9.2e retires the
-  handover with the bridge. After that, running both is a choice made knowing that they compete.
-- **Tmux Sessions as a core plugin of the app,** or left Hammerspoon's alone. It is the one list only
-  Hammerspoon has that is a tool rather than Olm's own page.
+- **Keys while both Olms run:** handed over while Hammerspoon is connected. In 9.2d the app claims its
+  whole keymap only when Hammerspoon is not connected, and takes the handed-over keys when it is. 9.2e
+  retires the handover with the bridge, and after that running both is a choice made knowing that they
+  compete for keys.
+- **Tmux Sessions is ported** into the app as a core plugin in 9.2c, so nothing is lost when
+  Hammerspoon is off.

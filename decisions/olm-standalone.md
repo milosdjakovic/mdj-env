@@ -3289,3 +3289,13 @@ who chose to go without one, or revoked one later, is not shown it at every laun
 Turned down: a walkthrough window of its own, a second place listing the same permissions, which the
 uniform parts of Olm Settings rule out. And the kanata driver and daemon in the app, which take an
 administrator and stay the repository's `src/setup-kanata.sh`.
+
+## 2026-12-08 21:34, step 9.2 designed, and two calls of Milos's
+
+`docs/DESIGN-APP-ALONE.md` lists what Olm.app still takes from Hammerspoon, found by an inventory of the
+app's sources: its global keys, which it claims only once Hammerspoon's `releaseKeys` names them, the
+launcher's catalog, which Hammerspoon writes and runs, four lists only Hammerspoon has, a few reads and
+twelve shadows. The order is 9.2a the small reads, 9.2b the catalog, 9.2c the lists, 9.2d the keys and
+9.2e retiring the bridge. Milos chose that while both Olms run the keys stay handed over while
+Hammerspoon is connected, the app claiming everything only when it is not, and that Tmux Sessions is
+ported into the app as a core plugin.
