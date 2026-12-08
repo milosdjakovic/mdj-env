@@ -240,3 +240,8 @@ the real panel into a backend that only records, compared with no difference, an
 a different corner were each named. The switch stays off until the shadow has read sheets a person
 held.
 
+**8.6d, the flip, 2026-12-08.** A held Hyper sheet reached the shadow through the bridge's own sending,
+122 elements and no difference, and `sheetsLaidInApp` is on, so every cheat sheet a leader shows is
+the app's own layout, centred on the panel Hammerspoon placed, and the shadow keeps comparing each
+show with what Hammerspoon sent. False is the way back.
+
