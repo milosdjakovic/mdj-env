@@ -5,7 +5,8 @@
 -- surface keeping a look of its own, the hole the white info icon in Olm.app's bar came through on
 -- 2026-11-18. Such a line is a finding naming it. The files that read the look are not read, the
 -- field readers in Fields.swift and Lua.swift, the defaults in Model.swift the look overwrites, and
--- the element readers in PaneElements.swift. A line that must anyway, a mask drawn in black whose
+-- the element readers in PaneElements.swift, and LookSource.swift, where the app measures the fonts
+-- and reads the accent its own look is made from, step 8.5b. A line that must anyway, a mask drawn in black whose
 -- colour is never seen or the emoji canvas sized as lib/icons draws it, declares look-exempt and a
 -- reason, the comma required, on it or on the comment line above, which is counted as accepted.
 -- decisions/olm-standalone.md has why.
@@ -31,6 +32,7 @@ local READERS = {
   ["lib/chooser/providers/swift/native/Lua.swift"] = true,
   ["lib/chooser/providers/swift/native/Model.swift"] = true,
   ["app/Sources/OlmCore/PaneElements.swift"] = true,
+  ["app/Sources/Olm/LookSource.swift"] = true,
 }
 
 --- M.applies(rel) -> whether the rule reads this file.

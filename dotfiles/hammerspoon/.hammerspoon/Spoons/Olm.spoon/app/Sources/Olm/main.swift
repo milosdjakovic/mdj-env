@@ -51,6 +51,7 @@ import OlmKit
 import OlmPlugins
 import OlmSettings
 import OlmSettingsModel
+import OlmLookModel
 
 let home = FileManager.default.homeDirectoryForCurrentUser
 let olm = home.appendingPathComponent(".olm")
@@ -207,6 +208,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       })
   }
   private var appsTimer: Timer?
+  private var lookShadowTimer: Timer?
   // The leaders whose modifier combinations the app claims, step 5.3, docs/DESIGN-APP-KEYS.md.
   private var keyOwner: KeyOwner?
   // The leaders' cheat sheets, step 5.2, drawn from what Hammerspoon laid out.
@@ -336,6 +338,89 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   nonisolated static func savedValues() -> [String: Any] {
     let store = olm.appendingPathComponent("state/settings.json")
     return ((try? JSONSerialization.jsonObject(with: Data(contentsOf: store))) as? [String: Any])?["values"] as? [String: Any] ?? [:]
+  }
+
+  /// Step 8.5b, docs/DESIGN-APP-LOOK.md. What the app's own look is made of: settings.toml's surface,
+  /// spacing and motion, typography.toml, the values saved in Olm Settings, the app's glass palette
+  /// and the macOS accent as Hammerspoon reads it, each channel rounded to a byte.
+  nonisolated static func lookInputs() -> LookModel.Inputs {
+    var inputs = LookModel.Inputs()
+    let settings = configTOML("settings.toml") ?? [:]
+    inputs.surface = settings["surface"] as? [String: Any] ?? [:]
+    inputs.spacing = settings["spacing"] as? [String: Any] ?? [:]
+    inputs.motion = settings["motion"] as? [String: Any] ?? [:]
+    inputs.typography = context.config.flatMap {
+      try? String(contentsOf: $0.appendingPathComponent("typography.toml"), encoding: .utf8)
+    }
+    inputs.palette = LookModel.glassPalette
+    inputs.saved = savedValues()
+    inputs.accent = LookSource.accent()
+    return inputs
+  }
+
+  /// When chooser.json was last compared, so a timer that finds it unchanged does nothing.
+  nonisolated(unsafe) static var lookShadowStamp: Date?
+
+  /// Step 8.5b. The app's own look compared with the one Hammerspoon last wrote into chooser.json,
+  /// each part's every value, a difference a line in ~/.olm/log/shadow-look.jsonl. Run when
+  /// chooser.json has changed since the last check, or always when forced. The colours are left out
+  /// while Hammerspoon serves the canvas chooser, whose theme the app's glass does not take.
+  nonisolated static func shadowLook(force: Bool = false) {
+    let url = olm.appendingPathComponent("run/chooser.json")
+    let stamp = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+    guard force || stamp != lookShadowStamp else { return }
+    lookShadowStamp = stamp
+    guard let data = try? Data(contentsOf: url),
+      let theirs = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
+    let inputs = lookInputs()
+    let mine = (try? JSONSerialization.data(withJSONObject: LookModel.document(inputs, measure: LookSource.measure)))
+      .flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] ?? [:]
+    let provider = inputs.saved["chooser"] as? String
+      ?? (configTOML("settings.toml")?["chooser"] as? [String: Any])?["provider"] as? String ?? "default"
+    let glass = provider == "swift"
+    let colorFields: Set<String> = ["text", "textDim", "sub", "subDim", "highlight", "number", "background", "caption",
+      "badge", "keycap", "colors", "meter"]
+    var lines: [[String: Any]] = []
+    var compared = 0
+    func walk(_ a: Any?, _ b: Any?, _ path: [String]) {
+      if !glass, path.count == 3, ["style", "pane"].contains(path[0]), colorFields.contains(path[2]) { return }
+      if let x = a as? [String: Any], let y = b as? [String: Any] {
+        for k in Set(x.keys).union(y.keys).sorted() { walk(x[k], y[k], path + [k]) }
+        return
+      }
+      if let x = a as? [Any], let y = b as? [Any], x.count == y.count {
+        for (i, (p, q)) in zip(x, y).enumerated() { walk(p, q, path + [String(i)]) }
+        return
+      }
+      compared += 1
+      if let x = a as? NSNumber, let y = b as? NSNumber, abs(x.doubleValue - y.doubleValue) < 1e-6 { return }
+      if let x = a as? String, let y = b as? String, x == y { return }
+      if a == nil && b == nil { return }
+      var line: [String: Any] = ["at": path.joined(separator: ".")]
+      if let a { line["app"] = a }
+      if let b { line["hammerspoon"] = b }
+      lines.append(line)
+    }
+    walk(mine, theirs, [])
+    var entry: [String: Any] = ["at": ISO8601DateFormatter().string(from: Date()), "differences": lines.count, "compared": compared,
+      "colors": glass ? "compared" : "left out, Hammerspoon serves the \(provider) chooser"]
+    if !lines.isEmpty { entry["lines"] = Array(lines.prefix(60)) }
+    NSLog("Olm look shadow: %d difference(s) from Hammerspoon's chooser.json", lines.count)
+    appendLine(entry, to: olm.appendingPathComponent("log/shadow-look.jsonl"))
+  }
+
+  /// One JSON line added to a log file, the folder made when missing.
+  nonisolated static func appendLine(_ entry: [String: Any], to log: URL) {
+    guard var line = try? JSONSerialization.data(withJSONObject: entry, options: [.sortedKeys]) else { return }
+    line.append(0x0A)
+    try? FileManager.default.createDirectory(at: log.deletingLastPathComponent(), withIntermediateDirectories: true)
+    if let h = try? FileHandle(forWritingTo: log) {
+      h.seekToEndOfFile()
+      h.write(line)
+      try? h.close()
+    } else {
+      try? line.write(to: log)
+    }
   }
 
   /// Step 8.4b, docs/DESIGN-APP-SETTINGS.md under 8.4. The settings the app works out itself, its
@@ -914,6 +999,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       // moved it, Look.applyMotion.
       await bridgeForApps.onOpen { Task { @MainActor in applySharedMotion() } }
     }
+    // The look shadow, step 8.5b, run once now and whenever chooser.json has changed, read off its
+    // modification time every half minute, which costs one stat while it has not.
+    DispatchQueue.global(qos: .utility).async { Self.shadowLook() }
+    lookShadowTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in
+      DispatchQueue.global(qos: .utility).async { Self.shadowLook() }
+    }
     appsTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated {
         guard let self else { return }
@@ -1045,6 +1136,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? data.write(to: out, options: .atomic)
           }
         }
+      } else if url.host == "look", item("do") == "shadow" {
+        // The look shadow alone, run now whatever chooser.json's time, step 8.5b.
+        DispatchQueue.global().async { Self.shadowLook(force: true) }
       } else if url.host == "settings", item("do") == "shadow" {
         // The settings shadow alone, with no window, step 8.4b.
         DispatchQueue.global().async { Self.shadowSettings() }

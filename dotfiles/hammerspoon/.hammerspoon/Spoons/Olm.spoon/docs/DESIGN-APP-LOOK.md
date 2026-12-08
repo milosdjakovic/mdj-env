@@ -114,3 +114,15 @@ cannot drift from the Lua unseen. The one rule the first port missed was the bar
 layout's `bottomBarH` is the swift view's own, `View:bottomBarHeight`, the bar's row with its
 padding, that padding again around the group, and the pad below it. The view metrics' `barPillH` is
 the row alone.
+
+**8.5b, 2026-12-08.** `shadowLook` in `main.swift` builds the app's document from
+`~/.config/olm`, the saved values and the app's own glass palette. The palette is
+`LookModel.glassPalette`, held to the palette the look was recorded with. The fonts are measured
+with `NSFont`, and the accent is `controlAccentColor` in sRGB, rounded to bytes as the root's
+`systemAccent` does. Both are in `LookSource.swift`, which the look rule leaves alone, since the look
+is made there. The shadow compares the document with `chooser.json` value by value and writes
+one line to `~/.olm/log/shadow-look.jsonl`, with how many values it compared and every difference.
+It runs at launch, on `olm://look?do=shadow`, and whenever `chooser.json`'s modification time has
+moved, read every half minute. On this machine the first check compared 373 values, with the colours
+included since the glass serves, and found no difference. So AppKit measures the fonts exactly as
+Hammerspoon does.

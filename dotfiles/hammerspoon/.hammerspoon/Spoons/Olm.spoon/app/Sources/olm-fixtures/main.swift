@@ -782,6 +782,10 @@ func runLook(_ file: String, _ doc: [String: Any]) {
     inputs.motion = i["motion"] as? [String: Any] ?? [:]
     inputs.typography = i["typography"] as? String
     inputs.palette = i["palette"] as? String
+    // Every case that moves no colour was recorded with the glass palette, which the app carries.
+    if name == "the shipped values", inputs.palette != LookModel.glassPalette {
+      fail(file, name, "the app's glass palette is not the one the look was recorded with, glass.toml changed")
+    }
     inputs.saved = i["saved"] as? [String: Any] ?? [:]
     inputs.accent = i["accent"] as? String
     var answers: [String: Any] = [:]
