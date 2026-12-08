@@ -158,16 +158,16 @@ public enum SettingsModel {
 
   // MARK: plain values, read as Lua reads its types
 
-  static func isBool(_ v: Any?) -> Bool {
+  public static func isBool(_ v: Any?) -> Bool {
     if v is Bool, !(v is NSNumber) { return true }
     guard let n = v as? NSNumber else { return false }
     return CFGetTypeID(n) == CFBooleanGetTypeID()
   }
 
-  static func bool(_ v: Any?) -> Bool? { isBool(v) ? (v as? Bool ?? (v as? NSNumber)?.boolValue) : nil }
+  public static func bool(_ v: Any?) -> Bool? { isBool(v) ? (v as? Bool ?? (v as? NSNumber)?.boolValue) : nil }
 
   /// A number, never a boolean, as Lua's type(v) == "number".
-  static func number(_ v: Any?) -> Double? {
+  public static func number(_ v: Any?) -> Double? {
     if v == nil || isBool(v) || v is String { return nil }
     if let d = v as? Double { return d }
     if let i = v as? Int { return Double(i) }

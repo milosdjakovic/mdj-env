@@ -54,6 +54,7 @@ let package = Package(
     // Olm Settings' pure half, the declarations and their checks ported from lib/settings.lua and held
     // to test/fixtures/settings, step 8.4a, so the app can decide its own settings.
     .target(name: "OlmSettingsModel", dependencies: ["OlmKeys"], path: "Sources/OlmSettingsModel"),
+    .target(name: "OlmLookModel", dependencies: ["OlmSettingsModel"], path: "Sources/OlmLookModel"),
     // The keys, heard through a tap and resolved as the Lua leaders resolve them, step 5.1.
     .target(name: "OlmKeys", path: "Sources/OlmKeys"),
     // Bringing an app forward, the first thing the app does to another application, step 6.2.
@@ -118,11 +119,11 @@ let package = Package(
       dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings", "OlmKeys", "OlmLauncher", "OlmApps", "OlmPlugins", "OlmConfig",
         "FileSearchPlugin", "BrowserSwitcherPlugin", "KeepAwakePlugin", "MenuSearchPlugin", "ClipboardPlugin", "EmojiPlugin",
         "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "VpnPlugin", "WifiPlugin",
-        "AudioPlugin", "VolumePlugin", "DockPlugin", "SpeedTestPlugin", "ProcessesPlugin", "ObsidianPlugin", "BrowserTabsPlugin", "CapturePlugin", "ColorPickerPlugin", "OlmSettingsModel"],
+        "AudioPlugin", "VolumePlugin", "DockPlugin", "SpeedTestPlugin", "ProcessesPlugin", "ObsidianPlugin", "BrowserTabsPlugin", "CapturePlugin", "ColorPickerPlugin", "OlmSettingsModel", "OlmLookModel"],
       path: "Sources/Olm"
     ),
     .executableTarget(name: "olm-fixtures", dependencies: ["OlmKit", "OlmSearch", "OlmLook", "OlmCore", "FileSearchPlugin", "OlmApps",
-      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "VpnPlugin", "WifiPlugin", "AudioPlugin", "VolumePlugin", "DockPlugin", "SpeedTestPlugin", "ProcessesPlugin", "ObsidianPlugin", "BrowserTabsPlugin", "CapturePlugin", "ColorPickerPlugin", "OlmLauncher", "OlmConfig", "OlmKeys", "OlmSettingsModel"],
+      "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "VpnPlugin", "WifiPlugin", "AudioPlugin", "VolumePlugin", "DockPlugin", "SpeedTestPlugin", "ProcessesPlugin", "ObsidianPlugin", "BrowserTabsPlugin", "CapturePlugin", "ColorPickerPlugin", "OlmLauncher", "OlmConfig", "OlmKeys", "OlmSettingsModel", "OlmLookModel"],
       path: "Sources/olm-fixtures", swiftSettings: v5),
     // The bridge checked over a socket of its own, a fake Hammerspoon answering it.
     .executableTarget(name: "olm-bridge-check", dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings"],

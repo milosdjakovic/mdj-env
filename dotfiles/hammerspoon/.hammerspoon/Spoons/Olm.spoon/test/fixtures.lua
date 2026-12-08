@@ -828,6 +828,26 @@ local runCapture = replayer("capture")
 -- settings.model, Olm Settings' pure half in lib/settings.lua, step 8.4a, docs/DESIGN-APP-SETTINGS.md.
 local settingsModel = assert(loadfile(spoon .. "lib/settings.lua"))()
 local settingsCalls = assert(loadfile(here .. "settings-calls.lua"))()
+-- look, the look Olm.app draws with, recorded inside Hammerspoon by test/look-record.lua and
+-- replayed here with every font measurement answered from the case, step 8.5a. The kit asks which
+-- half the system is on for the motion, the same on both halves, and lib/panel.lua names hs.screen
+-- as it loads, so those two are answered, laid over any hs another replay left in place.
+local lookRecord = assert(loadfile(here .. "look-record.lua"))()
+local function runLook(case)
+  local before = rawget(_G, "hs")
+  _G.hs = setmetatable({ host = { interfaceStyle = function() return "Dark" end }, screen = {} },
+    { __index = before })
+  local ok, got, unasked = pcall(lookRecord.replay, spoon, plain(case))
+  _G.hs = before
+  if not ok then return { tostring(case.name) .. ", " .. tostring(got) } end
+  if #unasked > 0 then return { tostring(case.name) .. ", asked what the recording never did, " .. unasked[1] } end
+  if not near(got, plain(case.expect.value)) then
+    return { tostring(case.name) .. ", the Lua answers a look other than the one recorded, record it again with "
+      .. "test/look-record.lua" }
+  end
+  return {}
+end
+
 local function runSettings(case)
   local got = settingsCalls.answer(settingsModel, case.kind, plain(case.input))
   if not near(got, plain(case.expect)) then
@@ -928,6 +948,7 @@ local KINDS = {
   ["browsertabs.model"] = runBrowserTabs,
   ["capture.model"] = runCapture,
   ["settings.model"] = runSettings,
+  look = runLook,
   ["windows.plan"] = runWindowPlan,
   ["keys.repeat"] = runRepeat,
   ["stage.prefix"] = runPrefix,

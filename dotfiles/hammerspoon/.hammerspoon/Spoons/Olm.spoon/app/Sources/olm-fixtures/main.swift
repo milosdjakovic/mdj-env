@@ -41,6 +41,7 @@ import SystemSettingsPlugin
 import OlmLauncher
 import OlmConfig
 import OlmKeys
+import OlmLookModel
 
 var failures = 0, passed = 0, skipped = 0
 var skippedKinds = Set<String>()
@@ -751,6 +752,64 @@ func wsSame(_ a: Any?, _ b: Any?) -> Bool {
   case let (x as String, y as String): return x == y
   case let (x as NSObject, y as NSObject): return x.isEqual(y)
   default: return false
+  }
+}
+// The look Olm.app draws with, step 8.5a, test/fixtures/look/look.json. Each case's measurements are
+// answered from what the recorder asked the fonts, and a question the case never recorded fails.
+func runLook(_ file: String, _ doc: [String: Any]) {
+  // The first place two documents part, for the message.
+  func firstDifference(_ a: Any?, _ b: Any?, _ path: String) -> String? {
+    if let x = a as? [String: Any], let y = b as? [String: Any] {
+      for k in Set(x.keys).union(y.keys).sorted() {
+        if let d = firstDifference(x[k], y[k], path + "." + k) { return d }
+      }
+      return nil
+    }
+    if let x = a as? [Any], let y = b as? [Any], x.count == y.count {
+      for (i, (p, q)) in zip(x, y).enumerated() {
+        if let d = firstDifference(p, q, path + "[\(i)]") { return d }
+      }
+      return nil
+    }
+    return wsSame(a, b) ? nil : "\(path) answered \(show(a)) wanted \(show(b))"
+  }
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let name = c["name"] as? String ?? "?"
+    let i = c["input"] as? [String: Any] ?? [:]
+    var inputs = LookModel.Inputs()
+    inputs.surface = i["surface"] as? [String: Any] ?? [:]
+    inputs.spacing = i["spacing"] as? [String: Any] ?? [:]
+    inputs.motion = i["motion"] as? [String: Any] ?? [:]
+    inputs.typography = i["typography"] as? String
+    inputs.palette = i["palette"] as? String
+    inputs.saved = i["saved"] as? [String: Any] ?? [:]
+    inputs.accent = i["accent"] as? String
+    var answers: [String: Any] = [:]
+    for case let m as [String: Any] in (c["measures"] as? [Any]) ?? [] {
+      let key = "\(m["op"] ?? "")|\(m["str"] ?? "")|\(m["font"] ?? "")|\((m["size"] as? NSNumber)?.doubleValue ?? 0)"
+      answers[key] = m["answer"]
+    }
+    var unasked: [String] = []
+    let measure = LookModel.Measure(metrics: { font, size in
+      let a = answers["metrics||\(font)|\(size)"] as? [String: Any]
+      if a == nil { unasked.append("metrics \(font) \(size)") }
+      return ((a?["ascender"] as? NSNumber)?.doubleValue ?? 0, (a?["descender"] as? NSNumber)?.doubleValue ?? 0,
+        (a?["capHeight"] as? NSNumber)?.doubleValue ?? 0)
+    }, exact: { str, font, size in
+      let a = answers["exact|\(str)|\(font)|\(size)"] as? NSNumber
+      if a == nil { unasked.append("exact \(str) \(font) \(size)") }
+      return a?.doubleValue ?? 0
+    })
+    let built = LookModel.document(inputs, measure: measure)
+    let got = (try? JSONSerialization.data(withJSONObject: built)).flatMap { try? JSONSerialization.jsonObject(with: $0) }
+    let want = (c["expect"] as? [String: Any])?["value"]
+    if !unasked.isEmpty {
+      fail(file, name, "asked the fonts what the recording never did, \(unasked.prefix(3))")
+    } else if let d = firstDifference(got, want, "look") {
+      fail(file, name, d)
+    } else {
+      passed += 1
+    }
   }
 }
 func runWorkspaces(_ file: String, _ doc: [String: Any]) {
@@ -2674,6 +2733,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "dockautohide.model": runDockModel,
   "capture.model": runCaptureModel,
   "settings.model": runSettingsModel,
+  "look": runLook,
   "speedtest.model": runSpeedTestModel,
   "processes.model": runProcessesModel,
   "obsidian.model": runObsidianModel,

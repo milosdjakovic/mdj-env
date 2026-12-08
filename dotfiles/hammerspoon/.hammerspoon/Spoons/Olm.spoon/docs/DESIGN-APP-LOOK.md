@@ -98,3 +98,19 @@ order.
    the app to offer the canvas themes too, the `theme` setting beside `highlight`. This machine
    serves the glass, so 8.5a and 8.5b do not wait on the answer. The shadow skips the colours when
    Hammerspoon serves the canvas, and says so.
+
+## As built
+
+**8.5a, 2026-12-08.** `app/Sources/OlmLookModel/LookModel.swift` answers the whole document from the
+inputs with the two measurements handed in. It reuses `OlmSettingsModel`'s instance to lay the saved
+fonts and sizes over `typography.toml`, as the settings store does in Hammerspoon.
+`test/look-record.lua` recorded 16 cases inside the running Hammerspoon. Its case of this machine's
+files equals the `chooser.json` Hammerspoon wrote, value for value, which shows the recorder wires
+the look as `root/compose.lua` does. Each case keeps only the distinct measurements: three type
+roles' metrics and four glyph widths. `olm-fixtures` passes all 16. The dry gate replays them in
+plain Lua through the recorder's own `replay`, with every measurement answered from the case. So a
+change to the kit, the engine or the view that is not recorded again fails there, and the Swift port
+cannot drift from the Lua unseen. The one rule the first port missed was the bar's region: the
+layout's `bottomBarH` is the swift view's own, `View:bottomBarHeight`, the bar's row with its
+padding, that padding again around the group, and the pad below it. The view metrics' `barPillH` is
+the row alone.
