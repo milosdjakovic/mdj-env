@@ -47,4 +47,18 @@ for f in keymap-fixture keymap-fixture-roles keymap-fixture-lists keymap-fixture
     status=1
   fi
 done
+
+# Every list's surface block as the root hands it to lib/surface.lua, and the block it builds, which
+# Olm.app's CoreSurfaces and Surfaces are held to, step 8.6b.
+mkdir -p "$work/surfaces"
+echo "fixtures-record, surfaces"
+DRYGATE_KEYCODES="$spoon/test/fixtures/keys/keycodes.lua" DRYGATE_BINDS=fixture \
+  DRYGATE_KEYMAP_FIXTURE="$spoon/test/keymap-fixture.lua" "$OLM_LUA" test/fixtures-record.lua \
+  test/fixtures/keys/surfaces.json test/drygate-composerun.lua lib/surface.lua=context \
+  -- "$spoon/" "$config" "$work/surfaces" >"$work/surfaces.out" 2>"$work/surfaces.err"
+grep -E '^(recorded|dropped)' "$work/surfaces.err" | sed 's/^/  /'
+if ! diff -q "$work/surfaces.out" "test/keymap-fixture.keys.golden" >/dev/null; then
+  echo "  the run under the recorder differs from test/keymap-fixture.keys.golden, so this recording is not trusted" >&2
+  status=1
+fi
 exit $status

@@ -90,3 +90,15 @@ verbs and their closes included. `test/fixtures-record.sh` now records `rowsFor`
 `bottomBarModel` from `test/keymap-person.lua`, 7 cases, and the 23 bar cases came out of the new
 recording unchanged. All 30 pass. 8.6a is done.
 
+**8.6b, the lists built by the app, 2026-12-08.** `app/Sources/OlmKeys/CoreSurfaces.swift` holds
+every list's `surface` block, 24 of them keyed by context name, and Olm's own list keys,
+`keymap.listDefaults`, written out of a recorded root run, as `CorePlugins` was.
+`app/Sources/OlmKeys/Surfaces.swift` ports `surface.context`, and `Surfaces.contexts()` builds
+every list's bindings before the person's lists section. `test/fixtures-record.sh` records
+`test/fixtures/keys/surfaces.json` from the keymap fixture's root run, every call the resolver makes
+into `surface.context`. `olm-fixtures` replays the 24 cases and holds the app's data to the blocks
+and the all layer the root handed in, so a manifest changed on one side fails there. Nothing in the
+root answers a binding's `needs`, so no binding is dropped in a real load, and the app passes
+nothing either. All 24 pass, and a changed word failed all 24. The shadow of the whole document is
+next.
+

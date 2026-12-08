@@ -1288,6 +1288,21 @@ func runCalls(_ file: String, _ doc: [String: Any]) {
       } else {
         got = [kbdRec(BarModel.bottomBar(context, contexts: contexts, deps: deps))]
       }
+    case ("lib/surface.lua", "context"):
+      let name = arg(0) as? String ?? ""
+      let decl = arg(1) as? [String: Any] ?? [:]
+      var avail: Set<String>?
+      if let a = arg(2) as? [String: Any] { avail = Set(a.keys.filter { KeymapReader.isTrueValue(a[$0]) }) }
+      got = [Surfaces.context(name, decl, available: avail, keys: arg(3) as? [String: Any])]
+      // The data the app keeps is the data the manifest declared, and the all layer the root handed in.
+      if canon(CoreSurfaces.surfaces[name]) != canon(decl) {
+        fail(file, "CoreSurfaces \(name)", "differs from the surface block the recording handed surface.context")
+        continue
+      }
+      if canon(CoreSurfaces.listDefaults) != canon(arg(3)) {
+        fail(file, "CoreSurfaces listDefaults", "differs from the all layer the recording handed surface.context")
+        continue
+      }
     case ("lib/keymap.lua", "modsText"):
       got = [KeymapReader.modsText(arg(0) as? [Any] ?? (arg(0) == nil ? nil : []))]
     default:
