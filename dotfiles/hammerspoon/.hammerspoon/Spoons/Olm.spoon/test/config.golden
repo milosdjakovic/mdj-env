@@ -80,6 +80,7 @@ start.plugins.bridge.data.hosts[16] = "launcher"
 start.plugins.bridge.data.keysFlip = true
 start.plugins.bridge.data.launcherCatalog = true
 start.plugins.bridge.data.launcherFlip = true
+start.plugins.bridge.data.lookInApp = true
 start.plugins.bridge.data.pieces.olmapp = "on"
 start.plugins.bridge.data.serves[1] = "fileSearch"
 start.plugins.bridge.data.serves[2] = "caffeinate"

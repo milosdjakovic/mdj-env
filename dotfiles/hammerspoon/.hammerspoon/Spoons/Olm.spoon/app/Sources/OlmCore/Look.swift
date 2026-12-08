@@ -31,7 +31,13 @@ struct Look {
 
   static let path = FileManager.default.homeDirectoryForCurrentUser.path + "/.olm/run/chooser.json"
 
+  /// The app's own look, step 8.5c of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-LOOK.md, set by the
+  /// app at launch. It answers the document the app works out, or nil while migration.toml's
+  /// lookInApp is off, and then the look is read from the file Hammerspoon writes, as before.
+  nonisolated(unsafe) static var own: (@Sendable () -> [String: Any]?)?
+
   private static func document() -> [String: Any]? {
+    if let own, let doc = own() { return doc }
     guard let data = FileManager.default.contents(atPath: path) else { return nil }
     return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
   }
@@ -202,3 +208,6 @@ struct Look {
 
 // Look.applyMotion for the app's own target, which cannot see Look.
 @MainActor public func applySharedMotion() { Look.applyMotion() }
+
+/// Hands the look the app's own document, step 8.5c, Look.own.
+public func useOwnLook(_ source: @escaping @Sendable () -> [String: Any]?) { Look.own = source }

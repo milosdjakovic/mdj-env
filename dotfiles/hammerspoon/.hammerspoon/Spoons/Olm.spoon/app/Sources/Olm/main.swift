@@ -358,6 +358,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return inputs
   }
 
+  /// What the app's own look was last built from, the times of the files it reads and the accent, and
+  /// the document then, nil while lookInApp is off.
+  nonisolated(unsafe) static var ownLookCache: (key: String, doc: [String: Any]?)?
+  nonisolated static let ownLookLock = NSLock()
+
+  /// Step 8.5c, docs/DESIGN-APP-LOOK.md. The app's own look while migration.toml's lookInApp is on,
+  /// nil otherwise so the file Hammerspoon writes is read as before. Built again only when one of
+  /// the files it reads has a new time or the accent moved, so the stage's read on each list open
+  /// costs four stats and the accent. A file is timed where its link points.
+  nonisolated static func ownLook() -> [String: Any]? {
+    let stamps = ["settings.toml", "typography.toml", "migration.toml"].map { name -> String in
+      // Resolved first, since the files are stow links and a link's own time never moves.
+      let path = context.config?.appendingPathComponent(name).resolvingSymlinksInPath().path ?? ""
+      return "\((try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date ?? .distantPast)"
+    }
+    let saved = olm.appendingPathComponent("state/settings.json").path
+    let key = (stamps + ["\((try? FileManager.default.attributesOfItem(atPath: saved))?[.modificationDate] as? Date ?? .distantPast)",
+      LookSource.accent() ?? ""]).joined(separator: "|")
+    ownLookLock.lock()
+    defer { ownLookLock.unlock() }
+    if let cache = ownLookCache, cache.key == key { return cache.doc }
+    var doc: [String: Any]?
+    if configTOML("migration.toml")?["lookInApp"] as? Bool == true {
+      doc = (try? JSONSerialization.data(withJSONObject: LookModel.document(lookInputs(), measure: LookSource.measure)))
+        .flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+    }
+    ownLookCache = (key, doc)
+    NSLog("Olm look: %@", doc != nil ? "the app's own, built again" : "chooser.json, lookInApp is off")
+    return doc
+  }
+
   /// When chooser.json was last compared, so a timer that finds it unchanged does nothing.
   nonisolated(unsafe) static var lookShadowStamp: Date?
 
@@ -404,6 +435,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     walk(mine, theirs, [])
     var entry: [String: Any] = ["at": ISO8601DateFormatter().string(from: Date()), "differences": lines.count, "compared": compared,
       "colors": glass ? "compared" : "left out, Hammerspoon serves the \(provider) chooser"]
+    entry["inUse"] = ownLook() != nil ? "the app's own, lookInApp" : "chooser.json"
     if !lines.isEmpty { entry["lines"] = Array(lines.prefix(60)) }
     NSLog("Olm look shadow: %d difference(s) from Hammerspoon's chooser.json", lines.count)
     appendLine(entry, to: olm.appendingPathComponent("log/shadow-look.jsonl"))
@@ -1001,6 +1033,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     // The look shadow, step 8.5b, run once now and whenever chooser.json has changed, read off its
     // modification time every half minute, which costs one stat while it has not.
+    useOwnLook { Self.ownLook() }
     DispatchQueue.global(qos: .utility).async { Self.shadowLook() }
     lookShadowTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in
       DispatchQueue.global(qos: .utility).async { Self.shadowLook() }

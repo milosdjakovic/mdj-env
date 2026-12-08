@@ -126,3 +126,15 @@ It runs at launch, on `olm://look?do=shadow`, and whenever `chooser.json`'s modi
 moved, read every half minute. On this machine the first check compared 373 values, with the colours
 included since the glass serves, and found no difference. So AppKit measures the fonts exactly as
 Hammerspoon does.
+
+**8.5c, 2026-12-08.** `lookInApp = true` in `migration.toml`, declared in the bridge's manifest beside
+the other switches. `Look.document()` asks the app's own source first, `useOwnLook` set at launch,
+and reads `chooser.json` only while the source answers nothing, so false is the way back with no
+restart. `ownLook` in `main.swift` builds the document again only when its key moves. The key is
+the times of `settings.toml`, `typography.toml`, `migration.toml` and the saved settings, plus the
+accent. So a list open costs four stats, a font or size saved in Olm Settings reaches the next list,
+and so does an accent changed in System Settings. Bug found on the flip: the config files are stow
+links, and `attributesOfItem` reads a link's own time, which never moves. So the switch turned on
+and the app went on reading `chooser.json`. Each file is now timed where its link points. Each
+shadow line says which look is in use, and turning the switch off and on again moved it both ways
+with no restart. Hammerspoon keeps writing `chooser.json`, and the shadow keeps comparing.
