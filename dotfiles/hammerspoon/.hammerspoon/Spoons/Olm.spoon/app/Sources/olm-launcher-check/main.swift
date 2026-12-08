@@ -102,5 +102,18 @@ if CommandLine.arguments.contains("--live") {
   }
 }
 
+// The first run, step 9.1: the Permissions page opens once, and only when a needed one is missing.
+check(FirstRun.due(shown: false, missing: ["inputMonitoring"]), "a first launch missing Input Monitoring opens the page")
+check(FirstRun.due(shown: false, missing: ["accessibility", "location"]), "and one missing Accessibility")
+check(!FirstRun.due(shown: false, missing: ["location", "fullDiskAccess"]), "a missing permission only a part asks for opens nothing")
+check(!FirstRun.due(shown: true, missing: ["accessibility"]), "a Mac already shown it is not asked again")
+let marker = FileManager.default.temporaryDirectory.appendingPathComponent("olm-first-run-\(getpid())/first-run")
+check(FirstRun.check(marker: marker, missing: ["accessibility"]), "the first check opens the page")
+check(!FirstRun.check(marker: marker, missing: ["accessibility"]), "the second does not")
+try? FileManager.default.removeItem(at: marker.deletingLastPathComponent())
+check(!FirstRun.check(marker: marker, missing: []), "a launch with everything given opens nothing")
+check(!FirstRun.check(marker: marker, missing: ["accessibility"]), "and marks the Mac, so a later revoke is no first run")
+try? FileManager.default.removeItem(at: marker.deletingLastPathComponent())
+
 print("olm-launcher-check, \(checks) checks, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

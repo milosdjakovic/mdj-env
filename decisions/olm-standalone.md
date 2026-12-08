@@ -3276,3 +3276,16 @@ pattern counts it, 26 steps as before.
 Turned down: replacing the dry gate's Lua checks with app checks. The Lua checks test Hammerspoon's
 Olm, which stays a product of its own after 9.2, and every app check already runs in `suite.sh dry`
 beside them, so nothing was left reading Lua on the app's behalf.
+
+## 2026-12-08 21:14, step 9.1, the first run is the Permissions page, once
+
+Olm Settings already had a Permissions page listing each permission, read again every second, with a
+button to where macOS gives it. So the first run is that page, opened by the first launch that finds
+Accessibility or Input Monitoring missing, the two without which Olm does nothing a person sees. The
+others, Location, Full Disk Access, a folder, are asked for by the part that uses them. It happens once
+on a Mac, marked by `~/.olm/state/app/first-run`, and a launch with both given marks it too, so a person
+who chose to go without one, or revoked one later, is not shown it at every launch.
+
+Turned down: a walkthrough window of its own, a second place listing the same permissions, which the
+uniform parts of Olm Settings rule out. And the kanata driver and daemon in the app, which take an
+administrator and stay the repository's `src/setup-kanata.sh`.

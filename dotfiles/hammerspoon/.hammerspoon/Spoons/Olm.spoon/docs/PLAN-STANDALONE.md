@@ -240,7 +240,8 @@ Stage 8, Olm's own config and settings, added on 2026-11-28, asked by Milos
   - Done on 2026-12-08. `dotfiles/olmapp` is Olm.app's own module, never stowed: its `DEPENDENCIES`, written by hand since the app's tools are Swift, declares the app, its three grants and the tools its own tools run, and its `grants-probe` reads `~/.olm/state/app/grants.json`, both moved out of the hammerspoon module, so `src/setup-grants.sh` walks them wherever the olmapp piece is on. `setup.sh`'s `step_if_any` runs the machine files and the macOS shortcuts steps where either Olm is on. The theme emitter already sat in the `olm` package. The gates needed no move: every app check already runs in `suite.sh dry` beside the Lua ones, and the Lua checks stay, since they test Hammerspoon's Olm, which stays a product of its own. 9.1 is next.
 
 Stage 9, Olm alone, stage 8 until 2026-11-28
-- [ ] 9.1 The first run through the permissions
+- [x] 9.1 The first run through the permissions
+  - Done on 2026-12-08, `app/Sources/OlmKit/FirstRun.swift`: the first launch on a Mac that finds Accessibility or Input Monitoring missing opens Olm Settings on its Permissions page, through `olm://settings?page=permissions`, once, marked by `~/.olm/state/app/first-run`. A launch with both given marks the Mac silently, so a later revoke is no first run. The kanata driver and daemon stay the repository's `src/setup-kanata.sh`, since they take an administrator. Held by ten checks in `olm-launcher-check`. 9.2 is next.
 - [ ] 9.2 Olm.app needing nothing from Hammerspoon, the bridge serving nothing, every flip switch and shadow retired, Hammerspoon's Olm kept as a product of its own, managed through its files and its four settings lists
 - [ ] 9.3 Signing and notarization, when Olm goes to another person
 - [ ] 9.4 Olm.app moved to a repository of its own, decided by Milos on 2026-12-02, the spoon staying here self sufficient

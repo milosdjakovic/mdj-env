@@ -115,7 +115,7 @@ extension Stored {
     Stored(plugin: olmPlugin, key: "pluginRecords", title: "Plugin records",
       holds: "What each installed plugin was allowed and what Olm built for it", place: .file("~/.olm/state/plugin-records.json")),
     Stored(plugin: olmPlugin, key: "grants", title: "Permissions seen",
-      holds: "Which macOS permissions Olm was last found to hold", place: .folder("~/.olm/state/app")),
+      holds: "Which macOS permissions Olm was last found to hold, and a mark that its first run showed them", place: .folder("~/.olm/state/app")),
     Stored(plugin: olmPlugin, key: "appsSeeded", title: "Applications listed",
       holds: "A mark that Olm Settings listed the applications once", place: .file("~/.olm/state/apps-seeded")),
     Stored(plugin: olmPlugin, key: "signing", title: "Signing key",

@@ -411,6 +411,12 @@ public final class SettingsWindow: NSObject, NSWindowDelegate {
     watchEscape()
   }
 
+  /// Shows the window on the Permissions page, the first run's, step 9.1.
+  public func showPermissions() {
+    show()
+    if !permissions.isEmpty { model?.selection = PermissionsPage.id }
+  }
+
   private var escape: Any?
 
   /// Escape closes the window, unless the search has text, which Escape clears first, or a menu or

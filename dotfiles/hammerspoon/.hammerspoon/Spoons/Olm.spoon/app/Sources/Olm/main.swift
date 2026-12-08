@@ -1769,6 +1769,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     // The settings window built ahead, hidden, so its first open is quick and does not flicker.
     DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.settingsWindow.prepare() }
+    // The first run, step 9.1: the first launch missing a permission Olm needs opens the Permissions
+    // page, through LaunchServices for the reason onOpenSettings gives.
+    let missing = Self.permissions().filter { FirstRun.needed.contains($0.id) && !$0.check() }.map(\.id)
+    if FirstRun.check(marker: olm.appendingPathComponent("state/app/first-run"), missing: missing),
+      let url = URL(string: "olm://settings?page=permissions") {
+      let configuration = NSWorkspace.OpenConfiguration()
+      configuration.activates = true
+      NSWorkspace.shared.open(url, configuration: configuration)
+    }
     Task {
       // What the Lua launcher settles on is no longer compared, since from step 6.1 the shadow
       // compares the launcher in use with Hammerspoon's whole list, through the tee above.
@@ -1927,6 +1936,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case ("uninstall", _, let id?): settingsWindow.uninstall(id)
         default: settingsWindow.show()
         }
+      } else if url.host == "settings", item("page") == "permissions" {
+        settingsWindow.showPermissions()
       } else if url.host == "settings" {
         settingsWindow.show()
       } else if url.host == "clipboard", let act = item("do") {
