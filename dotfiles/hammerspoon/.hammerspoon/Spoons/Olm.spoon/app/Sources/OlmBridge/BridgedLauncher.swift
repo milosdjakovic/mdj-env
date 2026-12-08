@@ -271,6 +271,9 @@ public actor BridgedLauncher: ListSource {
 
   /// The token the stage pushes for a list of the app's own by its name, nil where this launcher holds
   /// no source for it or is not shown, so a typed word can hand over without asking, step 6.10d.
+  /// The names of the lists the app shows itself, while this launcher is the shown one, step 9.2b3b.
+  public func nativeNames() -> Set<String> { shown ? Set(natives.keys) : [] }
+
   public func nativeToken(_ name: String) -> String? {
     guard shown, natives[name] != nil else { return nil }
     return WireEffects.native + name

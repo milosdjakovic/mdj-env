@@ -3379,3 +3379,31 @@ Found on the way: the bridged launcher has Hammerspoon's memory only once a leve
 comparison read from it saw an empty memory and named 151 queries. The shadow reads `memoryStore`
 instead, and read 0 differences on 167 queries and 46 recent rows. Nothing reads the app's memory
 until the flip.
+
+## 2026-12-09 00:09, step 9.2b3b, a chosen catalog row run in the app, behind catalogInApp
+
+`OlmLauncher/CatalogRun.swift` plans what the app does with a chosen catalog row. Every plan the app
+runs is work Hammerspoon already hands back to it today, through the same door:
+
+- a served tool's list is pushed in place, as the bridge's native effect pushes it;
+- a served tool with no list, Color Picker, opens by its olm:// URL, as its served key does;
+- the clipboard's three actions, capture's four and the previous input source open by `do=`, as
+  `servesAction` sends them;
+- a System Settings pane and its search open by `do=open&url=` and `do=search`, as `runInApp`
+  sends them;
+- an app row is run as an app press, as `lib/appfocus.lua`'s forwarder sends it;
+- a window row runs as the app's own window key runs it;
+- Quit Olm App and Olm Settings are the app's own.
+
+So running a row in the app changes who sends the work, never what is done. Anything else is still
+chosen by Hammerspoon: its own lists (Aliases, Olm Keys, the four Olm settings lists, Tmux
+Sessions), lock and sleep, and any tool the app does not serve. A URL plan goes through the app's
+own URL handler with Olm's placement appended, as Hammerspoon's posts carry it. Every plan runs once
+the launcher has hidden, from the launcher's close, as Hammerspoon's run waits for `hidden`.
+
+The switch is `catalogInApp` in `migration.toml`, off. While it is off, each pick's plan is
+logged beside what Hammerspoon answered, `~/.olm/log/shadow-run.jsonl` and `shadow-run-count.json`.
+A list plan must meet a push of the same native list, a run plan a hide. While it is on, the
+launcher orders by the app's own recency and query memory from 9.2b3a, read once per open, since
+Hammerspoon then sees none of those picks. `olm-launcher-check` plans every row of the recorded
+catalog and pins one row of each kind.

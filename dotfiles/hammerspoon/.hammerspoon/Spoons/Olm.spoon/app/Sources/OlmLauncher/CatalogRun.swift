@@ -1,0 +1,125 @@
+// What choosing a catalog row does when the app runs it itself, step 9.2b3b of
+// docs/PLAN-STANDALONE.md, docs/DESIGN-APP-ALONE.md. Every row the app runs here is one Hammerspoon
+// already hands back to the app today, by the same door: a served tool's list pushed in place as the
+// bridge's native effect pushes it, a served tool's own URL as host/bridge's serves opener posts it, an
+// inApp action as servesAction posts it, a System Settings pane as runInApp posts it, an app row as
+// lib/appfocus.lua's forwarder sends it, and a window row as the app's own window key runs it. So
+// running a row here changes who sends the work and never what is done. A row of anything the app
+// does not run yet, Hammerspoon's own lists and lock and sleep among them, is still chosen by
+// Hammerspoon. Pure, so olm-launcher-check drives it over the recorded catalog with no app.
+
+import Foundation
+import OlmBridge
+
+public enum CatalogRun {
+  public enum Plan: Sendable, Equatable {
+    /// The app's own list for a served tool, pushed in place over the launcher, its native token's name.
+    case list(String)
+    /// An olm:// URL the app answers itself, run once the launcher has hidden.
+    case url(String)
+    /// A window manager action on the focused window, once the launcher has hidden.
+    case window(String)
+    /// An application focused, cycled or launched, as the launcher's app row does.
+    case app(String)
+    /// Olm.app quits, its own Quit Olm App row.
+    case quit
+    /// Hammerspoon chooses it, with why, for the run log.
+    case hammerspoon(String)
+
+    public var isList: Bool {
+      if case .list = self { return true }
+      return false
+    }
+
+    /// Whether the plan waits for the launcher to hide, everything but a list pushed in place.
+    public var afterHide: Bool {
+      if case .list = self { return false }
+      if case .hammerspoon = self { return false }
+      return true
+    }
+  }
+
+  /// What the app may do now, read at the pick.
+  public struct Here: Sendable {
+    /// The tools migration.toml's serves names, lowercased.
+    public var serves: Set<String>
+    /// Whether the app shows its own list under this name, the bridged launcher's natives.
+    public var lists: @Sendable (String) -> Bool
+    /// Whether the app runs this window action now, windowsInApp on, Accessibility given, an action it knows.
+    public var window: @Sendable (String) -> Bool
+    /// Whether the app brings applications forward now, the appToggler switch on and Accessibility given.
+    public var apps: Bool
+    public init(serves: Set<String>, lists: @escaping @Sendable (String) -> Bool,
+                window: @escaping @Sendable (String) -> Bool, apps: Bool) {
+      self.serves = serves
+      self.lists = lists
+      self.window = window
+      self.apps = apps
+    }
+  }
+
+  /// The actions a served plugin's descriptor marks inApp, sent to the app as olm://<owner>?do=<name>,
+  /// host/bridge's servesAction: the clipboard's three, capture's four and the previous input source.
+  public static let inApp: [String: Set<String>] = [
+    "clipboard": ["appendCopy", "pasteNext", "manageHistory"],
+    "capture": ["ocrArea", "captureArea", "captureAreaClipboard", "recordArea"],
+    "inputsources": ["previous"],
+  ]
+
+  static func query(_ name: String, _ value: String) -> String {
+    var allowed = CharacterSet.alphanumerics
+    allowed.insert(charactersIn: "-._~")
+    return "&\(name)=" + (value.addingPercentEncoding(withAllowedCharacters: allowed) ?? "")
+  }
+
+  public static func plan(_ item: JSON, here: Here) -> Plan {
+    let kind = item["kind"].string ?? ""
+    let name = item["name"].string ?? ""
+    let owner = item["owner"].string
+    switch (kind, owner) {
+    case ("app", _):
+      guard let bundle = item["bundleID"].string, !bundle.isEmpty else { return .hammerspoon("an app row with no bundle") }
+      return here.apps ? .app(bundle) : .hammerspoon("apps are not brought forward by the app now")
+    case ("special", nil):
+      // A registered tool's row. A list the app shows replaces the launcher in place, as Lua's
+      // bridgeChoose presents it and the bridge turns it native, and a served tool with no list of
+      // the app's, Color Picker, opens by its URL as its served key does.
+      let id = name.lowercased()
+      guard here.serves.contains(id) else { return .hammerspoon("\(name) is not served by the app") }
+      if here.lists(id) { return .list(id) }
+      guard id.range(of: "^[a-z][a-z0-9]*$", options: .regularExpression) != nil else { return .hammerspoon("\(name) has no URL") }
+      return .url("olm://\(id)")
+    case ("window", "windowmanager"):
+      return here.window(name) ? .window(name) : .hammerspoon("the app does not run \(name) now")
+    case ("settingsPane", "systemsettings"):
+      guard here.serves.contains("systemsettings"), let url = item["key"].string ?? item["url"].string else {
+        return .hammerspoon("System Settings is not served by the app")
+      }
+      return .url("olm://systemsettings?do=open" + query("url", url))
+    case ("special", "systemsettings") where name == "searchSettings":
+      return here.serves.contains("systemsettings") ? .url("olm://systemsettings?do=search")
+        : .hammerspoon("System Settings is not served by the app")
+    case ("bridge", "bridge"):
+      if name == "quit" { return .quit }
+      if name == "settings" { return .url("olm://settings") }
+      return .hammerspoon("the bridge's \(name)")
+    case (_, let owner?) where inApp[owner]?.contains(name) == true:
+      return here.serves.contains(owner) ? .url("olm://\(owner)?do=\(name)") : .hammerspoon("\(owner) is not served by the app")
+    default:
+      return .hammerspoon("\(kind) \(owner ?? "") \(name) is Hammerspoon's")
+    }
+  }
+
+  /// Whether what Hammerspoon answered for a pick agrees with the plan, for the run shadow before the
+  /// switch: a list pushed by the same name, a run that hid the launcher, or anything for a row left
+  /// to Hammerspoon. nil when they agree, else why not.
+  public static func disagreement(_ plan: Plan, effects: [String]) -> String? {
+    switch plan {
+    case .hammerspoon: return nil
+    case .list(let name):
+      return effects.contains("push:native:" + name) ? nil : "planned the list \(name), Hammerspoon answered \(effects)"
+    default:
+      return effects == ["hide"] ? nil : "planned \(plan) once hidden, Hammerspoon answered \(effects)"
+    }
+  }
+}

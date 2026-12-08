@@ -115,5 +115,63 @@ check(!FirstRun.check(marker: marker, missing: []), "a launch with everything gi
 check(!FirstRun.check(marker: marker, missing: ["accessibility"]), "and marks the Mac, so a later revoke is no first run")
 try? FileManager.default.removeItem(at: marker.deletingLastPathComponent())
 
+// Running a chosen catalog row in the app, step 9.2b3b, over every row of the recorded catalog.
+do {
+  let here = CatalogRun.Here(serves: ["filesearch", "caffeinate", "clipboard", "capture", "colorpicker", "systemsettings",
+      "inputsources", "workspaces"],
+    lists: { ["filesearch", "caffeinate", "clipboard", "workspaces"].contains($0) },
+    window: { $0 != "screenRecording" }, apps: true)
+  func plan(_ o: [String: Any]) -> CatalogRun.Plan { CatalogRun.plan(OlmBridge.JSON(o), here: here) }
+  check(plan(["kind": "special", "name": "fileSearch"]) == .list("filesearch"), "a served tool with a list of the app's is pushed")
+  check(plan(["kind": "special", "name": "colorPicker"]) == .url("olm://colorpicker"), "a served tool with no list opens by its URL")
+  check(plan(["kind": "special", "name": "tmuxSessions"]) == .hammerspoon("tmuxSessions is not served by the app"), "an unserved tool is Hammerspoon's")
+  check(plan(["kind": "special", "name": "lock", "owner": "launcher"]).isList == false
+    && { if case .hammerspoon = plan(["kind": "special", "name": "lock", "owner": "launcher"]) { return true }; return false }(),
+    "lock stays Hammerspoon's")
+  check(plan(["kind": "special", "name": "appendCopy", "owner": "clipboard"]) == .url("olm://clipboard?do=appendCopy"), "an inApp action is sent as servesAction sends it")
+  check(plan(["kind": "capture", "name": "ocrArea", "owner": "capture"]) == .url("olm://capture?do=ocrArea"), "capture's")
+  check(plan(["kind": "inputsources", "name": "previous", "owner": "inputsources"]) == .url("olm://inputsources?do=previous"), "the previous input source")
+  check(plan(["kind": "settingsPane", "owner": "systemsettings", "name": "General", "key": "x-apple.systempreferences:com.apple.General"])
+    == .url("olm://systemsettings?do=open&url=x-apple.systempreferences%3Acom.apple.General"), "a pane by its url, encoded as runInApp encodes it")
+  check(plan(["kind": "special", "name": "searchSettings", "owner": "systemsettings"]) == .url("olm://systemsettings?do=search"), "the settings search")
+  check(plan(["kind": "window", "name": "leftHalf", "owner": "windowmanager"]) == .window("leftHalf"), "a window action the app runs")
+  check(plan(["kind": "app", "bundleID": "com.apple.Safari"]) == .app("com.apple.Safari"), "an app")
+  check(plan(["kind": "bridge", "name": "quit", "owner": "bridge"]) == .quit && plan(["kind": "bridge", "name": "settings", "owner": "bridge"]) == .url("olm://settings"),
+    "the app's own two rows")
+  check(plan(["kind": "special", "name": "keys"]) == .hammerspoon("keys is not served by the app"), "Olm Keys stays Hammerspoon's until 9.2c")
+  var off = here
+  off.apps = false
+  off.serves = []
+  check({ if case .hammerspoon = CatalogRun.plan(OlmBridge.JSON(["kind": "app", "bundleID": "a.b"]), here: off) { return true }; return false }(),
+    "an app is Hammerspoon's while the app may not bring one forward")
+  check(CatalogRun.disagreement(.list("filesearch"), effects: ["push:native:filesearch"]) == nil, "a list agrees with its push")
+  check(CatalogRun.disagreement(.url("olm://colorpicker"), effects: ["hide"]) == nil, "a run agrees with a hide")
+  check(CatalogRun.disagreement(.list("filesearch"), effects: ["hide"]) != nil, "and not with a hide")
+  // Every recorded row has a plan, and the ones the app runs are the kinds it has runners for.
+  // Found beside this source, so the check reads it from any folder the gate runs it in.
+  let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    .appendingPathComponent("../../../test/fixtures/launcher/catalog.json").standardized
+  let doc = (try? Data(contentsOf: fixture))
+    .flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+  let rows = ((doc?["cases"] as? [Any])?.first as? [String: Any])?["rows"] as? [[String: Any]] ?? []
+  check(rows.count == 101, "the recorded catalog read, \(rows.count) rows")
+  var tally: [String: Int] = [:]
+  for r in rows {
+    let p = plan(r["item"] as? [String: Any] ?? [:])
+    let word: String
+    switch p {
+    case .list: word = "list"
+    case .url: word = "url"
+    case .window: word = "window"
+    case .app: word = "app"
+    case .quit: word = "quit"
+    case .hammerspoon: word = "hammerspoon"
+    }
+    tally[word, default: 0] += 1
+  }
+  check(tally == ["list": 4, "url": 51, "window": 22, "hammerspoon": 23, "quit": 1],
+    "the recorded rows' plans, \(tally.sorted { $0.key < $1.key })")
+}
+
 print("olm-launcher-check, \(checks) checks, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

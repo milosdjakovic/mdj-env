@@ -507,6 +507,74 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
   }
 
+  /// The delegate's run, reached through NSApp since the launcher is made before the delegate is.
+  @MainActor static func runOnDelegate(_ plan: CatalogRun.Plan) async {
+    guard let me = NSApp.delegate as? AppDelegate else {
+      NSLog("Olm launcher: no delegate to run %@", "\(plan)")
+      return
+    }
+    await me.runCatalogPlan(plan)
+  }
+
+  /// A catalog row the app runs itself, step 9.2b3b, once the launcher has hidden: an olm:// URL
+  /// through the same handler a URL from Hammerspoon reaches, with Olm's placement as Hammerspoon's
+  /// served keys send it, a window action, an app brought forward as an app press is, or the app
+  /// quitting. Never silent: a plan it cannot run is logged.
+  @MainActor func runCatalogPlan(_ plan: CatalogRun.Plan) async {
+    switch plan {
+    case .url(let text):
+      let mode = (Self.savedValues()["placement"] as? String)
+        ?? ((Self.configTOML("settings.toml")?["overlayDisplay"] as? [String: Any])?["mode"] as? String)
+      let screen = mode.flatMap { $0.range(of: "^[A-Za-z]+$", options: .regularExpression) != nil ? $0 : nil }
+      let full = screen.map { text + (text.contains("?") ? "&" : "?") + "screen=" + $0 } ?? text
+      guard let url = URL(string: full) else {
+        NSLog("Olm launcher: a row's URL the app could not read, %@", full)
+        Messages.say("Olm could not run that row")
+        return
+      }
+      application(NSApp, open: [url])
+    case .window(let action):
+      guard let settings = Self.windowSettings() else {
+        NSLog("Olm launcher: no window settings to run %@ with", action)
+        Messages.say("Olm could not move the window, its settings are not read yet")
+        return
+      }
+      await windowRun.run(action, depth: 0, settings: settings)
+    case .app(let bundle):
+      let press = AppsHeld.shared.keeps ? AppsHeld.shared.press("launcher", bundle: bundle)
+        : AppPress(id: "launcher", bundle: bundle, hides: false, placement: nil, lua: nil)
+      appFocus.run(press)
+    case .quit:
+      NSApp.terminate(nil)
+    case .list, .hammerspoon:
+      NSLog("Olm launcher: %@ is not run after the launcher hides", "\(plan)")
+    }
+  }
+
+  /// One pick's plan beside what Hammerspoon did, while catalogInApp is off, step 9.2b3b: a line of
+  /// log/shadow-run.jsonl, and the running counts in shadow-run-count.json.
+  nonisolated static func logRunShadow(key: String, plan: CatalogRun.Plan, effects: [String], disagreement: String?) {
+    let at = ISO8601DateFormatter().string(from: Date())
+    var line: [String: Any] = ["at": at, "key": key, "plan": "\(plan)", "effects": effects]
+    if let disagreement { line["disagreement"] = disagreement }
+    if let json = try? JSONSerialization.data(withJSONObject: line, options: [.sortedKeys]) {
+      let log = olm.appendingPathComponent("log/shadow-run.jsonl")
+      let data = json + Data("\n".utf8)
+      if let handle = try? FileHandle(forWritingTo: log) {
+        handle.seekToEndOfFile(); handle.write(data); try? handle.close()
+      } else { try? data.write(to: log) }
+    }
+    let countURL = olm.appendingPathComponent("log/shadow-run-count.json")
+    var count = (try? Data(contentsOf: countURL)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] ?? [:]
+    count["at"] = at
+    count["picks"] = (count["picks"] as? Int ?? 0) + 1
+    if case .hammerspoon = plan { count["hammerspoon"] = (count["hammerspoon"] as? Int ?? 0) + 1 }
+    if disagreement != nil { count["disagreements"] = (count["disagreements"] as? Int ?? 0) + 1 }
+    if let json = try? JSONSerialization.data(withJSONObject: count, options: [.sortedKeys]) {
+      try? json.write(to: countURL, options: .atomic)
+    }
+  }
+
   /// The launcher memory shadow's answer, step 9.2b3a: each difference a line of
   /// log/shadow-memory.jsonl, and the count of the last comparison in shadow-memory-count.json.
   nonisolated static func logMemoryShadow(picks: Int, differences: [String]) {
@@ -1191,6 +1259,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var appCatalog = false
     var launcherFlip = false
     var serves: Set<String> = []
+    /// Whether the app runs a chosen catalog row itself, step 9.2b3b.
+    var catalogInApp = false
+    /// Whether a press on an app is the app's, step 6.2.
+    var appToggler = false
   }
 
   nonisolated static func keySwitches() -> KeySwitches {
@@ -1201,6 +1273,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     out.appCatalog = m["appCatalog"] as? Bool ?? false
     out.launcherFlip = m["launcherFlip"] as? Bool ?? false
     out.serves = Set((m["serves"] as? [Any] ?? []).compactMap { ($0 as? String)?.lowercased() })
+    out.catalogInApp = m["catalogInApp"] as? Bool ?? false
+    out.appToggler = m["appToggler"] as? Bool ?? false
     return out
   }
 
@@ -1444,7 +1518,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       details: [TextCase.id: { await textCase.launcherDetail() }],
       // The launcher's own recency and query memory, step 9.2b3a, compared with Hammerspoon's at each open.
       memory: olm.appendingPathComponent("state/launcher-memory.json"),
-      memoryCompared: { picks, differences in Self.logMemoryShadow(picks: picks, differences: differences) })
+      memoryCompared: { picks, differences in Self.logMemoryShadow(picks: picks, differences: differences) },
+      // A chosen catalog row run here once catalogInApp is on, and each pick's plan logged beside what
+      // Hammerspoon did until then, step 9.2b3b.
+      runs: Runs(
+        on: { Self.keySwitches().catalogInApp },
+        here: {
+          let switches = Self.keySwitches()
+          return (serves: switches.serves,
+            window: { name in
+              guard switches.windowsInApp, AppFocus.allowed, let settings = Self.windowSettings() else { return false }
+              return WindowRun.runs(name, settings)
+            },
+            apps: switches.appToggler && AppFocus.allowed)
+        },
+        run: { plan in await Self.runOnDelegate(plan) },
+        log: { key, plan, effects, disagreement in Self.logRunShadow(key: key, plan: plan, effects: effects, disagreement: disagreement) }))
     // Passed through a tee, so each answer it settles on once typing pauses is compared with what
     // Hammerspoon's whole list would have been. A list a typed word handed over is left out.
     let compared = ShadowTee(inUse) { [searcher] query, answer, level in

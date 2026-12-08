@@ -35,6 +35,28 @@ public struct SizeHooks: Sendable {
   }
 }
 
+/// What the launcher needs to run a chosen catalog row itself, step 9.2b3b, handed in by the app,
+/// which holds the runners.
+public struct Runs: Sendable {
+  /// Whether the catalogInApp switch is on, read at each pick.
+  public var on: @Sendable () -> Bool
+  /// What the app may do now, its lists left for the launcher to fill in.
+  public var here: @Sendable () -> (serves: Set<String>, window: @Sendable (String) -> Bool, apps: Bool)
+  /// Does a planned run, once the launcher has hidden.
+  public var run: @Sendable (CatalogRun.Plan) async -> Void
+  /// Each pick's plan beside what Hammerspoon answered, while the switch is off, and whether they agree.
+  public var log: @Sendable (_ key: String, _ plan: CatalogRun.Plan, _ effects: [String], _ disagreement: String?) -> Void
+  public init(on: @escaping @Sendable () -> Bool,
+              here: @escaping @Sendable () -> (serves: Set<String>, window: @Sendable (String) -> Bool, apps: Bool),
+              run: @escaping @Sendable (CatalogRun.Plan) async -> Void,
+              log: @escaping @Sendable (String, CatalogRun.Plan, [String], String?) -> Void) {
+    self.on = on
+    self.here = here
+    self.run = run
+    self.log = log
+  }
+}
+
 public actor NativeLauncher: ListSource {
   public nonisolated let manifest: Manifest
   public nonisolated var runsEveryVerb: Bool { false }
@@ -84,6 +106,10 @@ public actor NativeLauncher: ListSource {
   private let memoryURL: URL?
   private var mine: LauncherMemory?
   private let onMemoryCompared: @Sendable (_ picks: Int, _ differences: [String]) -> Void
+  /// Running a chosen catalog row in the app, step 9.2b3b, nil for the shadow's.
+  private let runs: Runs?
+  /// A run waiting for the launcher to hide, done in close.
+  private var waitingRun: CatalogRun.Plan?
 
   /// Seconds a scan of the applications is kept before an open scans again.
   static let scanAge: TimeInterval = 30
@@ -96,7 +122,9 @@ public actor NativeLauncher: ListSource {
               sizes: SizeHooks? = nil,
               details: [String: @Sendable () async -> String?] = [:],
               memory: URL? = nil,
-              memoryCompared: @escaping @Sendable (Int, [String]) -> Void = { _, _ in }) {
+              memoryCompared: @escaping @Sendable (Int, [String]) -> Void = { _, _ in },
+              runs: Runs? = nil) {
+    self.runs = runs
     memoryURL = memory
     onMemoryCompared = memoryCompared
     self.sizes = sizes
@@ -145,7 +173,10 @@ public actor NativeLauncher: ListSource {
     for name in Set(share.entries.compactMap(\.when)) where gate(name) == nil && unknownGates.insert(name).inserted {
       say("a gate the app does not answer yet, \(name), so its rows are hidden as the Lua catalog hides them")
     }
-    built = Catalog.build(share, apps: apps, gate: { [self] in gate($0) }, icon: { spec in
+    // The app's own timeline while it runs the picks, step 9.2b3b, since Hammerspoon sees none of them.
+    var ordered = share
+    if let own = ownsPicks ? mine : nil { ordered.recency = own.recency.keys }
+    built = Catalog.build(ordered, apps: apps, gate: { [self] in gate($0) }, icon: { spec in
       if let id = spec["app"].string { return .app(id) }
       if let name = spec["sf"].string { return .symbol(name) }
       if let glyph = spec["emoji"].string { return .emoji(glyph) }
@@ -179,6 +210,8 @@ public actor NativeLauncher: ListSource {
     var now: [String: String] = [:]
     for (name, read) in details { if let d = await read() { now[name] = d } }
     said = now
+    ownsPicks = runs?.on() ?? false
+    if ownsPicks { _ = await ownMemory() }
     await refresh(force: true)
     native = fallback == nil || (share?.inApp ?? false)
     // Off the open's path, at most once a minute, since it asks Hammerspoon for its whole store.
@@ -205,7 +238,7 @@ public actor NativeLauncher: ListSource {
       // No share yet, a first load, so the list is Hammerspoon's whole, as before 6.1.
       return try await inner.rows(query)
     }
-    let memory = await inner.memorySnapshot()
+    let memory = await currentMemory()
     let catalog = Catalog.withBonus(built, memory: memory, query: query.text) + externals()
     localClaimed = nil
     converts = nil
@@ -262,7 +295,7 @@ public actor NativeLauncher: ListSource {
     guard let w = waiting, w.query == query.text else { return nil }
     waiting = nil
     guard let landed = await w.task.value, let built else { return nil }
-    let catalog = Catalog.withBonus(built, memory: await inner.memorySnapshot(), query: query.text) + externals()
+    let catalog = Catalog.withBonus(built, memory: await currentMemory(), query: query.text) + externals()
     return merge(landed, catalog)
   }
 
@@ -368,12 +401,69 @@ public actor NativeLauncher: ListSource {
     }
     if await inner.holds(pick.key) { return await inner.choose(pick) }
     guard let item = built?.items[pick.key] else { return [] }
+    let plan = await planFor(item)
+    // The app runs it, as Hammerspoon would have handed it back, step 9.2b3b. A list whose token the
+    // bridged launcher no longer holds is left to Hammerspoon.
+    var here: [Effect]?
+    if let plan, ownsPicks {
+      if case .list(let name) = plan, let token = await inner.nativeToken(name) {
+        here = [.push(token)]
+      } else if plan.afterHide {
+        waitingRun = plan
+        here = [.hide]
+      }
+    }
+    if let here {
+      await remember(pick.key, query: pick.query, effects: here)
+      return here
+    }
     let effects = await inner.chooseItem(item, query: pick.query)
     await remember(pick.key, query: pick.query, effects: effects)
+    if let runs, let plan {
+      let said = effects.map(Self.word)
+      runs.log(pick.key, plan, said, CatalogRun.disagreement(plan, effects: said))
+    }
     return effects
   }
 
+  /// The plan for a row, nil where the app runs nothing itself, the shadow's launcher.
+  private func planFor(_ item: JSON) async -> CatalogRun.Plan? {
+    guard let runs else { return nil }
+    let now = runs.here()
+    let lists = await inner.nativeNames()
+    return CatalogRun.plan(item, here: CatalogRun.Here(serves: now.serves, lists: { lists.contains($0) },
+      window: now.window, apps: now.apps))
+  }
+
+  /// An effect in a word, for the run shadow.
+  static func word(_ e: Effect) -> String {
+    switch e {
+    case .hide: return "hide"
+    case .push(let token): return "push:" + token
+    case .setQuery: return "setQuery"
+    case .rows: return "rows"
+    case .pop: return "pop"
+    default: return "\(e)"
+    }
+  }
+
   // MARK: The app's own memory, step 9.2b3a
+
+  /// Whether the app runs the picks and so orders by its own memory, the catalogInApp switch, read at each open.
+  private var ownsPicks = false
+  private var memoryCache: [String: [String]]?
+
+  /// The query memory the catalog's bonus reads, the app's own while it runs the picks.
+  private func currentMemory() async -> [String: [String]] {
+    if ownsPicks, let mine {
+      // Kept until the next pick, since the rows are asked on every keystroke.
+      if let memoryCache { return memoryCache }
+      let made = mine.assoc.memory(usageFree: built?.usageFree ?? [])
+      memoryCache = made
+      return made
+    }
+    return await inner.memorySnapshot()
+  }
 
   /// The memory, loaded once, else seeded once from Hammerspoon's, nil for the shadow's or while
   /// Hammerspoon does not answer.
@@ -410,6 +500,7 @@ public actor NativeLauncher: ListSource {
     if notes { memory.assoc.note(query, key) }
     picks += 1
     mine = memory
+    memoryCache = nil
     if let memoryURL {
       do { try memory.save(memoryURL) } catch { say("the launcher's memory could not be written, \(error)") }
     }
@@ -456,6 +547,11 @@ public actor NativeLauncher: ListSource {
   public func close() async {
     waiting?.task.cancel()
     waiting = nil
+    // A run chosen in the app goes once the list is gone, so focus is back where it was.
+    if let plan = waitingRun, let runs {
+      waitingRun = nil
+      await runs.run(plan)
+    }
     if !native, let fallback { return await fallback.close() }
     await inner.close()
   }
