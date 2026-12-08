@@ -65,8 +65,44 @@ public enum KeyCodeTable {
     return Unmanaged<CFString>.fromOpaque(ptr).takeUnretainedValue() as String
   }
 
-  /// The table for the layout in use, what each key types with no modifier held.
+  /// The table for the layout in use, what each key types with no modifier held. The layout is asked
+  /// of Text Input Sources, which macOS 27 answers on the main thread alone and traps on any other,
+  /// found 2026-12-08 when the bars shadow run from a background queue crashed Olm.app. On the main
+  /// thread it is asked afresh and kept, off it the kept table is answered, and with none kept yet
+  /// the main thread is asked with a bounded wait, since a caller may hold a lock the main thread
+  /// waits on, and an empty table answers when it does not reply.
   public static func live() -> KeymapReader.Keycodes {
+    if Thread.isMainThread {
+      let table = fresh()
+      keptLock.lock(); kept = table; keptLock.unlock()
+      return table
+    }
+    keptLock.lock(); let have = kept; keptLock.unlock()
+    if let have { return have }
+    let done = DispatchSemaphore(value: 0)
+    DispatchQueue.main.async { _ = live(); done.signal() }
+    if done.wait(timeout: .now() + 2) == .timedOut { NSLog("Olm: the key table was not ready off the main thread") }
+    keptLock.lock(); defer { keptLock.unlock() }
+    return kept ?? make { _ in nil }
+  }
+
+  private static let keptLock = NSLock()
+  nonisolated(unsafe) private static var kept: KeymapReader.Keycodes?
+  nonisolated(unsafe) private static var watching = false
+
+  /// Keeps the table on the main thread from now on, asked at once and again whenever the
+  /// keyboard layout in use changes. Called once at launch, on the main thread.
+  public static func keepFresh() {
+    _ = live()
+    guard !watching else { return }
+    watching = true
+    DistributedNotificationCenter.default().addObserver(forName:
+      NSNotification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String), object: nil, queue: .main) { _ in
+      _ = live()
+    }
+  }
+
+  private static func fresh() -> KeymapReader.Keycodes {
     let source = TISCopyCurrentKeyboardLayoutInputSource()?.takeRetainedValue()
       ?? TISCopyCurrentASCIICapableKeyboardLayoutInputSource()?.takeRetainedValue()
     guard let source, let ptr = TISGetInputSourceProperty(source, kTISPropertyUnicodeKeyLayoutData) else {

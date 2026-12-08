@@ -1078,6 +1078,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
+    // The key table kept on the main thread, which alone may ask the layout, before any background work.
+    KeyCodeTable.keepFresh()
     // The browsers and their profiles for Browser Switcher, found once at launch and again before
     // each link and whenever its page is shown.
     DispatchQueue.global(qos: .utility).async { Browsers.refresh() }
