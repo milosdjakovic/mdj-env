@@ -61,4 +61,21 @@ if ! diff -q "$work/surfaces.out" "test/keymap-fixture.keys.golden" >/dev/null; 
   echo "  the run under the recorder differs from test/keymap-fixture.keys.golden, so this recording is not trusted" >&2
   status=1
 fi
+
+# Each leader's cheat sheet, its rows and the sections the sheet host builds, which Olm.app's
+# SheetModel is held to, step 8.6d, over three fixture keymaps and never the person's, whose app
+# rows would describe one machine.
+for f in keymap-fixture keymap-fixture-roles keymap-fixture-modhyper; do
+  echo "fixtures-record, sheets of $f"
+  mkdir -p "$work/sheets-$f"
+  if DRYGATE_KEYCODES="$spoon/test/fixtures/keys/keycodes.lua" DRYGATE_VIEWS=sheetdata \
+    DRYGATE_KEYMAP_FIXTURE="$spoon/test/$f.lua" "$OLM_LUA" test/drygate-composerun.lua "$spoon/" "$config" \
+    "$work/sheets-$f" >"$work/sheets-$f.json" 2>"$work/sheets-$f.err" && [ -s "$work/sheets-$f.json" ]; then
+    cp "$work/sheets-$f.json" "test/fixtures/keys/sheets-$f.json"
+    echo "  recorded test/fixtures/keys/sheets-$f.json"
+  else
+    echo "  the sheets of $f could not be recorded" >&2
+    status=1
+  fi
+done
 exit $status

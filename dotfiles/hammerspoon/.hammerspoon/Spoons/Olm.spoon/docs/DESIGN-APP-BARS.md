@@ -55,9 +55,20 @@ by Hammerspoon.
 - **8.6c, the flip of the bars.** `barsInApp` in `migration.toml`. `Bars.read` asks the app's own
   answer first, and the external plugins' bars are built the same way, no longer from the launcher's
   file.
-- **8.6d, the sheets laid out by the app.** `hints.sheetRows`, `host/leadersheet`'s content model and
-  `lib/cheatsheet.lua`'s layout ported and held to recorded sheets, compared in shadow with what
-  Hammerspoon sends, then drawn from the app's own layout. Hammerspoon still says when.
+- **8.6d, the sheets laid out by the app.** Hammerspoon lays each sheet out and sends it as drawn
+  canvas elements in the `sheet` notification, which the app only paints. Four pieces, each its own
+  commit. d1, the model: `host/leadersheet`'s `ownSections` and the show's `sections`, its blocks,
+  sections, fades, app grid and gate, ported to `SheetModel` and held to recorded sheets. d2, the
+  rows: what `hints.sheetRows` reads, kept by the app, the manifests' order, each plugin's
+  `cheatSheetOrder`, each descriptor's group and a tool's detail, over the app's keymap with the
+  keys Hammerspoon still binds for it, `AppKeyDefaults.listed`, and the app keys from the app's own
+  catalog. d3, the grid: `lib/cheatsheet.lua`'s arithmetic and the kit nodes it places, answering
+  the same elements the notification carries, so the app paints them as it does now and nothing on
+  screen changes, held to recorded sheets with every measurement stated by the case. A picture is
+  compared by its place and what it stands for, an app's bundle, never by its bytes. d4, the shadow
+  and the flip: the notification names its leader, the app compares its own sheet with each one it
+  is sent, in `~/.olm/log/shadow-sheets.jsonl`, and `sheetsLaidInApp` in `migration.toml` draws the
+  app's own. Hammerspoon still says when.
 - **8.6e, the held keys.** The remap through `hidutil` from the app, `KeyAllocation` already ported, a
   tap that swallows, with ChordKey's hold, tap, chord and passthrough ported and held to recorded
   timelines, the sheet's timing with it. `leadersInApp` in `migration.toml`, Hammerspoon's held
@@ -158,4 +169,19 @@ the stage's `emojiImage`, the 72 point picture the emoji source draws, and under
 the symbol, as before. The info pane's header reads the app's own name and version, Olm 0.1.
 Hammerspoon still writes every keys file, and the shadow goes on comparing them, so turning the
 switch off is the way back with nothing to rebuild.
+
+**8.6d1, the sheet model, 2026-12-08.** `app/Sources/OlmKeys/SheetModel.swift` ports
+`LeaderSheet.ownSections`, its blocks by each owner's `cheatSheetOrder` with a row of no number
+last, its sections in the order a title first appears with every faded one after, an app section
+as an icon grid ordered by key with letters and digits first, an app this machine lacks left off,
+and a label spelled from the action where no description is stated, and `LeaderSheet:sections`,
+each live block asked again as `buildLive` takes it and a row whose gate is false left out.
+`test/sheets-record.lua`, a view of the dry composition run, records each leader's `sheetRows`
+answer and the sections built from it over three fixture keymaps into
+`test/fixtures/keys/sheets-*.json`, with one more case built by hand for what no fixture keymap
+reaches, several apps running and dormant, symbol keys, titled, word and faded groups and a
+missing app. An app's name and icon are stated by the recorder, so a case is pure data.
+`olm-fixtures` holds the port to all ten and `test/fixtures.lua` holds the recording to the Lua.
+Running dormant first failed the three built cases on the Swift side, and a fade of 0.5 failed them
+on the Lua side.
 

@@ -369,6 +369,87 @@ local function runSurfaceData(case)
   return problems
 end
 
+-- sheets.model, recorded by test/sheets-record.lua, each leader's sheet rows handed to
+-- host/leadersheet's ownSections again, every live group answering what was recorded.
+local sheetHost, sheetKbd
+local function sheetPlain(v)
+  if v == null then return nil end
+  if type(v) == "table" then
+    local out = {}
+    for k, x in pairs(v) do out[k] = sheetPlain(x) end
+    return out
+  end
+  return v
+end
+-- A number spelled one way whether it arrived as 1 or 1.0.
+local function sheetNum(v) return type(v) == "number" and string.format("%.6g", v) or tostring(v) end
+local function runSheets(case)
+  if not sheetHost then
+    -- The host names hs.logger at load, and only its log lines need it.
+    local saved = rawget(_G, "hs")
+    _G.hs = saved or { logger = { new = function() return { w = function() end, i = function() end, e = function() end } end } }
+    sheetHost = dofile(spoon .. "host/leadersheet/init.lua")
+    sheetKbd = dofile(spoon .. "lib/kbd.lua")
+    _G.hs = saved
+  end
+  local missing = {}
+  for _, b in ipairs(sheetPlain(case.missing) or {}) do missing[b] = true end
+  local rows = {}
+  for i, r in ipairs(sheetPlain(case.rows) or {}) do
+    local group = r.group
+    if type(group) == "table" and group["$live"] ~= nil then
+      local answer = group["$live"]
+      if answer == false then answer = nil end
+      group = function() return answer end
+    end
+    rows[i] = { key = r.key, mods = r.mods, action = r.action, description = r.description, when = r.when,
+      group = group, app = r.app, owner = r.owner }
+  end
+  local orders = sheetPlain(case.orders) or {}
+  local entries = sheetHost.ownSections(rows, {
+    glyphFor = function(key, m) return sheetKbd.binding(key, m) end,
+    layout = sheetPlain(case.layout) or {},
+    appInfo = function(bundle)
+      if missing[bundle] then return nil end
+      return { name = "App " .. bundle, icon = bundle }
+    end,
+    orderOf = function(owner) local o = orders[owner]; if o == false then return nil end; return o end,
+    ownOrder = sheetPlain(case.ownOrder),
+  })
+  local got = {}
+  for _, entry in ipairs(entries) do
+    local live = type(entry) == "function"
+    for _, section in ipairs(live and entry() or { entry }) do
+      local srows = {}
+      for _, r in ipairs(section.rows or {}) do
+        local names = {}
+        for _, k in ipairs(r.badge.keys) do names[#names + 1] = k.name end
+        srows[#srows + 1] = table.concat(names, "+") .. "|" .. tostring(r.label) .. "|" .. tostring(r.icon or "")
+          .. "|" .. tostring(r.when or "")
+      end
+      got[#got + 1] = table.concat({ tostring(live), tostring(section.title), sheetNum(section.alpha),
+        sheetNum(section.titleAlpha), tostring(section.icons), sheetNum(section.columns), sheetNum(section.colWidth),
+        sheetNum(section.iconSize), table.concat(srows, ";") }, " ")
+    end
+  end
+  local want = {}
+  for _, section in ipairs(sheetPlain(case.sections) or {}) do
+    local srows = {}
+    for _, r in ipairs(section.rows or {}) do
+      local names = {}
+      for _, k in ipairs((r.badge or {})["$chord"] or {}) do names[#names + 1] = k["$key"].name end
+      srows[#srows + 1] = table.concat(names, "+") .. "|" .. tostring(r.label) .. "|" .. tostring(r.icon or "")
+        .. "|" .. tostring(r.when or "")
+    end
+    want[#want + 1] = table.concat({ tostring(section.live), tostring(section.title), sheetNum(section.alpha),
+      sheetNum(section.titleAlpha), tostring(section.icons), sheetNum(section.columns), sheetNum(section.colWidth),
+      sheetNum(section.iconSize), table.concat(srows, ";") }, " ")
+  end
+  local a, b = table.concat(got, "\n"), table.concat(want, "\n")
+  if a ~= b then return { "sections differ, got\n" .. a .. "\nwanted\n" .. b } end
+  return {}
+end
+
 local function runGeometry(case, file)
   local layout = plain(file.layout)
   for k, v in pairs(plain(case.layout) or {}) do layout[k] = v end
@@ -983,6 +1064,7 @@ local KINDS = {
   ["filesearch.narrows"] = runNarrows,
   ["chooser.geometry"] = runGeometry,
   ["chooser.fielduses"] = runFieldUses,
+  ["sheets.model"] = runSheets,
   ["surfaces.data"] = runSurfaceData,
   ["chooser.pane"] = runPane,
   ["rank.order"] = function(case) return runOrder(case) end,

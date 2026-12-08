@@ -726,7 +726,11 @@ if viewsMode then
   end
   local identity = (record.plan and record.plan.identity) or {}
   local out
-  if viewsMode == "launcher" then
+  if viewsMode == "sheetdata" then
+    -- Each leader's sheet as data for Olm.app's port, test/sheets-record.lua, step 8.6d.
+    io.stdout:write(assert(loadfile(scriptDir .. "sheets-record.lua"))()(record, olm, spoonDir), "\n")
+    os.exit(0)
+  elseif viewsMode == "launcher" then
     local launcher = record.modules[identity.launcher or "launcher"]
     if not launcher then
       io.stderr:write("the composition root built no launcher\n")

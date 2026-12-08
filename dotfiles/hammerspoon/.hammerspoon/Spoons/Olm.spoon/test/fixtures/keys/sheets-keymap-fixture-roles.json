@@ -1,0 +1,1027 @@
+{
+ "about": "Recorded by test/sheets-record.lua through the dry composition run, each leader's sheet rows and the sections host/leadersheet builds from them. Record it again with test/fixtures-record.sh.",
+ "cases": [
+  {
+   "layout": {
+    "colWidth": 215,
+    "columns": 4,
+    "gap": 10,
+    "groupGap": 20,
+    "iconSize": 32,
+    "title": "ACTIONS"
+   },
+   "name": "hyper",
+   "orders": {
+    "apptoggler": 10,
+    "browserTabs": false,
+    "caffeinate": false,
+    "capture": false,
+    "clipboard": false,
+    "colorPicker": false,
+    "emoji": false,
+    "fileSearch": false,
+    "launcher": false,
+    "menuSearch": false,
+    "tmuxSessions": false,
+    "vpn": false
+   },
+   "ownOrder": 50,
+   "rows": [
+    {
+     "action": "open",
+     "description": "Browser Tabs",
+     "key": "w",
+     "owner": "browserTabs"
+    },
+    {
+     "action": "open",
+     "description": "Keep Awake",
+     "key": "k",
+     "owner": "caffeinate"
+    },
+    {
+     "action": "open",
+     "description": "Clipboard History",
+     "key": "x",
+     "owner": "clipboard"
+    },
+    {
+     "action": "open",
+     "description": "Color Picker",
+     "key": "1",
+     "owner": "colorPicker"
+    },
+    {
+     "action": "open",
+     "description": "Emoji & Symbol Picker",
+     "key": "j",
+     "owner": "emoji"
+    },
+    {
+     "action": "open",
+     "description": "File Search",
+     "key": ";",
+     "owner": "fileSearch"
+    },
+    {
+     "action": "open",
+     "description": "Menu Search",
+     "key": "e",
+     "owner": "menuSearch"
+    },
+    {
+     "action": "open",
+     "description": "Tmux Sessions",
+     "key": "u",
+     "owner": "tmuxSessions"
+    },
+    {
+     "action": "open",
+     "description": "VPN",
+     "key": "p",
+     "owner": "vpn"
+    },
+    {
+     "action": "Finder",
+     "app": "com.apple.finder",
+     "group": {
+      "$live": {
+       "title": "RUNNING"
+      }
+     },
+     "key": "f",
+     "owner": "apptoggler"
+    },
+    {
+     "action": "ocrArea",
+     "description": "OCR",
+     "key": "2",
+     "owner": "capture"
+    },
+    {
+     "action": "captureArea",
+     "description": "Screenshot",
+     "key": "3",
+     "owner": "capture"
+    },
+    {
+     "action": "captureAreaClipboard",
+     "description": "Screenshot to Clipboard",
+     "key": "4",
+     "owner": "capture"
+    },
+    {
+     "action": "recordArea",
+     "description": "Record Screen",
+     "key": "5",
+     "owner": "capture"
+    },
+    {
+     "action": "open",
+     "description": "Launcher",
+     "key": "space",
+     "owner": "launcher"
+    },
+    {
+     "action": "lock",
+     "description": "Lock Screen",
+     "key": "§",
+     "owner": "launcher"
+    }
+   ],
+   "sections": [
+    {
+     "alpha": 1,
+     "icons": true,
+     "live": true,
+     "rows": [
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "F",
+           "kind": "key",
+           "name": "f"
+          }
+         }
+        ]
+       },
+       "icon": "com.apple.finder",
+       "label": "App com.apple.finder"
+      }
+     ],
+     "title": "RUNNING"
+    },
+    {
+     "alpha": 1,
+     "colWidth": 215,
+     "columns": 4,
+     "iconSize": 0,
+     "live": false,
+     "rows": [
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "W",
+           "kind": "key",
+           "name": "w"
+          }
+         }
+        ]
+       },
+       "label": "Browser Tabs"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "K",
+           "kind": "key",
+           "name": "k"
+          }
+         }
+        ]
+       },
+       "label": "Keep Awake"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "X",
+           "kind": "key",
+           "name": "x"
+          }
+         }
+        ]
+       },
+       "label": "Clipboard History"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "1",
+           "kind": "key",
+           "name": "1"
+          }
+         }
+        ]
+       },
+       "label": "Color Picker"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "J",
+           "kind": "key",
+           "name": "j"
+          }
+         }
+        ]
+       },
+       "label": "Emoji & Symbol Picker"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": ";",
+           "kind": "key",
+           "name": ";"
+          }
+         }
+        ]
+       },
+       "label": "File Search"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "E",
+           "kind": "key",
+           "name": "e"
+          }
+         }
+        ]
+       },
+       "label": "Menu Search"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "U",
+           "kind": "key",
+           "name": "u"
+          }
+         }
+        ]
+       },
+       "label": "Tmux Sessions"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "P",
+           "kind": "key",
+           "name": "p"
+          }
+         }
+        ]
+       },
+       "label": "VPN"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "2",
+           "kind": "key",
+           "name": "2"
+          }
+         }
+        ]
+       },
+       "label": "OCR"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "3",
+           "kind": "key",
+           "name": "3"
+          }
+         }
+        ]
+       },
+       "label": "Screenshot"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "4",
+           "kind": "key",
+           "name": "4"
+          }
+         }
+        ]
+       },
+       "label": "Screenshot to Clipboard"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "5",
+           "kind": "key",
+           "name": "5"
+          }
+         }
+        ]
+       },
+       "label": "Record Screen"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "␣",
+           "kind": "key",
+           "name": "space"
+          }
+         }
+        ]
+       },
+       "label": "Launcher"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "§",
+           "kind": "key",
+           "name": "§"
+          }
+         }
+        ]
+       },
+       "label": "Lock Screen"
+      }
+     ],
+     "title": "ACTIONS"
+    }
+   ]
+  },
+  {
+   "layout": {
+    "badgeWidth": 44,
+    "colWidth": 250,
+    "columns": 2,
+    "gap": 12,
+    "title": "WINDOW MANAGEMENT"
+   },
+   "name": "super",
+   "orders": {
+    "windowmanager": false
+   },
+   "ownOrder": 50,
+   "rows": [
+    {
+     "action": "previousDisplay",
+     "description": "Previous Display",
+     "key": ",",
+     "owner": "windowmanager",
+     "when": "multipleDisplays"
+    },
+    {
+     "action": "nextDisplay",
+     "description": "Next Display",
+     "key": ".",
+     "owner": "windowmanager",
+     "when": "multipleDisplays"
+    },
+    {
+     "action": "leftHalf",
+     "description": "Left Half",
+     "key": "left",
+     "owner": "windowmanager"
+    },
+    {
+     "action": "rightHalf",
+     "description": "Right Half",
+     "key": "right",
+     "owner": "windowmanager"
+    },
+    {
+     "action": "fullHeight",
+     "description": "Full Height",
+     "key": "up",
+     "owner": "windowmanager"
+    },
+    {
+     "action": "reasonableSize",
+     "description": "Reasonable Size",
+     "key": "down",
+     "owner": "windowmanager"
+    },
+    {
+     "action": "maximize",
+     "description": "Maximize",
+     "key": "return",
+     "owner": "windowmanager"
+    },
+    {
+     "action": "smallSize",
+     "description": "Small",
+     "key": "z",
+     "owner": "windowmanager"
+    },
+    {
+     "action": "increaseSize",
+     "description": "Increase Size",
+     "key": "=",
+     "owner": "windowmanager"
+    },
+    {
+     "action": "decreaseSize",
+     "description": "Decrease Size",
+     "key": "-",
+     "owner": "windowmanager"
+    },
+    {
+     "action": "moveLeft",
+     "description": "Move Left",
+     "key": "a",
+     "owner": "windowmanager"
+    },
+    {
+     "action": "moveRight",
+     "description": "Move Right",
+     "key": "d",
+     "owner": "windowmanager"
+    },
+    {
+     "action": "moveUp",
+     "description": "Move Up",
+     "key": "w",
+     "owner": "windowmanager"
+    },
+    {
+     "action": "moveDown",
+     "description": "Move Down",
+     "key": "s",
+     "owner": "windowmanager"
+    },
+    {
+     "action": "center",
+     "description": "Center",
+     "key": "c",
+     "owner": "windowmanager"
+    },
+    {
+     "action": "hideAllExceptFocused",
+     "description": "Hide All Except Focused",
+     "key": "h",
+     "owner": "windowmanager"
+    }
+   ],
+   "sections": [
+    {
+     "alpha": 1,
+     "colWidth": 250,
+     "columns": 2,
+     "iconSize": 0,
+     "live": false,
+     "rows": [
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": ",",
+           "kind": "key",
+           "name": ","
+          }
+         }
+        ]
+       },
+       "label": "Previous Display",
+       "when": "multipleDisplays"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": ".",
+           "kind": "key",
+           "name": "."
+          }
+         }
+        ]
+       },
+       "label": "Next Display",
+       "when": "multipleDisplays"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "←",
+           "kind": "key",
+           "name": "left"
+          }
+         }
+        ]
+       },
+       "label": "Left Half"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "→",
+           "kind": "key",
+           "name": "right"
+          }
+         }
+        ]
+       },
+       "label": "Right Half"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "↑",
+           "kind": "key",
+           "name": "up"
+          }
+         }
+        ]
+       },
+       "label": "Full Height"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "↓",
+           "kind": "key",
+           "name": "down"
+          }
+         }
+        ]
+       },
+       "label": "Reasonable Size"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "↩",
+           "kind": "key",
+           "name": "return",
+           "symbol": "return"
+          }
+         }
+        ]
+       },
+       "label": "Maximize"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "Z",
+           "kind": "key",
+           "name": "z"
+          }
+         }
+        ]
+       },
+       "label": "Small"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "=",
+           "kind": "key",
+           "name": "="
+          }
+         }
+        ]
+       },
+       "label": "Increase Size"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "-",
+           "kind": "key",
+           "name": "-"
+          }
+         }
+        ]
+       },
+       "label": "Decrease Size"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "A",
+           "kind": "key",
+           "name": "a"
+          }
+         }
+        ]
+       },
+       "label": "Move Left"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "D",
+           "kind": "key",
+           "name": "d"
+          }
+         }
+        ]
+       },
+       "label": "Move Right"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "W",
+           "kind": "key",
+           "name": "w"
+          }
+         }
+        ]
+       },
+       "label": "Move Up"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "S",
+           "kind": "key",
+           "name": "s"
+          }
+         }
+        ]
+       },
+       "label": "Move Down"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "C",
+           "kind": "key",
+           "name": "c"
+          }
+         }
+        ]
+       },
+       "label": "Center"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "H",
+           "kind": "key",
+           "name": "h"
+          }
+         }
+        ]
+       },
+       "label": "Hide All Except Focused"
+      }
+     ],
+     "title": "WINDOW MANAGEMENT"
+    }
+   ]
+  },
+  {
+   "layout": {
+    "colWidth": 200,
+    "columns": 3,
+    "title": "ACTIONS"
+   },
+   "missing": [
+    "com.gone"
+   ],
+   "name": "built",
+   "orders": {
+    "apps": 10,
+    "late": false,
+    "tools": 30
+   },
+   "ownOrder": 50,
+   "rows": [
+    {
+     "action": "Cc",
+     "app": "com.c",
+     "group": {
+      "$live": "RUNNING"
+     },
+     "key": "`",
+     "owner": "apps"
+    },
+    {
+     "action": "Bb",
+     "app": "com.b",
+     "group": {
+      "$live": {
+       "faded": true,
+       "title": "DORMANT"
+      }
+     },
+     "key": "b",
+     "owner": "apps"
+    },
+    {
+     "action": "Aa",
+     "app": "com.a",
+     "description": "Alpha",
+     "group": {
+      "$live": "RUNNING"
+     },
+     "key": "A",
+     "owner": "apps"
+    },
+    {
+     "action": "Dd",
+     "app": "com.d",
+     "group": {
+      "$live": {
+       "faded": true,
+       "title": "DORMANT"
+      }
+     },
+     "key": "9",
+     "owner": "apps"
+    },
+    {
+     "action": "Gone",
+     "app": "com.gone",
+     "group": {
+      "$live": {
+       "faded": true,
+       "title": "DORMANT"
+      }
+     },
+     "key": "z",
+     "owner": "apps"
+    },
+    {
+     "action": "openThing",
+     "group": "TOOLS",
+     "key": "m",
+     "mods": [
+      "shift"
+     ],
+     "owner": "tools"
+    },
+    {
+     "action": "askHelp",
+     "description": "Help",
+     "group": {
+      "title": "HELP"
+     },
+     "key": "/",
+     "mods": [
+      "shift"
+     ],
+     "owner": "tools"
+    },
+    {
+     "action": "quitAll",
+     "key": "q",
+     "owner": "late",
+     "when": "multipleDisplays"
+    },
+    {
+     "action": "reloadAll",
+     "group": {
+      "faded": true,
+      "title": "QUIET"
+     },
+     "key": "r",
+     "owner": "tools"
+    }
+   ],
+   "sections": [
+    {
+     "alpha": 1,
+     "icons": true,
+     "live": true,
+     "rows": [
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "A",
+           "kind": "key",
+           "name": "a"
+          }
+         }
+        ]
+       },
+       "icon": "com.a",
+       "label": "Alpha"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "`",
+           "kind": "key",
+           "name": "`"
+          }
+         }
+        ]
+       },
+       "icon": "com.c",
+       "label": "App com.c"
+      }
+     ],
+     "title": "RUNNING"
+    },
+    {
+     "alpha": 0.55000000000000004,
+     "icons": true,
+     "live": true,
+     "rows": [
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "9",
+           "kind": "key",
+           "name": "9"
+          }
+         }
+        ]
+       },
+       "icon": "com.d",
+       "label": "App com.d"
+      },
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "B",
+           "kind": "key",
+           "name": "b"
+          }
+         }
+        ]
+       },
+       "icon": "com.b",
+       "label": "App com.b"
+      }
+     ],
+     "title": "DORMANT",
+     "titleAlpha": 1
+    },
+    {
+     "alpha": 1,
+     "colWidth": 200,
+     "columns": 3,
+     "iconSize": 0,
+     "live": false,
+     "rows": [
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "⇧",
+           "kind": "modifier",
+           "name": "shift"
+          }
+         },
+         {
+          "$key": {
+           "glyph": "M",
+           "kind": "key",
+           "name": "m"
+          }
+         }
+        ]
+       },
+       "label": "Open Thing"
+      }
+     ],
+     "title": "TOOLS"
+    },
+    {
+     "alpha": 1,
+     "colWidth": 200,
+     "columns": 3,
+     "iconSize": 0,
+     "live": false,
+     "rows": [
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "?",
+           "kind": "key",
+           "name": "?"
+          }
+         }
+        ]
+       },
+       "label": "Help"
+      }
+     ],
+     "title": "HELP"
+    },
+    {
+     "alpha": 0.55000000000000004,
+     "colWidth": 200,
+     "columns": 3,
+     "iconSize": 0,
+     "live": false,
+     "rows": [
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "R",
+           "kind": "key",
+           "name": "r"
+          }
+         }
+        ]
+       },
+       "label": "Reload All"
+      }
+     ],
+     "title": "QUIET",
+     "titleAlpha": 1
+    },
+    {
+     "alpha": 1,
+     "colWidth": 200,
+     "columns": 3,
+     "iconSize": 0,
+     "live": false,
+     "rows": [
+      {
+       "badge": {
+        "$chord": [
+         {
+          "$key": {
+           "glyph": "Q",
+           "kind": "key",
+           "name": "q"
+          }
+         }
+        ]
+       },
+       "label": "Quit All",
+       "when": "multipleDisplays"
+      }
+     ],
+     "title": "ACTIONS"
+    }
+   ]
+  }
+ ],
+ "kind": "sheets.model"
+}

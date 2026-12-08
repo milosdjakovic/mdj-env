@@ -2880,8 +2880,58 @@ func runSurfaceData(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+// sheets.model, each leader's sheet rows and the sections host/leadersheet builds from them,
+// recorded by test/sheets-record.lua, against SheetModel, step 8.6d.
+func sheetGroup(_ v: Any?) -> SheetModel.Group {
+  if let w = v as? String { return .word(w) }
+  guard let d = v as? [String: Any] else { return .none }
+  if d.keys.contains("$live") { let answer = sheetGroup(d["$live"]); return .live({ answer }) }
+  if let t = d["title"] as? String { return .titled(t, faded: d["faded"] as? Bool ?? false) }
+  return .none
+}
+func runSheets(_ file: String, _ doc: [String: Any]) {
+  for c in doc["cases"] as? [[String: Any]] ?? [] {
+    let name = c["name"] as? String ?? "?"
+    let rows = (c["rows"] as? [[String: Any]] ?? []).map { r in
+      SheetModel.Row(key: r["key"] as? String, mods: r["mods"] as? [String], action: r["action"] as? String,
+        description: r["description"] as? String, when: r["when"] as? String, group: sheetGroup(r["group"]),
+        app: r["app"] as? String, owner: r["owner"] as? String)
+    }
+    let orders = c["orders"] as? [String: Any] ?? [:]
+    let missing = Set(c["missing"] as? [String] ?? [])
+    let entries = SheetModel.ownSections(rows, layout: c["layout"] as? [String: Any] ?? [:],
+      appInfo: { b in missing.contains(b) ? nil : (name: "App " + b, icon: b) },
+      orderOf: { o in o.flatMap { (orders[$0] as? NSNumber).flatMap { CFGetTypeID($0) == CFBooleanGetTypeID() ? nil : $0.doubleValue } } },
+      ownOrder: (c["ownOrder"] as? NSNumber)?.doubleValue)
+    var got: [[String: Any]] = []
+    for entry in entries {
+      let live: Bool = { if case .live = entry { return true }; return false }()
+      for s in SheetModel.asked(entry) {
+        var d: [String: Any] = ["live": live, "title": s.title as Any, "alpha": s.alpha,
+          "rows": s.rows.map { r -> [String: Any] in
+            var e: [String: Any] = ["badge": kbdRec(r.badge) as Any, "label": r.label]
+            e["icon"] = r.icon
+            e["when"] = r.when
+            return e
+          }]
+        d["titleAlpha"] = s.titleAlpha
+        if s.icons { d["icons"] = true }
+        d["columns"] = s.columns
+        d["colWidth"] = s.colWidth
+        d["iconSize"] = s.iconSize
+        if s.title == nil { d["title"] = nil }
+        got.append(d)
+      }
+    }
+    if canon(got) == canon(c["sections"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(got))\n        wanted   \(show(c["sections"]))")
+    }
+  }
+}
+
 let runners: [String: (String, [String: Any]) -> Void] = [
   "calls": runCalls,
+  "sheets.model": runSheets,
   "surfaces.data": runSurfaceData,
   "chooser.fielduses": runFieldUses,
   "windowsize.rows": runWindowSize,
