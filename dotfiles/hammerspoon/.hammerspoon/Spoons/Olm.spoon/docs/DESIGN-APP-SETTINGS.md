@@ -331,6 +331,50 @@ from the Mac. Export and import of the whole config.
   into the app's store, and the app applies each change: the placement, the leaders, the keys, the abilities and every
   plugin setting. A setting that reaches the look waits for 8.5, below.
 
+**8.4d's parity list, written on 2026-12-08 after 8.5.** Who applies each row of the window today,
+read from the app's sources and the bridge:
+
+| Rows | Applied today by |
+|---|---|
+| placement | the app for its lists, Hammerspoon for its own |
+| the look: highlight, fonts, sizes, corner, border, the three paddings, the four motion values | the app since 8.5c, from the saved values, and Hammerspoon's choosers |
+| cycleIdle, displayProfiles.settleDelay | the app |
+| keys, leader.*.key, leader.*.sends | both: the app claims the chords it runs, and Hammerspoon holds the leader keys, remaps them and runs every other chord |
+| apptoggler.apps, apptoggler.mode | the app's catalog, and Hammerspoon while the app may not act |
+| windowmanager.* | the app's window keys, and Hammerspoon's launcher window rows and its fallback |
+| rowLimit | Hammerspoon, which ranks every bridged list the app shows |
+| icons.set, icons.fallback | Hammerspoon's icon engine, which names the icons the app draws |
+| cheatSheetDelay, leader.*.sheet | Hammerspoon, which decides when a sheet shows |
+| plugin.* and the abilities | Hammerspoon, which loads the plugins, serves their rows and writes the launcher's catalog |
+| chooser | Hammerspoon alone, its own two choosers |
+
+Only the first three rows are the app's alone. Everything below them is work Hammerspoon still
+does for the app until 8.6 and 9.2. So a flip that saves every row into a store only the app reads
+would make all of that go dead: a moved key Hammerspoon runs, a sheet delay, a row limit, a switched
+off plugin. That breaks the rule that no switch-over loses a feature.
+
+Two ways to flip with nothing lost:
+
+1. **Recommended: one store, told on.** `~/.olm/settings.json` becomes the truth for every row.
+   The window draws the app's share, checks and saves there, and the app applies what it runs.
+   While the bridge serves, each saved change is also sent to Hammerspoon as `setting` and
+   `settingsDone` are today, so Hammerspoon applies the rest. At 9.2, when the bridge serves
+   nothing, the telling stops, and Hammerspoon keeps only its files and its four lists, as decided
+   on 2026-12-02. Nothing a person sees changes at the flip, and the window no longer needs
+   Hammerspoon to draw or save.
+2. **Each row by its owner.** The window saves a row in the app's store only once the app alone
+   applies it, and every other row over the bridge, as today. Rows move as 8.6 and 9.2 move their
+   work. The window then reads two stores, and export and import cover both.
+
+The recommendation is the first, since the window and its checks move whole and only one line, the
+telling, is left for 9.2. It changes when 2026-12-02's split takes effect: Hammerspoon keeps
+applying what Olm Settings saves until 9.2, not from the flip. So it is Milos's call.
+
+**Not in any step yet: the held leader keys.** Caps Lock and Right Option are remapped and held by
+Hammerspoon's ChordKey, and 9.2 needs the app to need nothing from Hammerspoon. No step of the plan
+moves the held keys, the remap or the sheet's timing into the app yet. 8.6 lays the sheets out, and
+it is the natural place to add them.
+
 **The look comes before the flip.** The theme, the highlight, the fonts and sizes, the corners,
 the padding, the motion and the row limit all reach Olm.app through `chooser.json`, which
 Hammerspoon writes until 8.5. Flipping them in 8.4d would mean telling Hammerspoon each value over
