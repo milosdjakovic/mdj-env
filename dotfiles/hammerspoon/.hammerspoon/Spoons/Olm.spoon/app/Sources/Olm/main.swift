@@ -459,6 +459,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// declarations, its plugins and the defaults read from ~/.config/olm, over the values saved today,
   /// compared with the share Hammerspoon wrote each time the window reads it, every difference a line
   /// in ~/.olm/log/shadow-settings.jsonl. The store is in memory, so nothing is written until the flip.
+  /// Step 8.4d. Every setting the app's window shows, over store, built by the app alone: the
+  /// declarations and defaults from ~/.config/olm, the look's rows, each plugin's shortcuts on the
+  /// leader its role lands on in the app's keymap, and a plugin setting naming a switch in liveWhen live
+  /// while migration.toml has it on, as the bridge's switchOn answers Hammerspoon.
+  nonisolated static func appSettings(_ store: SettingsStore, log: @escaping (String) -> Void) -> SettingsInstance {
+    let keymap = AppKeymap.config(keymapFile: configTOML("keymap.toml"), machineApps: configTOML("machine/apps.toml"))
+    let made = AppKeymap.build(keymap: keymap, values: store.values(), keycodes: KeyCodeTable.live())
+    var roles = ["app": "HYPER", "window": "META"]
+    for (role, name) in made.config.roles where role != "list" { roles[role] = name }
+    let settings = AppSettings.build(store: store, files: { configTOML($0 + ".toml") }, keymap: keymap, roles: roles, log: log)
+    LookModel.declareSettings(settings, typography: context.config.flatMap {
+      try? String(contentsOf: $0.appendingPathComponent("typography.toml"), encoding: .utf8)
+    }, icons: configTOML("icons.toml"))
+    // host/bridge's SWITCHES, the three a setting may name.
+    let migration = configTOML("migration.toml") ?? [:]
+    settings.liveWhen { ["appCatalog", "windowsInApp", "appToggler"].contains($0) && migration[$0] as? Bool == true }
+    return settings
+  }
+
+  /// The share the window draws from the app's own settings, with what each page draws beside a row.
+  nonisolated static func appShare(_ settings: SettingsInstance) -> [String: Any] {
+    settings.share(extra: AppSettings.extra(settings, files: { configTOML($0 + ".toml") }))
+  }
+
   nonisolated static func shadowSettings() {
     let run = olm.appendingPathComponent("run/settings.json")
     guard let data = try? Data(contentsOf: run),
@@ -466,15 +490,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let given = (try? JSONSerialization.data(withJSONObject: ["values": savedValues()])) ?? Data()
     let store = SettingsStore(path: "memory", read: { _ in given }, write: { _, _ in true })
     var said: [String] = []
-    let settings = AppSettings.build(store: store, files: { configTOML($0 + ".toml") },
-      keymap: AppKeymap.config(keymapFile: configTOML("keymap.toml"), machineApps: configTOML("machine/apps.toml")),
-      log: { said.append($0) })
-    // A plugin setting naming a switch in liveWhen applies live while migration.toml has it on, as the
-    // bridge's switchOn answers Hammerspoon.
-    // host/bridge's SWITCHES, the three a setting may name.
-    let migration = configTOML("migration.toml") ?? [:]
-    settings.liveWhen { ["appCatalog", "windowsInApp", "appToggler"].contains($0) && migration[$0] as? Bool == true }
-    let lines = AppSettings.differences(app: settings.share(), hammerspoon: theirs)
+    let settings = appSettings(store, log: { said.append($0) })
+    let lines = AppSettings.differences(app: appShare(settings), hammerspoon: theirs)
     var entry: [String: Any] = ["at": ISO8601DateFormatter().string(from: Date()), "differences": lines.count]
     if !lines.isEmpty { entry["lines"] = lines }
     if !said.isEmpty { entry["said"] = said }

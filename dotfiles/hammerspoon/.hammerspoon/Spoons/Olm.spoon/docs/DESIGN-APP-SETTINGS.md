@@ -370,10 +370,34 @@ The recommendation is the first, since the window and its checks move whole and 
 telling, is left for 9.2. It changes when 2026-12-02's split takes effect: Hammerspoon keeps
 applying what Olm Settings saves until 9.2, not from the flip. So it is Milos's call.
 
+**Decided on 2026-12-08 by Milos: one store, told on.** The first way above is what 8.4d builds,
+in two pieces.
+
+- **8.4d1, the whole share in shadow.** The app answers every row the window draws, nothing left
+  out of the comparison but Hammerspoon's own rows. The look's rows come from
+  `LookModel.declareSettings`: the fonts' and sizes' defaults from `typography.toml`, the icon sets
+  with `icons.toml`'s choice, and the highlight's two choices. The theme is Hammerspoon's alone. The
+  Applications page's list is `AppSettings.appCatalog`, ported from the toggler's `catalog`, over
+  `apps.toml`, this machine's apps, `toggles.toml` and the saved value. The Window Management page's
+  list is `AppSettings.windowCatalog`, ported from the window manager's. Each plugin's Shortcuts card
+  is `AppSettings.shortcuts`, the app's own default keys and `AppKeyDefaults.listed`, the keys
+  Hammerspoon still binds, each on the leader its role lands on in the app's keymap. `olm-fixtures`
+  holds `listed` to the same recorded builds as the app's own defaults.
+- **8.4d2, the flip.** `settingsInApp = true` in `migration.toml`. The app's store,
+  `~/.olm/settings.json`, is filled once from `~/.olm/state/settings.json` on the first read. The
+  window draws the app's share, and a change is checked and saved in the app, then told to
+  Hammerspoon as `setting`, and the window's close as `settingsDone`. A change Hammerspoon did not
+  take, refused or unanswered, is a line in `~/.olm/log/settings-told.jsonl` and in the console, and the
+  window's close then sends Hammerspoon the whole store as `settingsImport`, so its store never stays
+  behind. Import goes the same way. Every reader in the app reads the app's store: the placement, the
+  fn cycle's wait, the settle delay, the keys and leaders, the look, the window manager's settings, the
+  app catalog, the browsers' profiles and export. Turning the switch off goes back to Hammerspoon's
+  share with no restart, and since Hammerspoon was told every change its store is current.
+
 **Not in any step yet: the held leader keys.** Caps Lock and Right Option are remapped and held by
 Hammerspoon's ChordKey, and 9.2 needs the app to need nothing from Hammerspoon. No step of the plan
 moves the held keys, the remap or the sheet's timing into the app yet. 8.6 lays the sheets out, and
-it is the natural place to add them.
+it is the natural place to add them. Milos put them in 8.6 on 2026-12-08.
 
 **The look comes before the flip.** The theme, the highlight, the fonts and sizes, the corners,
 the padding, the motion and the row limit all reach Olm.app through `chooser.json`, which
@@ -643,6 +667,9 @@ passes each through the window's own change and resets every saved value the fil
 the config is the file's, then one reload. Both sit in a menu beside Olm's name at the foot of the
 sidebar. Keys being in the config is why the shortcuts are Olm's setting rather than lines in this
 machine's file, which Milos chose over editing that file once the aim was said.
+
+**8.4d1, 2026-12-08.** Built as written above. The first check after it compared every field of
+every row, extra and shortcuts included, and found no difference on this machine.
 
 ## Back out
 

@@ -22,6 +22,8 @@ public enum AppKeyDefaults {
     public var repeats: Bool = false
     /// The gate, a predicate's name, nil for a key always live.
     public var when: String?
+    /// Modifiers of its own, sorted, for a plain combination with no role.
+    public var mods: [String] = []
     /// The id a keymap.toml entry names it by.
     public var id: String { owner + "." + action }
   }
@@ -63,4 +65,28 @@ public enum AppKeyDefaults {
 
   /// The owners whose defaults this list holds.
   public static var owners: Set<String> { Set(all.map(\.owner)) }
+
+  /// The default keys of the plugins whose keys Hammerspoon still binds for the app, step 8.4d, listed
+  /// on each plugin's Shortcuts card in Olm Settings and never bound by the app. A role of "" is a
+  /// plain combination, its modifiers its own, and a description of "" is none. olm-fixtures holds
+  /// them to the same recorded builds as all.
+  public static let listed: [Binding] = [
+    Binding(owner: "apptoggler", action: "Finder", key: "f", role: "app", description: ""),
+    open("browserTabs", "w", "Browser Tabs"),
+    Binding(owner: "capture", action: "ocrArea", key: "2", role: "app", description: "OCR"),
+    Binding(owner: "capture", action: "captureArea", key: "3", role: "app", description: "Screenshot"),
+    Binding(owner: "capture", action: "captureAreaClipboard", key: "4", role: "app", description: "Screenshot to Clipboard"),
+    Binding(owner: "capture", action: "recordArea", key: "5", role: "app", description: "Record Screen"),
+    open("clipboard", "x", "Clipboard History"),
+    Binding(owner: "clipboard", action: "appendCopy", key: "c", role: "", description: "Append Copy", mods: ["alt", "ctrl"]),
+    Binding(owner: "clipboard", action: "pasteNext", key: "v", role: "", description: "Paste Next", mods: ["alt", "ctrl"]),
+    open("colorPicker", "1", "Color Picker"),
+    open("emoji", "j", "Emoji & Symbol Picker"),
+    Binding(owner: "inputsources", action: "cycle", key: "globe", role: "", description: "Cycle Input Sources"),
+    open("tmuxSessions", "u", "Tmux Sessions"),
+    open("vpn", "p", "VPN"),
+  ]
+
+  /// The owners listed holds.
+  public static var listedOwners: Set<String> { Set(listed.map(\.owner)) }
 }

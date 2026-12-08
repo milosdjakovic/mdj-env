@@ -400,6 +400,35 @@ tertiary   = "#ff8d28"
     ]
   }
 
+  // MARK: the window's look rows
+
+  /// The icon sources the app draws with, lib/icons/sources, by name and title in the order the
+  /// root builds them, and lib/icons/config.lua's shipped choice.
+  public static let iconSources: [(name: String, title: String)] = [("emoji", "Emoji"), ("sf", "SF Symbols")]
+  static let iconsShipped = ["set": "emoji", "fallback": "emoji"]
+
+  /// Step 8.4d. The look's rows of Olm Settings declared over the app's instance as root/compose.lua
+  /// declares them while the glass serves: the fonts' and sizes' defaults from typography.toml over the
+  /// shipped ones, the icon sets offered with icons.toml's choice as the default, the highlight's
+  /// choices, and no theme, since the app takes the glass alone, Milos's call of 2026-12-08.
+  public static func declareSettings(_ s: SettingsInstance, typography text: String?, icons: [String: Any]?) {
+    let offered = iconSources.map { ["value": $0.name, "title": $0.title] }
+    s.declare("icons.set", ["choices": offered])
+    s.declare("icons.fallback", ["choices": offered])
+    // lib/icons/config.lua's load, a key naming no source keeping the shipped one.
+    var chosen: [String: Any] = iconsShipped
+    for (key, _) in iconsShipped {
+      if let v = icons?[key] as? String, iconSources.contains(where: { $0.name == v }) { chosen[key] = v }
+    }
+    s.overlay("icons", &chosen, nil)
+    let (fonts, sizes) = typography(text)
+    var typo: [String: Any] = ["fonts": fonts, "sizes": sizes]
+    s.overlay("typography", &typo, ["fonts": shippedFonts, "sizes": shippedSizes])
+    s.declare("theme", ["absent": true])
+    s.declare("highlight", ["choices": highlightChoices.map { ["value": $0.name, "title": $0.title] },
+      "default": highlightDefault])
+  }
+
   // MARK: the document
 
   /// The whole look, as Hammerspoon writes it into ~/.olm/run/chooser.json.

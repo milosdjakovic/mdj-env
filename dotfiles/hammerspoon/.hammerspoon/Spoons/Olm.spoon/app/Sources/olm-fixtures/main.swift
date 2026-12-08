@@ -1062,6 +1062,7 @@ func chordLeadersOf(_ spec: Any?) -> [String: KeymapReader.ChordLeader] {
 // Every default key of the app's own plugins some recorded build answered, for the check after the
 // last file that the Swift list holds nothing the Lua never ships.
 var defaultsSeen = Set<String>()
+var listedSeen = Set<String>()
 
 func defaultKey(_ owner: String, _ action: String, _ key: String, _ role: String, _ description: String,
   _ repeats: Bool, _ when: String?) -> String {
@@ -1073,7 +1074,23 @@ func defaultKey(_ owner: String, _ action: String, _ key: String, _ role: String
 func checkAppDefaults(_ file: String, _ index: Int, _ answer: Any?) {
   let rows = (answer as? [String: Any])?["rows"] as? [[String: Any]] ?? []
   let mine = Set(AppKeyDefaults.all.map { defaultKey($0.owner, $0.action, $0.key, $0.role, $0.description, $0.repeats, $0.when) })
+  // The keys Hammerspoon still binds, listed on the Shortcuts cards, held the same way with their
+  // modifiers, step 8.4d.
+  let listed = Set(AppKeyDefaults.listed.map {
+    defaultKey($0.owner, $0.action, $0.key, $0.role, $0.description, $0.repeats, $0.when) + "|" + $0.mods.joined(separator: "+")
+  })
   for r in rows where r["layer"] as? String == "global" && r["origin"] as? String == "default" {
+    if let owner = r["owner"] as? String, AppKeyDefaults.listedOwners.contains(owner) {
+      let k = defaultKey(owner, r["action"] as? String ?? "", r["key"] as? String ?? "", r["role"] as? String ?? "",
+        r["description"] as? String ?? "", (r["repeats"] as? Bool) == true, r["when"] as? String)
+        + "|" + ((r["mods"] as? [String]) ?? []).sorted().joined(separator: "+")
+      listedSeen.insert(k)
+      if listed.contains(k) { passed += 1 } else {
+        fail(file, "build case \(index) listed default \(owner).\(r["action"] as? String ?? "?")",
+          "Lua ships " + k + ", which AppKeyDefaults.listed does not hold")
+      }
+      continue
+    }
     guard let owner = r["owner"] as? String, AppKeyDefaults.owners.contains(owner) else { continue }
     let k = defaultKey(owner, r["action"] as? String ?? "", r["key"] as? String ?? "", r["role"] as? String ?? "",
       r["description"] as? String ?? "", (r["repeats"] as? Bool) == true, r["when"] as? String)
@@ -5919,6 +5936,10 @@ runStored()
 for b in AppKeyDefaults.all {
   let k = defaultKey(b.owner, b.action, b.key, b.role, b.description, b.repeats, b.when)
   if defaultsSeen.contains(k) { passed += 1 } else { fail("AppKeyDefaults", b.id, "no recorded build ships " + k) }
+}
+for b in AppKeyDefaults.listed {
+  let k = defaultKey(b.owner, b.action, b.key, b.role, b.description, b.repeats, b.when) + "|" + b.mods.joined(separator: "+")
+  if listedSeen.contains(k) { passed += 1 } else { fail("AppKeyDefaults.listed", b.id, "no recorded build ships " + k) }
 }
 
 print("olm-fixtures, \(passed) passed, \(failures) failed, \(skipped) not ported yet (\(skippedKinds.sorted().joined(separator: ", ")))")

@@ -89,7 +89,10 @@ highlight saved in the app's own store is read by the app's own look, and the wi
 have told Hammerspoon each value is never written. `docs/DESIGN-APP-SETTINGS.md` under 8.4 has the
 order.
 
-## Open question for Milos
+## The canvas themes, decided
+
+Milos decided on 2026-12-08 that the app always takes the glass look with its highlight choice, the
+recommendation below. The canvas themes stay Hammerspoon's canvas chooser's alone.
 
 1. **The canvas themes.** When Hammerspoon serves the canvas chooser, `chooser.json` carries the
    canvas theme's colours, and the app draws them on its glass today. The app's own chooser is the
