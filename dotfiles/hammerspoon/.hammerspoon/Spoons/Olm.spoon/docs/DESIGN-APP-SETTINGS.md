@@ -671,6 +671,22 @@ machine's file, which Milos chose over editing that file once the aim was said.
 **8.4d1, 2026-12-08.** Built as written above. The first check after it compared every field of
 every row, extra and shortcuts included, and found no difference on this machine.
 
+**8.4d2, the flip, 2026-12-08.** `settingsInApp = true` in `migration.toml`, declared in the bridge's
+manifest. `appStore` in `main.swift` opens `~/.olm/settings.json` and fills it once from Hammerspoon's
+store. `currentShare` is the share every reader draws from, built again only when the store or a config
+file it reads has a new time, each file timed where its link points, and `SettingsShare.current` and
+`SettingsShare.store` point the window, the browsers' scan and export at it. `SettingsTeller` tells
+Hammerspoon each change in order, waiting five seconds at most. A change Hammerspoon refused or missed
+is a line in `~/.olm/log/settings-told.jsonl` and leaves `~/.olm/state/settings-owed`, and the next
+close, bridge open or import tells it every value `AppSettings.owed` finds different, held by four
+cases in `olm-fixtures`. The window's close also takes the keys again, so a key or a leader saved
+with Hammerspoon not running still applies. `olm://settings?do=set&id=...&value=...`, `reset=1` and
+`do=done` run the window's service with no window, the answer in `~/.olm/run/settings-set.json`.
+Tried on this machine: the store filled with the same four values, the shadow still found no
+difference, a number set and reset and a plugin switched off and on reached both stores, a value out
+of range was refused in the app's words, a catch-up owed with nothing different cleared its mark, and
+Hammerspoon's store ended as it began. The window opened by hand is Milos's trial.
+
 ## Back out
 
 The four plugins keep their lists, so their launcher rows come back by putting `row` back under

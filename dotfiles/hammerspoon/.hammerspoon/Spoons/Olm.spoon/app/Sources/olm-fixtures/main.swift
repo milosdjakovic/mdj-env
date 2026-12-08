@@ -4663,7 +4663,7 @@ func runStored() {
   let nested = paths.flatMap { a in paths.filter { b in b != a && b.hasPrefix(a + "/") }.map { a + " holds " + $0 } }
   check("removing one item never removes another", nested.isEmpty, "\(nested)")
   check("what is shared with Olm for Hammerspoon says so", all.filter(\.shared).map(\.id).sorted()
-    == ["clipboard.history", "emoji.recent", "fileSearch.index", "inputsources.recent", "olm.logs", "olm.settings",
+    == ["clipboard.history", "emoji.recent", "fileSearch.index", "inputsources.recent", "olm.logs", "olm.settingsHammerspoon",
         "speedtest.history", "vpn.state", "workspaces.layouts"], "\(all.filter(\.shared).map(\.id).sorted())")
 
   // What no declaration claims, over a made up home.
@@ -5931,6 +5931,24 @@ await runProcessesList()
 await runObsidianList()
 await runBrowserTabsList()
 runStored()
+
+// Step 8.4d2, what Hammerspoon is owed after a change it missed.
+do {
+  func owedText(_ mine: [String: Any], _ theirs: [String: Any]) -> String {
+    AppSettings.owed(mine: mine, theirs: theirs).map { "\($0.0)=\($0.1.map { "\($0)" } ?? "reset")" }.joined(separator: " ")
+  }
+  let cases: [(String, [String: Any], [String: Any], String)] = [
+    ("equal stores owe nothing", ["cycleIdle": 0.9, "plugins.off": ["vpn"]], ["cycleIdle": 0.9, "plugins.off": ["vpn"]], ""),
+    ("a value moved and one reset", ["cycleIdle": 0.9], ["cycleIdle": 0.8, "rowLimit": 60], "cycleIdle=0.9 rowLimit=reset"),
+    ("switches told one by one", ["plugins.off": ["vpn", "emoji"]], ["plugins.off": ["emoji", "wifi"]],
+      "plugin.vpn=false plugin.wifi=true"),
+    ("Hammerspoon's own left alone", ["chooser": "swift", "plugins.off": ["olmtheme"]], ["theme": "aura"], ""),
+  ]
+  for (name, mine, theirs, want) in cases {
+    let got = owedText(mine, theirs)
+    if got == want { passed += 1 } else { fail("settings owed", name, "answered \(got), wanted \(want)") }
+  }
+}
 
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {

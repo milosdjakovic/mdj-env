@@ -357,7 +357,7 @@ public final class SettingsWindow: NSObject, NSWindowDelegate {
   private var plugins: NSObjectProtocol?
 
   /// permissions, every permission the app uses, listed on the Permissions page.
-  public init(share: @escaping () -> SettingsShare? = { SettingsShare.read() }, service: SettingsService? = nil,
+  public init(share: @escaping () -> SettingsShare? = { SettingsShare.current() }, service: SettingsService? = nil,
     permissions: [Permission] = [], installer: PluginInstaller? = nil, stored: [Stored] = []) {
     self.stored = stored
     self.share = share
@@ -861,14 +861,12 @@ final class QuitOlm: NSObject {
   }
 }
 
-/// Olm's config as a file, the values of ~/.olm/state/settings.json, the one store, under a kind so
-/// an import knows it holds one.
+/// Olm's config as a file, the values of the store the window saves into, under a kind so an import
+/// knows it holds one.
 @MainActor
 enum OlmConfig {
   static let kind = "olm.config"
-  static var store: URL {
-    FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".olm/state/settings.json")
-  }
+  static var store: URL { SettingsShare.store() }
 
   static func export(_ model: SettingsModel) {
     let doc = (try? Data(contentsOf: store)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }

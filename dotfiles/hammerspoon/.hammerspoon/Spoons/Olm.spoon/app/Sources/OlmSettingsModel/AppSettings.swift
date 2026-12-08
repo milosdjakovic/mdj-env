@@ -304,6 +304,25 @@ public enum AppSettings {
     return out
   }
 
+  /// Step 8.4d2. What Hammerspoon's store would need told to hold the app's values, each an id and its
+  /// value, nil to reset, a plugin switched off or on told by its switch. Hammerspoon's own rows, the
+  /// chooser, the theme and its own plugins' switches, are its alone and never told.
+  public static func owed(mine: [String: Any], theirs: [String: Any]) -> [(String, Any?)] {
+    var out: [(String, Any?)] = []
+    for id in Set(mine.keys).union(theirs.keys).sorted() where !hammerspoonOnly(id) {
+      if id == "plugins.off" {
+        let a = Set(SettingsModel.items(mine[id]).compactMap { $0 as? String })
+        let b = Set(SettingsModel.items(theirs[id]).compactMap { $0 as? String })
+        for name in a.symmetricDifference(b).sorted() where !CorePlugins.hammerspoonOnly.contains(name) {
+          out.append(("plugin." + name, !a.contains(name)))
+        }
+        continue
+      }
+      if !settingsEqual(mine[id], theirs[id]) { out.append((id, mine[id])) }
+    }
+    return out
+  }
+
   // MARK: the shadow
 
   /// One row of a share by id, its section beside it.

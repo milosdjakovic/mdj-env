@@ -134,6 +134,12 @@ appCatalog = true
 # back, the app drawing with chooser.json again.
 lookInApp = true
 
+# Whether Olm.app keeps Olm Settings in its own store, ~/.olm/settings.json, step 8.4d2. The window
+# draws the app's own rows, the app checks, saves and applies each change, and tells it to Hammerspoon,
+# which keeps applying what it still runs for the app until step 9.2. The store is filled once from
+# ~/.olm/state/settings.json. False is the way back, the window drawing Hammerspoon's share again.
+settingsInApp = true
+
 # The tools whose own list the app shows inside its launcher, step 3.3, so the launcher's row for one
 # replaces its rows in place in the app's window. A tool joins in the step that hosts it, and taking
 # it out leaves its row put in the app's launcher, as before. Since step 3.6 every tool a launcher

@@ -97,6 +97,10 @@ return {
       -- the app alone, off by default.
       lookInApp = { source = "user", policy = "optional",
         breaks = "the app draws with the look Hammerspoon writes into chooser.json, as before" },
+      -- Whether the app's own store is the truth for Olm Settings, each change told to Hammerspoon,
+      -- step 8.4d2, read by the app alone, off by default.
+      settingsInApp = { source = "user", policy = "optional",
+        breaks = "Olm Settings draws Hammerspoon's share and saves through it, as before" },
       -- Whether a tool's own key opens its list in the app while its socket is up, step 3.8, from
       -- plugins.toml, off by default.
       keysFlip = { source = "user", policy = "optional",

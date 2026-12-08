@@ -148,7 +148,7 @@ public enum SettingValue: Equatable, Sendable {
   case sizes([WindowSize])
   case none
 
-  init(_ any: Any?) {
+  public init(_ any: Any?) {
     switch any {
     case let n as NSNumber where CFGetTypeID(n) == CFBooleanGetTypeID(): self = .flag(n.boolValue)
     case let n as NSNumber: self = .number(n.doubleValue)
@@ -394,6 +394,15 @@ public struct SettingsShare: Equatable, Sendable {
 
   public static let path = FileManager.default.homeDirectoryForCurrentUser
     .appendingPathComponent(".olm/run/settings.json")
+
+  /// The share every reader in the app draws from: Hammerspoon's until the flip of step 8.4d, the
+  /// app's own after it, set at launch.
+  nonisolated(unsafe) public static var current: @Sendable () -> SettingsShare? = { read() }
+
+  /// The store the window's export reads, Hammerspoon's until the flip, the app's after it.
+  nonisolated(unsafe) public static var store: @Sendable () -> URL = {
+    FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".olm/state/settings.json")
+  }
 
   /// The share at url, or nil when it is missing or is not one.
   public static func read(from url: URL = path) -> SettingsShare? {

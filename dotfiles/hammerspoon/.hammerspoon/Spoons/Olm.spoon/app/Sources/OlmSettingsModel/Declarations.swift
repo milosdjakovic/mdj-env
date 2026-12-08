@@ -177,7 +177,7 @@ public enum SettingsModel {
   static func isTable(_ v: Any?) -> Bool { v is [Any] || v is [String: Any] }
 
   /// ipairs, a list's items in order, nothing for a table of keys.
-  static func items(_ v: Any?) -> [Any] { v as? [Any] ?? [] }
+  public static func items(_ v: Any?) -> [Any] { v as? [Any] ?? [] }
 
   /// Lua's type() of a value.
   static func luaType(_ v: Any?) -> String {

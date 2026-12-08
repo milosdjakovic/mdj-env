@@ -101,7 +101,10 @@ extension Stored {
   /// What Olm.app keeps for itself rather than for one plugin.
   public static let olm: [Stored] = [
     Stored(plugin: olmPlugin, key: "settings", title: "Settings",
-      holds: "What is set in Olm Settings, the theme, the placement, the leaders and more",
+      holds: "What is set in Olm Settings, the placement, the look, the leaders and more",
+      place: .file("~/.olm/settings.json")),
+    Stored(plugin: olmPlugin, key: "settingsHammerspoon", title: "Settings Hammerspoon keeps",
+      holds: "Hammerspoon's copy of what is set in Olm Settings, told each change until it applies nothing for Olm.app",
       place: .file("~/.olm/state/settings.json"), shared: true),
     Stored(plugin: olmPlugin, key: "plugins", title: "Installed plugins",
       holds: "The plugins installed from outside Olm, and the data each keeps", place: .folder("~/.olm/plugins")),
