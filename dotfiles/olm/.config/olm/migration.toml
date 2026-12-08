@@ -150,11 +150,13 @@ settingsInApp = true
 barsInApp = true
 
 # Whether Olm.app draws each leader's cheat sheet as it lays it out itself, step 8.6d4,
-# docs/DESIGN-APP-BARS.md, rather than the elements Hammerspoon sends in the sheet notification.
-# Either way the app lays out the same leader's sheet and compares the two, writing every difference
-# and the first match of each leader to ~/.olm/log/shadow-sheets.jsonl. Hammerspoon still decides
-# when a sheet shows and where its panel stands. It takes effect only where appCatalog is on.
-sheetsLaidInApp = false
+# docs/DESIGN-APP-BARS.md, rather than the elements Hammerspoon sends in the sheet notification, on
+# since 2026-12-08 after a held Hyper sheet compared equal through the bridge and both leaders
+# through the live renderer. Either way the app lays out the same leader's sheet and compares the
+# two, writing every difference and the first match of each leader to ~/.olm/log/shadow-sheets.jsonl.
+# Hammerspoon still decides when a sheet shows and where its panel stands. It takes effect only where
+# appCatalog is on. False is the way back, the app drawing what Hammerspoon sends.
+sheetsLaidInApp = true
 
 # The tools whose own list the app shows inside its launcher, step 3.3, so the launcher's row for one
 # replaces its rows in place in the app's window. A tool joins in the step that hosts it, and taking
