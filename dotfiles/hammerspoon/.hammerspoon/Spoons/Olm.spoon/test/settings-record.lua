@@ -10,9 +10,17 @@ local here = debug.getinfo(1, "S").source:sub(2):match("(.*/)")
 local M = assert(loadfile(here .. "../lib/settings.lua"))()
 local calls = assert(loadfile(here .. "settings-calls.lua"))()
 
+-- The answer is worked out on a copy, since the store and a plugin's settings change the tables
+-- they are handed, and the case keeps the input as it was given.
+local function deep(v)
+  if type(v) ~= "table" then return v end
+  local out = {}
+  for k, x in pairs(v) do out[k] = deep(x) end
+  return out
+end
 local cases = {}
 local function add(kind, name, input)
-  cases[#cases + 1] = { kind = kind, name = name, input = input, expect = calls.answer(M, kind, input) }
+  cases[#cases + 1] = { kind = kind, name = name, input = deep(input), expect = calls.answer(M, kind, deep(input)) }
 end
 
 add("declared", "the sections and the fixed declarations", {})
@@ -260,6 +268,93 @@ add("fromManifest", "one bad among good", { identity = "demo", specs = { good, s
   spec({ key = "third", title = "Third" }) } })
 add("fromManifest", "a table shipped is a copy", { identity = "demo", specs = { { key = "list", at = { "list" }, title = "List",
   kind = "picks", source = "browsers", shipped = { "Safari" } } } })
+
+-- An instance over a store, step by step, the answers in order, the lines said and what was saved.
+local fixed = M.DECLARED
+add("instance", "nothing saved, the shipped defaults", { steps = {
+  { op = "value", id = "rowLimit" }, { op = "value", id = "placement" }, { op = "default", id = "keys" },
+  { op = "value", id = "keys" }, { op = "saved", id = "rowLimit" }, { op = "value", id = "nothing" },
+  { op = "applies", id = "placement" }, { op = "applies", id = "rowLimit" }, { op = "applies", id = "nothing" } } })
+add("instance", "a default read from the file", { steps = {
+  { op = "defaults", name = "policy", root = { chooserRowLimit = 80, surface = { cornerRadius = 12 }, chord = {} } },
+  { op = "default", id = "rowLimit" }, { op = "default", id = "cornerRadius" }, { op = "default", id = "cheatSheetDelay" },
+  { op = "default", id = "spacing.outer" }, { op = "value", id = "rowLimit" } } })
+add("instance", "a default from the shipped table", { steps = {
+  { op = "defaults", name = "typography", root = { fonts = {}, sizes = { body = 15 } },
+    shipped = { fonts = { ui = "SF Pro", mono = "SF Mono" }, sizes = { title = 20, body = 14 } } },
+  { op = "default", id = "font.ui" }, { op = "default", id = "size.body" }, { op = "default", id = "size.title" },
+  { op = "default", id = "size.code" } } })
+add("instance", "a saved value wins", { saved = { rowLimit = 120, ["placement"] = "activeWindow" }, steps = {
+  { op = "value", id = "rowLimit" }, { op = "saved", id = "rowLimit" }, { op = "value", id = "placement" } } })
+add("instance", "a saved value refused is said once", { saved = { rowLimit = 5000, ["placement"] = "left" }, steps = {
+  { op = "value", id = "rowLimit" }, { op = "value", id = "rowLimit" }, { op = "saved", id = "rowLimit" },
+  { op = "value", id = "placement" } } })
+add("instance", "a change saved, a default not saved, a reset", { steps = {
+  { op = "defaults", name = "policy", root = { chooserRowLimit = 80 } },
+  { op = "change", id = "rowLimit", value = 120 }, { op = "values" },
+  { op = "change", id = "rowLimit", value = 80 }, { op = "values" },
+  { op = "change", id = "placement", value = "activeWindow" }, { op = "reset", id = "placement" }, { op = "values" } } })
+add("instance", "a change refused", { steps = {
+  { op = "change", id = "rowLimit", value = 1 }, { op = "change", id = "placement", value = "left" },
+  { op = "change", id = "nothing", value = 1 }, { op = "change", id = "plugins.off", value = { "vpn" } }, { op = "values" } } })
+add("instance", "a locked setting refused", { steps = {
+  { op = "declare", id = "leader.hyper.key", fields = { locked = "set in keymap.toml", default = "capsLock" } },
+  { op = "change", id = "leader.hyper.key", value = "f18" }, { op = "value", id = "leader.hyper.key" } } })
+add("instance", "an absent setting refused and not shared", { declared = { fixed[4], fixed[5] }, steps = {
+  { op = "declare", id = "theme", fields = { absent = true, choices = { { value = "default", title = "default" } } } },
+  { op = "declare", id = "highlight", fields = { choices = { { value = "wash", title = "Wash" }, { value = "accent", title = "Accent" } }, default = "wash" } },
+  { op = "change", id = "theme", value = "default" }, { op = "change", id = "highlight", value = "accent" },
+  { op = "share" } } })
+add("instance", "a declaration added and its default", { declared = {}, steps = {
+  { op = "declare", id = "demo", fields = { section = "general", title = "Demo", kind = "switch", applies = "live", default = true } },
+  { op = "value", id = "demo" }, { op = "change", id = "demo", value = false }, { op = "values" },
+  { op = "change", id = "demo", value = true }, { op = "values" }, { op = "share" } } })
+add("instance", "plugin switches, kept in one list", { declared = { fixed[#fixed - 1] }, saved = { ["plugins.off"] = { "vpn" } }, steps = {
+  { op = "declare", id = "plugin.vpn", fields = { section = "plugins", kind = "switch", applies = "reload", title = "VPN",
+    detail = "Connect the VPN.", keywords = { "vpn", "plugin", "enable", "disable" }, member = { list = "plugins.off", name = "vpn" },
+    shortcuts = { { action = "vpn.open", title = "Open", chord = "hyper+p" } } } },
+  { op = "declare", id = "plugin.emoji", fields = { section = "plugins", kind = "switch", applies = "reload", title = "Emoji",
+    keywords = { "emoji" }, member = { list = "plugins.off", name = "emoji" }, locked = "set in plugins.toml" } },
+  { op = "share" },
+  { op = "change", id = "plugin.vpn", value = true }, { op = "values" },
+  { op = "change", id = "plugin.emoji", value = false },
+  { op = "declare", id = "plugin.emoji", fields = { locked = false } },
+  { op = "change", id = "plugin.emoji", value = false }, { op = "values" },
+  { op = "change", id = "plugin.vpn", value = false }, { op = "values" },
+  { op = "change", id = "plugin.vpn", value = "off" }, { op = "reset", id = "plugin.vpn" }, { op = "values" } } })
+add("instance", "a plugin's settings over its data", { declared = {}, saved = { ["windowmanager.gap"] = 8 }, steps = {
+  { op = "plugin", identity = "windowmanager", specs = manifest("windowmanager").settings, data = { settings = { windowSizing = { movePixels = 30 } } } },
+  { op = "value", id = "windowmanager.gap" }, { op = "default", id = "windowmanager.gap" },
+  { op = "default", id = "windowmanager.movePixels" }, { op = "default", id = "windowmanager.sizes" },
+  { op = "applies", id = "windowmanager.gap" } } })
+add("instance", "a plugin setting live while its switch is on", { declared = {}, on = { "appCatalog" }, steps = {
+  { op = "plugin", identity = "apptoggler", specs = manifest("apptoggler").settings, data = {} },
+  { op = "applies", id = "apptoggler.apps" }, { op = "applies", id = "apptoggler.mode" }, { op = "share" } } })
+add("instance", "a plugin setting on reload while its switch is off", { declared = {}, steps = {
+  { op = "plugin", identity = "apptoggler", specs = manifest("apptoggler").settings, data = { mode = "hides" } },
+  { op = "applies", id = "apptoggler.apps" }, { op = "default", id = "apptoggler.mode" } } })
+add("instance", "a plugin's own page", { declared = {}, steps = {
+  { op = "plugin", identity = "displayProfiles", specs = manifest("displayprofiles").settings, data = { settleDelay = 2 } },
+  { op = "share" } } })
+add("instance", "the share of every fixed declaration", { steps = { { op = "share" } } })
+add("instance", "a hidden list refused", { steps = { { op = "change", id = "abilities.off", value = {} } } })
+
+-- Every plugin's manifest, its about and its settings, which the app's own catalog of its plugins,
+-- OlmSettingsModel's CorePlugins, is held to while both exist.
+do
+  local manifests = {}
+  local dirs = {}
+  for dir in io.popen('ls "' .. here .. '../plugins"'):lines() do dirs[#dirs + 1] = dir end
+  table.sort(dirs)
+  for _, dir in ipairs(dirs) do
+    local f = loadfile(here .. "../plugins/" .. dir .. "/manifest.lua")
+    if f then
+      local m = f()
+      manifests[#manifests + 1] = { identity = m.name or dir, about = m.about or {}, settings = m.settings }
+    end
+  end
+  add("catalog", "every plugin's manifest", { manifests = manifests })
+end
 
 local function encode(v)
   local t = type(v)

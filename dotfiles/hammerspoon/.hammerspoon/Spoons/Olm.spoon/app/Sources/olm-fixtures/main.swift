@@ -1499,6 +1499,60 @@ func runSettingsModel(_ file: String, _ doc: [String: Any]) {
     case "fromManifest":
       let r = SettingsModel.fromManifest(i["identity"] as? String ?? "", i["specs"])
       got = ["declared": r.declared, "problems": r.problems] as [String: Any]
+    case "catalog":
+      // The app's own list of its plugins against every manifest, Hammerspoon's own left out, and the
+      // ones left out exactly those.
+      var mine: [String: Any] = [:]
+      for p in CorePlugins.all {
+        let r = SettingsModel.fromManifest(p.identity, p.settings)
+        var d: [String: Any] = ["title": p.title, "description": p.description, "declared": r.declared, "problems": r.problems]
+        if let x = p.details { d["details"] = x }
+        mine[p.identity] = d
+      }
+      var expected = ((c["expect"] as? [String: Any])?["value"] as? [String: Any]) ?? [:]
+      let leftOut = Set(expected.keys).subtracting(mine.keys)
+      if leftOut != CorePlugins.hammerspoonOnly {
+        fail(file, name, "the manifests the app leaves out are \(leftOut.sorted()), wanted \(CorePlugins.hammerspoonOnly.sorted())")
+      }
+      for k in CorePlugins.hammerspoonOnly { expected[k] = nil }
+      got = mine
+      if wsSame(got, expected) { passed += 1 } else { fail(file, name, "answered \(show(got))\n        wanted   \(show(expected))") }
+      continue
+    case "instance":
+      var said: [String] = []
+      let given = (try? JSONSerialization.data(withJSONObject: ["values": i["saved"] ?? [String: Any]()])) ?? Data()
+      let store = SettingsStore(path: "/settings.json", read: { _ in given }, write: { _, _ in true }, log: { said.append($0) })
+      let declared = (i["declared"] as? [Any]).map { $0.compactMap { $0 as? [String: Any] } }
+      let s = SettingsInstance(store: store, declared: declared, log: { said.append($0) })
+      let on = Set((i["on"] as? [String]) ?? [])
+      s.liveWhen { on.contains($0) }
+      var answers: [Any] = []
+      for case let step as [String: Any] in (i["steps"] as? [Any]) ?? [] {
+        let id = step["id"] as? String ?? ""
+        var a: Any?
+        switch step["op"] as? String {
+        case "declare": s.declare(id, step["fields"] as? [String: Any] ?? [:]); a = true
+        case "value": a = s.value(id)
+        case "saved": a = s.saved(id)
+        case "default": a = s.default(id)
+        case "applies": a = s.applies(id)
+        case "change": a = verdict(s.change(id, step["value"]))
+        case "reset": a = verdict(s.change(id, nil))
+        case "defaults":
+          var root = step["root"] as? [String: Any] ?? [:]
+          s.overlay(step["name"] as? String ?? "", &root, step["shipped"] as? [String: Any], fill: step["fill"] as? Bool ?? false)
+          a = true
+        case "plugin":
+          var data = step["data"] as? [String: Any] ?? [:]
+          let problems = s.plugin(step["identity"] as? String ?? "", step["specs"], &data)
+          a = ["problems": problems, "data": data] as [String: Any]
+        case "share": a = s.share()
+        case "values": a = store.values()
+        default: a = "no step \(step["op"] ?? "")"
+        }
+        answers.append(a.map { ["value": $0] } ?? ["none": true])
+      }
+      got = ["answers": answers, "said": said, "values": store.values()] as [String: Any]
     default:
       skippedKinds.insert("settings " + kind)
       continue

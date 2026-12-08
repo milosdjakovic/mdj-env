@@ -50,6 +50,7 @@ import ColorPickerPlugin
 import OlmKit
 import OlmPlugins
 import OlmSettings
+import OlmSettingsModel
 
 let home = FileManager.default.homeDirectoryForCurrentUser
 let olm = home.appendingPathComponent(".olm")
@@ -218,7 +219,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   // The external plugins the app runs, docs/DESIGN-APP-PLUGINS.md, Browser Switcher the first.
   private let plugins: PluginHost
   // The Olm Settings window, its changes sent over the bridge, S.3 of docs/DESIGN-APP-SETTINGS.md.
-  private lazy var settingsWindow = SettingsWindow(share: { ExternalPlugins.merged(SettingsShare.read()) },
+  private lazy var settingsWindow = SettingsWindow(share: { Self.shadowSettings(); return ExternalPlugins.merged(SettingsShare.read()) },
     service: Self.settingsService(bridge), permissions: Self.permissions(), installer: plugins.installer,
     stored: Self.stored)
 
@@ -335,6 +336,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   nonisolated static func savedValues() -> [String: Any] {
     let store = olm.appendingPathComponent("state/settings.json")
     return ((try? JSONSerialization.jsonObject(with: Data(contentsOf: store))) as? [String: Any])?["values"] as? [String: Any] ?? [:]
+  }
+
+  /// Step 8.4b, docs/DESIGN-APP-SETTINGS.md under 8.4. The settings the app works out itself, its
+  /// declarations, its plugins and the defaults read from ~/.config/olm, over the values saved today,
+  /// compared with the share Hammerspoon wrote each time the window reads it, every difference a line
+  /// in ~/.olm/log/shadow-settings.jsonl. The store is in memory, so nothing is written until the flip.
+  nonisolated static func shadowSettings() {
+    let run = olm.appendingPathComponent("run/settings.json")
+    guard let data = try? Data(contentsOf: run),
+      let theirs = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
+    let given = (try? JSONSerialization.data(withJSONObject: ["values": savedValues()])) ?? Data()
+    let store = SettingsStore(path: "memory", read: { _ in given }, write: { _, _ in true })
+    var said: [String] = []
+    let settings = AppSettings.build(store: store, files: { configTOML($0 + ".toml") },
+      keymap: AppKeymap.config(keymapFile: configTOML("keymap.toml"), machineApps: configTOML("machine/apps.toml")),
+      log: { said.append($0) })
+    // A plugin setting naming a switch in liveWhen applies live while migration.toml has it on, as the
+    // bridge's switchOn answers Hammerspoon.
+    // host/bridge's SWITCHES, the three a setting may name.
+    let migration = configTOML("migration.toml") ?? [:]
+    settings.liveWhen { ["appCatalog", "windowsInApp", "appToggler"].contains($0) && migration[$0] as? Bool == true }
+    let lines = AppSettings.differences(app: settings.share(), hammerspoon: theirs)
+    var entry: [String: Any] = ["at": ISO8601DateFormatter().string(from: Date()), "differences": lines.count]
+    if !lines.isEmpty { entry["lines"] = lines }
+    if !said.isEmpty { entry["said"] = said }
+    NSLog("Olm settings shadow: %d difference(s) from Hammerspoon's share", lines.count)
+    let log = olm.appendingPathComponent("log/shadow-settings.jsonl")
+    guard var line = try? JSONSerialization.data(withJSONObject: entry, options: [.sortedKeys]) else { return }
+    line.append(0x0A)
+    try? FileManager.default.createDirectory(at: log.deletingLastPathComponent(), withIntermediateDirectories: true)
+    if let h = try? FileHandle(forWritingTo: log) {
+      h.seekToEndOfFile()
+      h.write(line)
+      try? h.close()
+    } else {
+      try? line.write(to: log)
+    }
   }
 
   /// Step 8.3c, docs/DESIGN-APP-KEYMAP.md. The app's own keymap compared with the rows Hammerspoon
@@ -1007,6 +1045,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? data.write(to: out, options: .atomic)
           }
         }
+      } else if url.host == "settings", item("do") == "shadow" {
+        // The settings shadow alone, with no window, step 8.4b.
+        DispatchQueue.global().async { Self.shadowSettings() }
       } else if url.host == "settings", let request = item("request") {
         // What the olm command asks the window, read from the file its id names, so a link alone
         // asks nothing, docs/DESIGN-APP-PLUGINS.md The olm command.

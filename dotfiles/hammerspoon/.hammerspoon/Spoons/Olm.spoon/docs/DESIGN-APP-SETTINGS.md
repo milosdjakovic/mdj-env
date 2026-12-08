@@ -304,18 +304,31 @@ from the Mac. Export and import of the whole config.
   records 178 cases from `lib/settings.lua` into `test/fixtures/settings/model.json`. The dry gate
   replays them through `test/settings-calls.lua`, and `olm-fixtures`' `runSettingsModel` passes
   them.
-- **8.4b, the app's store and its share.** `~/.olm/settings.json`, filled once from the old file
-  on the first launch that finds no store, and the instance `lib/settings.lua`'s `new` builds,
-  value, saved, default, change and share, ported over it. The defaults are read from
-  `~/.config/olm` through OlmConfig, and the choices of the theme, the highlight and the icon sets
-  from the files that list them. Each time the window opens, the app's share is compared with the
-  one Hammerspoon writes, and a difference is a line in `~/.olm/log/shadow-settings.jsonl`. The
-  window still draws Hammerspoon's share.
+- **8.4b, the app's store and its share, in shadow.** Built on 2026-12-08. The store and the
+  instance, `lib/settings.lua`'s `store` and `new`, ported into `OlmSettingsModel/Instance.swift` and
+  held to 17 instance cases recorded from the Lua. The app's own list of its plugins, each one's
+  title, description, details and settings list, is `OlmSettingsModel/CorePlugins.swift`, written out
+  of the manifests once and held to a catalog case recorded from every manifest. Hammerspoon's four
+  settings lists and Tmux Sessions are Hammerspoon's alone and are left out. `AppSettings.build` makes
+  the app's instance with no Lua. Its defaults come from `~/.config/olm`: the policy from
+  `settings.toml`, the leaders from the shipped leaders and the app's side of `keymap.toml`, and each
+  plugin's data from `plugins.toml`'s `from` and `merge`, ported as `pluginData`. A plugin set false
+  there is locked. Each time the window reads its share, `shadowSettings` in `main.swift` builds the
+  app's share over the values saved today, in memory, and compares it row by row with the one
+  Hammerspoon wrote. Each check is one line in `~/.olm/log/shadow-settings.jsonl`.
+  `olm://settings?do=shadow` runs the check with no window. The look's ids, the chooser, and a
+  row's `extra` and `shortcuts` are left out of the comparison: the look comes with 8.5, and the
+  app answers `extra` and `shortcuts` at the flip. On this machine the first check found one
+  difference. A plugin setting's `liveWhen` was not answered, so the app now reads the three switches
+  from `migration.toml` as the bridge does, and the next check found none. The file
+  `~/.olm/settings.json` is not written until the flip, so it is filled from the values as they
+  stand at that moment and never holds a copy that went stale in between.
 - **8.4c, Hammerspoon's own store.** `~/.hammerspoon/olm/settings.json`, filled once from the old
   file, read and written only by Hammerspoon's four settings lists and the readers behind them,
   with its config watcher skipping that folder. Hammerspoon's Olm looks and works as before.
-- **8.4d, the flip.** The window draws the app's share and saves into the app's store, and the
-  app applies each change: the placement, the leaders, the keys, the abilities and every
+- **8.4d, the flip.** `~/.olm/settings.json` filled once from the old file. The window draws the
+  app's share, with each plugin's `extra` and the shortcuts from the app's own defaults, and saves
+  into the app's store, and the app applies each change: the placement, the leaders, the keys, the abilities and every
   plugin setting. A setting that reaches the look waits for 8.5, below.
 
 **The look comes before the flip.** The theme, the highlight, the fonts and sizes, the corners,
