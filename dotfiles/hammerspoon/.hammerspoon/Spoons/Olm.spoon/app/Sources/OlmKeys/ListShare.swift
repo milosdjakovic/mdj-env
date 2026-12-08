@@ -34,6 +34,8 @@ public enum ListShare {
     public var fieldUses: ((String, [String]) -> String?)?
     /// The info pane's header, Olm's name and version.
     public var title: String?
+    /// The icon set in use, icons.toml's set with the saved one over it, sf or emoji.
+    public var iconSet = "emoji"
     public init() {}
   }
 
@@ -143,8 +145,17 @@ public enum ListShare {
     return []
   }
 
-  /// The swift view's bottomBarData, every chord through kbd.wire, the pictures left out.
-  static func barData(_ model: [String: Any]) -> [String: Any] {
+  /// An icon key read against its owner's manifest, as the icon engine reads it: the spec's SF
+  /// Symbol under the sf set, its emoji otherwise.
+  public static func icon(_ key: Any?, owner: Any?, set: String) -> (symbol: String?, emoji: String?) {
+    guard let key = key as? String, let owner = owner as? String,
+      let spec = CoreSurfaces.icons[owner]?[key] else { return (nil, nil) }
+    if set == "sf", let sf = spec["sf"] as? String { return (sf, nil) }
+    return (nil, spec["emoji"] as? String)
+  }
+
+  /// The swift view's bottomBarData, every chord through kbd.wire, an icon by its symbol or emoji.
+  static func barData(_ model: [String: Any], set: String) -> [String: Any] {
     var right: [[String: Any]] = []
     for r in model["right"] as? [[String: Any]] ?? [] {
       var e: [String: Any] = ["label": r["label"] as? String ?? "", "chord": wire(r["chord"]),
@@ -163,11 +174,16 @@ public enum ListShare {
       "panelOpen": KeymapReader.isTrueValue(model["panelOpen"])]
     out["title"] = model["title"]
     out["panelTitle"] = model["panelTitle"]
+    if let info = model["infoIcon"] as? [String: Any] {
+      let (symbol, emoji) = icon(info["icon"], owner: info["owner"], set: set)
+      out["keysSymbol"] = symbol
+      out["keysEmoji"] = emoji
+    }
     return out
   }
 
-  /// The swift view's actionsShare, every row but Back, its picture left out.
-  static func actionsData(_ rows: [[String: Any]]) -> [[String: Any]] {
+  /// The swift view's actionsShare, every row but Back, its icon by its symbol or emoji.
+  static func actionsData(_ rows: [[String: Any]], set: String) -> [[String: Any]] {
     rows.compactMap { row in
       guard let a = row["action"] as? String else { return nil }
       var e: [String: Any] = ["title": row["title"] as? String ?? "", "chord": wire(row["chord"]),
@@ -175,6 +191,9 @@ public enum ListShare {
         "choices": !KeymapReader.isNil(row["choices"])]
       e["section"] = row["section"]
       e["applies"] = row["applies"]
+      let (symbol, emoji) = icon(row["icon"], owner: row["owner"], set: set)
+      e["symbol"] = symbol
+      e["emoji"] = emoji
       return e
     }
   }
@@ -187,7 +206,7 @@ public enum ListShare {
     panelDeps.actionsPane = { ["title": ""] }
     panelDeps.actionsPaneTitle = { nil }
     let panelBar = BarModel.bottomBar(context, contexts: built.contexts, deps: panelDeps)
-    let rows = BarModel.rows(context, contexts: built.contexts, deps: deps)
+    let rows = BarModel.rows(context, contexts: built.contexts, deps: deps, owners: CoreSurfaces.owners)
     var fieldKeys: [[String: Any]] = []
     let ctx = built.contexts[context] as? [String: Any]
     for b in ctx?["bindings"] as? [Binding] ?? [] {
@@ -197,13 +216,15 @@ public enum ListShare {
       let a = b["action"] as? String ?? ""
       fieldKeys.append(["code": code, "mods": b["mods"] as? [String] ?? [], "verb": methodFor[a] ?? a])
     }
-    return ["bar": barData(bar), "panelBar": barData(panelBar), "actions": actionsData(rows), "fieldKeys": fieldKeys]
+    return ["bar": barData(bar, set: inputs.iconSet), "panelBar": barData(panelBar, set: inputs.iconSet),
+      "actions": actionsData(rows, set: inputs.iconSet), "fieldKeys": fieldKeys]
   }
 
   /// The parts of a keys document the app answers, a file the bridge wrote read the same way, so
-  /// the two compare value for value: the pictures, their tint and an icon's symbol left out.
+  /// the two compare value for value: the pictures and their tint left out, since the app draws an
+  /// emoji where Hammerspoon sends its picture, and the symbols compared.
   public static func comparable(_ doc: Any?) -> Any? {
-    let dropped: Set<String> = ["keysImage", "keysTint", "keysSymbol", "image", "tint", "symbol",
+    let dropped: Set<String> = ["keysImage", "keysTint", "keysEmoji", "image", "tint", "emoji",
       "panelHeld", "panelPlaceholder"]
     func walk(_ v: Any?, inChord: Bool) -> Any? {
       if let d = v as? [String: Any] {
@@ -224,7 +245,7 @@ public enum ListShare {
 
   /// The inputs over this machine's files, as the app's keymap reads them.
   public static func inputs(keymapFile: [String: Any]?, machineApps: [String: Any]?, values: [String: Any],
-                            keycodes: KeymapReader.Keycodes, title: String?) -> Inputs {
+                            keycodes: KeymapReader.Keycodes, title: String?, iconsFile: [String: Any]? = nil) -> Inputs {
     let made = AppKeymap.build(keymap: AppKeymap.config(keymapFile: keymapFile, machineApps: machineApps),
       values: values, keycodes: keycodes)
     var inputs = Inputs()
@@ -234,6 +255,8 @@ public enum ListShare {
     inputs.keycodes = keycodes
     inputs.fieldUses = FieldUses.forKeys(keycodes)
     inputs.title = title
+    let saved = (values["icons"] as? [String: Any])?["set"] ?? values["icons.set"]
+    inputs.iconSet = (saved as? String) ?? (iconsFile?["set"] as? String) ?? "emoji"
     return inputs
   }
 

@@ -129,8 +129,15 @@ Owed before 8.6c, each named so the flip loses nothing:
    writes `test/fixtures/chooser/fielduses.json`, the answer for every key code from 0 to 127 under
    every set of the four modifiers, 2048 cases, which `olm-fixtures` holds the port to and
    `test/fixtures.lua` replays in plain Lua.
-2. **The icons**, each row's icon key and owner turned into a symbol or a picture as the swift view's
-   `besideText` does, from the manifests' `icons`.
+2. **The icons**, done the same day. `test/surfacedata.lua --record` reads every manifest for each
+   list's owner and its `icons`, the actions pane's own among them, into
+   `test/fixtures/keys/surfacedata.json`, and `CoreSurfaces` keeps the same data, held to the file
+   by `olm-fixtures` while `test/fixtures.lua` holds the file to the manifests, so a manifest
+   changed without recording again fails the dry gate. `ListShare.icon` reads a row's key against
+   its owner, the spec's SF Symbol under the sf set of `icons.toml` or the saved store and its
+   emoji otherwise, for the actions pane's rows and the info icon. The shadow now compares the
+   symbols and leaves out only the pictures, which the app will draw from the emoji. Forcing the
+   emoji set made all 19 lists differ.
 3. **The title**, Olm's name and version over the info pane, which the shadow takes from
    Hammerspoon's launcher file. Decided on 2026-12-08: after the flip the app's info pane names the
    app's own version, `CFBundleShortVersionString`, 0.1 today where the spoon is 0.2, since each Olm

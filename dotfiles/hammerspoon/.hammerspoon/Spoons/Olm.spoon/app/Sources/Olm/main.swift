@@ -532,7 +532,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     guard stamp != nil else { return }
     let launcher = (try? JSONSerialization.jsonObject(with: Data(contentsOf: url))) as? [String: Any]
     let inputs = ListShare.inputs(keymapFile: configTOML("keymap.toml"), machineApps: configTOML("machine/apps.toml"),
-      values: savedValues(), keycodes: KeyCodeTable.live(), title: (launcher?["bar"] as? [String: Any])?["title"] as? String)
+      values: savedValues(), keycodes: KeyCodeTable.live(), title: (launcher?["bar"] as? [String: Any])?["title"] as? String,
+      iconsFile: configTOML("icons.toml"))
     let shadow = ListShare.shadow(inputs, run: run)
     var entry: [String: Any] = ["at": ISO8601DateFormatter().string(from: Date()), "compared": shadow.compared.count,
       "differences": shadow.differences.values.reduce(0) { $0 + $1.count }]

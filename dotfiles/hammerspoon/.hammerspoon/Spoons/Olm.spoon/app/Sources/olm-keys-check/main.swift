@@ -232,7 +232,7 @@ if CommandLine.arguments.contains("--bars") {
   let run = home.appendingPathComponent(".olm/run")
   let launcher = (try? JSONSerialization.jsonObject(with: Data(contentsOf: run.appendingPathComponent("launcherkeys.json")))) as? [String: Any]
   let inputs = ListShare.inputs(keymapFile: toml("keymap.toml"), machineApps: toml("machine/apps.toml"), values: values ?? [:],
-    keycodes: KeyCodeTable.live(), title: (launcher?["bar"] as? [String: Any])?["title"] as? String)
+    keycodes: KeyCodeTable.live(), title: (launcher?["bar"] as? [String: Any])?["title"] as? String, iconsFile: toml("icons.toml"))
   let shadow = ListShare.shadow(inputs, run: run)
   for name in shadow.differences.keys.sorted() { for line in shadow.differences[name]!.prefix(12) { print("bars: " + line) } }
   print("bars: \(shadow.compared.count) lists compared, \(shadow.differences.count) differ, Actions dropped in "

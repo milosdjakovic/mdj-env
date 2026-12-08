@@ -358,6 +358,17 @@ local function runFieldUses(case)
   return {}
 end
 
+-- surfaces.data, recorded by test/surfacedata.lua, each list's owner and its icons, read again from
+-- the manifests, so a manifest changed without recording again fails here.
+local surfaceData
+local function runSurfaceData(case)
+  surfaceData = surfaceData or dofile(spoon .. "test/surfacedata.lua")(spoon)
+  local problems = {}
+  if not same(surfaceData.owners, plain(case.owners)) then problems[#problems + 1] = "the owners differ from the manifests" end
+  if not same(surfaceData.icons, plain(case.icons)) then problems[#problems + 1] = "the icons differ from the manifests" end
+  return problems
+end
+
 local function runGeometry(case, file)
   local layout = plain(file.layout)
   for k, v in pairs(plain(case.layout) or {}) do layout[k] = v end
@@ -972,6 +983,7 @@ local KINDS = {
   ["filesearch.narrows"] = runNarrows,
   ["chooser.geometry"] = runGeometry,
   ["chooser.fielduses"] = runFieldUses,
+  ["surfaces.data"] = runSurfaceData,
   ["chooser.pane"] = runPane,
   ["rank.order"] = function(case) return runOrder(case) end,
   queryassoc = function(case) return runSteps(case, false) end,

@@ -2867,8 +2867,22 @@ func runFieldUses(_ file: String, _ doc: [String: Any]) {
   }
 }
 
+// surfaces.data, each list's owner and the icons its manifest declares, recorded by
+// test/surfacedata.lua, against the copy Olm.app keeps in CoreSurfaces, step 8.6.
+func runSurfaceData(_ file: String, _ doc: [String: Any]) {
+  for c in doc["cases"] as? [[String: Any]] ?? [] {
+    if canon(CoreSurfaces.owners) == canon(c["owners"]) { passed += 1 } else {
+      fail(file, "owners", "CoreSurfaces differs from the manifests' owners, write it again from this file")
+    }
+    if canon(CoreSurfaces.icons) == canon(c["icons"]) { passed += 1 } else {
+      fail(file, "icons", "CoreSurfaces differs from the manifests' icons, write it again from this file")
+    }
+  }
+}
+
 let runners: [String: (String, [String: Any]) -> Void] = [
   "calls": runCalls,
+  "surfaces.data": runSurfaceData,
   "chooser.fielduses": runFieldUses,
   "windowsize.rows": runWindowSize,
   "convert.parts": runConvertParts,
