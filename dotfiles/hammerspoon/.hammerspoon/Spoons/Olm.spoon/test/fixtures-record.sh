@@ -26,7 +26,7 @@ record() { "$OLM_LUA" test/fixtures-record.lua "$@" 2>&1 | grep -E '^(recorded|d
 echo "fixtures-record, the remap, the keymap rules and the bottom bar"
 record test/fixtures/keys/remap.json test/keyremap.lua lib/keyremap.lua=allocate
 record test/fixtures/keys/rules.json test/keymap.lua 'lib/keymap.lua=*'
-record test/fixtures/bar/person.json test/keymap-person.lua lib/hints.lua=bottomBarModel
+record test/fixtures/bar/person.json test/keymap-person.lua lib/hints.lua=bottomBarModel,rowsFor
 record test/fixtures/keys/reader.json test/keymap-person.lua 'lib/keymap.lua=readConfig,forSide,parseChord'
 
 work="$(mktemp -d)"

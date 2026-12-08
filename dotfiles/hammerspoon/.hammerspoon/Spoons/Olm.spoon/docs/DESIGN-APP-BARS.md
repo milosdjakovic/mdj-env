@@ -42,9 +42,11 @@ by Hammerspoon.
 ## The pieces
 
 - **8.6a, the pure half.** `keymap.applyLists`, `nav.fieldKeys`, `hints.bottomBarModel`,
-  `hints.rowsFor`, `hints.actionKinds` and the swift view's `barShare` ported, the list keys in
+  `hints.rowsFor` and `hints.actionKinds` ported, the list keys in
   `OlmKeys/ListKeys.swift` beside the keymap they come from, the bar in a new target, held to the recorded cases: 7 `applyLists`, 7 `fieldKeys` and 23 `bottomBarModel`,
-  with `rowsFor` and `barShare` recorded fresh.
+  with `rowsFor` recorded fresh. The swift view's `barShare`, which flattens the model into the
+  file the app reads, is held by 8.6b's shadow against every real `<tool>keys.json`, since its one
+  recorded call is an empty bar.
 - **8.6b, each list's keys worked out by the app, in shadow.** Every list's `surface` block written
   out of the manifests once, as `CorePlugins` was, held to a case recorded from every manifest. The
   app builds each list's contexts with `lib/surface.lua`'s rules over `listDefaults`, lays the
@@ -81,6 +83,10 @@ collaborator a closure, and answers the Lua's table with `Chord` values. `action
 lists in name order where the Lua reads them in `pairs` order, which only matters for an action two
 lists class differently. `olm-fixtures` replays the 23 recorded cases, reading `$key` and `$chord`
 back as keys and chords and writing the answer the recorder's way. All pass, and one word changed in
-the port failed 4 of them, so the comparison holds. `rowsFor` and `barShare` are left, with no case
-recorded yet.
+the port failed 4 of them, so the comparison holds.
+
+**8.6a, the actions pane, 2026-12-08.** `BarModel.rows` ports `rowsFor` and `sectioned`, the hosted
+verbs and their closes included. `test/fixtures-record.sh` now records `rowsFor` beside
+`bottomBarModel` from `test/keymap-person.lua`, 7 cases, and the 23 bar cases came out of the new
+recording unchanged. All 30 pass. 8.6a is done.
 

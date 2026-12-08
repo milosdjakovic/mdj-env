@@ -248,4 +248,75 @@ public enum BarModel {
     }
     return out
   }
+
+  // MARK: The actions pane
+
+  /// What the hosting scope declares for each of a tool's verbs, its closes.
+  public typealias Hosted = [String: [String: Any]]
+
+  /// lib/hints.lua's rowsFor, the actions pane's rows for one list, Back first, then the verbs in
+  /// declaration order, sectioned. A row is the Lua's table, its chord a Chord.
+  public static func rows(_ context: String, contexts: [String: Any], deps: Deps, owners: [String: Any]? = nil,
+                          hosted: Hosted? = nil) -> [[String: Any]] {
+    var back: [String: Any] = ["title": "Back", "chord": Kbd.of(Kbd.delete), "icon": "back"]
+    back["owner"] = deps.panelOwner
+    var rows: [[String: Any]] = [back]
+    guard let ctx = contexts[context] as? [String: Any] else { return rows }
+    let kinds = actionKinds(contexts, deps.kinds)
+    let labels = deps.labelsFor?(context)
+    let bindings = ctx["bindings"] as? [Binding] ?? []
+    let secondaryAction = bindings.first { $0["shared"] as? String == "secondary" }?["action"] as? String
+    for b in bindings + (ctx["panel"] as? [Binding] ?? []) {
+      let shared = b["shared"] as? String
+      let action = b["action"] as? String
+      var listed: Bool
+      if shared == "primary" || shared == "secondary" { listed = false }
+      else if isNil(b["key"]) { listed = true }
+      else { listed = shared == nil && kinds[action ?? ""] == "verb" }
+      if listed, shared == nil, let secondaryAction, action == secondaryAction { listed = false }
+      guard listed, active(b, deps), hosted.map({ h in action.map { h[$0] != nil } ?? false }) ?? true else { continue }
+      var chord: Chord? = isNil(b["key"]) ? nil : chordFor(b, deps)
+      if shared == "primary" { chord = Kbd.of(Kbd.returnKey) }
+      var icon = b["icon"]
+      var iconOwner = owners?[context]
+      if isNil(icon), shared == "primary" || shared == "secondary" {
+        icon = shared
+        iconOwner = deps.panelOwner
+      }
+      var closes: Any?
+      if let hosted {
+        if shared != "primary" { chord = nil }
+        closes = hosted[action ?? ""]?["closes"]
+      }
+      var row: [String: Any] = ["title": labelFor(b, context, deps.liveLabels, labels)]
+      row["action"] = action
+      row["chord"] = chord
+      row["icon"] = icon
+      row["owner"] = iconOwner
+      row["closes"] = closes
+      for k in ["shared", "section", "applies", "choices", "confirm"] { row[k] = b[k] }
+      rows.append(row)
+    }
+    return sectioned(rows)
+  }
+
+  /// lib/hints.lua's sectioned, Back and the shared rows first, then the verbs with no section,
+  /// then each section in the order its first verb came.
+  public static func sectioned(_ rows: [[String: Any]]) -> [[String: Any]] {
+    var lead: [[String: Any]] = [], plain: [[String: Any]] = [], order: [String] = []
+    var groups: [String: [[String: Any]]] = [:]
+    for row in rows {
+      let shared = row["shared"] as? String
+      if isNil(row["action"]) || shared == "primary" || shared == "secondary" {
+        lead.append(row)
+      } else if let section = row["section"], !isNil(section) {
+        let name = KeymapReader.tostring(section)
+        if groups[name] == nil { order.append(name) }
+        groups[name, default: []].append(row)
+      } else {
+        plain.append(row)
+      }
+    }
+    return lead + plain + order.flatMap { groups[$0] ?? [] }
+  }
 }

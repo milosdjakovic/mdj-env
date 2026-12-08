@@ -1248,7 +1248,7 @@ func runCalls(_ file: String, _ doc: [String: Any]) {
         r["priority"] = k.priority
         return r
       }]
-    case ("lib/hints.lua", "bottomBarModel"):
+    case ("lib/hints.lua", "bottomBarModel"), ("lib/hints.lua", "rowsFor"):
       let context = arg(0) as? String ?? ""
       let plan = opaqueFns(luaTables(arg(1))) as? [String: Any] ?? [:]
       let raw = arg(2) as? [String: Any] ?? [:]
@@ -1281,7 +1281,13 @@ func runCalls(_ file: String, _ doc: [String: Any]) {
       if let l = raw["legend"] as? [Any] { deps.legend = l.compactMap { recKbd($0) as? [String: Any] } }
       deps.title = raw["title"]
       deps.panelOwner = raw["panelOwner"]
-      got = [kbdRec(BarModel.bottomBar(context, contexts: plan["contexts"] as? [String: Any] ?? [:], deps: deps))]
+      let contexts = plan["contexts"] as? [String: Any] ?? [:]
+      if fn == "rowsFor" {
+        got = [kbdRec(BarModel.rows(context, contexts: contexts, deps: deps, owners: raw["owners"] as? [String: Any],
+          hosted: arg(3) as? BarModel.Hosted))]
+      } else {
+        got = [kbdRec(BarModel.bottomBar(context, contexts: contexts, deps: deps))]
+      }
     case ("lib/keymap.lua", "modsText"):
       got = [KeymapReader.modsText(arg(0) as? [Any] ?? (arg(0) == nil ? nil : []))]
     default:
