@@ -138,3 +138,8 @@ links, and `attributesOfItem` reads a link's own time, which never moves. So the
 and the app went on reading `chooser.json`. Each file is now timed where its link points. Each
 shadow line says which look is in use, and turning the switch off and on again moved it both ways
 with no restart. Hammerspoon keeps writing `chooser.json`, and the shadow keeps comparing.
+
+**Fixed after 8.5c, 2026-12-08.** The saved corner radius, border, padding and motion are laid over
+`settings.toml`'s in `LookModel.document`, as `root/compose.lua` lays them over the policy. The
+first port laid only the fonts and sizes. The recorder now runs the same overlay, and its 17th case
+saves every one of those values, so the gap is held by the fixture.

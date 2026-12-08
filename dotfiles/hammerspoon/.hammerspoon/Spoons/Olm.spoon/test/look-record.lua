@@ -94,7 +94,10 @@ local function one(spoon, case, answer)
     store = { get = function(key) return settings.store.get(id(key)) end, set = function() end },
     accent = function() return case.accent end, log = quiet })
 
-  local policy = { surface = case.surface or {}, spacing = case.spacing or {}, motion = case.motion or {} }
+  -- Copies, since the saved values are laid over the policy in place, as root/compose.lua does.
+  local function copy(t) local out = {} for k, v in pairs(t or {}) do out[k] = v end return out end
+  local policy = { surface = copy(case.surface), spacing = copy(case.spacing), motion = copy(case.motion) }
+  settings.overlay("policy", policy)
   ui.configure({ spec = uispec.spec(policy, appearance.colors(), typography),
     surfaceInterior = function(w, h) return panel.surfaceInterior(w, h, policy.surface) end })
   swift.configure({ ui = ui, fallback = {}, log = quiet })
@@ -130,6 +133,9 @@ local function cases(spoon)
     .. "body = 18\ncaption = 13\nsection = 12\ncode = 15\n" })
   add("typography refused values", { typography = "[fonts]\nui = \"\"\n\n[sizes]\ntitle = -4\nbody = \"big\"\n" })
   add("fonts and sizes saved", { saved = { ["font.ui"] = "Avenir Next", ["size.body"] = 17, ["size.title"] = 22 } })
+  add("surface, padding and motion saved", { surface = { cornerRadius = 16, borderWidth = 1 },
+    saved = { cornerRadius = 20, borderWidth = 2, ["spacing.outer"] = 11, ["spacing.inner"] = 7, ["spacing.bar"] = 5,
+      ["motion.show"] = 0.25, ["motion.reshape"] = 0.3, ["motion.rise"] = 8, ["motion.scale"] = 0.9 } })
   add("the macOS highlight", { saved = { highlight = "macos" }, accent = "#007aff" })
   add("the macOS highlight with no accent", { saved = { highlight = "macos" } })
   add("the default highlight with an accent", { saved = { highlight = "olm" }, accent = "#ff2d55" })

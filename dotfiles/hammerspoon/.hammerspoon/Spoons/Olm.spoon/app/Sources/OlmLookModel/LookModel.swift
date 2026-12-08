@@ -403,13 +403,21 @@ tertiary   = "#ff8d28"
   // MARK: the document
 
   /// The whole look, as Hammerspoon writes it into ~/.olm/run/chooser.json.
-  public static func document(_ inputs: Inputs, measure: Measure) -> [String: Any] {
+  public static func document(_ given: Inputs, measure: Measure) -> [String: Any] {
+    var inputs = given
     var (fonts, sizes) = typography(inputs.typography)
     // The fonts and sizes saved in Olm Settings, laid over the file as the settings store does.
     let store = SettingsStore(path: "memory", read: { _ in
       try? JSONSerialization.data(withJSONObject: ["values": inputs.saved])
     }, write: { _, _ in true })
     let settings = SettingsInstance(store: store)
+    // The surface, the padding and the motion saved in Olm Settings, laid over settings.toml's as
+    // root/compose.lua lays them over the policy.
+    var policy: [String: Any] = ["surface": inputs.surface, "spacing": inputs.spacing, "motion": inputs.motion]
+    settings.overlay("policy", &policy, nil)
+    inputs.surface = policy["surface"] as? [String: Any] ?? inputs.surface
+    inputs.spacing = policy["spacing"] as? [String: Any] ?? inputs.spacing
+    inputs.motion = policy["motion"] as? [String: Any] ?? inputs.motion
     var typo: [String: Any] = ["fonts": fonts, "sizes": sizes]
     settings.overlay("typography", &typo, ["fonts": shippedFonts, "sizes": shippedSizes])
     fonts = (typo["fonts"] as? [String: Any] ?? [:]).compactMapValues { $0 as? String }
