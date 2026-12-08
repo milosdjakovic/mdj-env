@@ -75,6 +75,12 @@ public enum Kbd {
   ]
   static let shifted: [String: Key] = ["/": question]
 
+  /// lib/kbd.lua's vocabulary, the modifiers in order and every named and shifted key's glyph, what
+  /// Menu Search spells a menu item's shortcut by, step 9.2a.
+  public static var vocabulary: (modifiers: [(name: String, glyph: String)], named: [String: String], shifted: [String: String]) {
+    (modifiers.map { ($0.name, $0.glyph) }, named.mapValues(\.glyph), shifted.mapValues(\.glyph))
+  }
+
   /// kbd.named, a key name that is data to its key, any other a plain key drawn upper cased.
   public static func named(_ name: String) -> Key {
     let lower = name.lowercased()

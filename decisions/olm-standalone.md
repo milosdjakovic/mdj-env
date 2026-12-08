@@ -3299,3 +3299,20 @@ twelve shadows. The order is 9.2a the small reads, 9.2b the catalog, 9.2c the li
 9.2e retiring the bridge. Milos chose that while both Olms run the keys stay handed over while
 Hammerspoon is connected, the app claiming everything only when it is not, and that Tmux Sessions is
 ported into the app as a core plugin.
+
+## 2026-12-08 21:44, step 9.2a, the small reads
+
+Four reads of what Hammerspoon wrote for the app became the app's own.
+- Menu Search spells shortcuts from `Kbd.swift`. A fixture check holds it to lib/kbd.lua's recorded
+  vocabulary, which it matches exactly.
+- File search finds `fd` through `Tool.find`, in the same directories Hammerspoon's door searches.
+- The stage's warm lists read `migration.toml`'s `serves` directly, which `serves.json` only
+  repeated, lowercased and sorted.
+- Olm Settings' Applications page and Shortcuts cards show keys from `AppKeymap.chords` over the
+  app's own build.
+
+Found while checking, and not changed: the keymap shadow names two rows, `launcher.lock` and
+`windowmanager.decreaseSize`, bound on different key codes by the two Olms on this keyboard layout,
+`§` and `-`. Their chords agree by name. The keycode tables are compared only on an ABC or US layout,
+so this layout's table is unchecked, and that belongs to 9.2d, when the app binds every key itself.
+`test/swiftpane.sh` failed once inside `suite.sh dry` and passed alone and on the rerun.

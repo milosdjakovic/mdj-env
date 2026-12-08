@@ -303,12 +303,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ] + folders
   }
 
-  // The tools the serves share names, none where it is missing or names none.
-  static func served(in run: URL) -> [String] {
-    guard let data = try? Data(contentsOf: run.appendingPathComponent("serves.json")),
-      let doc = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [] }
-    return doc["tools"] as? [String] ?? []
-  }
+  // The tools the app serves, migration.toml's serves lowercased and sorted, the list Hammerspoon
+  // wrote to ~/.olm/run/serves.json until step 9.2a read it here.
+  nonisolated static func served() -> [String] { keySwitches().serves.sorted() }
 
   /// The window's two words over the bridge, a change answered with the share as Hammerspoon now
   /// holds it, and done once the window closes.
@@ -1177,7 +1174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// the machine's app keys and Olm Settings' keys and leaders, keeping the rows it runs itself.
   @MainActor static func ownKeymap(_ switches: KeySwitches) -> Keymap {
     let keycodes = KeyCodeTable.live()
-    let made = AppKeymap.build(keymap: AppKeymap.config(keymapFile: configTOML("keymap.toml"),
+    let made = AppKeymap.build(keymap: AppKeymap.config(keymapFile: Self.configTOML("keymap.toml"),
       machineApps: configTOML("machine/apps.toml")), values: savedValues(), keycodes: keycodes)
     var keymap = AppKeymap.keymap(made, keycodes: keycodes, runs: { runsItself($0, switches) })
     // What serving a held key needs of each leader, step 8.6e3, and the remap the allocation answered.
@@ -1418,6 +1415,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     KeyCodeTable.keepFresh()
     // Every message the app says goes through Messages, onto the app's own toasts or Hammerspoon's,
     // step 8.7. Toasts stand where a cheat sheet does, on the screen Olm's placement picks.
+    // Olm Settings shows each action's key from the app's own keymap, step 9.2a.
+    SettingsKeys.source = {
+      let made = AppKeymap.build(keymap: AppKeymap.config(keymapFile: Self.configTOML("keymap.toml"),
+        machineApps: Self.configTOML("machine/apps.toml")), values: Self.savedValues(), keycodes: KeyCodeTable.live())
+      return AppKeymap.chords(made)
+    }
     Messages.bridge = bridge
     Messages.host = ToastHost(tokens: { SheetLook.paneTokens() }, place: { Self.sheetFrame($0) })
     // The browsers and their profiles for Browser Switcher, found once at launch and again before
@@ -1450,9 +1453,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       name: Notification.Name("local.olm.Olm.open"), object: nil, suspensionBehavior: .deliverImmediately)
     // The tools Hammerspoon hands the app, host/bridge's serves share, kept warm while hidden.
     let sources = self.sources
-    stage.keepWarm { Self.served(in: context.run).compactMap { sources[$0] } }
+    stage.keepWarm { Self.served().compactMap { sources[$0] } }
     // A served tool's own list pushed over the launcher takes its keys with it, step 3.4.
-    stage.servesKeys = { Self.served(in: context.run).contains($0.lowercased()) }
+    stage.servesKeys = { Self.served().contains($0.lowercased()) }
     // List keys, step 1.4f, docs/DESIGN-APP-LIST-KEYS.md. The stage says up and down, a list verb
     // Hammerspoon's leaders heard comes back as "<tool>:<verb>", and an ask answers the state.
     // The keys in shadow, step 5.1, docs/DESIGN-APP-KEYS.md. The app hears every press, resolves it

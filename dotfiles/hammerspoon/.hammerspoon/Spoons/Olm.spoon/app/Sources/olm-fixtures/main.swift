@@ -749,6 +749,8 @@ func runConfigFilesearch(_ file: String, _ doc: [String: Any]) {
 func runMenuSearch(_ file: String, _ doc: [String: Any]) {
   guard let vdata = try? JSONSerialization.data(withJSONObject: doc["vocabulary"] ?? [:]),
     let vocabulary = KeyVocabulary.parse(vdata) else { fail(file, "vocabulary", "not readable"); return }
+  // The app spells from its own, step 9.2a, so it must be the very vocabulary lib/kbd.lua recorded.
+  if KeyVocabulary.own == vocabulary { passed += 1 } else { fail(file, "vocabulary", "the app's own, from Kbd, differs from lib/kbd.lua's") }
   let cases = (doc["cases"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
   let rowCases = cases.filter { $0["kind"] as? String == "row" }
   let items = rowCases.map { c -> MenuItem in

@@ -27,6 +27,7 @@ docker | path | docker | optional | olmapp/processes | lists running containers 
 screencapture | system | /usr/sbin/screencapture | optional | olmapp/capture | taking a screenshot when macshot is not installed | macos | ships with the system
 networksetup | system | /usr/sbin/networksetup | optional | olmapp/wifi | joining a network and reading which networks this Mac has saved | macos | ships with the system
 networkQuality | system | /usr/bin/networkQuality | optional | olmapp/speedtest | measures capacity and responsiveness under load, the whole of what Speed Test reports | macos | ships with the system
+fd | path | fd | optional | olmapp/filesearch | walking a named directory, which reads it live and is faster than the index once a scope is given | brew | fd
 qlmanage | system | /usr/bin/qlmanage | optional | olmapp/filesearch | drawing a preview of a pdf, a video, or anything else only Quick Look can render | macos | ships with the system
 tccutil | system | /usr/bin/tccutil | optional | olmapp/filesearch | asking again for a folder macOS refused Olm.app, by forgetting the app's own answer | macos | ships with the system
 osascript | system | /usr/bin/osascript | optional | olmapp/browsertabs | asking each browser for its open tabs, telling the Dock about a hiding change, and Finder's folder for a paste | macos | ships with the system

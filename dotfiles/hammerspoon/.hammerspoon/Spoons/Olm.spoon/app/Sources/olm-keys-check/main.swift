@@ -396,6 +396,12 @@ do {
     && own.contains("windowmanager.nextDisplay meta any 47 multipleDisplays - -"), "keymap: repeats and gates come from the defaults")
   check(made.notes.contains { $0.contains("frees the chord, so caffeinate.open") }, "keymap: the freed chord is a note")
   check(made.problems.isEmpty, "keymap: no problem, \(made.problems)")
+  // What Olm Settings shows of each action's key, step 9.2a, from the same build.
+  let chords = AppKeymap.chords(made)
+  check(chords["windowmanager.maximize"] == "meta+m", "chords: [app]'s move is shown, \(chords["windowmanager.maximize"] ?? "none")")
+  check(chords["apptoggler.Notes"] == "hyper+;", "chords: an app key of apps.toml is shown")
+  check(chords["caffeinate.open"] == nil, "chords: a freed key shows none")
+  check(chords["menuSearch.open"] == "hyper+e", "chords: a default is shown, \(chords["menuSearch.open"] ?? "none")")
   let share = Keymap(leaders: [], rows: [
     KeyRow(id: "caffeinate.open", leader: "hyper", key: "k", keyCode: 40, mods: nil),
     KeyRow(id: "windowmanager.moveLeft", leader: "meta", key: "a", keyCode: 0, mods: nil, repeats: true),

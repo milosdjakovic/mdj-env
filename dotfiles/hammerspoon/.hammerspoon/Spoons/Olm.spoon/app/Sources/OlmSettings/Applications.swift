@@ -72,6 +72,12 @@ public enum AppScan {
 
 /// The page's own state, the applications found, their icons, the filter typed and the row
 /// recording a key, held by the window's model since a view here can keep none of its own.
+/// Where Olm Settings reads each action's key, the app's own keymap, handed in by the composition
+/// root, step 9.2a, nil for the one Hammerspoon wrote.
+public enum SettingsKeys {
+  nonisolated(unsafe) public static var source: (@Sendable () -> [String: String])?
+}
+
 @MainActor
 final class AppsPageModel: ObservableObject {
   @Published var installed: [InstalledApp] = []
@@ -174,8 +180,10 @@ final class AppsPageModel: ObservableObject {
     return NSImage(cgImage: out, size: NSSize(width: 28, height: 28))
   }
 
-  /// The keys of the app actions, apptoggler.<name>, from ~/.olm/run/keymap.json, as chords, hyper+C.
+  /// The keys of the app actions, apptoggler.<name>, as chords, hyper+C: the app's own keymap, else
+  /// the one Hammerspoon wrote to ~/.olm/run/keymap.json.
   nonisolated static func readKeys() -> [String: String] {
+    if let source = SettingsKeys.source { return source() }
     let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".olm/run/keymap.json")
     guard let data = try? Data(contentsOf: url),
       let doc = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }

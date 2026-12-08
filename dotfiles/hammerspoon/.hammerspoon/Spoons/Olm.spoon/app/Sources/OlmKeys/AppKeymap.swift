@@ -239,6 +239,24 @@ public enum AppKeymap {
   /// owner claims and resolves exactly what Hammerspoon bound for the same action. A row with no key
   /// code on this layout is left out, since no key presses it.
 
+  /// Every bound row's chord by action id, the first where an action has several, leader, modifiers
+  /// and key joined by +, hyper+C, the shape Olm Settings shows, step 9.2a. Until then it was read
+  /// from the keymap Hammerspoon wrote to ~/.olm/run/keymap.json.
+  public static func chords(_ made: Result) -> [String: String] {
+    var out: [String: String] = [:]
+    for case let row as [String: Any] in made.built["bound"] as? [Any] ?? [] {
+      guard let owner = row["owner"] as? String, let key = row["key"] else { continue }
+      let id = owner + "." + R.tostring(row["action"])
+      guard out[id] == nil else { continue }
+      var parts: [String] = []
+      if let leader = row["leader"] as? String { parts.append(leader) }
+      parts += (row["mods"] as? [Any] ?? []).map { R.tostring($0) }
+      parts.append(R.tostring(key))
+      out[id] = parts.joined(separator: "+")
+    }
+    return out
+  }
+
   public static func keymap(_ made: Result, keycodes: KeymapReader.Keycodes, runs: (String) -> Bool) -> Keymap {
     let leaders = made.config.leaders.map { l -> KeyLeader in
       KeyLeader(name: l.name.lowercased(), held: !R.isNil(l.key), keyCode: nil,

@@ -71,7 +71,7 @@ let package = Package(
     .target(name: "KeepAwakePlugin", dependencies: ["OlmKit"], path: "Plugins/KeepAwake"),
     // Menu Search, a core list with a streamed read, the port of plugins/menusearch,
     // docs/DESIGN-APP-MENU-SEARCH.md.
-    .target(name: "MenuSearchPlugin", dependencies: ["OlmKit"], path: "Plugins/MenuSearch"),
+    .target(name: "MenuSearchPlugin", dependencies: ["OlmKit", "OlmKeys"], path: "Plugins/MenuSearch"),
     // Workspaces, a core list that takes and applies window layouts, the port of plugins/workspaces,
     // docs/DESIGN-APP-WORKSPACES.md.
     .target(name: "WorkspacesPlugin", dependencies: ["OlmKit"], path: "Plugins/Workspaces"),

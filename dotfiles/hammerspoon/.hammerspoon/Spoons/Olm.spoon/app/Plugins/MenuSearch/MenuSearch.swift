@@ -34,7 +34,6 @@ public actor MenuSearch: ListSource {
 
   private let cacheDir: URL
   private let stateDir: URL
-  private let vocabularyFile: URL
   private let timingsFile: URL
   private let ownBundle: String?
 
@@ -62,7 +61,6 @@ public actor MenuSearch: ListSource {
   public init(context: PluginContext, ownBundle: String? = Bundle.main.bundleIdentifier) {
     cacheDir = context.cache.appendingPathComponent("menusearch-app")
     stateDir = context.store.appendingPathComponent("menusearch")
-    vocabularyFile = context.run.appendingPathComponent("kbd.json")
     timingsFile = context.run.deletingLastPathComponent().appendingPathComponent("log/menusearch.jsonl")
     self.ownBundle = ownBundle
   }
@@ -159,15 +157,15 @@ public actor MenuSearch: ListSource {
   }
 
   private nonisolated func startRead(_ o: Open, bundleID: String?) {
-    let pid = o.pid, stop = o.stop, file = vocabularyFile
+    let pid = o.pid, stop = o.stop
     // The walk runs on a thread of its own, since every request blocks it, and its menus come back
     // through a stream in the order they were read, which the keys depend on.
     let (stream, sink) = AsyncStream.makeStream(of: [(MenuItem, ElementRef)].self)
     let ending = EndBox()
     Thread.detachNewThread {
-      let vocabulary = (try? Data(contentsOf: file)).flatMap(KeyVocabulary.parse)
+      let vocabulary = KeyVocabulary.own
       ending.end = MenuReader.read(pid: pid, within: MenuSearch.readLimit, stop: stop) { leaves in
-        sink.yield(leaves.map { (MenuItem(path: $0.path, shortcut: vocabulary?.spell($0.char, mods: $0.mods)), $0.ref) })
+        sink.yield(leaves.map { (MenuItem(path: $0.path, shortcut: vocabulary.spell($0.char, mods: $0.mods)), $0.ref) })
       }
       sink.finish()
     }

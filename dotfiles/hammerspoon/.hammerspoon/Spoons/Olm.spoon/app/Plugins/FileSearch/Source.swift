@@ -111,12 +111,9 @@ public struct FileSearchSettings: Equatable, Sendable {
     if let n = limits["frecencyMaxEntries"] as? Int { settings.frecencyMaxEntries = n }
     if let n = limits["recentFloat"] as? Int { settings.recentFloat = n }
     if let word = limits["recentFloatOrder"] as? String { settings.recentFloatOrder = Frecency.Order(rawValue: word) ?? .use }
-    // The tools the list declares, resolved by the door and written by the root, step 1.4e.
-    if let data = try? Data(contentsOf: run.appendingPathComponent("filesearchtools.json")),
-      let tools = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-      let paths = tools["paths"] as? [String: String] {
-      settings.walker = paths["fd"]
-    }
+    // The walker, fd, found where Hammerspoon's door looks, declared in dotfiles/olmapp/DEPENDENCIES,
+    // step 9.2a. Until then Hammerspoon resolved it and wrote filesearchtools.json.
+    settings.walker = Tool.find("fd")
     return settings
   }
 }

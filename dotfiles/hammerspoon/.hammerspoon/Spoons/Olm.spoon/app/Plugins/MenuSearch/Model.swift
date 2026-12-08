@@ -3,6 +3,7 @@
 // fixtures can hold them to the Lua plugin.
 
 import Foundation
+import OlmKeys
 import OlmKit
 
 /// One menu item as it is kept, its path from the top level menu and its shortcut as spelled.
@@ -97,6 +98,13 @@ public struct KeyVocabulary: Sendable, Equatable {
   public static func == (a: KeyVocabulary, b: KeyVocabulary) -> Bool {
     a.named == b.named && a.shifted == b.shifted && a.modifiers.map(\.name) == b.modifiers.map(\.name)
       && a.modifiers.map(\.glyph) == b.modifiers.map(\.glyph)
+  }
+
+  /// The app's own, from Kbd, the one spelling of a key, step 9.2a. Until then it was read from
+  /// ~/.olm/run/kbd.json, which Hammerspoon wrote.
+  public static var own: KeyVocabulary {
+    let v = Kbd.vocabulary
+    return KeyVocabulary(modifiers: v.modifiers, named: v.named, shifted: v.shifted)
   }
 
   public init(modifiers: [(name: String, glyph: String)], named: [String: String], shifted: [String: String]) {
