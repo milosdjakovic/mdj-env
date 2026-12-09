@@ -129,7 +129,7 @@ let package = Package(
     .executableTarget(name: "olm-bridge-check", dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings"],
       path: "Sources/olm-bridge-check", swiftSettings: v5),
     // The launcher's catalog checked against host/launcher's order, step 6.1.
-    .executableTarget(name: "olm-launcher-check", dependencies: ["OlmKit", "OlmBridge", "OlmLauncher"],
+    .executableTarget(name: "olm-launcher-check", dependencies: ["OlmKit", "OlmBridge", "OlmLauncher", "OlmKeys"],
       path: "Sources/olm-launcher-check", swiftSettings: v5),
     // The keys' resolver checked against the Lua leader's rules, step 5.1.
     .executableTarget(name: "olm-keys-check", dependencies: ["OlmKeys", "OlmConfig"], path: "Sources/olm-keys-check", swiftSettings: v5),

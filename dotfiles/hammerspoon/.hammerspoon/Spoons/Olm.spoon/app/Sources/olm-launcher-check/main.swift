@@ -12,6 +12,7 @@ import Foundation
 import OlmBridge
 import OlmKit
 import OlmLauncher
+import OlmKeys
 
 var failures = 0
 var checks = 0
@@ -138,7 +139,12 @@ do {
   check(plan(["kind": "app", "bundleID": "com.apple.Safari"]) == .app("com.apple.Safari"), "an app")
   check(plan(["kind": "bridge", "name": "quit", "owner": "bridge"]) == .quit && plan(["kind": "bridge", "name": "settings", "owner": "bridge"]) == .url("olm://settings"),
     "the app's own two rows")
-  check(plan(["kind": "special", "name": "keys"]) == .hammerspoon("keys is not served by the app"), "Olm Keys stays Hammerspoon's until 9.2c")
+  check(plan(["kind": "special", "name": "keys"]) == .hammerspoon("the app has no Olm Keys page"), "Olm Keys stays Hammerspoon's where the app has no page")
+  var withKeys = here
+  withKeys.lists = { $0 == "keys" }
+  check(CatalogRun.plan(OlmBridge.JSON(["kind": "special", "name": "keys"]), here: withKeys) == .list("keys"), "the app's own Olm Keys page, step 9.2c2b")
+  check(CatalogRun.disagreement(.list("keys"), effects: ["push:level7"]) == nil
+    && CatalogRun.disagreement(.list("keys"), effects: ["hide"]) != nil, "Hammerspoon's own keys page agrees with the app's")
   var off = here
   off.apps = false
   off.serves = []
@@ -171,6 +177,26 @@ do {
   }
   check(tally == ["list": 4, "url": 51, "window": 22, "hammerspoon": 23, "quit": 1],
     "the recorded rows' plans, \(tally.sorted { $0.key < $1.key })")
+}
+
+// The Olm Keys page, step 9.2c2b: Back first and pinned, a key row with its chord and owner said
+// under its words, choosing a key doing nothing and Back giving the launcher back.
+do {
+  let entries = [KeyPage.Entry(chord: Kbd.binding("e", nil, leader: Kbd.leader("hyper")), description: "Menu Search", owner: "Menu Search"),
+    KeyPage.Entry(chord: Kbd.binding("c", nil, leader: Kbd.leader("meta")), description: "Center", owner: "Window Manager"),
+    KeyPage.Entry(chord: Kbd.binding("j", nil, leader: Kbd.leader("hyper")), description: "Move Down", owner: "VPN", list: "VPN")]
+  let list = KeysList(rows: { KeyPage.rows(entries) })
+  _ = await list.open(query: "")
+  let rows = (try? await list.rows(Query(text: "", generation: 1)))?.rows ?? []
+  check(rows.count == 4 && rows[0].key == "back" && rows[0].pinned && rows[0].title == "Back", "Back leads the keys page, pinned")
+  check(rows[1].title == "Menu Search" && rows[1].subtitle == entries[0].chord.text && rows[1].keywords.isEmpty,
+    "a tool's own key says only its chord")
+  check(rows[2].subtitle == entries[1].chord.text + " · Window Manager" && rows[2].keywords == ["Window Manager"],
+    "a key says its owner, which it is found by")
+  check(rows[3].subtitle == entries[2].chord.text + " in VPN", "a list key says its list")
+  let keyPick = await list.choose(Pick(key: rows[1].key, query: ""))
+  let backPick = await list.choose(Pick(key: "back", query: ""))
+  check(keyPick.isEmpty && backPick == [.pop], "a key does nothing and Back gives the launcher back")
 }
 
 print("olm-launcher-check, \(checks) checks, \(failures) failed")

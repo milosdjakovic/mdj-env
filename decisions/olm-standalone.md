@@ -3478,3 +3478,21 @@ Three things found on the way:
 
 The first shadow wrote `shadow-keys*`, which belongs to the keys shadow of step 8.4. It was renamed,
 and the 34 lines it wrote there were removed.
+
+## 2026-12-09 14:33, step 9.2c2b, the Olm Keys page shown in the app's launcher
+
+`OlmLauncher/KeysList.swift` is lib/keypage.lua's presentation as a list of the app's own: Back
+first and pinned, then one row per key, each row KeyPage.rows over the app's own entries, asked at
+each open. Choosing a key does nothing, so the page never closes under a person reading it, and Back
+gives the launcher back. It wears the launcher's own icons, as the Lua page carries the launcher's
+name. It joins the app's natives and its sources, so `olm://keys` opens it alone.
+
+CatalogRun plans the launcher's Olm Keys row as that list, behind `catalogInApp` like every other
+pick. Until the flip Hammerspoon still pushes its own page. In the run shadow that is a push of a
+level of Hammerspoon's, never `push:native:keys`, so the disagreement rule accepts any push for
+this one list.
+
+Checked live with `olm://keys`. Olm had focus, and the accessibility tree read Back, then Browser
+Tabs over ✦W, Keep Awake over ✦K, and so on. One Escape closed it. A first try through
+`olm://tool?name=keys` opened nothing, since that door is only for a tool Hammerspoon serves.
+olm-launcher-check holds the rows, the subtitles, the keywords, and what choosing a row does.

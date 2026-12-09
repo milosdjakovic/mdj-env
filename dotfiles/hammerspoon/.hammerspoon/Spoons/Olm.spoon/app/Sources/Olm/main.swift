@@ -1577,7 +1577,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // and the Browsers switches are the files under ~/.olm/data/browserTabs Hammerspoon's list shares.
     let browserTabs = BrowserTabs(browsers: Self.browserTabsBrowsers(), defaults: Self.browserTabsBrowsers().map(\.bundleID),
       system: BTLiveSystem(scripts: context.resources.appendingPathComponent("browsertabs")))
-    let natives: [String: any ListSource] = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
+    // The Olm Keys page, step 9.2c2b, its rows worked out from the app's own keymap at each open.
+    let keysList = KeysList(rows: { await MainActor.run { KeyPage.rows(Self.ownKeyPage()) } })
+    let natives: [String: any ListSource] = [KeysList.id: keysList, fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake,
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
       Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest,
@@ -1623,7 +1625,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       let claimed = await inUse.claimed
       await MainActor.run { CatalogCompare.shadow?.settled(query: query, keys: keys, status: answer.status, claimed: claimed) }
     }
-    sources = [fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
+    sources = [KeysList.id: keysList, fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
       Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest,

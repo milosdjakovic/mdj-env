@@ -80,6 +80,10 @@ public enum CatalogRun {
     case ("app", _):
       guard let bundle = item["bundleID"].string, !bundle.isEmpty else { return .hammerspoon("an app row with no bundle") }
       return here.apps ? .app(bundle) : .hammerspoon("apps are not brought forward by the app now")
+    case ("special", nil) where name == "keys":
+      // The Olm Keys row, the launcher's own page, which the app shows as Hammerspoon's root pushes
+      // lib/keypage.lua's, step 9.2c2b.
+      return here.lists("keys") ? .list("keys") : .hammerspoon("the app has no Olm Keys page")
     case ("special", nil):
       // A registered tool's row. A list the app shows replaces the launcher in place, as Lua's
       // bridgeChoose presents it and the bridge turns it native, and a served tool with no list of
@@ -117,6 +121,8 @@ public enum CatalogRun {
     switch plan {
     case .hammerspoon: return nil
     case .list(let name):
+      // Hammerspoon pushes its own Olm Keys page, a level of the launcher and no list of the app's.
+      if name == "keys", effects.contains(where: { $0.hasPrefix("push:") }) { return nil }
       return effects.contains("push:native:" + name) ? nil : "planned the list \(name), Hammerspoon answered \(effects)"
     default:
       return effects == ["hide"] ? nil : "planned \(plan) once hidden, Hammerspoon answered \(effects)"

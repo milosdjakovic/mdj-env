@@ -161,7 +161,7 @@ public enum KeyPage {
   }
 
   /// One row of the page, lib/keypage.lua's rows.
-  public struct Row: Equatable {
+  public struct Row: Equatable, Sendable {
     public var title: String
     public var subtitle: String?
     public var icon: String
