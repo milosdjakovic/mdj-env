@@ -3674,3 +3674,33 @@ Rejected: claiming on the socket closing after a wait. The wait would have had t
 reload takes, and a slow load would still leave both Olms holding the same keys.
 
 Shipped off until a trial with Hammerspoon quit.
+
+## 2026-12-09 18:56, keysAlone switched on after a trial with Hammerspoon quit, three defects found
+
+Milos said proceed to the round. I quit Hammerspoon five times, each for under a minute, and checked
+with posted keys. The first four found three defects, in this order:
+
+1. **The quit was not heard.** NSWorkspace's launch and quit notifications skip a menu bar only
+   app, which Hammerspoon is, so the app never learned it had quit. Presence now watches
+   `runningApplications` by key value observing and compares each change against what it last saw.
+2. **A late notice undid the handover.** Hammerspoon's start can reach the app after its socket
+   opened and keys were taken, so the drop on the start undid the handover. Hammerspoon kept
+   every key, and nothing was lost. Keys are now taken again after a start as well as after a quit.
+3. **No held keys alone.** The app's own keymap left every leader's function key empty, so
+   `heldTake` found no held leader to serve without Hammerspoon's share. `AppKeymap.keymap` now
+   fills it from the app's own allocation, F18 and F16 here.
+
+Also guarded: the socket closing after a quit dropped the alone claims, so the close now takes
+them again when Hammerspoon is gone.
+
+The fifth round passed:
+- With Hammerspoon quit the app held 22 Hyper and 16 META combinations and both held keys, the
+  remap kept.
+- Posted Hyper+F and a posted Caps Lock hold with F each brought Finder forward.
+- Starting Hammerspoon handed the keys over as before.
+- A reload logged no quit and handed over as before.
+
+Found, not fixed here: Hyper+0 opened nothing with Hammerspoon quit. The launcher's catalog is
+still written by Hammerspoon, listed as the second item in DESIGN-APP-ALONE.
+
+Turning `keysAlone` off is the way back.

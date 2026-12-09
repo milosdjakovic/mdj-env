@@ -280,8 +280,16 @@ public enum AppKeymap {
   }
 
   public static func keymap(_ made: Result, keycodes: KeymapReader.Keycodes, runs: (String) -> Bool) -> Keymap {
+    // A held leader's function key from the app's own allocation, as Hammerspoon's share carries it,
+    // so the held keys can be served with no share, step 9.2d1.
+    var fkeys: [String: Int] = [:]
+    for (name, entry) in made.config.allocation?["leaders"] as? [String: Any] ?? [:] {
+      if let fkey = (entry as? [String: Any])?["fkey"] as? String, let code = keycodes.byName[fkey.lowercased()] {
+        fkeys[name.lowercased()] = code
+      }
+    }
     let leaders = made.config.leaders.map { l -> KeyLeader in
-      KeyLeader(name: l.name.lowercased(), held: !R.isNil(l.key), keyCode: nil,
+      KeyLeader(name: l.name.lowercased(), held: !R.isNil(l.key), keyCode: R.isNil(l.key) ? nil : fkeys[l.name.lowercased()],
         mods: l.mods.map { Set($0.compactMap(Mod.init(rawValue:))) }, ranked: KeymapBuild.truthy(l.policy["ranked"]))
     }
     var rows: [KeyRow] = []

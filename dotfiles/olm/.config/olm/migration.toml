@@ -192,7 +192,7 @@ leadersInApp = true
 # claimed at launch and when Hammerspoon quits, nothing asked of it, and let go the moment Hammerspoon
 # starts, which then hands over what it hands over as before. A reload keeps Hammerspoon's process, so
 # it never puts the two side by side. False is the way back.
-keysAlone = false
+keysAlone = true
 
 # Whether Olm.app draws its own message, colour and report toasts, step 8.7, docs/DESIGN-APP-TOASTS.md,
 # laid out as lib/hints.lua's toasts are and shown on the cheat sheet's glass, centred on the screen

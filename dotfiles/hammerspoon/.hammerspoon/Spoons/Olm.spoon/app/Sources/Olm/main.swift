@@ -1961,8 +1961,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         HammerspoonPresence.watch { running in
           owner.drop()
           Self.heldDropHook?()
-          NSLog("Olm keys: Hammerspoon %@", running ? "started, so the app's own keys wait for it" : "quit")
-          if !running { takeKeys() }
+          Self.heldLog("Hammerspoon %@", running ? "started, so the app's own keys wait for it" : "quit, so the app claims its own keys")
+          // Taken again either way: alone after a quit, and after a start asked of Hammerspoon, since the
+          // notice can land after its socket opened and the take that opened it ran, found 2026-12-09.
+          takeKeys()
         }
         if HammerspoonPresence.running == false, Self.keySwitches().keysAlone { takeKeys() }
       }
@@ -1972,7 +1974,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Self.heldHook = { [weak self] own, shared, alone in await self?.heldTake(own: own, shared: shared, alone: alone) }
         Self.heldDropHook = { [weak self] in self?.heldDrop() }
       }
-      await bridgeForApps.onClose { Task { @MainActor in owner.drop(); Self.heldDropHook?() } }
+      // A socket gone after Hammerspoon quit claims the app's own keys again, step 9.2d1, since the
+      // close can land after the quit was told and would otherwise drop what the app just claimed.
+      await bridgeForApps.onClose { Task { @MainActor in
+        owner.drop(); Self.heldDropHook?()
+        if Self.keySwitches().keysAlone, HammerspoonPresence.running == false { Self.retakeKeys?() }
+      } }
       // Step 8.4d2, a change Hammerspoon missed while it was away told as it connects.
       let teller = Self.teller(bridgeForApps)
       await bridgeForApps.onOpen { Task { if Self.settingsInApp() { await teller.catchUp() } } }
@@ -2489,24 +2496,33 @@ final class WindowSettingsCache: @unchecked Sendable {
 // The insertion engine as the clipboard session asks for it, step 6.5e.
 extension Paster: CBInserting {}
 
-/// Whether Hammerspoon's process runs, step 9.2d1, read from NSWorkspace and never from its files,
-/// told on every start and quit.
+/// Whether Hammerspoon's process runs, step 9.2d1, read from NSWorkspace's running applications and
+/// never from its files, told on every change. Watched by key value observing, since NSWorkspace's launch
+/// and quit notifications skip a menu bar only app, which Hammerspoon is, found 2026-12-09 in the first
+/// keysAlone trial.
 @MainActor enum HammerspoonPresence {
   static let bundle = "org.hammerspoon.Hammerspoon"
-  static var running: Bool {
-    MainActor.assumeIsolated { !NSRunningApplication.runningApplications(withBundleIdentifier: bundle).isEmpty }
+  private static var known: Bool?
+  private static var watching: NSKeyValueObservation?
+
+  private static func look() -> Bool {
+    NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == bundle && !$0.isTerminated }
   }
-  private static var watching: [NSObjectProtocol] = []
+
+  static var running: Bool { MainActor.assumeIsolated { known ?? look() } }
 
   static func watch(_ told: @escaping @MainActor (Bool) -> Void) {
-    guard watching.isEmpty else { return }
-    let center = NSWorkspace.shared.notificationCenter
-    for (name, now) in [(NSWorkspace.didLaunchApplicationNotification, true), (NSWorkspace.didTerminateApplicationNotification, false)] {
-      watching.append(center.addObserver(forName: name, object: nil, queue: .main) { note in
-        let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-        guard app?.bundleIdentifier == bundle else { return }
-        MainActor.assumeIsolated { told(now) }
-      })
+    guard watching == nil else { return }
+    known = look()
+    watching = NSWorkspace.shared.observe(\.runningApplications, options: [.new]) { _, _ in
+      DispatchQueue.main.async {
+        MainActor.assumeIsolated {
+          let now = look()
+          guard now != known else { return }
+          known = now
+          told(now)
+        }
+      }
     }
   }
 }
