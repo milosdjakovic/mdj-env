@@ -3554,3 +3554,23 @@ Lua's rule too.
 
 The dry suite failed once on "and is reached" and passed on both reruns, with nothing in that area
 changed. It reads as a timing case and is noted here in case it comes back.
+
+## 2026-12-09 17:09, Tmux Sessions port removed, never to be ported
+
+Milos: "we do not port tmux, so leave it out and never come back to it, remove all existing traces."
+This restates the call of 2026-12-05, plan line "Tmux sessions, skipped on purpose".
+
+I was wrong to port it. I followed docs/DESIGN-APP-ALONE.md of 2026-12-08, which said it would be
+ported, against that earlier call.
+
+Steps 9.2c4 (28891706) and its serving (729184d5) are reverted whole:
+- `app/Plugins/TmuxSessions`, its wiring and its storage entry are gone.
+- `RecencyFile.replace` is gone, as are the recorder, the calls file, the fixture and the design note.
+- The manifest's `file = true` is reverted, so its order is back in `hs.settings`. No order file
+  had been written.
+- `tmuxSessions` is out of `serves`.
+
+The design note and the plan now say Tmux stays Hammerspoon's alone. It is still hosted in the app's
+launcher as before, `hosts` in migration.toml. 9.2c is done without it.
+
+Rejected for good: porting Tmux Sessions into Olm.app in any form.

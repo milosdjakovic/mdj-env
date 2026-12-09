@@ -69,8 +69,8 @@ with what to expect.
 - **9.2c Hammerspoon's lists in the app.**
   - The Aliases row, the Olm Keys page and the query scope are ported as the app's levels, the Olm Keys
     page from the app's keymap.
-  - Tmux Sessions is ported as a core plugin of the app, like the others ported in stage 7. It is
-    Olm's own plugin moving, not a new one.
+  - Tmux Sessions is not ported and stays Hammerspoon's alone, Milos's call of 2026-12-05, restated
+    on 2026-12-09. The app never takes it up.
   - The System Settings pane rows come from the systemsettings tool the app already serves.
   - Quit Olm App and Olm Settings become the app's own rows.
   - The four Hammerspoon settings lists stay Hammerspoon's, since Olm Settings is the app's.
@@ -96,5 +96,5 @@ with what to expect.
   whole keymap only when Hammerspoon is not connected, and takes the handed-over keys when it is. 9.2e
   retires the handover with the bridge, and after that running both is a choice made knowing that they
   compete for keys.
-- **Tmux Sessions is ported** into the app as a core plugin in 9.2c, so nothing is lost when
-  Hammerspoon is off.
+- **Tmux Sessions is not ported.** It stays Hammerspoon's alone, Milos's call, and is not part of
+  this migration.
