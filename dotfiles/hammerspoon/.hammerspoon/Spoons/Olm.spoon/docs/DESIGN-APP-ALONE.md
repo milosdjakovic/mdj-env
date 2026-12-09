@@ -98,6 +98,54 @@ with what to expect.
     `~/.olm/state/settings.json`, 8.4c's piece.
   - A check proves the app starts, lists, runs and takes its keys with Hammerspoon quit.
 
+## 9.2e call by call, planned on 2026-12-10
+
+Before 9.2e the app still made 27 kinds of call to Hammerspoon over the bridge, received 9 kinds of
+notification from it, and read 7 files Hammerspoon writes into `~/.olm/run`. 9.2d and 9.2e1 left
+every one of them unused while Hammerspoon is quit, apart from what the pieces below name. Each
+piece is built, checked live with Hammerspoon quit, and committed before the next.
+
+- **9.2e2 The rows the app cannot run.**
+  - Lock Screen and Sleep, the launcher's own actions, run in the app. Lock Screen's key comes with
+    them.
+  - App Launcher, the row Hammerspoon's launcher shows for the app's, leaves the app's catalog.
+  - Olm Theme, Olm Placement, Olm Chooser and Olm Plugins leave it too. They are Hammerspoon's own
+    settings lists, and Olm Settings covers each.
+  - Tmux Sessions leaves it, with its words `u` and `tmux`, by Milos's call.
+  - So every row the app lists, it runs.
+- **9.2e3 Keys always the app's.**
+  - The app claims its keymap and held keys at launch whether or not Hammerspoon runs. That is the
+    `keysAlone` path, with `HammerspoonPresence` gone.
+  - Gone: `releaseKeys`, `reclaimKeys`, `releaseHeld`, `reclaimHeld`, `listKey`, `heldKey`,
+    `keyRan`, `sheetHold`, and the incoming `keyFired`, `keysReady`, `sheet`, `appRun` and
+    `paneDrawn`.
+  - A held press, a list key and a cheat sheet's hold are answered from the app's own keymap, its
+    lists and the stage.
+  - Running both Olms is then a choice made knowing they compete for keys, as decided on 2026-12-08.
+- **9.2e4 The files Hammerspoon writes.** Each read in the app is replaced by the app's own source:
+  - `chooser.json`, the look: the app's `LookModel`.
+  - `run/settings.json`: the app's store.
+  - `keymap.json`: the app's keymap.
+  - `keypage.json`: `KeyPage`.
+  - `browsers.json`: Browser Tabs' own file.
+  - `launchercatalog.json`: `ownShare`.
+- **9.2e5 Settings.**
+  - Telling Hammerspoon each change goes: `setting`, `settingsDone`.
+  - The one-time seeds go: `settingsImport` and `memoryStore`.
+  - Hammerspoon's store moves to `~/.hammerspoon/olm/settings.json`, filled once from
+    `~/.olm/state/settings.json`, 8.4c's piece, done on the Lua side.
+- **9.2e6 The rest.**
+  - Plugin links, `link`, are answered by the app's plugin host alone.
+  - Toasts are the app's alone, with no Hammerspoon fallback: one the app cannot lay out is logged
+    and shown as a plain message, never dropped.
+  - The applications notices go: `appsChanged`, `appsReady`.
+- **9.2e7 The bridge itself.**
+  - Removed from the app: `Bridge`, `BridgedLauncher` and `BridgedLevel`, the levels Hammerspoon
+    hosted, their 13 calls and the incoming `memory`, `launcherRedraw`, `effects` and `shadow`.
+  - Removed from the spoon: `host/bridge`, so Hammerspoon's Olm runs as it did before Olm.app.
+  - Every `migration.toml` switch and every shadow log goes.
+  - A check proves that the app starts, lists, runs and takes its keys with Hammerspoon quit.
+
 ## Decided by Milos on 2026-12-08
 
 - **Keys while both Olms run:** handed over while Hammerspoon is connected. In 9.2d the app claims its

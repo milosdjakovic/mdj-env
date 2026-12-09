@@ -3868,3 +3868,27 @@ a person gives it in `keymap.toml` is still Hammerspoon's to answer.
 
 Unit conversions and window sizes were already the app's, since 6.10. So typed rows need
 Hammerspoon only for Tmux and a person's word for the pane scope.
+
+## 2026-12-10 00:22, 9.2e planned call by call, and 9.2e2, every row the app lists it runs
+
+The plan for retiring the bridge is in `docs/DESIGN-APP-ALONE.md`, under "9.2e call by call". It
+counts 27 kinds of call to Hammerspoon, 9 kinds of notification from it and 7 files Hammerspoon
+writes. They are split into 9.2e2 to 9.2e7, each checked live with Hammerspoon quit before the next.
+
+**9.2e2.** The app's own catalog held rows only Hammerspoon could run:
+- Lock Screen and Sleep, the launcher's actions, plus the Lock Screen key: now the app's.
+  `SystemActions` calls what `hs.caffeinate` calls: `SACLockScreenImmediate` from the login
+  framework, and IOKit's `IOPMSleepSystem`. A failure is said on a toast. They run as
+  `olm://launcher?do=lock` and `do=sleep`, the launcher being an owner the app always runs,
+  `CatalogRun.always`.
+- Hammerspoon's four settings lists, Olm Theme, Olm Placement, Olm Chooser and Olm Plugins: leave
+  the app's catalog, since Olm Settings covers each.
+- The App Launcher row: leaves it too. Hammerspoon's launcher shows it for this one.
+- Tmux Sessions, with its words `u` and `tmux`: leaves the catalog and the scope table, by Milos's
+  call, `CatalogScopes.leftOut`. The fixtures hold the app to Hammerspoon's recording less it.
+
+Checked live: `olm` in the launcher lists no settings list of Hammerspoon's, `tmux` finds nothing,
+and Lock Screen is listed with its key. The two functions resolve on this macOS. Neither was run,
+since running them locks or sleeps the Mac, so the first real press is Milos's.
+
+The catalog shadow now reports these rows as differences, which is intended. The shadows go in 9.2e7.

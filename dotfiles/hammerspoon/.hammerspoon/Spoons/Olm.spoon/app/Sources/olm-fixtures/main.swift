@@ -781,12 +781,16 @@ func runCatalog(_ file: String, _ doc: [String: Any]) {
     // The app's own scopes, written out of this recording, and the gate the app builds from them over
     // the tools the recording served, must still be the recording's, step 9.2c1.
     if let recordedScopes = c["scopes"] as? [Any] {
-      let want = recordedScopes.compactMap { $0 as? [String: Any] }.map {
+      let kept = recordedScopes.compactMap { $0 as? [String: Any] }.filter { !CatalogScopes.leftOut.contains($0["name"] as? String ?? "") }
+      let leftWords = Set(recordedScopes.compactMap { $0 as? [String: Any] }
+        .filter { CatalogScopes.leftOut.contains($0["name"] as? String ?? "") }.flatMap { $0["aliases"] as? [String] ?? [] })
+      let want = kept.map {
         CatalogScopes.Scope(name: $0["name"] as? String ?? "", aliases: $0["aliases"] as? [String] ?? [], handsTo: $0["handsTo"] as? String,
           title: $0["title"] as? String ?? "", icon: $0["icon"] as? String, iconOwner: $0["iconOwner"] as? String)
       }
       if want == CatalogScopes.declared { passed += 1 } else { fail(file, name, "CatalogScopes differs from this recording, write it out again") }
-      if let typed = CatalogShare.gate(OlmBridge.JSON(c["typed"])) {
+      if var typed = CatalogShare.gate(OlmBridge.JSON(c["typed"])) {
+        typed.scopeWords.subtract(leftWords)
         // As the recording spells the served tools and as the app's switches hold them, lowercased.
         let spelled = c["serves"] as? [String] ?? []
         for serves in [spelled, spelled.map { $0.lowercased() }] {
@@ -799,7 +803,7 @@ func runCatalog(_ file: String, _ doc: [String: Any]) {
     if let recorded = c["directory"] as? [Any] {
       let live = AliasDirectory.live(aliases: [:])
       let got = AliasDirectory.entries(live).map { [$0.title, $0.subtitle, $0.icon ?? "-", $0.iconOwner, $0.item].joined(separator: "|") }
-      let want = recorded.compactMap { $0 as? [String: Any] }.map {
+      let want = recorded.compactMap { $0 as? [String: Any] }.filter { !CatalogScopes.leftOut.contains($0["item"] as? String ?? "") }.map {
         [$0["title"] as? String ?? "", $0["subTitle"] as? String ?? "", $0["icon"] as? String ?? "-",
           $0["iconOwner"] as? String ?? "", $0["item"] as? String ?? ""].joined(separator: "|")
       }

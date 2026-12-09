@@ -482,6 +482,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// its rows, each app's subtitle from the app toggler's keys and the bundle ids of apps.toml with this
   /// machine's laid over them, the kinds whose order never follows usage, the launcher manifest's
   /// ranking.ignoreUsage unless plugins.toml's launcher table moves it, and the typed gate.
+  /// The registered tools' rows the app's catalog leaves out, step 9.2e2.
+  static let notRun: Set<String> = ["olmtheme", "olmplacement", "olmchooser", "olmplugins", "tmuxSessions"]
+
   @MainActor static func ownShare() -> CatalogShare {
     let made = catalogKeymap()
     let chords = AppKeymap.chordParts(made).mapValues { CatalogBuild.Chord(leader: $0.leader, key: $0.key, mods: $0.mods) }
@@ -490,7 +493,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     for (name, id) in configTOML("machine/apps.toml")?["apps"] as? [String: Any] ?? [:] { if let id = id as? String { ids[name] = id } }
     let launcher = configTOML("plugins.toml")?["launcher"] as? [String: Any]
     let ignore = (launcher?["ranking"] as? [String: Any])?["ignoreUsage"] as? [Any] ?? ["Olm", "Olm Settings"]
-    return CatalogShare.own(entries: CatalogBuild.own(chords: chords, aliases: made.config.aliases),
+    // Rows the app does not run leave its catalog, step 9.2e2: Hammerspoon's four settings lists, which
+    // Olm Settings covers, the App Launcher row Hammerspoon's launcher shows for this one, and Tmux
+    // Sessions, Hammerspoon's alone by Milos's call.
+    let entries = CatalogBuild.own(chords: chords, aliases: made.config.aliases).filter { e in
+      let name = e.item["name"].string ?? ""
+      if e.item["kind"].string == "bridge" { return name != "launcher" }
+      return e.item["kind"].string != "special" || e.item["owner"].string != nil || !Self.notRun.contains(name)
+    }
+    return CatalogShare.own(entries: entries,
       apps: CatalogBuild.ownApps(chords: chords, ids: ids), ignoreUsage: Set(ignore.compactMap { $0 as? String }),
       selfBundle: Bundle.main.bundleIdentifier, gate: ownGate())
   }
@@ -2341,6 +2352,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settingsWindow.showPermissions()
       } else if url.host == "settings" {
         settingsWindow.show()
+      } else if url.host == "launcher", let act = item("do") {
+        // The launcher's Lock Screen and Sleep, step 9.2e2, as hs.caffeinate's lockScreen and systemSleep.
+        switch act {
+        case "lock": SystemActions.lockScreen()
+        case "sleep": SystemActions.sleep()
+        default: Messages.say("Olm has no launcher action named " + act)
+        }
       } else if url.host == "clipboard", let act = item("do") {
         // Append Copy, Paste Next and Manage History, steps 6.5e and 6.5f, sent by Hammerspoon's keys and rows
         // while the app serves clipboard, host/bridge's servesAction.

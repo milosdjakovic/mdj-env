@@ -25,6 +25,10 @@ public enum CatalogScopes {
   }
 
   /// Every scope in the order host/queryscope registers them, which decides a word two claim.
+  /// The scopes Hammerspoon has and the app leaves out, step 9.2e2: Tmux Sessions, Hammerspoon's
+  /// alone by Milos's call. The fixtures hold the app to the recording less these.
+  public static let leftOut: Set<String> = ["tmuxSessions"]
+
   public static let declared: [Scope] = [
     Scope(name: "audio", aliases: ["au", "audio"], title: "Audio Devices", icon: "audio", iconOwner: "audio"),
     Scope(name: "browserTabs", aliases: ["t", "tabs"], title: "Browser Tabs", icon: "browsertabs", iconOwner: "browserTabs"),
@@ -35,7 +39,6 @@ public enum CatalogScopes {
     Scope(name: "menuSearch", aliases: ["m", "menu"], title: "Menu Search", icon: "menusearch", iconOwner: "menuSearch"),
     Scope(name: "obsidian", aliases: ["ob", "obsidian"], title: "Obsidian", icon: "obsidian", iconOwner: "obsidian"),
     Scope(name: "textCase", aliases: ["tc", "case"], title: "Text Case", icon: "textcase", iconOwner: "textCase"),
-    Scope(name: "tmuxSessions", aliases: ["u", "tmux"], title: "Tmux Sessions", icon: "tmuxsessions", iconOwner: "tmuxSessions"),
     Scope(name: "volume", aliases: ["vol"], title: "Volume", icon: "volume", iconOwner: "volume"),
     Scope(name: "vpn", aliases: ["v", "vpn"], title: "VPN", icon: "vpn", iconOwner: "vpn"),
     Scope(name: "wifi", aliases: ["wi", "wifi"], title: "Wi-Fi", icon: "wifi", iconOwner: "wifi"),

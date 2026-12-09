@@ -156,9 +156,9 @@ do {
   check(CatalogRun.keyURL("clipboard.open", serves: served, screen: nil) == nil
     && CatalogRun.keyURL("systemsettings.Nowhere", serves: served, screen: nil) == nil, "keyURL: nor an open key or an unknown pane")
   check(plan(["kind": "special", "name": "tmuxSessions"]) == .hammerspoon("tmuxSessions is not served by the app"), "an unserved tool is Hammerspoon's")
-  check(plan(["kind": "special", "name": "lock", "owner": "launcher"]).isList == false
-    && { if case .hammerspoon = plan(["kind": "special", "name": "lock", "owner": "launcher"]) { return true }; return false }(),
-    "lock stays Hammerspoon's")
+  check(plan(["kind": "special", "name": "lock", "owner": "launcher"]) == .url("olm://launcher?do=lock"), "lock is the app's, 9.2e2")
+  check(plan(["kind": "special", "name": "sleep", "owner": "launcher"]) == .url("olm://launcher?do=sleep"), "sleep is the app's, 9.2e2")
+  check(CatalogRun.keyURL("launcher.lock", serves: [], screen: nil) == "olm://launcher?do=lock", "keyURL: the lock key needs no served tool")
   check(plan(["kind": "special", "name": "appendCopy", "owner": "clipboard"]) == .url("olm://clipboard?do=appendCopy"), "an inApp action is sent as servesAction sends it")
   check(plan(["kind": "capture", "name": "ocrArea", "owner": "capture"]) == .url("olm://capture?do=ocrArea"), "capture's")
   check(plan(["kind": "inputsources", "name": "previous", "owner": "inputsources"]) == .url("olm://inputsources?do=previous"), "the previous input source")
@@ -206,7 +206,7 @@ do {
     }
     tally[word, default: 0] += 1
   }
-  check(tally == ["list": 4, "url": 51, "window": 22, "hammerspoon": 23, "quit": 1],
+  check(tally == ["list": 4, "url": 53, "window": 22, "hammerspoon": 21, "quit": 1],
     "the recorded rows' plans, \(tally.sorted { $0.key < $1.key })")
 }
 

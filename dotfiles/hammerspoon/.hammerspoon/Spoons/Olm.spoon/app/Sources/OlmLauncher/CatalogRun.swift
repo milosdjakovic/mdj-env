@@ -70,7 +70,12 @@ public enum CatalogRun {
     "clipboard": ["appendCopy", "pasteNext", "manageHistory"],
     "capture": ["ocrArea", "captureArea", "captureAreaClipboard", "recordArea"],
     "inputsources": ["previous"],
+    // The launcher's own two, step 9.2e2, host/launcher's actions, run by the app with no tool to serve.
+    "launcher": ["lock", "sleep"],
   ]
+
+  /// Owners whose actions the app always runs, the launcher being the app's own.
+  public static let always: Set<String> = ["launcher"]
 
   /// The olm:// URL a key of the app's own keymap runs, step 9.2d2, the one Hammerspoon's key sent:
   /// an inApp action of a served tool as host/bridge's servesAction sends it, with Olm's placement,
@@ -78,7 +83,7 @@ public enum CatalogRun {
   public static func keyURL(_ id: String, serves: Set<String>, screen: String?) -> String? {
     guard let dot = id.firstIndex(of: ".") else { return nil }
     let owner = String(id[..<dot]), action = String(id[id.index(after: dot)...])
-    guard serves.contains(owner.lowercased()), action.range(of: "^[A-Za-z][A-Za-z0-9]*$", options: .regularExpression) != nil
+    guard serves.contains(owner.lowercased()) || always.contains(owner), action.range(of: "^[A-Za-z][A-Za-z0-9]*$", options: .regularExpression) != nil
     else { return nil }
     if inApp[owner]?.contains(action) == true {
       let place = screen.flatMap { $0.range(of: "^[A-Za-z]+$", options: .regularExpression) != nil ? "&screen=\($0)" : nil } ?? ""
@@ -156,7 +161,8 @@ public enum CatalogRun {
       if name == "settings" { return .url("olm://settings") }
       return .hammerspoon("the bridge's \(name)")
     case (_, let owner?) where inApp[owner]?.contains(name) == true:
-      return here.serves.contains(owner) ? .url("olm://\(owner)?do=\(name)") : .hammerspoon("\(owner) is not served by the app")
+      return here.serves.contains(owner) || always.contains(owner) ? .url("olm://\(owner)?do=\(name)")
+        : .hammerspoon("\(owner) is not served by the app")
     default:
       return .hammerspoon("\(kind) \(owner ?? "") \(name) is Hammerspoon's")
     }
