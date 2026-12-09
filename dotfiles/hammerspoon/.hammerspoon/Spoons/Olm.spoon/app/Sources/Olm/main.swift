@@ -486,6 +486,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       defaults: AppKeyDefaults.all + AppKeyDefaults.listed.filter { $0.owner != "apptoggler" })
   }
 
+  /// keymap.toml's aliases section, each scope's words the person set, which the alias directory and
+  /// the words entering a scope read, step 9.2c3.
+  nonisolated static func personAliases() -> [String: [String]] {
+    var out: [String: [String]] = [:]
+    for (name, words) in configTOML("keymap.toml")?["aliases"] as? [String: Any] ?? [:] {
+      if let list = words as? [String] { out[name] = list } else if let one = words as? String { out[name] = [one] }
+    }
+    return out
+  }
+
   /// The app's own typed gate, step 9.2c1: the scopes written out of Hammerspoon with keymap.toml's
   /// aliases over them, handed over where migration.toml's serves names the list, and window size's
   /// floor from plugins.toml, 200 as its manifest ships it.
@@ -625,7 +635,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       appFocus.run(press)
     case .quit:
       NSApp.terminate(nil)
-    case .list, .hammerspoon:
+    case .list, .query, .hammerspoon:
       NSLog("Olm launcher: %@ is not run after the launcher hides", "\(plan)")
     }
   }
@@ -1614,7 +1624,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             apps: switches.appToggler && AppFocus.allowed)
         },
         run: { plan in await Self.runOnDelegate(plan) },
-        log: { key, plan, effects, disagreement in Self.logRunShadow(key: key, plan: plan, effects: effects, disagreement: disagreement) }))
+        log: { key, plan, effects, disagreement in Self.logRunShadow(key: key, plan: plan, effects: effects, disagreement: disagreement) },
+        aliases: { Self.personAliases() }))
     // Passed through a tee, so each answer it settles on once typing pauses is compared with what
     // Hammerspoon's whole list would have been. A list a typed word handed over is left out.
     let compared = ShadowTee(inUse) { [searcher] query, answer, level in

@@ -3288,137 +3288,194 @@
       ],
       "scopes" : [
         {
+          "title" : "Audio Devices",
+          "icon" : "audio",
+          "name" : "audio",
           "aliases" : [
             "au",
             "audio"
           ],
-          "name" : "audio"
+          "iconOwner" : "audio"
         },
         {
+          "title" : "Browser Tabs",
+          "icon" : "browsertabs",
+          "name" : "browserTabs",
           "aliases" : [
             "t",
             "tabs"
           ],
-          "name" : "browserTabs"
+          "iconOwner" : "browserTabs"
         },
         {
+          "title" : "Keep Awake",
+          "icon" : "caffeinate",
+          "name" : "caffeinate",
           "aliases" : [
             "k",
             "awake"
           ],
-          "name" : "caffeinate"
+          "iconOwner" : "caffeinate"
         },
         {
+          "title" : "Dock",
+          "icon" : "dockautohide",
+          "name" : "dockAutoHide",
           "aliases" : [
             "d",
             "dock"
           ],
-          "name" : "dockAutoHide"
+          "iconOwner" : "dockAutoHide"
         },
         {
+          "title" : "Emoji & Symbol Picker",
+          "icon" : "emoji",
+          "name" : "emoji",
           "aliases" : [
             "e",
             "em",
             "emoji"
           ],
-          "name" : "emoji"
+          "iconOwner" : "emoji"
         },
         {
+          "title" : "Input Sources",
+          "icon" : "inputsources",
+          "name" : "inputsources",
           "aliases" : [
             "kb",
             "input"
           ],
-          "name" : "inputsources"
+          "iconOwner" : "inputsources"
         },
         {
+          "title" : "Menu Search",
+          "icon" : "menusearch",
+          "name" : "menuSearch",
           "aliases" : [
             "m",
             "menu"
           ],
-          "name" : "menuSearch"
+          "iconOwner" : "menuSearch"
         },
         {
+          "title" : "Obsidian",
+          "icon" : "obsidian",
+          "name" : "obsidian",
           "aliases" : [
             "ob",
             "obsidian"
           ],
-          "name" : "obsidian"
+          "iconOwner" : "obsidian"
         },
         {
+          "title" : "Text Case",
+          "icon" : "textcase",
+          "name" : "textCase",
           "aliases" : [
             "tc",
             "case"
           ],
-          "name" : "textCase"
+          "iconOwner" : "textCase"
         },
         {
+          "title" : "Tmux Sessions",
+          "icon" : "tmuxsessions",
+          "name" : "tmuxSessions",
           "aliases" : [
             "u",
             "tmux"
           ],
-          "name" : "tmuxSessions"
+          "iconOwner" : "tmuxSessions"
         },
         {
+          "title" : "Volume",
+          "icon" : "volume",
+          "name" : "volume",
           "aliases" : [
             "vol"
           ],
-          "name" : "volume"
+          "iconOwner" : "volume"
         },
         {
+          "title" : "VPN",
+          "icon" : "vpn",
+          "name" : "vpn",
           "aliases" : [
             "v",
             "vpn"
           ],
-          "name" : "vpn"
+          "iconOwner" : "vpn"
         },
         {
+          "title" : "Wi-Fi",
+          "icon" : "wifi",
+          "name" : "wifi",
           "aliases" : [
             "wi",
             "wifi"
           ],
-          "name" : "wifi"
+          "iconOwner" : "wifi"
         },
         {
+          "title" : "Workspaces",
+          "icon" : "workspaces",
+          "name" : "workspaces",
           "aliases" : [
             "ws",
             "layout"
           ],
-          "name" : "workspaces"
+          "iconOwner" : "workspaces"
         },
         {
+          "iconOwner" : "fileSearch",
+          "title" : "File Search",
+          "handsTo" : "fileSearch",
+          "icon" : "filesearch",
+          "name" : "fileSearch",
           "aliases" : [
             "\/"
-          ],
-          "handsTo" : "fileSearch",
-          "name" : "fileSearch"
+          ]
         },
         {
+          "iconOwner" : "speedtest",
+          "title" : "Speed Test",
+          "handsTo" : "speedtest",
+          "icon" : "speedtest",
+          "name" : "speedtest",
           "aliases" : [
             "st",
             "speed"
-          ],
-          "handsTo" : "speedtest",
-          "name" : "speedtest"
+          ]
         },
         {
+          "title" : "Applications",
+          "icon" : "apps",
+          "name" : "apps",
           "aliases" : [
             "a",
             "app"
           ],
-          "name" : "apps"
+          "iconOwner" : "launcher"
         },
         {
+          "title" : "Window Actions",
+          "icon" : "windows",
+          "name" : "windowActions",
           "aliases" : [
             "w",
             "window"
           ],
-          "name" : "windowActions"
+          "iconOwner" : "launcher"
         },
         {
+          "title" : "Aliases",
+          "icon" : "aliases",
+          "name" : "aliasDirectory",
           "aliases" : [
             "?"
           ],
-          "name" : "aliasDirectory"
+          "iconOwner" : "launcher"
         }
       ],
       "serves" : [
@@ -3521,6 +3578,134 @@
           "windowsize"
         ]
       },
+      "directory" : [
+        {
+          "title" : "Applications",
+          "icon" : "apps",
+          "subTitle" : "(a, app)",
+          "item" : "apps",
+          "iconOwner" : "launcher"
+        },
+        {
+          "title" : "Audio Devices",
+          "icon" : "audio",
+          "subTitle" : "(au, audio)",
+          "item" : "audio",
+          "iconOwner" : "audio"
+        },
+        {
+          "title" : "Browser Tabs",
+          "icon" : "browsertabs",
+          "subTitle" : "(t, tabs)",
+          "item" : "browserTabs",
+          "iconOwner" : "browserTabs"
+        },
+        {
+          "title" : "Dock",
+          "icon" : "dockautohide",
+          "subTitle" : "(d, dock)",
+          "item" : "dockAutoHide",
+          "iconOwner" : "dockAutoHide"
+        },
+        {
+          "title" : "Emoji & Symbol Picker",
+          "icon" : "emoji",
+          "subTitle" : "(e, em, emoji)",
+          "item" : "emoji",
+          "iconOwner" : "emoji"
+        },
+        {
+          "title" : "File Search",
+          "icon" : "filesearch",
+          "subTitle" : "(\/)",
+          "item" : "fileSearch",
+          "iconOwner" : "fileSearch"
+        },
+        {
+          "title" : "Input Sources",
+          "icon" : "inputsources",
+          "subTitle" : "(kb, input)",
+          "item" : "inputsources",
+          "iconOwner" : "inputsources"
+        },
+        {
+          "title" : "Keep Awake",
+          "icon" : "caffeinate",
+          "subTitle" : "(k, awake)",
+          "item" : "caffeinate",
+          "iconOwner" : "caffeinate"
+        },
+        {
+          "title" : "Menu Search",
+          "icon" : "menusearch",
+          "subTitle" : "(m, menu)",
+          "item" : "menuSearch",
+          "iconOwner" : "menuSearch"
+        },
+        {
+          "title" : "Obsidian",
+          "icon" : "obsidian",
+          "subTitle" : "(ob, obsidian)",
+          "item" : "obsidian",
+          "iconOwner" : "obsidian"
+        },
+        {
+          "title" : "Speed Test",
+          "icon" : "speedtest",
+          "subTitle" : "(st, speed)",
+          "item" : "speedtest",
+          "iconOwner" : "speedtest"
+        },
+        {
+          "title" : "Text Case",
+          "icon" : "textcase",
+          "subTitle" : "(tc, case)",
+          "item" : "textCase",
+          "iconOwner" : "textCase"
+        },
+        {
+          "title" : "Tmux Sessions",
+          "icon" : "tmuxsessions",
+          "subTitle" : "(u, tmux)",
+          "item" : "tmuxSessions",
+          "iconOwner" : "tmuxSessions"
+        },
+        {
+          "title" : "VPN",
+          "icon" : "vpn",
+          "subTitle" : "(v, vpn)",
+          "item" : "vpn",
+          "iconOwner" : "vpn"
+        },
+        {
+          "title" : "Volume",
+          "icon" : "volume",
+          "subTitle" : "(vol)",
+          "item" : "volume",
+          "iconOwner" : "volume"
+        },
+        {
+          "title" : "Wi-Fi",
+          "icon" : "wifi",
+          "subTitle" : "(wi, wifi)",
+          "item" : "wifi",
+          "iconOwner" : "wifi"
+        },
+        {
+          "title" : "Window Actions",
+          "icon" : "windows",
+          "subTitle" : "(w, window)",
+          "item" : "windowActions",
+          "iconOwner" : "launcher"
+        },
+        {
+          "title" : "Workspaces",
+          "icon" : "workspaces",
+          "subTitle" : "(ws, layout)",
+          "item" : "workspaces",
+          "iconOwner" : "workspaces"
+        }
+      ],
       "icons" : {
         "actionspane" : {
           "back" : {

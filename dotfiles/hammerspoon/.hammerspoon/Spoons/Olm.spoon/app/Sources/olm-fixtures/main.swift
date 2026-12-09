@@ -782,7 +782,8 @@ func runCatalog(_ file: String, _ doc: [String: Any]) {
     // the tools the recording served, must still be the recording's, step 9.2c1.
     if let recordedScopes = c["scopes"] as? [Any] {
       let want = recordedScopes.compactMap { $0 as? [String: Any] }.map {
-        CatalogScopes.Scope(name: $0["name"] as? String ?? "", aliases: $0["aliases"] as? [String] ?? [], handsTo: $0["handsTo"] as? String)
+        CatalogScopes.Scope(name: $0["name"] as? String ?? "", aliases: $0["aliases"] as? [String] ?? [], handsTo: $0["handsTo"] as? String,
+          title: $0["title"] as? String ?? "", icon: $0["icon"] as? String, iconOwner: $0["iconOwner"] as? String)
       }
       if want == CatalogScopes.declared { passed += 1 } else { fail(file, name, "CatalogScopes differs from this recording, write it out again") }
       if let typed = CatalogShare.gate(OlmBridge.JSON(c["typed"])) {
@@ -792,6 +793,20 @@ func runCatalog(_ file: String, _ doc: [String: Any]) {
           let diff = TypedGate.differences(own: TypedGate.own(aliases: [:], serves: Set(serves)), shared: typed)
           if diff.isEmpty { passed += 1 } else { fail(file, name, "the app's typed gate: " + diff.joined(separator: "; ")) }
         }
+      }
+    }
+    // The alias directory's rows as the app lists them, step 9.2c3, and each one's word.
+    if let recorded = c["directory"] as? [Any] {
+      let live = AliasDirectory.live(aliases: [:])
+      let got = AliasDirectory.entries(live).map { [$0.title, $0.subtitle, $0.icon ?? "-", $0.iconOwner, $0.item].joined(separator: "|") }
+      let want = recorded.compactMap { $0 as? [String: Any] }.map {
+        [$0["title"] as? String ?? "", $0["subTitle"] as? String ?? "", $0["icon"] as? String ?? "-",
+          $0["iconOwner"] as? String ?? "", $0["item"] as? String ?? ""].joined(separator: "|")
+      }
+      if got == want { passed += 1 } else { fail(file, name, "the alias directory\n        answered \(got)\n        wanted   \(want)") }
+      if AliasDirectory.queryFor("browserTabs", in: live) == "t " && AliasDirectory.queryFor(AliasDirectory.name, in: live) == "? "
+        && AliasDirectory.scope(of: "TABS", in: live) == "browserTabs" { passed += 1 } else {
+        fail(file, name, "the words that enter a scope")
       }
     }
     // The app's own icon table, written out of this recording's manifests, must still be it, step 9.2b3c.

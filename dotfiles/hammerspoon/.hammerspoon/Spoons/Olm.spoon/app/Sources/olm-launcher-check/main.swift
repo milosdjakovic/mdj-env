@@ -171,12 +171,32 @@ do {
     case .window: word = "window"
     case .app: word = "app"
     case .quit: word = "quit"
+    case .query: word = "query"
     case .hammerspoon: word = "hammerspoon"
     }
     tally[word, default: 0] += 1
   }
   check(tally == ["list": 4, "url": 51, "window": 22, "hammerspoon": 23, "quit": 1],
     "the recorded rows' plans, \(tally.sorted { $0.key < $1.key })")
+}
+
+// The alias directory, step 9.2c3: the person's words replace a scope's, a word another scope
+// claimed first is refused, the Olm Aliases row seeds the directory's word, and a seeded field is
+// what Hammerspoon answers for it.
+do {
+  let live = AliasDirectory.live(aliases: ["browserTabs": ["bt", "K"], "aliasDirectory": ["??"]])
+  check(AliasDirectory.queryFor("browserTabs", in: live) == "bt ", "the person's first word enters the scope")
+  check(live.first { $0.scope.name == "browserTabs" }?.aliases == ["bt", "k"], "a person's word is lowercased")
+  check(live.first { $0.scope.name == "caffeinate" }?.aliases == ["awake"], "a word another scope claimed first is refused")
+  check(AliasDirectory.entries(live).allSatisfy { $0.item != AliasDirectory.name }, "the directory does not list itself")
+  check(AliasDirectory.entries(live).first?.title == "Applications", "the directory sorted by title")
+  var here = CatalogRun.Here(serves: [], lists: { _ in false }, window: { _ in false }, apps: false)
+  here.queryFor = { AliasDirectory.queryFor($0, in: live) }
+  let p = CatalogRun.plan(OlmBridge.JSON(["kind": "special", "name": "aliasDirectory"] as [String: Any]), here: here)
+  check(p == .query("?? "), "the Olm Aliases row seeds the directory's word, \(p)")
+  check(!p.afterHide, "seeding the word keeps the launcher up")
+  check(CatalogRun.disagreement(p, effects: ["setQuery"]) == nil, "Hammerspoon seeding the field agrees")
+  check(CatalogRun.disagreement(p, effects: ["hide"]) != nil, "anything else disagrees")
 }
 
 // The Olm Keys page, step 9.2c2b: Back first and pinned, a key row with its chord and owner said

@@ -3496,3 +3496,25 @@ Checked live with `olm://keys`. Olm had focus, and the accessibility tree read B
 Tabs over ✦W, Keep Awake over ✦K, and so on. One Escape closed it. A first try through
 `olm://tool?name=keys` opened nothing, since that door is only for a tool Hammerspoon serves.
 olm-launcher-check holds the rows, the subtitles, the keywords, and what choosing a row does.
+
+## 2026-12-09 15:32, step 9.2c3, the alias directory in the app
+
+The Olm Aliases row and the `?` word are the app's own now, behind `catalogInApp`.
+`OlmLauncher/AliasDirectory.swift` ports two pieces of Lua:
+
+- host/queryscope's catalog. Each scope keeps its first live words, with the person's aliases from
+  keymap.toml in place of the shipped ones. A word another scope claimed first is left out.
+- lib/registrar.lua's aliasDirectory. Every other scope is listed, sorted by title, with its words
+  in brackets and its own icon.
+
+Choosing the row writes the directory's word into the field, a new plan `.query`, and the list
+stays up, as Lua's rowIntercept seeds it. A directory row writes its own scope's word the same way.
+
+`CatalogScopes` now carries each scope's title and icon. test/launcher-catalog-record.lua records
+them, and it also records the directory's rows as Lua answers them. olm-fixtures holds the app to
+both.
+
+Corrected: my last report said "the Olm pages" were part of 9.2c. They are not. The four
+Hammerspoon settings lists stay Hammerspoon's, per docs/DESIGN-APP-ALONE.md. The System Settings
+rows, Quit Olm App and Olm Settings were already planned by 9.2b3b. That leaves Tmux Sessions as
+the last of 9.2c.

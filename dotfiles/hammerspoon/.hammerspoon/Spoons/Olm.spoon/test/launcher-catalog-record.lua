@@ -72,8 +72,20 @@ local scopes = {}
 for _, sc in ipairs(spoon.Olm._composed.modules.queryscope._scopes or {}) do
   local aliases = {}
   for i, a in ipairs(sc.aliases or {}) do aliases[i] = tostring(a) end
-  scopes[#scopes + 1] = { name = sc.name, aliases = aliases,
+  -- With its title and icon, what the alias directory lists it by, step 9.2c3.
+  scopes[#scopes + 1] = { name = sc.name, aliases = aliases, title = sc.title, icon = sc.icon,
+    iconOwner = sc.iconOwner or sc.name,
     handsTo = sc.handOver and type(sc.handOverTo) == "table" and sc.handOverTo.name or nil }
+end
+-- The alias directory's rows as its scope answers them, before any ranking, step 9.2c3.
+local directory = {}
+for _, sc in ipairs(spoon.Olm._composed.modules.queryscope._scopes or {}) do
+  if sc.name == "aliasDirectory" and type(sc.rows) == "function" then
+    for _, r in ipairs(sc.rows() or {}) do
+      directory[#directory + 1] = { title = r.title, subTitle = r.subTitle, icon = r.icon,
+        iconOwner = r.iconOwner, item = r.item }
+    end
+  end
 end
 local serves = {}
 for id, on in pairs(spoon.Olm._composed.modules.bridge._serves or {}) do
@@ -89,7 +101,7 @@ local doc = {
   about = "The launcher's rows that are not applications, from what host/launcher's _buildActionRows reads, recorded by test/launcher-catalog-record.lua, for the app's CatalogBuild.",
   cases = { { name = "this load", listing = listing, suppliers = suppliers, special = special,
     order = L._launcherOrder, rows = share.rows, icons = icons,
-    scopes = scopes, serves = serves, typed = typed } },
+    scopes = scopes, serves = serves, typed = typed, directory = directory } },
 }
 local f = assert(io.open(spoonDir .. "test/fixtures/launcher/catalog.json", "w"))
 f:write(hs.json.encode(doc, true))

@@ -23,6 +23,9 @@ public enum CatalogRun {
     case app(String)
     /// Olm.app quits, its own Quit Olm App row.
     case quit
+    /// The text written into the launcher's field, the list staying up, the Olm Aliases row seeding
+    /// the directory's word, step 9.2c3.
+    case query(String)
     /// Hammerspoon chooses it, with why, for the run log.
     case hammerspoon(String)
 
@@ -34,6 +37,7 @@ public enum CatalogRun {
     /// Whether the plan waits for the launcher to hide, everything but a list pushed in place.
     public var afterHide: Bool {
       if case .list = self { return false }
+      if case .query = self { return false }
       if case .hammerspoon = self { return false }
       return true
     }
@@ -49,6 +53,8 @@ public enum CatalogRun {
     public var window: @Sendable (String) -> Bool
     /// Whether the app brings applications forward now, the appToggler switch on and Accessibility given.
     public var apps: Bool
+    /// The text that enters a scope, its first live alias and the separator, nil for none, step 9.2c3.
+    public var queryFor: @Sendable (String) -> String? = { _ in nil }
     public init(serves: Set<String>, lists: @escaping @Sendable (String) -> Bool,
                 window: @escaping @Sendable (String) -> Bool, apps: Bool) {
       self.serves = serves
@@ -80,6 +86,11 @@ public enum CatalogRun {
     case ("app", _):
       guard let bundle = item["bundleID"].string, !bundle.isEmpty else { return .hammerspoon("an app row with no bundle") }
       return here.apps ? .app(bundle) : .hammerspoon("apps are not brought forward by the app now")
+    case ("special", nil) where name == AliasDirectory.name:
+      // The Olm Aliases row, which writes the directory's own word into the field, as Lua's
+      // rowIntercept seeds it, step 9.2c3.
+      guard let text = here.queryFor(AliasDirectory.name) else { return .hammerspoon("the directory has no word") }
+      return .query(text)
     case ("special", nil) where name == "keys":
       // The Olm Keys row, the launcher's own page, which the app shows as Hammerspoon's root pushes
       // lib/keypage.lua's, step 9.2c2b.
@@ -120,6 +131,8 @@ public enum CatalogRun {
   public static func disagreement(_ plan: Plan, effects: [String]) -> String? {
     switch plan {
     case .hammerspoon: return nil
+    case .query:
+      return effects == ["setQuery"] ? nil : "planned \(plan), Hammerspoon answered \(effects)"
     case .list(let name):
       // Hammerspoon pushes its own Olm Keys page, a level of the launcher and no list of the app's.
       if name == "keys", effects.contains(where: { $0.hasPrefix("push:") }) { return nil }

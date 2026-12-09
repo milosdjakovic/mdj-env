@@ -46,14 +46,19 @@ public struct Runs: Sendable {
   public var run: @Sendable (CatalogRun.Plan) async -> Void
   /// Each pick's plan beside what Hammerspoon answered, while the switch is off, and whether they agree.
   public var log: @Sendable (_ key: String, _ plan: CatalogRun.Plan, _ effects: [String], _ disagreement: String?) -> Void
+  /// The person's aliases by scope, keymap.toml's aliases section, which the directory and the words
+  /// entering a scope read, step 9.2c3.
+  public var aliases: @Sendable () -> [String: [String]] = { [:] }
   public init(on: @escaping @Sendable () -> Bool,
               here: @escaping @Sendable () -> (serves: Set<String>, window: @Sendable (String) -> Bool, apps: Bool),
               run: @escaping @Sendable (CatalogRun.Plan) async -> Void,
-              log: @escaping @Sendable (String, CatalogRun.Plan, [String], String?) -> Void) {
+              log: @escaping @Sendable (String, CatalogRun.Plan, [String], String?) -> Void,
+              aliases: @escaping @Sendable () -> [String: [String]] = { [:] }) {
     self.on = on
     self.here = here
     self.run = run
     self.log = log
+    self.aliases = aliases
   }
 }
 
@@ -267,6 +272,20 @@ public actor NativeLauncher: ListSource {
       localClaimed = true
       return RowsAnswer(rows: [], handOver: HandOver(token: token, prefix: prefix, query: rest))
     }
+    // The alias directory's word, answered by the app while it runs the picks, step 9.2c3: every
+    // other scope's title and words ranked against what follows the word, as the Lua scope's rows.
+    if ownsPicks, let runs, let (word, _, rest) = TypedGate.word(query.text) {
+      let live = AliasDirectory.live(aliases: runs.aliases())
+      if AliasDirectory.scope(of: word, in: live) == AliasDirectory.name {
+        localClaimed = true
+        let rows = AliasDirectory.entries(live).map {
+          Row(key: AliasDirectory.prefix + $0.item, title: $0.title, subtitle: $0.subtitle,
+            icon: $0.icon.flatMap { [owner = $0.iconOwner] key in CatalogIcons.icon(owner, key) })
+        }
+        return RowsAnswer(rows: rows, rankText: rest,
+          emptyStatus: AliasDirectory.title + " has nothing matching " + rest)
+      }
+    }
     // A query none of Hammerspoon's other sources can answer is the app's alone, the calculator's
     // and convert's.
     if let gate = localGate(), !gate.asks(query.text) {
@@ -416,6 +435,12 @@ public actor NativeLauncher: ListSource {
       if parts.count == 2, let w = Double(parts[0]), let h = Double(parts[1]) { await sizes.resize(w, h) }
       return [.hide]
     }
+    if pick.key.hasPrefix(AliasDirectory.prefix) {
+      // A row of the app's own alias directory, which writes its scope's word into the field.
+      let scope = String(pick.key.dropFirst(AliasDirectory.prefix.count))
+      guard let text = AliasDirectory.queryFor(scope, in: AliasDirectory.live(aliases: runs?.aliases() ?? [:])) else { return [] }
+      return [.setQuery(text)]
+    }
     if await inner.holds(pick.key) { return await inner.choose(pick) }
     guard let item = built?.items[pick.key] else { return [] }
     let plan = await planFor(item)
@@ -425,6 +450,8 @@ public actor NativeLauncher: ListSource {
     if let plan, ownsPicks {
       if case .list(let name) = plan, let token = await inner.nativeToken(name) {
         here = [.push(token)]
+      } else if case .query(let text) = plan {
+        here = [.setQuery(text)]
       } else if plan.afterHide {
         waitingRun = plan
         here = [.hide]
@@ -448,8 +475,10 @@ public actor NativeLauncher: ListSource {
     guard let runs else { return nil }
     let now = runs.here()
     let lists = await inner.nativeNames()
-    return CatalogRun.plan(item, here: CatalogRun.Here(serves: now.serves, lists: { lists.contains($0) },
-      window: now.window, apps: now.apps))
+    var here = CatalogRun.Here(serves: now.serves, lists: { lists.contains($0) }, window: now.window, apps: now.apps)
+    let live = AliasDirectory.live(aliases: runs.aliases())
+    here.queryFor = { AliasDirectory.queryFor($0, in: live) }
+    return CatalogRun.plan(item, here: here)
   }
 
   /// An effect in a word, for the run shadow.
