@@ -52,12 +52,25 @@ for i, r in ipairs(L._specialRows or {}) do
   special[i].hint = L._aliasHint(r.name)
 end
 local share = L:catalogShare()
+-- Every manifest's declared icons, sf and emoji alone as host/bridge's icons method answers them,
+-- for the app's own CatalogIcons, step 9.2b3c.
+local icons = {}
+for owner, manifest in pairs(spoon.Olm._composed.manifests or {}) do
+  local table_ = {}
+  for key, spec in pairs(type(manifest.icons) == "table" and manifest.icons or {}) do
+    if type(key) == "string" and type(spec) == "table" then
+      table_[key] = { sf = type(spec.sf) == "string" and spec.sf or nil,
+        emoji = type(spec.emoji) == "string" and spec.emoji or nil }
+    end
+  end
+  if next(table_) then icons[owner] = table_ end
+end
 
 local doc = {
   kind = "launcher.catalog",
   about = "The launcher's rows that are not applications, from what host/launcher's _buildActionRows reads, recorded by test/launcher-catalog-record.lua, for the app's CatalogBuild.",
   cases = { { name = "this load", listing = listing, suppliers = suppliers, special = special,
-    order = L._launcherOrder, rows = share.rows } },
+    order = L._launcherOrder, rows = share.rows, icons = icons } },
 }
 local f = assert(io.open(spoonDir .. "test/fixtures/launcher/catalog.json", "w"))
 f:write(hs.json.encode(doc, true))

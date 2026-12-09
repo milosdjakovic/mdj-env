@@ -3407,3 +3407,21 @@ A list plan must meet a push of the same native list, a run plan a hide. While i
 launcher orders by the app's own recency and query memory from 9.2b3a, read once per open, since
 Hammerspoon then sees none of those picks. `olm-launcher-check` plans every row of the recorded
 catalog and pins one row of each kind.
+
+## 2026-12-09 10:24, step 9.2b3c, the launcher's icons carried by the app
+
+The launcher's rows wore icons the app asked Hammerspoon for, the bridge's `icons` method reading
+each owner's manifest. `OlmLauncher/CatalogIcons.swift` now carries every manifest's declared
+icons, 33 owners and 241 icons, read as that method reads them, the SF Symbol where one is
+declared and the emoji otherwise. `test/launcher-catalog-record.lua` records them beside the
+catalog, and `olm-fixtures` fails when the table and the recording differ. The launcher wears the
+app's table. It asks the bridge only for an owner the table does not carry, naming each such
+owner once, so a plugin added later still has its icons while Hammerspoon is there. Once per run,
+off the open's path, it compares Hammerspoon's answer with the table and says in the system log
+whether they match, which is what catches a manifest's icon changed and not written out again.
+
+Recording again on 2026-12-09 also changed two chords, File Search's `č` to `;` and Increase
+Size's `+` to `=`. The input source in use was different, the keycode difference 9.2d settles.
+Only the icons were taken from that recording, and the catalog's rows were kept as they were
+recorded. The four icon lines whose emoji is also a key glyph, ↩️ and ⌘, carry a `kbd-exempt`
+comment, since they are icons copied from manifests and not keys.

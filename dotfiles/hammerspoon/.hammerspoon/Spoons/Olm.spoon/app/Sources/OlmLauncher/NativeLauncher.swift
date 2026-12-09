@@ -81,7 +81,10 @@ public actor NativeLauncher: ListSource {
   private var installed: [(bundleID: String, name: String)] = []
   private var scanned = Date.distantPast
   private var built: Catalog.Built?
+  // Each owner's icons, the app's own table, step 9.2b3c, and for an owner it does not know the
+  // bridge's answer while Hammerspoon is there, each such owner named once.
   private var ownerIcons: [String: [String: Icon]] = [:]
+  private var iconsCompared = false
   private var waiting: (query: String, task: Task<(RowsAnswer, Bool)?, Never>)?
   private var unknownGates: Set<String> = []
   /// Whether the last answer was a claim, set when the app answered the typed rows itself.
@@ -166,7 +169,21 @@ public actor NativeLauncher: ListSource {
     if inner.shown {
       // The calculator's icon too, which a row the app makes itself wears.
       let owners = Set(share.entries.compactMap { $0.icon["owner"].string } + (share.gate?.sources.sorted() ?? []))
-      if !owners.isSubset(of: Set(ownerIcons.keys)) { ownerIcons = await inner.icons(owners) }
+      let missing = owners.subtracting(ownerIcons.keys)
+      for owner in missing where CatalogIcons.declared[owner] != nil { ownerIcons[owner] = CatalogIcons.table(owner) }
+      let unknown = missing.subtracting(CatalogIcons.declared.keys)
+      if !unknown.isEmpty {
+        say("icons the app does not carry, for \(unknown.sorted().joined(separator: ", ")), so Hammerspoon's are worn")
+        let answered = await inner.icons(unknown)
+        for owner in unknown { ownerIcons[owner] = answered[owner] ?? [:] }
+      }
+      // Once a run, off the path, Hammerspoon's answer beside the app's table, so a manifest's icon
+      // changed and not written out again is said.
+      if !iconsCompared {
+        iconsCompared = true
+        let carried = owners.intersection(CatalogIcons.declared.keys)
+        Task { await self.compareIcons(carried) }
+      }
     }
     let icons = ownerIcons
     let apps = AppScan.listed(installed: installed, running: AppScan.running())
@@ -516,6 +533,13 @@ public actor NativeLauncher: ListSource {
 
   /// The app's memory against Hammerspoon's store, the recency and each query's order, every
   /// difference a line, handed to whoever logs it.
+  private func compareIcons(_ owners: Set<String>) async {
+    let theirs = await inner.icons(owners)
+    let differ = owners.filter { (theirs[$0] ?? [:]) != CatalogIcons.table($0) }.sorted()
+    say(differ.isEmpty ? "the launcher's icons match Hammerspoon's for \(owners.count) owners"
+      : "the launcher's icons differ from Hammerspoon's for \(differ.joined(separator: ", ")), so CatalogIcons wants writing out again")
+  }
+
   private func compareMemory() async {
     // Hammerspoon's store whole, read the way the seed reads it, since the memory the bridge sends
     // reaches a launcher only once a level opens.

@@ -778,6 +778,20 @@ func runCatalog(_ file: String, _ doc: [String: Any]) {
     } else {
       fail(file, name, "CatalogDeclarations differs from this recording, write it out again")
     }
+    // The app's own icon table, written out of this recording's manifests, must still be it, step 9.2b3c.
+    if let recordedIcons = c["icons"] as? [String: Any] {
+      var want: [String: [String: CatalogIcons.Spec]] = [:]
+      for (owner, table) in recordedIcons {
+        for (key, spec) in table as? [String: Any] ?? [:] {
+          let s = spec as? [String: Any] ?? [:]
+          want[owner, default: [:]][key] = CatalogIcons.Spec(sf: s["sf"] as? String, emoji: s["emoji"] as? String)
+        }
+      }
+      if want == CatalogIcons.declared { passed += 1 } else {
+        let owners = Set(want.keys).union(CatalogIcons.declared.keys).filter { want[$0] != CatalogIcons.declared[$0] }.sorted()
+        fail(file, name, "CatalogIcons differs from this recording for \(owners.joined(separator: ", ")), write it out again")
+      }
+    }
     let want = (c["rows"] as? [Any] ?? []).compactMap { $0 as? [String: Any] }
     if built.count != want.count { fail(file, name, "\(built.count) rows, recorded \(want.count)"); continue }
     for (i, (b, w)) in zip(built, want).enumerated() {

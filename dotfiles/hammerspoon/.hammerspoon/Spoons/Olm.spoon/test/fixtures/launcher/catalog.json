@@ -3286,6 +3286,1038 @@
           "word" : "Olm"
         }
       ],
+      "icons" : {
+        "actionspane" : {
+          "back" : {
+            "emoji" : "⬅️",
+            "sf" : "chevron.left"
+          },
+          "cancel" : {
+            "emoji" : "✖️",
+            "sf" : "xmark"
+          },
+          "checked" : {
+            "emoji" : "☑️",
+            "sf" : "checkmark.square"
+          },
+          "chosen" : {
+            "emoji" : "🔘",
+            "sf" : "circle.inset.filled"
+          },
+          "keys" : {
+            "emoji" : "ℹ️",
+            "sf" : "info.circle"
+          },
+          "more" : {
+            "emoji" : "…",
+            "sf" : "ellipsis"
+          },
+          "none" : {
+            "emoji" : "▶️",
+            "sf" : "play"
+          },
+          "notChosen" : {
+            "emoji" : "⚪",
+            "sf" : "circle"
+          },
+          "primary" : {
+            "emoji" : "▶️",
+            "sf" : "play"
+          },
+          "says" : {
+            "emoji" : "📝",
+            "sf" : "text.alignleft"
+          },
+          "secondary" : {
+            "emoji" : "⌘",
+            "sf" : "command"
+          },
+          "unchecked" : {
+            "emoji" : "⬜",
+            "sf" : "square"
+          }
+        },
+        "arithmetic" : {
+          "arithmetic" : {
+            "emoji" : "🧮",
+            "sf" : "plusminus"
+          }
+        },
+        "audio" : {
+          "audio" : {
+            "emoji" : "🎧",
+            "sf" : "headphones"
+          },
+          "input" : {
+            "emoji" : "🎙️",
+            "sf" : "mic"
+          },
+          "output" : {
+            "emoji" : "🔊",
+            "sf" : "speaker.wave.3"
+          },
+          "warn" : {
+            "emoji" : "⚠️",
+            "sf" : "exclamationmark.triangle"
+          }
+        },
+        "bridge" : {
+          "launcher" : {
+            "emoji" : "🧪",
+            "sf" : "flask"
+          },
+          "quit" : {
+            "emoji" : "🛑",
+            "sf" : "xmark.circle"
+          },
+          "settings" : {
+            "emoji" : "⚙️",
+            "sf" : "gearshape"
+          }
+        },
+        "browserTabs" : {
+          "ask" : {
+            "emoji" : "🔓",
+            "sf" : "lock.open"
+          },
+          "browsers" : {
+            "emoji" : "🗂️",
+            "sf" : "macwindow.on.rectangle"
+          },
+          "browsertabs" : {
+            "emoji" : "📑",
+            "sf" : "rectangle.stack"
+          },
+          "none" : {
+            "emoji" : "🚫",
+            "sf" : "nosign"
+          },
+          "permission" : {
+            "emoji" : "✋",
+            "sf" : "hand.raised"
+          },
+          "reading" : {
+            "emoji" : "⏳",
+            "sf" : "clock"
+          },
+          "warn" : {
+            "emoji" : "⚠️",
+            "sf" : "exclamationmark.triangle"
+          }
+        },
+        "caffeinate" : {
+          "caffeinate" : {
+            "emoji" : "☕",
+            "sf" : "cup.and.saucer"
+          },
+          "clock" : {
+            "emoji" : "🕒",
+            "sf" : "clock"
+          },
+          "duration" : {
+            "emoji" : "⏳",
+            "sf" : "timer"
+          },
+          "error" : {
+            "emoji" : "⚠️",
+            "sf" : "exclamationmark.triangle"
+          },
+          "hint" : {
+            "emoji" : "⌨️",
+            "sf" : "keyboard"
+          },
+          "off" : {
+            "emoji" : "💤",
+            "sf" : "moon.zzz"
+          },
+          "on" : {
+            "emoji" : "☀️",
+            "sf" : "sun.max"
+          }
+        },
+        "capture" : {
+          "ocr" : {
+            "emoji" : "🔤",
+            "sf" : "text.viewfinder"
+          },
+          "record" : {
+            "emoji" : "🎥",
+            "sf" : "video"
+          },
+          "screenshot" : {
+            "emoji" : "📸",
+            "sf" : "camera"
+          }
+        },
+        "clipboard" : {
+          "append" : {
+            "emoji" : "➕",
+            "sf" : "plus"
+          },
+          "back" : {
+            "emoji" : "⬅️",
+            "sf" : "chevron.left"
+          },
+          "clipboard" : {
+            "emoji" : "📋",
+            "sf" : "clipboard"
+          },
+          "copy" : {
+            "emoji" : "📋",
+            "sf" : "doc.on.doc"
+          },
+          "delete" : {
+            "emoji" : "🗑️",
+            "sf" : "trash"
+          },
+          "everything" : {
+            "emoji" : "🗑️",
+            "sf" : "trash"
+          },
+          "hint" : {
+            "emoji" : "⌨️",
+            "sf" : "keyboard"
+          },
+          "older" : {
+            "emoji" : "🕰️",
+            "sf" : "clock.arrow.circlepath"
+          },
+          "pasteNext" : {
+            "emoji" : "⏩",
+            "sf" : "forward"
+          },
+          "queued1" : {
+            "emoji" : "1️⃣",
+            "sf" : "1.circle"
+          },
+          "queued2" : {
+            "emoji" : "2️⃣",
+            "sf" : "2.circle"
+          },
+          "queued3" : {
+            "emoji" : "3️⃣",
+            "sf" : "3.circle"
+          },
+          "queued4" : {
+            "emoji" : "4️⃣",
+            "sf" : "4.circle"
+          },
+          "queued5" : {
+            "emoji" : "5️⃣",
+            "sf" : "5.circle"
+          },
+          "queued6" : {
+            "emoji" : "6️⃣",
+            "sf" : "6.circle"
+          },
+          "queued7" : {
+            "emoji" : "7️⃣",
+            "sf" : "7.circle"
+          },
+          "queued8" : {
+            "emoji" : "8️⃣",
+            "sf" : "8.circle"
+          },
+          "queued9" : {
+            "emoji" : "9️⃣",
+            "sf" : "9.circle"
+          },
+          "queuedMore" : {
+            "emoji" : "🔟",
+            "sf" : "ellipsis.circle"
+          },
+          "sweep" : {
+            "emoji" : "🧹",
+            "sf" : "wind"
+          },
+          "text" : {
+            "emoji" : "📝",
+            "sf" : "doc.text"
+          },
+          "trim" : {
+            "emoji" : "✂️",
+            "sf" : "scissors"
+          },
+          "url" : {
+            "emoji" : "🔗",
+            "sf" : "link"
+          },
+          "warn" : {
+            "emoji" : "⚠️",
+            "sf" : "exclamationmark.triangle"
+          }
+        },
+        "colorPicker" : {
+          "eyedropper" : {
+            "emoji" : "🎨",
+            "sf" : "eyedropper"
+          }
+        },
+        "convert" : {
+          "convert" : {
+            "emoji" : "📐",
+            "sf" : "arrow.left.arrow.right"
+          }
+        },
+        "displayProfiles" : {
+          "apply" : {
+            "emoji" : "✅",
+            "sf" : "checkmark.circle"
+          },
+          "back" : {
+            "emoji" : "⬅️",
+            "sf" : "chevron.left"
+          },
+          "capture" : {
+            "emoji" : "➕",
+            "sf" : "plus"
+          },
+          "delete" : {
+            "emoji" : "🗑️",
+            "sf" : "trash"
+          },
+          "displays" : {
+            "emoji" : "📺",
+            "sf" : "rectangle"
+          },
+          "hint" : {
+            "emoji" : "⌨️",
+            "sf" : "keyboard"
+          },
+          "no" : {
+            "emoji" : "↩️",
+            "sf" : "arrow.uturn.backward"
+          },
+          "profile" : {
+            "emoji" : "🖥️",
+            "sf" : "rectangle.on.rectangle"
+          },
+          "reapply" : {
+            "emoji" : "🔄",
+            "sf" : "arrow.triangle.2.circlepath"
+          },
+          "rename" : {
+            "emoji" : "✏️",
+            "sf" : "pencil"
+          },
+          "save" : {
+            "emoji" : "💾",
+            "sf" : "square.and.arrow.down"
+          },
+          "warn" : {
+            "emoji" : "⚠️",
+            "sf" : "exclamationmark.triangle"
+          }
+        },
+        "dockAutoHide" : {
+          "delay" : {
+            "emoji" : "⏱️",
+            "sf" : "timer"
+          },
+          "dockautohide" : {
+            "emoji" : "🗄️",
+            "sf" : "dock.rectangle"
+          }
+        },
+        "emoji" : {
+          "copy" : {
+            "emoji" : "📋",
+            "sf" : "doc.on.doc"
+          },
+          "emoji" : {
+            "emoji" : "😀",
+            "sf" : "face.smiling"
+          }
+        },
+        "fileSearch" : {
+          "bang" : {
+            "emoji" : "❗",
+            "sf" : "exclamationmark.circle"
+          },
+          "blocked" : {
+            "emoji" : "🚫",
+            "sf" : "nosign"
+          },
+          "browse" : {
+            "emoji" : "📂",
+            "sf" : "arrow.right.circle"
+          },
+          "combine" : {
+            "emoji" : "🧩",
+            "sf" : "puzzlepiece"
+          },
+          "copy" : {
+            "emoji" : "📋",
+            "sf" : "doc.on.doc"
+          },
+          "download" : {
+            "emoji" : "⬇️",
+            "sf" : "icloud.and.arrow.down"
+          },
+          "emptyFolder" : {
+            "emoji" : "📭",
+            "sf" : "tray"
+          },
+          "filesearch" : {
+            "emoji" : "🗂️",
+            "sf" : "doc.text.magnifyingglass"
+          },
+          "folder" : {
+            "emoji" : "📁",
+            "sf" : "folder"
+          },
+          "hidden" : {
+            "emoji" : "👻",
+            "sf" : "eye.slash"
+          },
+          "home" : {
+            "emoji" : "🏠",
+            "sf" : "house.lodge"
+          },
+          "keyboard" : {
+            "emoji" : "⌨️",
+            "sf" : "keyboard"
+          },
+          "loading" : {
+            "emoji" : "⏳",
+            "sf" : "clock"
+          },
+          "peek" : {
+            "emoji" : "👁️",
+            "sf" : "eye"
+          },
+          "search" : {
+            "emoji" : "🔍",
+            "sf" : "magnifyingglass"
+          },
+          "searchInside" : {
+            "emoji" : "🔎",
+            "sf" : "text.magnifyingglass"
+          },
+          "shrug" : {
+            "emoji" : "🤷",
+            "sf" : "questionmark.circle"
+          },
+          "tag" : {
+            "emoji" : "🏷️",
+            "sf" : "tag"
+          },
+          "timeout" : {
+            "emoji" : "⌛",
+            "sf" : "clock"
+          },
+          "up" : {
+            "emoji" : "⬆️",
+            "sf" : "arrow.up"
+          },
+          "warn" : {
+            "emoji" : "⚠️",
+            "sf" : "exclamationmark.triangle"
+          }
+        },
+        "inputsources" : {
+          "inputsources" : {
+            "emoji" : "⌨️",
+            "sf" : "keyboard"
+          },
+          "layout" : {
+            "emoji" : "🔤",
+            "sf" : "character.textbox"
+          },
+          "method" : {
+            "emoji" : "💬",
+            "sf" : "character.bubble"
+          }
+        },
+        "launcher" : {
+          "aliases" : {
+            "emoji" : "🏷️",
+            "sf" : "tag"
+          },
+          "apps" : {
+            "emoji" : "🚀",
+            "sf" : "square.grid.2x2"
+          },
+          "back" : {
+            "emoji" : "⬅️",
+            "sf" : "chevron.left"
+          },
+          "keys" : {
+            "emoji" : "ℹ️",
+            "sf" : "info.circle"
+          },
+          "launcher" : {
+            "emoji" : "🚀",
+            "sf" : "paperplane"
+          },
+          "lock" : {
+            "emoji" : "🔒",
+            "sf" : "lock"
+          },
+          "settingsPanes" : {
+            "emoji" : "⚙️",
+            "sf" : "gearshape"
+          },
+          "sleep" : {
+            "emoji" : "🌙",
+            "sf" : "zzz"
+          },
+          "windows" : {
+            "emoji" : "🪟",
+            "sf" : "macwindow"
+          }
+        },
+        "menuSearch" : {
+          "menusearch" : {
+            "emoji" : "📋",
+            "sf" : "filemenu.and.selection"
+          },
+          "reading" : {
+            "emoji" : "⏳",
+            "sf" : "clock"
+          }
+        },
+        "obsidian" : {
+          "new" : {
+            "emoji" : "➕",
+            "sf" : "plus"
+          },
+          "note" : {
+            "emoji" : "📝",
+            "sf" : "doc.text"
+          },
+          "obsidian" : {
+            "emoji" : "💎",
+            "sf" : "diamond"
+          },
+          "search" : {
+            "emoji" : "🔍",
+            "sf" : "magnifyingglass"
+          }
+        },
+        "olmchooser" : {
+          "choose" : {
+            "emoji" : "✅",
+            "sf" : "checkmark.circle"
+          },
+          "chooser" : {
+            "emoji" : "🗂️",
+            "sf" : "rectangle.stack"
+          }
+        },
+        "olmplacement" : {
+          "placement" : {
+            "emoji" : "🪟",
+            "sf" : "macwindow.and.cursorarrow"
+          }
+        },
+        "olmplugins" : {
+          "plugins" : {
+            "emoji" : "🧩",
+            "sf" : "puzzlepiece.extension"
+          }
+        },
+        "olmtheme" : {
+          "theme" : {
+            "emoji" : "🎨",
+            "sf" : "paintpalette"
+          }
+        },
+        "processes" : {
+          "empty" : {
+            "emoji" : "🚫",
+            "sf" : "nosign"
+          },
+          "keep" : {
+            "emoji" : "↩️",
+            "sf" : "arrow.uturn.backward"
+          },
+          "processes" : {
+            "emoji" : "🔌",
+            "sf" : "powerplug"
+          },
+          "rescan" : {
+            "emoji" : "🔄",
+            "sf" : "arrow.triangle.2.circlepath"
+          },
+          "sortByLoad" : {
+            "emoji" : "🔥",
+            "sf" : "flame"
+          },
+          "stop" : {
+            "emoji" : "🛑",
+            "sf" : "xmark.circle"
+          },
+          "stopForced" : {
+            "emoji" : "⛔",
+            "sf" : "xmark.octagon"
+          }
+        },
+        "speedtest" : {
+          "back" : {
+            "emoji" : "⬅️",
+            "sf" : "chevron.left"
+          },
+          "clear" : {
+            "emoji" : "🗑️",
+            "sf" : "trash"
+          },
+          "download" : {
+            "emoji" : "⬇️",
+            "sf" : "arrow.down"
+          },
+          "empty" : {
+            "emoji" : "📊",
+            "sf" : "chart.bar"
+          },
+          "name" : {
+            "emoji" : "✏️",
+            "sf" : "pencil"
+          },
+          "networks" : {
+            "emoji" : "🌐",
+            "sf" : "globe"
+          },
+          "problem" : {
+            "emoji" : "⚠️",
+            "sf" : "exclamationmark.triangle"
+          },
+          "result" : {
+            "emoji" : "📈",
+            "sf" : "chart.line.uptrend.xyaxis"
+          },
+          "run" : {
+            "emoji" : "📶",
+            "sf" : "speedometer"
+          },
+          "settings" : {
+            "emoji" : "⚙️",
+            "sf" : "gearshape"
+          },
+          "speedtest" : {
+            "emoji" : "📶",
+            "sf" : "speedometer"
+          },
+          "stop" : {
+            "emoji" : "🚫",
+            "sf" : "nosign"
+          },
+          "upload" : {
+            "emoji" : "⬆️",
+            "sf" : "arrow.up"
+          }
+        },
+        "systemsettings" : {
+          "accessibility" : {
+            "emoji" : "♿",
+            "sf" : "accessibility"
+          },
+          "appearance" : {
+            "emoji" : "🌗",
+            "sf" : "sun.max"
+          },
+          "appleAccount" : {
+            "emoji" : "🍎",
+            "sf" : "person"
+          },
+          "battery" : {
+            "emoji" : "🔋",
+            "sf" : "battery.0percent"
+          },
+          "bluetooth" : {
+            "emoji" : "📡",
+            "sf" : "dot.radiowaves.left.and.right"
+          },
+          "dateTime" : {
+            "emoji" : "🕐",
+            "sf" : "clock"
+          },
+          "desktopDock" : {
+            "emoji" : "🪟",
+            "sf" : "dock.rectangle"
+          },
+          "deviceManagement" : {
+            "emoji" : "📋",
+            "sf" : "checklist"
+          },
+          "displays" : {
+            "emoji" : "🖥️",
+            "sf" : "rectangle"
+          },
+          "family" : {
+            "emoji" : "👨‍👩‍👧",
+            "sf" : "person.3"
+          },
+          "focus" : {
+            "emoji" : "🎯",
+            "sf" : "scope"
+          },
+          "gameCenter" : {
+            "emoji" : "🎮",
+            "sf" : "gamecontroller"
+          },
+          "gameControllers" : {
+            "emoji" : "🕹️",
+            "sf" : "arcade.stick.console"
+          },
+          "general" : {
+            "emoji" : "⚙️",
+            "sf" : "gearshape"
+          },
+          "internetAccounts" : {
+            "emoji" : "📧",
+            "sf" : "at"
+          },
+          "keyboard" : {
+            "emoji" : "⌨️",
+            "sf" : "keyboard"
+          },
+          "language" : {
+            "emoji" : "🌍",
+            "sf" : "globe.europe.africa"
+          },
+          "lockScreen" : {
+            "emoji" : "🔐",
+            "sf" : "lock"
+          },
+          "loginItems" : {
+            "emoji" : "🚀",
+            "sf" : "power"
+          },
+          "menuBar" : {
+            "emoji" : "📊",
+            "sf" : "menubar.rectangle"
+          },
+          "mouse" : {
+            "emoji" : "🖱️",
+            "sf" : "computermouse"
+          },
+          "network" : {
+            "emoji" : "🌐",
+            "sf" : "globe"
+          },
+          "notifications" : {
+            "emoji" : "🔔",
+            "sf" : "bell"
+          },
+          "printers" : {
+            "emoji" : "🖨️",
+            "sf" : "printer"
+          },
+          "privacy" : {
+            "emoji" : "🛡️",
+            "sf" : "hand.raised"
+          },
+          "screenTime" : {
+            "emoji" : "⏳",
+            "sf" : "clock"
+          },
+          "search" : {
+            "emoji" : "🔍",
+            "sf" : "magnifyingglass"
+          },
+          "sharing" : {
+            "emoji" : "📡",
+            "sf" : "square.and.arrow.up"
+          },
+          "siri" : {
+            "emoji" : "🧠",
+            "sf" : "apple.intelligence"
+          },
+          "softwareUpdate" : {
+            "emoji" : "🔄",
+            "sf" : "arrow.triangle.2.circlepath"
+          },
+          "sound" : {
+            "emoji" : "🔊",
+            "sf" : "speaker.wave.3"
+          },
+          "spotlight" : {
+            "emoji" : "🔦",
+            "sf" : "magnifyingglass"
+          },
+          "startupDisk" : {
+            "emoji" : "💽",
+            "sf" : "internaldrive"
+          },
+          "storage" : {
+            "emoji" : "💾",
+            "sf" : "externaldrive"
+          },
+          "systemsettings" : {
+            "emoji" : "⚙️",
+            "sf" : "gearshape"
+          },
+          "timeMachine" : {
+            "emoji" : "⏰",
+            "sf" : "clock.arrow.circlepath"
+          },
+          "touchId" : {
+            "emoji" : "👆",
+            "sf" : "touchid"
+          },
+          "trackpad" : {
+            "emoji" : "🖲️",
+            "sf" : "rectangle.and.hand.point.up.left"
+          },
+          "users" : {
+            "emoji" : "👥",
+            "sf" : "person.2"
+          },
+          "wallpaper" : {
+            "emoji" : "🖼️",
+            "sf" : "mountain.2"
+          },
+          "wifi" : {
+            "emoji" : "📶",
+            "sf" : "wifi"
+          }
+        },
+        "textCase" : {
+          "apply" : {
+            "emoji" : "✅",
+            "sf" : "checkmark.circle"
+          },
+          "camel" : {
+            "emoji" : "🐫",
+            "sf" : "curlybraces"
+          },
+          "capitalize" : {
+            "emoji" : "🔤",
+            "sf" : "textformat.abc"
+          },
+          "constant" : {
+            "emoji" : "📢",
+            "sf" : "megaphone"
+          },
+          "copy" : {
+            "emoji" : "📋",
+            "sf" : "doc.on.doc"
+          },
+          "dot" : {
+            "emoji" : "🔹",
+            "sf" : "ellipsis"
+          },
+          "kebab" : {
+            "emoji" : "🍢",
+            "sf" : "minus"
+          },
+          "lower" : {
+            "emoji" : "🔡",
+            "sf" : "characters.lowercase"
+          },
+          "none" : {
+            "emoji" : "🚫",
+            "sf" : "nosign"
+          },
+          "pascal" : {
+            "emoji" : "🔺",
+            "sf" : "curlybraces.square"
+          },
+          "sentence" : {
+            "emoji" : "✍️",
+            "sf" : "text.alignleft"
+          },
+          "snake" : {
+            "emoji" : "🐍",
+            "sf" : "underline"
+          },
+          "textcase" : {
+            "emoji" : "🔠",
+            "sf" : "textformat"
+          },
+          "title" : {
+            "emoji" : "🔤",
+            "sf" : "textformat.size"
+          },
+          "toggle" : {
+            "emoji" : "🔁",
+            "sf" : "arrow.up.arrow.down"
+          },
+          "upper" : {
+            "emoji" : "🔠",
+            "sf" : "characters.uppercase"
+          }
+        },
+        "tmuxSessions" : {
+          "terminal" : {
+            "emoji" : "💻",
+            "sf" : "apple.terminal"
+          },
+          "tmuxsessions" : {
+            "emoji" : "🗂️",
+            "sf" : "terminal"
+          },
+          "window" : {
+            "emoji" : "🪟",
+            "sf" : "macwindow"
+          }
+        },
+        "volume" : {
+          "loud" : {
+            "emoji" : "🔊",
+            "sf" : "speaker.wave.3"
+          },
+          "muted" : {
+            "emoji" : "🔇",
+            "sf" : "speaker.slash"
+          },
+          "quiet" : {
+            "emoji" : "🔈",
+            "sf" : "speaker.wave.1"
+          },
+          "volume" : {
+            "emoji" : "🔊",
+            "sf" : "speaker.wave.3"
+          },
+          "warn" : {
+            "emoji" : "⚠️",
+            "sf" : "exclamationmark.triangle"
+          }
+        },
+        "vpn" : {
+          "connect" : {
+            "emoji" : "🔐",
+            "sf" : "lock"
+          },
+          "disconnect" : {
+            "emoji" : "🔓",
+            "sf" : "lock.open"
+          },
+          "loading" : {
+            "emoji" : "⏳",
+            "sf" : "clock"
+          },
+          "settings" : {
+            "emoji" : "⚙️",
+            "sf" : "gearshape"
+          },
+          "vpn" : {
+            "emoji" : "🌐",
+            "sf" : "globe"
+          },
+          "warn" : {
+            "emoji" : "⚠️",
+            "sf" : "exclamationmark.triangle"
+          }
+        },
+        "wifi" : {
+          "connected" : {
+            "emoji" : "📶",
+            "sf" : "wifi"
+          },
+          "loading" : {
+            "emoji" : "⏳",
+            "sf" : "clock"
+          },
+          "network" : {
+            "emoji" : "📡",
+            "sf" : "antenna.radiowaves.left.and.right"
+          },
+          "off" : {
+            "emoji" : "📴",
+            "sf" : "wifi.slash"
+          },
+          "permission" : {
+            "emoji" : "✋",
+            "sf" : "hand.raised"
+          },
+          "saved" : {
+            "emoji" : "⭐",
+            "sf" : "star"
+          },
+          "warn" : {
+            "emoji" : "⚠️",
+            "sf" : "exclamationmark.triangle"
+          },
+          "wifi" : {
+            "emoji" : "📡",
+            "sf" : "wifi"
+          }
+        },
+        "windowmanager" : {
+          "windows" : {
+            "emoji" : "🪟",
+            "sf" : "macwindow"
+          }
+        },
+        "windowsize" : {
+          "windowsize" : {
+            "emoji" : "📐",
+            "sf" : "ruler"
+          }
+        },
+        "workspaces" : {
+          "app" : {
+            "emoji" : "🪟",
+            "sf" : "macwindow"
+          },
+          "apply" : {
+            "emoji" : "🪟",
+            "sf" : "macwindow"
+          },
+          "apps" : {
+            "emoji" : "📦",
+            "sf" : "shippingbox"
+          },
+          "available" : {
+            "emoji" : "🗂️",
+            "sf" : "rectangle.3.group"
+          },
+          "back" : {
+            "emoji" : "⬅️",
+            "sf" : "chevron.left"
+          },
+          "delete" : {
+            "emoji" : "🗑️",
+            "sf" : "trash"
+          },
+          "hint" : {
+            "emoji" : "⌨️",
+            "sf" : "keyboard"
+          },
+          "include" : {
+            "emoji" : "✅",
+            "sf" : "checkmark.circle"
+          },
+          "new" : {
+            "emoji" : "📸",
+            "sf" : "camera"
+          },
+          "no" : {
+            "emoji" : "↩️",
+            "sf" : "arrow.uturn.backward"
+          },
+          "remove" : {
+            "emoji" : "🚫",
+            "sf" : "nosign"
+          },
+          "rename" : {
+            "emoji" : "✏️",
+            "sf" : "pencil"
+          },
+          "save" : {
+            "emoji" : "💾",
+            "sf" : "square.and.arrow.down"
+          },
+          "unavailable" : {
+            "emoji" : "➖",
+            "sf" : "rectangle.dashed"
+          },
+          "update" : {
+            "emoji" : "🔄",
+            "sf" : "arrow.triangle.2.circlepath"
+          },
+          "warn" : {
+            "emoji" : "⚠️",
+            "sf" : "exclamationmark.triangle"
+          },
+          "workspaces" : {
+            "emoji" : "🪟",
+            "sf" : "rectangle.3.group"
+          }
+        }
+      },
       "order" : 30,
       "special" : [
         {
