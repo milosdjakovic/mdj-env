@@ -3730,3 +3730,17 @@ Two stay Hammerspoon's:
 - Tmux Sessions, never ported;
 - the Globe key, whose cycle needs Hammerspoon to post the key typed over the list back into the
   app underneath. It is next.
+
+## 2026-12-09 19:35, 9.2d2 checked live, and a first key missed after a restart, twice today
+
+After the restart, with Hammerspoon running, the app held 32 Hyper combinations, 16 META and the two
+plain ones. Hammerspoon had released all of them: a chord it refused would have handed the whole
+leader back. Checked live:
+- Hyper+, opened System Settings on General, and again hid it.
+- Hyper+X opened the app's Clipboard list and Escape closed it, three times out of four.
+
+The miss was the first posted key after Olm.app restarted. The same thing happened to the first
+posted Caps Lock hold after Hammerspoon reloaded. Every later press landed.
+
+A posted key is not a person's, so this is recorded rather than fixed. If Milos ever sees a first
+key after a restart do nothing, start here.
