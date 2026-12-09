@@ -1385,13 +1385,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     if id == "launcher.open" { return switches.launcherFlip }
     if id.hasSuffix(".open") { return switches.serves.contains(String(id.dropLast(".open".count)).lowercased()) }
-    return false
+    // A served tool's inApp action and a System Settings pane, step 9.2d2.
+    return CatalogRun.keyURL(id, serves: switches.serves, screen: nil) != nil
   }
 
   /// The olm:// URL an open key of the app's own keymap opens, the one Hammerspoon's served key sent,
   /// with Olm's placement choice read at the press, nil for any other row.
   nonisolated static func openURL(_ id: String) -> URL? {
-    guard id.hasSuffix(".open") else { return nil }
+    guard id.hasSuffix(".open") else {
+      let mode = (savedValues()["placement"] as? String)
+        ?? ((configTOML("settings.toml")?["overlayDisplay"] as? [String: Any])?["mode"] as? String)
+      return CatalogRun.keyURL(id, serves: keySwitches().serves, screen: mode).flatMap(URL.init(string:))
+    }
     let tool = String(id.dropLast(".open".count)).lowercased()
     guard tool.range(of: "^[a-z][a-z0-9]*$", options: .regularExpression) != nil else { return nil }
     let mode = (savedValues()["placement"] as? String)

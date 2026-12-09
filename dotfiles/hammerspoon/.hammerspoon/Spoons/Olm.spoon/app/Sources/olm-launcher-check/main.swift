@@ -125,6 +125,18 @@ do {
   func plan(_ o: [String: Any]) -> CatalogRun.Plan { CatalogRun.plan(OlmBridge.JSON(o), here: here) }
   check(plan(["kind": "special", "name": "fileSearch"]) == .list("filesearch"), "a served tool with a list of the app's is pushed")
   check(plan(["kind": "special", "name": "colorPicker"]) == .url("olm://colorpicker"), "a served tool with no list opens by its URL")
+  // The URL a key of the app's own runs, step 9.2d2, as host/bridge's servesAction and runInApp send it.
+  let served: Set<String> = ["capture", "clipboard", "systemsettings"]
+  check(CatalogRun.keyURL("capture.captureArea", serves: served, screen: "cursor") == "olm://capture?do=captureArea&screen=cursor",
+    "keyURL: an inApp action with the placement")
+  check(CatalogRun.keyURL("clipboard.pasteNext", serves: served, screen: nil) == "olm://clipboard?do=pasteNext", "keyURL: with none")
+  check(CatalogRun.keyURL("systemsettings.General", serves: served, screen: "cursor")
+    == "olm://systemsettings?do=toggle&url=x-apple.systempreferences%3Acom.apple.systempreferences.GeneralSettings",
+    "keyURL: a pane's action toggles its pane, \(CatalogRun.keyURL("systemsettings.General", serves: served, screen: nil) ?? "none")")
+  check(CatalogRun.paneURLs["WiFi"] == "x-apple.systempreferences:com.apple.wifi-settings-extension", "keyURL: Wi-Fi's action is WiFi")
+  check(CatalogRun.keyURL("capture.captureArea", serves: ["clipboard"], screen: nil) == nil, "keyURL: an unserved tool has none")
+  check(CatalogRun.keyURL("clipboard.open", serves: served, screen: nil) == nil
+    && CatalogRun.keyURL("systemsettings.Nowhere", serves: served, screen: nil) == nil, "keyURL: nor an open key or an unknown pane")
   check(plan(["kind": "special", "name": "tmuxSessions"]) == .hammerspoon("tmuxSessions is not served by the app"), "an unserved tool is Hammerspoon's")
   check(plan(["kind": "special", "name": "lock", "owner": "launcher"]).isList == false
     && { if case .hammerspoon = plan(["kind": "special", "name": "lock", "owner": "launcher"]) { return true }; return false }(),

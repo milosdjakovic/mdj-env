@@ -1375,7 +1375,9 @@ func defaultKey(_ owner: String, _ action: String, _ key: String, _ role: String
 // step 8.3b.
 func checkAppDefaults(_ file: String, _ index: Int, _ answer: Any?) {
   let rows = (answer as? [String: Any])?["rows"] as? [[String: Any]] ?? []
-  let mine = Set(AppKeyDefaults.all.map { defaultKey($0.owner, $0.action, $0.key, $0.role, $0.description, $0.repeats, $0.when) })
+  let mine = Set(AppKeyDefaults.all.map {
+    defaultKey($0.owner, $0.action, $0.key, $0.role, $0.description, $0.repeats, $0.when) + "|" + $0.mods.joined(separator: "+")
+  })
   // The keys Hammerspoon still binds, listed on the Shortcuts cards, held the same way with their
   // modifiers, step 8.4d.
   let listed = Set(AppKeyDefaults.listed.map {
@@ -1396,8 +1398,9 @@ func checkAppDefaults(_ file: String, _ index: Int, _ answer: Any?) {
     guard let owner = r["owner"] as? String, AppKeyDefaults.owners.contains(owner) else { continue }
     let k = defaultKey(owner, r["action"] as? String ?? "", r["key"] as? String ?? "", r["role"] as? String ?? "",
       r["description"] as? String ?? "", (r["repeats"] as? Bool) == true, r["when"] as? String)
+      + "|" + ((r["mods"] as? [String]) ?? []).sorted().joined(separator: "+")
     defaultsSeen.insert(k)
-    if mine.contains(k) && (r["mods"] as? [Any] ?? []).isEmpty { passed += 1 } else {
+    if mine.contains(k) { passed += 1 } else {
       fail(file, "build case \(index) default \(owner).\(r["action"] as? String ?? "?")",
         "Lua ships " + k + ", which AppKeyDefaults does not hold")
     }
@@ -6586,7 +6589,7 @@ do {
 
 // Every default the app holds is one some recorded build shipped.
 for b in AppKeyDefaults.all {
-  let k = defaultKey(b.owner, b.action, b.key, b.role, b.description, b.repeats, b.when)
+  let k = defaultKey(b.owner, b.action, b.key, b.role, b.description, b.repeats, b.when) + "|" + b.mods.joined(separator: "+")
   if defaultsSeen.contains(k) { passed += 1 } else { fail("AppKeyDefaults", b.id, "no recorded build ships " + k) }
 }
 for b in AppKeyDefaults.listed {

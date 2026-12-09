@@ -72,6 +72,37 @@ public enum CatalogRun {
     "inputsources": ["previous"],
   ]
 
+  /// The olm:// URL a key of the app's own keymap runs, step 9.2d2, the one Hammerspoon's key sent:
+  /// an inApp action of a served tool as host/bridge's servesAction sends it, with Olm's placement,
+  /// and a System Settings pane's action as its runInApp sends the toggle. nil for any other id.
+  public static func keyURL(_ id: String, serves: Set<String>, screen: String?) -> String? {
+    guard let dot = id.firstIndex(of: ".") else { return nil }
+    let owner = String(id[..<dot]), action = String(id[id.index(after: dot)...])
+    guard serves.contains(owner.lowercased()), action.range(of: "^[A-Za-z][A-Za-z0-9]*$", options: .regularExpression) != nil
+    else { return nil }
+    if inApp[owner]?.contains(action) == true {
+      let place = screen.flatMap { $0.range(of: "^[A-Za-z]+$", options: .regularExpression) != nil ? "&screen=\($0)" : nil } ?? ""
+      return "olm://\(owner.lowercased())?do=\(action)" + place
+    }
+    if owner == "systemsettings", let url = paneURLs[action] {
+      return "olm://systemsettings?do=toggle" + query("url", url)
+    }
+    return nil
+  }
+
+  /// Each System Settings pane's url by its action's name, the pane's name with every character
+  /// that is not an ASCII letter or digit taken out, as plugins/systemsettings/init.lua's actionName.
+  public static let paneURLs: [String: String] = {
+    var out: [String: String] = [:]
+    for row in CatalogDeclarations.suppliers.joined() {
+      guard let item = row["item"] as? [String: Any], item["kind"] as? String == "settingsPane",
+        let title = row["title"] as? String, let url = (item["url"] ?? item["key"]) as? String else { continue }
+      let name = String(String.UnicodeScalarView(title.unicodeScalars.filter { $0.isASCII && CharacterSet.alphanumerics.contains($0) }))
+      if out[name] == nil { out[name] = url }
+    }
+    return out
+  }()
+
   static func query(_ name: String, _ value: String) -> String {
     var allowed = CharacterSet.alphanumerics
     allowed.insert(charactersIn: "-._~")

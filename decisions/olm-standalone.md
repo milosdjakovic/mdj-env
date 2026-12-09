@@ -3704,3 +3704,29 @@ Found, not fixed here: Hyper+0 opened nothing with Hammerspoon quit. The launche
 still written by Hammerspoon, listed as the second item in DESIGN-APP-ALONE.
 
 Turning `keysAlone` off is the way back.
+
+## 2026-12-09 19:32, 9.2d2, the served tools' keys are the app's own
+
+Built on Milos's proceed. With Hammerspoon quit the app had no Clipboard, Emoji, Browser Tabs, Color
+Picker or VPN key, no capture key and neither clipboard combination, though it serves every one of
+them. Those keys sat in `AppKeyDefaults.listed`, the keys Hammerspoon binds for the app.
+
+They move to the app's own list, `all`, and `CatalogRun.keyURL` runs each by the `olm://` URL
+Hammerspoon's key sent:
+- an `inApp` action as `servesAction` sends it, with Olm's placement;
+- a System Settings pane's action as `runInApp` sends the toggle, the pane found in the catalog's
+  declarations by `actionName`'s rule;
+- `systemsettings` joins as an owner with no default whose `keymap.toml` keys the app binds,
+  Hyper+, here.
+
+Capture runs once its leader is released, as `lib/leader.lua`'s `afterRelease` does:
+- on the held half, by the existing `heldAfter` queue;
+- on the modifier half, by `KeyOwner` watching the claim's modifiers until none is down, at most
+  three seconds.
+
+olm-fixtures now compares the app's own defaults with their modifiers, as it did the listed ones.
+
+Two stay Hammerspoon's:
+- Tmux Sessions, never ported;
+- the Globe key, whose cycle needs Hammerspoon to post the key typed over the list back into the
+  app underneath. It is next.

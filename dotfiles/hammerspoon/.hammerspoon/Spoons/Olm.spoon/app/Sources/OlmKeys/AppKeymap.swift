@@ -174,6 +174,7 @@ public enum AppKeymap {
         } else {
           var d: [String: Any] = ["run": b.id, "description": b.description]
           if b.repeats { d["repeats"] = true }
+          if b.afterRelease { d["afterRelease"] = true }
           if let when = b.when { d["when"] = when }
           descriptors[b.action] = d
         }
@@ -294,7 +295,7 @@ public enum AppKeymap {
     }
     var rows: [KeyRow] = []
     for case let row as [String: Any] in made.built["bound"] as? [Any] ?? [] {
-      guard let owner = row["owner"] as? String, AppKeyDefaults.owners.contains(owner),
+      guard let owner = row["owner"] as? String, AppKeyDefaults.binds(owner),
         KeymapBuild.truthy(row["run"]) else { continue }
       let id = owner + "." + R.tostring(row["action"])
       let key = R.tostring(row["key"])
@@ -323,7 +324,7 @@ public enum AppKeymap {
   public static func ownRows(_ built: [String: Any], keycodes: KeymapReader.Keycodes) -> [String] {
     var out: [String] = []
     for case let row as [String: Any] in built["bound"] as? [Any] ?? [] {
-      guard let owner = row["owner"] as? String, AppKeyDefaults.owners.contains(owner),
+      guard let owner = row["owner"] as? String, AppKeyDefaults.binds(owner),
         KeymapBuild.truthy(row["run"]) else { continue }
       let key = R.tostring(row["key"])
       guard let code = keycodes.byName[key.lowercased()] else { continue }
@@ -340,7 +341,7 @@ public enum AppKeymap {
   /// Hammerspoon's shared rows of the app's plugins, spelled.
   public static func sharedRows(_ share: Keymap) -> [String] {
     share.rows.compactMap { row -> String? in
-      guard let owner = row.id.split(separator: ".").first, AppKeyDefaults.owners.contains(String(owner)) else { return nil }
+      guard let owner = row.id.split(separator: ".").first, AppKeyDefaults.binds(String(owner)) else { return nil }
       return spelled(id: row.id, leader: row.leader, mods: row.mods.map { $0.map(\.rawValue) }, keyCode: row.keyCode,
         gate: row.gate, repeats: row.repeats, afterRelease: row.afterRelease)
     }.sorted()

@@ -24,6 +24,8 @@ public enum AppKeyDefaults {
     public var when: String?
     /// Modifiers of its own, sorted, for a plain combination with no role.
     public var mods: [String] = []
+    /// Whether it runs only once its leader is released, capture's, lib/leader.lua's afterRelease.
+    public var afterRelease = false
     /// The id a keymap.toml entry names it by.
     public var id: String { owner + "." + action }
   }
@@ -61,7 +63,28 @@ public enum AppKeyDefaults {
     window("moveDown", "s", "Move Down", repeats: true),
     window("center", "c", "Center"),
     window("hideAllExceptFocused", "h", "Hide All Except Focused"),
+    // The served tools' keys the app binds itself since step 9.2d2, run by the olm:// URL Hammerspoon's
+    // key sent, CatalogRun.keyURL.
+    open("browserTabs", "w", "Browser Tabs"),
+    Binding(owner: "capture", action: "ocrArea", key: "2", role: "app", description: "OCR", afterRelease: true),
+    Binding(owner: "capture", action: "captureArea", key: "3", role: "app", description: "Screenshot", afterRelease: true),
+    Binding(owner: "capture", action: "captureAreaClipboard", key: "4", role: "app", description: "Screenshot to Clipboard",
+      afterRelease: true),
+    Binding(owner: "capture", action: "recordArea", key: "5", role: "app", description: "Record Screen", afterRelease: true),
+    open("clipboard", "x", "Clipboard History"),
+    Binding(owner: "clipboard", action: "appendCopy", key: "c", role: "", description: "Append Copy", mods: ["alt", "ctrl"]),
+    Binding(owner: "clipboard", action: "pasteNext", key: "v", role: "", description: "Paste Next", mods: ["alt", "ctrl"]),
+    open("colorPicker", "1", "Color Picker"),
+    open("emoji", "j", "Emoji & Symbol Picker"),
+    open("vpn", "p", "VPN"),
   ]
+
+  /// Owners with no default key whose keymap.toml keys the app may still bind, step 9.2d2: a System
+  /// Settings pane, systemsettings.General on Hyper and comma.
+  public static let keymapOnly: Set<String> = ["systemsettings"]
+
+  /// Whether a row of this owner is among the app's own keys.
+  public static func binds(_ owner: String) -> Bool { owners.contains(owner) || keymapOnly.contains(owner) }
 
   /// The owners whose defaults this list holds.
   public static var owners: Set<String> { Set(all.map(\.owner)) }
@@ -72,19 +95,8 @@ public enum AppKeyDefaults {
   /// them to the same recorded builds as all.
   public static let listed: [Binding] = [
     Binding(owner: "apptoggler", action: "Finder", key: "f", role: "app", description: ""),
-    open("browserTabs", "w", "Browser Tabs"),
-    Binding(owner: "capture", action: "ocrArea", key: "2", role: "app", description: "OCR"),
-    Binding(owner: "capture", action: "captureArea", key: "3", role: "app", description: "Screenshot"),
-    Binding(owner: "capture", action: "captureAreaClipboard", key: "4", role: "app", description: "Screenshot to Clipboard"),
-    Binding(owner: "capture", action: "recordArea", key: "5", role: "app", description: "Record Screen"),
-    open("clipboard", "x", "Clipboard History"),
-    Binding(owner: "clipboard", action: "appendCopy", key: "c", role: "", description: "Append Copy", mods: ["alt", "ctrl"]),
-    Binding(owner: "clipboard", action: "pasteNext", key: "v", role: "", description: "Paste Next", mods: ["alt", "ctrl"]),
-    open("colorPicker", "1", "Color Picker"),
-    open("emoji", "j", "Emoji & Symbol Picker"),
     Binding(owner: "inputsources", action: "cycle", key: "globe", role: "", description: "Cycle Input Sources"),
     open("tmuxSessions", "u", "Tmux Sessions"),
-    open("vpn", "p", "VPN"),
   ]
 
   /// The owners listed holds.

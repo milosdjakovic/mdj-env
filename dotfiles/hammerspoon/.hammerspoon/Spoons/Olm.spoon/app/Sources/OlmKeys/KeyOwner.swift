@@ -229,6 +229,19 @@ public final class KeyOwner {
   private func global(_ id: UInt32, _ claim: Claim) {
     guard case .runs(let row) = resolver.resolve(code: claim.code, mods: claim.mods, held: [], gate: gate) else { return }
     let words = self.words
+    // A row run only once its leader is released, capture's, step 9.2d2: the modifiers the claim
+    // holds watched until none is down, at most a few seconds.
+    if row.afterRelease {
+      let held = Self.flags(claim.mods)
+      Task {
+        for _ in 0..<150 {
+          if CGEventSource.flagsState(.combinedSessionState).intersection(held).isEmpty { break }
+          try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        await words.run(row.id, 0)
+      }
+      return
+    }
     Task { await words.run(row.id, 0) }
     // A press that does not repeat leaves a repeat already running alone, as the chord engine does,
     // and one that repeats takes it over.
@@ -237,6 +250,19 @@ public final class KeyOwner {
     let mine = generation
     repeating = (id, mine)
     schedule(id, depth: 1, after: NSEvent.keyRepeatDelay, generation: mine) { depth in await words.run(row.id, depth) }
+  }
+
+  nonisolated static func flags(_ mods: Set<Mod>) -> CGEventFlags {
+    var out: CGEventFlags = []
+    for m in mods {
+      switch m {
+      case .shift: out.insert(.maskShift)
+      case .ctrl: out.insert(.maskControl)
+      case .alt: out.insert(.maskAlternate)
+      case .cmd: out.insert(.maskCommand)
+      }
+    }
+    return out
   }
 
   // One repeat, a beat after the last run returned, while its key is still the one held.
