@@ -473,14 +473,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// The app's own launcher catalog, step 9.2b2: the declarations, the chords of its own keymap and
   /// the aliases of keymap.toml.
   @MainActor static func ownCatalog() -> [CatalogShare.Entry] {
-    let file = configTOML("keymap.toml")
-    // Every default the catalog spells, the keys Hammerspoon still binds for the app included, until
-    // 9.2d makes them the app's own.
-    let made = AppKeymap.build(keymap: AppKeymap.config(keymapFile: file, machineApps: configTOML("machine/apps.toml")),
-      values: savedValues(), keycodes: KeyCodeTable.live(),
-      defaults: AppKeyDefaults.all + AppKeyDefaults.listed.filter { $0.owner != "apptoggler" })
+    let made = catalogKeymap()
     let chords = AppKeymap.chordParts(made).mapValues { CatalogBuild.Chord(leader: $0.leader, key: $0.key, mods: $0.mods) }
     return CatalogBuild.own(chords: chords, aliases: made.config.aliases)
+  }
+
+  /// The keymap the catalog and the typed gate read: every default the catalog spells, the keys
+  /// Hammerspoon still binds for the app included, until 9.2d makes them the app's own.
+  @MainActor static func catalogKeymap() -> AppKeymap.Result {
+    AppKeymap.build(keymap: AppKeymap.config(keymapFile: configTOML("keymap.toml"), machineApps: configTOML("machine/apps.toml")),
+      values: savedValues(), keycodes: KeyCodeTable.live(),
+      defaults: AppKeyDefaults.all + AppKeyDefaults.listed.filter { $0.owner != "apptoggler" })
+  }
+
+  /// The app's own typed gate, step 9.2c1: the scopes written out of Hammerspoon with keymap.toml's
+  /// aliases over them, handed over where migration.toml's serves names the list, and window size's
+  /// floor from plugins.toml, 200 as its manifest ships it.
+  @MainActor static func ownGate() -> TypedGate {
+    let config = catalogKeymap().config
+    let data = (configTOML("plugins.toml")?["windowsize"] as? [String: Any])?["data"] as? [String: Any]
+    let edge = (data?["smallestEdge"] as? NSNumber)?.doubleValue ?? 200
+    return TypedGate.own(aliases: config.aliases, serves: Set(keySwitches().serves), smallestEdge: edge)
   }
 
   /// The catalog shadow, step 9.2b2: the app's own catalog against the one Hammerspoon shares, each
@@ -488,7 +501,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   @MainActor static func shadowCatalog() {
     guard let data = try? Data(contentsOf: olm.appendingPathComponent("run/launchercatalog.json")),
       let shared = CatalogShare.parse(data) else { return }
-    let diff = CatalogBuild.differences(own: ownCatalog(), shared: shared.entries)
+    var diff = CatalogBuild.differences(own: ownCatalog(), shared: shared.entries)
+    if let gate = shared.gate { diff += TypedGate.differences(own: ownGate(), shared: gate).map { "typed: " + $0 } }
     let at = ISO8601DateFormatter().string(from: Date())
     var lines = ""
     for d in diff {

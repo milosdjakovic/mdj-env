@@ -778,6 +778,22 @@ func runCatalog(_ file: String, _ doc: [String: Any]) {
     } else {
       fail(file, name, "CatalogDeclarations differs from this recording, write it out again")
     }
+    // The app's own scopes, written out of this recording, and the gate the app builds from them over
+    // the tools the recording served, must still be the recording's, step 9.2c1.
+    if let recordedScopes = c["scopes"] as? [Any] {
+      let want = recordedScopes.compactMap { $0 as? [String: Any] }.map {
+        CatalogScopes.Scope(name: $0["name"] as? String ?? "", aliases: $0["aliases"] as? [String] ?? [], handsTo: $0["handsTo"] as? String)
+      }
+      if want == CatalogScopes.declared { passed += 1 } else { fail(file, name, "CatalogScopes differs from this recording, write it out again") }
+      if let typed = CatalogShare.gate(OlmBridge.JSON(c["typed"])) {
+        // As the recording spells the served tools and as the app's switches hold them, lowercased.
+        let spelled = c["serves"] as? [String] ?? []
+        for serves in [spelled, spelled.map { $0.lowercased() }] {
+          let diff = TypedGate.differences(own: TypedGate.own(aliases: [:], serves: Set(serves)), shared: typed)
+          if diff.isEmpty { passed += 1 } else { fail(file, name, "the app's typed gate: " + diff.joined(separator: "; ")) }
+        }
+      }
+    }
     // The app's own icon table, written out of this recording's manifests, must still be it, step 9.2b3c.
     if let recordedIcons = c["icons"] as? [String: Any] {
       var want: [String: [String: CatalogIcons.Spec]] = [:]

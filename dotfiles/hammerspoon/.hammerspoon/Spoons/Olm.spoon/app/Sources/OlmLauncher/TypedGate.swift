@@ -36,6 +36,55 @@ public struct TypedGate: Sendable {
     self.sources = sources
   }
 
+  /// The app's own gate, step 9.2c1, as root/compose.lua builds the share's typed table: every scope's
+  /// live aliases lowercased, the first scope to claim a word keeping it and a word with a space or
+  /// none refused, as host/queryscope's configure does, each word handed over where the app serves the
+  /// list its scope leads to. The person's aliases replace a scope's shipped ones by its name.
+  public static func own(scopes: [CatalogScopes.Scope] = CatalogScopes.declared, aliases person: [String: [String]],
+                         serves: Set<String>, sources: Set<String> = known, smallestEdge: Double? = 200,
+                         refused: (String) -> Void = { _ in }) -> TypedGate {
+    var claimed: [String: String] = [:]
+    var words: [String] = []
+    var handOvers: [String: String] = [:]
+    var seen: Set<String> = []
+    // A tool's name as either side spells it, the app's switches holding it lowercased.
+    let served = Set(serves.map { $0.lowercased() })
+    for scope in scopes where seen.insert(scope.name).inserted {
+      let to = scope.handsTo ?? scope.name
+      for raw in person[scope.name] ?? scope.aliases {
+        let alias = raw.lowercased()
+        if alias.isEmpty || alias.contains(where: \.isWhitespace) {
+          refused("\(scope.name) cannot use the alias \(raw), an alias is one word")
+        } else if let holder = claimed[alias] {
+          refused("\(scope.name) cannot use the alias \(alias), \(holder) already has it")
+        } else {
+          claimed[alias] = scope.name
+          words.append(alias)
+          if served.contains(to.lowercased()) { handOvers[alias] = to.lowercased() }
+        }
+      }
+    }
+    var gate = TypedGate(scopeWords: Set(words), sources: sources)
+    gate.smallestEdge = smallestEdge
+    gate.handOvers = handOvers
+    return gate
+  }
+
+  /// Where two gates differ, one line a part, empty when none does.
+  public static func differences(own: TypedGate, shared: TypedGate) -> [String] {
+    var out: [String] = []
+    let onlyOwn = own.scopeWords.subtracting(shared.scopeWords).sorted()
+    let onlyShared = shared.scopeWords.subtracting(own.scopeWords).sorted()
+    if !onlyOwn.isEmpty { out.append("words only the app's: \(onlyOwn.joined(separator: " "))") }
+    if !onlyShared.isEmpty { out.append("words only Hammerspoon's: \(onlyShared.joined(separator: " "))") }
+    for word in Set(own.handOvers.keys).union(shared.handOvers.keys).sorted() where own.handOvers[word] != shared.handOvers[word] {
+      out.append("\(word) hands over to \(own.handOvers[word] ?? "nothing") in the app, \(shared.handOvers[word] ?? "nothing") in Hammerspoon")
+    }
+    if own.sources != shared.sources { out.append("sources \(own.sources.sorted()) | \(shared.sources.sorted())") }
+    if own.smallestEdge != shared.smallestEdge { out.append("smallest edge \(own.smallestEdge.map { "\($0)" } ?? "none") | \(shared.smallestEdge.map { "\($0)" } ?? "none")") }
+    return out
+  }
+
   /// The sources this gate knows the shape of.
   public static let known: Set<String> = ["arithmetic", "convert", "windowsize"]
 

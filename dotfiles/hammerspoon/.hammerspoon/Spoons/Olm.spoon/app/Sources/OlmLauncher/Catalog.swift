@@ -67,7 +67,7 @@ public struct CatalogShare: Sendable {
       inApp: j["inApp"].bool ?? false, gate: gate(j["typed"]))
   }
 
-  static func gate(_ t: JSON) -> TypedGate? {
+  public static func gate(_ t: JSON) -> TypedGate? {
     guard let words = t["scopeWords"].array, let sources = t["sources"].array else { return nil }
     var gate = TypedGate(scopeWords: Set(words.compactMap(\.string)), sources: Set(sources.compactMap(\.string)))
     gate.smallestEdge = t["smallestEdge"].number

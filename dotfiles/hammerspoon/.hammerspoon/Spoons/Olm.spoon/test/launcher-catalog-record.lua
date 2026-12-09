@@ -65,12 +65,31 @@ for owner, manifest in pairs(spoon.Olm._composed.manifests or {}) do
   end
   if next(table_) then icons[owner] = table_ end
 end
+-- The query scope's scopes in registration order, each with the aliases it asked for and the list
+-- it hands over to, the tools the app serves, and the typed table the launcher share carries, for the
+-- app's own TypedGate, step 9.2c1.
+local scopes = {}
+for _, sc in ipairs(spoon.Olm._composed.modules.queryscope._scopes or {}) do
+  local aliases = {}
+  for i, a in ipairs(sc.aliases or {}) do aliases[i] = tostring(a) end
+  scopes[#scopes + 1] = { name = sc.name, aliases = aliases,
+    handsTo = sc.handOver and type(sc.handOverTo) == "table" and sc.handOverTo.name or nil }
+end
+local serves = {}
+for id, on in pairs(spoon.Olm._composed.modules.bridge._serves or {}) do
+  if on == true then serves[#serves + 1] = id end
+end
+table.sort(serves)
+local sharedFile = io.open(os.getenv("HOME") .. "/.olm/run/launchercatalog.json")
+local typed = sharedFile and (hs.json.decode(sharedFile:read("a")) or {}).typed or nil
+if sharedFile then sharedFile:close() end
 
 local doc = {
   kind = "launcher.catalog",
   about = "The launcher's rows that are not applications, from what host/launcher's _buildActionRows reads, recorded by test/launcher-catalog-record.lua, for the app's CatalogBuild.",
   cases = { { name = "this load", listing = listing, suppliers = suppliers, special = special,
-    order = L._launcherOrder, rows = share.rows, icons = icons } },
+    order = L._launcherOrder, rows = share.rows, icons = icons,
+    scopes = scopes, serves = serves, typed = typed } },
 }
 local f = assert(io.open(spoonDir .. "test/fixtures/launcher/catalog.json", "w"))
 f:write(hs.json.encode(doc, true))

@@ -3425,3 +3425,25 @@ Size's `+` to `=`. The input source in use was different, the keycode difference
 Only the icons were taken from that recording, and the catalog's rows were kept as they were
 recorded. The four icon lines whose emoji is also a key glyph, ↩️ and ⌘, carry a `kbd-exempt`
 comment, since they are icons copied from manifests and not keys.
+
+## 2026-12-09 10:53, step 9.2c1, the typed scopes' words worked out by the app
+
+9.2c is split like 9.2b3. 9.2c1 is the query scope's word table. Until now the app learned from
+Hammerspoon's launcher share which typed words scope the launcher (`scopeWords`) and which of them
+hand over to a list the app shows itself (`handOvers`). `OlmLauncher/CatalogScopes.swift` now
+carries host/queryscope's 19 scopes, written out of a recording, each with its shipped aliases and
+the list it hands over to. `TypedGate.own` builds the table the way `root/compose.lua` does:
+keymap.toml's aliases replace a scope's shipped ones, the first scope to claim a word keeps it as
+host/queryscope's configure does, and a word hands over where migration.toml's `serves` names its
+list. Window size's floor is read from plugins.toml, 200 as shipped.
+
+The recording now also carries the scopes, the tools served and the share's typed table.
+`olm-fixtures` fails when the scopes differ, or when the gate built from them differs from the
+recorded one. The catalog shadow, `olm://catalog?do=shadow`, also compares the app's gate with
+Hammerspoon's live, 0 differences.
+
+Live, the first run differed for every camel-cased tool, menuSearch, browserTabs, textCase,
+dockAutoHide and fileSearch. The app's switches hold `serves` lowercased, and the offline check
+had passed with the recording's spelling. The port compares names lowercased now, and the check
+runs both spellings. The launcher still uses Hammerspoon's table until the flip. What 9.2c1 adds is
+the app's own table and the evidence that it matches.

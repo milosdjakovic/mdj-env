@@ -3286,6 +3286,241 @@
           "word" : "Olm"
         }
       ],
+      "scopes" : [
+        {
+          "aliases" : [
+            "au",
+            "audio"
+          ],
+          "name" : "audio"
+        },
+        {
+          "aliases" : [
+            "t",
+            "tabs"
+          ],
+          "name" : "browserTabs"
+        },
+        {
+          "aliases" : [
+            "k",
+            "awake"
+          ],
+          "name" : "caffeinate"
+        },
+        {
+          "aliases" : [
+            "d",
+            "dock"
+          ],
+          "name" : "dockAutoHide"
+        },
+        {
+          "aliases" : [
+            "e",
+            "em",
+            "emoji"
+          ],
+          "name" : "emoji"
+        },
+        {
+          "aliases" : [
+            "kb",
+            "input"
+          ],
+          "name" : "inputsources"
+        },
+        {
+          "aliases" : [
+            "m",
+            "menu"
+          ],
+          "name" : "menuSearch"
+        },
+        {
+          "aliases" : [
+            "ob",
+            "obsidian"
+          ],
+          "name" : "obsidian"
+        },
+        {
+          "aliases" : [
+            "tc",
+            "case"
+          ],
+          "name" : "textCase"
+        },
+        {
+          "aliases" : [
+            "u",
+            "tmux"
+          ],
+          "name" : "tmuxSessions"
+        },
+        {
+          "aliases" : [
+            "vol"
+          ],
+          "name" : "volume"
+        },
+        {
+          "aliases" : [
+            "v",
+            "vpn"
+          ],
+          "name" : "vpn"
+        },
+        {
+          "aliases" : [
+            "wi",
+            "wifi"
+          ],
+          "name" : "wifi"
+        },
+        {
+          "aliases" : [
+            "ws",
+            "layout"
+          ],
+          "name" : "workspaces"
+        },
+        {
+          "aliases" : [
+            "\/"
+          ],
+          "handsTo" : "fileSearch",
+          "name" : "fileSearch"
+        },
+        {
+          "aliases" : [
+            "st",
+            "speed"
+          ],
+          "handsTo" : "speedtest",
+          "name" : "speedtest"
+        },
+        {
+          "aliases" : [
+            "a",
+            "app"
+          ],
+          "name" : "apps"
+        },
+        {
+          "aliases" : [
+            "w",
+            "window"
+          ],
+          "name" : "windowActions"
+        },
+        {
+          "aliases" : [
+            "?"
+          ],
+          "name" : "aliasDirectory"
+        }
+      ],
+      "serves" : [
+        "audio",
+        "browserTabs",
+        "caffeinate",
+        "capture",
+        "clipboard",
+        "colorPicker",
+        "displayProfiles",
+        "dockAutoHide",
+        "emoji",
+        "fileSearch",
+        "inputsources",
+        "menuSearch",
+        "obsidian",
+        "processes",
+        "speedtest",
+        "systemsettings",
+        "textCase",
+        "volume",
+        "vpn",
+        "wifi",
+        "workspaces"
+      ],
+      "typed" : {
+        "scopeWords" : [
+          "au",
+          "audio",
+          "t",
+          "tabs",
+          "k",
+          "awake",
+          "d",
+          "dock",
+          "e",
+          "em",
+          "emoji",
+          "kb",
+          "input",
+          "m",
+          "menu",
+          "ob",
+          "obsidian",
+          "tc",
+          "case",
+          "u",
+          "tmux",
+          "vol",
+          "v",
+          "vpn",
+          "wi",
+          "wifi",
+          "ws",
+          "layout",
+          "\/",
+          "st",
+          "speed",
+          "a",
+          "app",
+          "w",
+          "window",
+          "?"
+        ],
+        "smallestEdge" : 200,
+        "handOvers" : {
+          "kb" : "inputsources",
+          "d" : "dockautohide",
+          "case" : "textcase",
+          "ws" : "workspaces",
+          "tc" : "textcase",
+          "obsidian" : "obsidian",
+          "\/" : "filesearch",
+          "e" : "emoji",
+          "speed" : "speedtest",
+          "t" : "browsertabs",
+          "input" : "inputsources",
+          "ob" : "obsidian",
+          "tabs" : "browsertabs",
+          "em" : "emoji",
+          "wifi" : "wifi",
+          "menu" : "menusearch",
+          "vol" : "volume",
+          "v" : "vpn",
+          "emoji" : "emoji",
+          "vpn" : "vpn",
+          "k" : "caffeinate",
+          "layout" : "workspaces",
+          "audio" : "audio",
+          "awake" : "caffeinate",
+          "m" : "menusearch",
+          "au" : "audio",
+          "st" : "speedtest",
+          "wi" : "wifi",
+          "dock" : "dockautohide"
+        },
+        "sources" : [
+          "arithmetic",
+          "convert",
+          "windowsize"
+        ]
+      },
       "icons" : {
         "actionspane" : {
           "back" : {
