@@ -999,6 +999,16 @@ local runSpeedTest = replayer("speedtest")
 local runProcesses = replayer("processes")
 -- obsidian.model, the Obsidian plugin's pure half, docs/DESIGN-APP-OBSIDIAN.md.
 local runObsidian = replayer("obsidian")
+-- tmuxsessions.model, Tmux Sessions run over a stand in hs, step 9.2c4, docs/DESIGN-APP-TMUX.md.
+local tmuxCalls = assert(loadfile(here .. "tmuxsessions-calls.lua"))()
+local function runTmux(case)
+  local ok, got = pcall(tmuxCalls.answer, case.kind, plain(case.input))
+  if not ok then return { case.kind .. " " .. tostring(case.name) .. " raised " .. tostring(got) } end
+  if not near(got, plain(case.expect)) then
+    return { case.kind .. " " .. tostring(case.name) .. ", wanted " .. show(case.expect) .. ", got " .. show(got) }
+  end
+  return {}
+end
 -- browsertabs.model, the Browser tabs plugin's pure half, docs/DESIGN-APP-BROWSERTABS.md.
 local runBrowserTabs = replayer("browsertabs")
 -- capture.model, Screen Capture's pure half, docs/DESIGN-APP-CAPTURE.md.
@@ -1225,6 +1235,7 @@ local KINDS = {
   ["speedtest.model"] = runSpeedTest,
   ["processes.model"] = runProcesses,
   ["obsidian.model"] = runObsidian,
+  ["tmuxsessions.model"] = runTmux,
   ["browsertabs.model"] = runBrowserTabs,
   ["capture.model"] = runCapture,
   ["settings.model"] = runSettings,

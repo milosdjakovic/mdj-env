@@ -37,6 +37,7 @@ import ColorPickerPlugin
 import SpeedTestPlugin
 import ProcessesPlugin
 import ObsidianPlugin
+import TmuxSessionsPlugin
 import BrowserTabsPlugin
 import SystemSettingsPlugin
 import OlmLauncher
@@ -2245,6 +2246,84 @@ func obRowPlain(_ r: OBRow) -> [String: Any] {
   return d
 }
 
+/// Tmux Sessions, docs/DESIGN-APP-TMUX.md, test/tmuxsessions-record.lua's twin: the read, the rows,
+/// the terminal and the jump, each answer spelled as the Lua recorder spells it.
+func tmRow(_ r: TMRow) -> [String: Any] {
+  var d: [String: Any] = ["title": r.title, "subTitle": r.subtitle, "icon": r.icon, "enabled": r.enabled, "pinned": r.pinned,
+    "chosen": r.chosen]
+  if let go = r.go { d["go"] = go }
+  if let label = r.label { d["label"] = label }
+  return d
+}
+
+func runTmuxModel(_ file: String, _ doc: [String: Any]) {
+  for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
+    let kind = c["kind"] as? String ?? "?"
+    let name = kind + " " + (c["name"] as? String ?? "?")
+    let i = c["input"] as? [String: Any] ?? [:]
+    let installedSet = Set(i["installed"] as? [String] ?? [])
+    let runningSet = Set(i["running"] as? [String] ?? [])
+    let stored = i["stored"] as? String
+    var got: [String: Any] = [:]
+    switch kind {
+    case "read":
+      let order = i["order"] as? [String] ?? []
+      let sessions = TMModel.sessions(sessionsOut: i["sessions"] as? String, windowsOut: i["windows"] as? String)
+      let windows = TMModel.windows(sessions, order: order)
+      let valid = TMModel.valid(sessions)
+      got = [
+        "sessions": sessions.map { s in ["name": s.name, "attached": s.attached,
+          "windows": s.windows.map { ["index": $0.index, "name": $0.name, "active": $0.active] }] as [String: Any] },
+        "windows": windows.map { ["session": $0.session, "index": $0.index, "name": $0.name, "active": $0.active,
+          "sessionAttached": $0.sessionAttached, "target": $0.target] as [String: Any] },
+        "rows": TMModel.rows(windows).map(tmRow),
+        "scope": TMModel.scopeRows(windows).map(tmRow),
+        "valid": valid,
+        "kept": TMModel.pruned(order, valid: valid) ?? order,
+      ]
+    case "terminal":
+      got = [
+        "current": TMModel.current(stored: stored, installed: { installedSet.contains($0) })?.name ?? false,
+        "choices": TMModel.choices(stored: stored, installed: { installedSet.contains($0) }).map {
+          ["title": $0.title, "subtitle": $0.subtitle, "value": $0.value, "current": $0.current, "enabled": $0.enabled] as [String: Any]
+        },
+      ]
+    case "jump":
+      let target = i["target"] as? String ?? ""
+      var asked = ["list-clients -F '#{client_tty}'"], activated: [String] = [], scripts: [String] = [], shells: [String] = []
+      var ok = false, err: Any = false, touched: [String] = []
+      switch TMModel.jump(clientsOut: i["clients"] as? String, stored: stored, installed: { installedSet.contains($0) },
+        running: { runningSet.contains($0) }) {
+      case .switchClient(let tty, let raise):
+        let a = TMModel.switchArgs(tty: tty, target: target)
+        asked.append("\(a[0]) \(a[1]) \(TMModel.shq(a[2])) \(a[3]) \(TMModel.shq(a[4]))")
+        if i["switchFails"] as? Bool == true { err = TMModel.refused } else {
+          if let raise { activated.append(raise) }
+          ok = true
+          touched = [target]
+        }
+      case .open(let t):
+        if let source = TMModel.script(t, target: target) {
+          activated.append(t.bundle)
+          scripts.append(source)
+        } else if let args = TMModel.openArgs(t, target: target) {
+          shells.append(TMModel.shellLine(open: "/usr/bin/open", args))
+        }
+        ok = true
+        touched = [target]
+      case .none(let why): err = why
+      }
+      got = ["ok": ok, "err": err, "asked": asked, "activated": activated, "scripts": scripts, "shells": shells, "touched": touched]
+    default:
+      skippedKinds.insert("tmuxsessions " + kind)
+      continue
+    }
+    if wsSame(got, c["expect"]) { passed += 1 } else {
+      fail(file, name, "answered \(show(got))\n        wanted   \(show(c["expect"]))")
+    }
+  }
+}
+
 func runObsidianModel(_ file: String, _ doc: [String: Any]) {
   for case let c as [String: Any] in (doc["cases"] as? [Any]) ?? [] {
     let kind = c["kind"] as? String ?? "?"
@@ -3388,6 +3467,7 @@ let runners: [String: (String, [String: Any]) -> Void] = [
   "speedtest.model": runSpeedTestModel,
   "processes.model": runProcessesModel,
   "obsidian.model": runObsidianModel,
+  "tmuxsessions.model": runTmuxModel,
   "browsertabs.model": runBrowserTabsModel,
   "config.toml": runConfigToml,
   "config.filesearch": runConfigFilesearch,
@@ -4981,6 +5061,101 @@ func runBrowserTabsList() async {
   check("and is moved aside rather than written over", aside == true)
 }
 
+/// A machine for Tmux Sessions, docs/DESIGN-APP-TMUX.md: what tmux answers, the terminals installed and
+/// running, and everything run, raised, scripted and opened.
+final class TMFake: TMSystem, @unchecked Sendable {
+  var path: String? = "/stand/in/tmux"
+  var answers: [String: String?] = [:]
+  var installedSet: Set<String> = []
+  var runningSet: Set<String> = []
+  var scriptAnswer: String?
+  var asked: [[String]] = [], raised: [String] = [], scripts: [String] = [], opened: [[String]] = []
+  func tmux() -> String? { path }
+  func run(_ tmux: String, _ args: [String]) async -> String? {
+    asked.append(args)
+    return answers[args[0]] ?? nil
+  }
+  func installed(_ bundle: String) -> Bool { installedSet.contains(bundle) }
+  func running(_ bundle: String) -> Bool { runningSet.contains(bundle) }
+  func activate(_ bundle: String) { raised.append(bundle) }
+  func script(_ source: String) async -> String? { scripts.append(source); return scriptAnswer }
+  func open(_ args: [String]) async -> String? { opened.append(args); return nil }
+}
+
+func runTmuxList() async {
+  let file = "tmux list"
+  let fm = FileManager.default
+  let dir = fm.temporaryDirectory.appendingPathComponent("olm-tmux-\(getpid())")
+  try? fm.removeItem(at: dir)
+  try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+  defer { try? fm.removeItem(at: dir) }
+  func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
+    if ok { passed += 1 } else { fail(file, name, detail()) }
+  }
+  final class Said: @unchecked Sendable { var lines: [String] = [] }
+  let said = Said()
+  let fake = TMFake()
+  fake.answers = ["list-sessions": "work|1\nnotes|0\n", "list-windows": "work|1|zsh|0\nwork|2|nvim|1\nnotes|1|zsh|1\n",
+    "list-clients": "", "switch-client": ""]
+  fake.installedSet = ["com.mitchellh.ghostty", "com.apple.Terminal"]
+  let order = RecencyFile(url: dir.appendingPathComponent("recency.json"), label: "tmux")
+  order.touch("gone:3")
+  order.touch("notes:1")
+  let terminal = TMTerminalFile(url: dir.appendingPathComponent("terminal.json"))
+  let list = TmuxSessions(system: fake, order: order, terminal: terminal, notify: { said.lines.append($0) })
+
+  let level = await list.open(query: "")
+  check("the list says Search sessions and windows", level.placeholder == "Search sessions and windows")
+  check("a gone window is forgotten on open", order.read() == ["notes:1"], "\(order.read())")
+  var rows = (try? await list.rows(Query(text: "", generation: 1)))?.rows ?? []
+  check("the window jumped to last leads, each over its session", rows.map { $0.title + "/" + $0.subtitle } == ["zsh/notes", "zsh/work", "nvim/work"],
+    "\(rows.map(\.title))")
+  check("the window on screen wears the ring, the others the window", rows.map(\.icon) == [.symbol("macwindow"), .symbol("macwindow"),
+    .symbol("circle.inset.filled")], "\(rows.map(\.icon))")
+
+  // Nothing attached: Ghostty, the first installed, opens a fresh attach.
+  let effects = await list.choose(Pick(key: "work:2", query: ""))
+  check("choosing a window hides the list", effects == [.hide])
+  for _ in 0..<50 where fake.scripts.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+  check("Ghostty opens a fresh attach", fake.scripts == [TMModel.script(TMModel.terminals[0], target: "work:2")!] && fake.raised == ["com.mitchellh.ghostty"],
+    "\(fake.scripts) \(fake.raised)")
+  for _ in 0..<50 where order.read().first != "work:2" { try? await Task.sleep(for: .milliseconds(10)) }
+  check("the jump is remembered", order.read() == ["work:2", "notes:1"], "\(order.read())")
+
+  // The Terminal action: its choices, and Terminal chosen.
+  let choices = await list.choices("setTerminal", on: Pick(key: "work:2", query: ""))
+  check("five terminals, Ghostty in force, the uninstalled dimmed", choices.map(\.ref) == ["Ghostty", "Terminal", "iTerm", "Alacritty", "WezTerm"]
+    && choices.map(\.current) == [true, false, false, false, false] && choices.map(\.enabled) == [true, true, false, false, false])
+  _ = await list.run("setTerminal", on: Pick(key: "work:2", query: ""), choice: "Terminal")
+  check("the choice is kept", terminal.read() == "Terminal")
+
+  // An attached client is retargeted and the one running terminal raised.
+  fake.answers["list-clients"] = "/dev/ttys004\n"
+  fake.runningSet = ["com.apple.Terminal"]
+  fake.raised = []
+  _ = await list.choose(Pick(key: "notes:1", query: ""))
+  for _ in 0..<50 where fake.raised.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+  check("the attached client is switched", fake.asked.contains(["switch-client", "-c", "/dev/ttys004", "-t", "notes:1"]))
+  check("the running terminal is raised", fake.raised == ["com.apple.Terminal"], "\(fake.raised)")
+
+  // A refused switch is said.
+  fake.answers["switch-client"] = .some(nil)
+  _ = await list.choose(Pick(key: "work:1", query: ""))
+  for _ in 0..<50 where said.lines.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+  check("a refused jump is said", said.lines == ["Could not reach zsh in work, tmux refused to switch that client"], "\(said.lines)")
+
+  // No session at all, and no tmux.
+  fake.answers["list-sessions"] = .some(nil)
+  fake.answers["list-windows"] = .some(nil)
+  _ = await list.open(query: "")
+  rows = (try? await list.rows(Query(text: "", generation: 2)))?.rows ?? []
+  check("no session says so", rows.map(\.title) == ["No tmux sessions"] && rows.first?.inert == true, "\(rows.map(\.title))")
+  fake.path = nil
+  _ = await list.open(query: "")
+  rows = (try? await list.rows(Query(text: "", generation: 3)))?.rows ?? []
+  check("no tmux says so", rows.map(\.title) == ["tmux is not installed"] && rows.first?.inert == true, "\(rows.map(\.title))")
+}
+
 func runObsidianList() async {
   let file = "obsidian list"
   let fm = FileManager.default
@@ -5282,14 +5457,14 @@ func runStored() {
   }
   // The same list main.swift hands Olm Settings, kept in step by the count of declarations below.
   let all: [Stored] = Stored.olm + Clipboard.stored + Emoji.stored + FileSearchSource.stored + InputSources.stored
-    + KeepAwake.stored + MenuSearch.stored + Vpn.stored + Wifi.stored + Workspaces.stored + SpeedTest.stored
+    + KeepAwake.stored + MenuSearch.stored + Vpn.stored + Wifi.stored + Workspaces.stored + SpeedTest.stored + TmuxSessions.stored
   let plugins = root.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("app/Plugins")
   var declaring = 0
   for case let f as URL in FileManager.default.enumerator(at: plugins, includingPropertiesForKeys: nil)?.allObjects ?? []
     where f.pathExtension == "swift" {
     if (try? String(contentsOf: f, encoding: .utf8))?.contains("public static let stored") == true { declaring += 1 }
   }
-  check("every plugin that declares storage is in the list", declaring == 10, "\(declaring) declare, the list names 10")
+  check("every plugin that declares storage is in the list", declaring == 11, "\(declaring) declare, the list names 11")
   check("each item has an id of its own", Set(all.map(\.id)).count == all.count)
   let home = URL(fileURLWithPath: "/Users/someone")
   let paths = all.compactMap { $0.url(home: home)?.path }
@@ -6563,6 +6738,7 @@ runColorPickerRun()
 await runSpeedTestList()
 await runProcessesList()
 await runObsidianList()
+await runTmuxList()
 await runBrowserTabsList()
 runStored()
 

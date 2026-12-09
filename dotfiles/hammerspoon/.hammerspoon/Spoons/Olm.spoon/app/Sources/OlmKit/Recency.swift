@@ -104,6 +104,20 @@ public final class RecencyFile: @unchecked Sendable {
     return []
   }
 
+  /// The order replaced whole, lib/recency's prune once it has dropped what is gone, step 9.2c4.
+  public func replace(_ order: [String]) {
+    lock.lock()
+    defer { lock.unlock() }
+    guard !sealed, let data = try? JSONSerialization.data(withJSONObject: order, options: [.prettyPrinted]) else { return }
+    do {
+      try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try data.write(to: url, options: .atomic)
+      cached = stamp().map { ($0, order) }
+    } catch {
+      NSLog("Olm %@: could not write %@: %@", label, url.path, String(describing: error))
+    }
+  }
+
   /// The key lifted to the front, read fresh and written back atomically, lib/recency's touch.
   @discardableResult public func touch(_ key: String) -> [String] {
     lock.lock()

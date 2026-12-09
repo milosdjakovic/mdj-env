@@ -37,9 +37,10 @@ return {
   needs = {
     -- Lifting the last session or window you jumped to. Keyed by the tmux target a row and a
     -- jump both use, session and index, so a killed window leaves a key nothing can produce
-    -- again. Optional, and without it the resting order simply stands.
+    -- again. Optional, and without it the resting order simply stands. Kept in
+    -- ~/.olm/data/tmuxSessions/recency.json, which Olm.app shares, step 9.2c4.
     lib = {
-      recency = { from = "recency", policy = "optional" },
+      recency = { from = "recency", policy = "optional", file = true },
     },
 
     -- One root computed word, the trickle migration onto the shared stage. stagePresent is

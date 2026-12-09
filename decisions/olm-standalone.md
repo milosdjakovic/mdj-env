@@ -3518,3 +3518,19 @@ Corrected: my last report said "the Olm pages" were part of 9.2c. They are not. 
 Hammerspoon settings lists stay Hammerspoon's, per docs/DESIGN-APP-ALONE.md. The System Settings
 rows, Quit Olm App and Olm Settings were already planned by 9.2b3b. That leaves Tmux Sessions as
 the last of 9.2c.
+
+## 2026-12-09 16:00, step 9.2c4, Tmux Sessions ported into the app
+
+Tmux Sessions is now one of the app's own lists, `app/Plugins/TmuxSessions`, the last piece of 9.2c.
+`docs/DESIGN-APP-TMUX.md` has what is kept and where the app's differs.
+
+- The plugin had no pure half to record from, so `test/tmuxsessions-record.lua` runs its real engine,
+  list and terminals in plain Lua over a stand in `hs`, tmux and machine. My first recording had the
+  refused switch answering yes, a Lua `x and false or y` slip that always gives y. The Swift side
+  caught it, and the recorder now says `not x and y`.
+- Its jump order moved into `~/.olm/data/tmuxSessions/recency.json`, `file = true` in the manifest,
+  so both Olms lift the same windows. The terminal choice stays each Olm's own.
+- The storage entry is the terminal file alone and not the folder, so clearing it in Olm Settings
+  never takes the shared order with it.
+- Not served yet. migration.toml's `serves` gains `tmuxSessions` once the list has been seen live,
+  which opens it on screen and so waits for Milos's go ahead.

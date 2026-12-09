@@ -44,6 +44,7 @@ import DockPlugin
 import SpeedTestPlugin
 import ProcessesPlugin
 import ObsidianPlugin
+import TmuxSessionsPlugin
 import BrowserTabsPlugin
 import CapturePlugin
 import ColorPickerPlugin
@@ -230,7 +231,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   /// What every core plugin keeps on this Mac, each declared beside its plugin, docs/DESIGN-APP-STORAGE.md.
   static let stored: [Stored] = Stored.olm + Clipboard.stored + Emoji.stored + FileSearchSource.stored + InputSources.stored
-    + KeepAwake.stored + MenuSearch.stored + Vpn.stored + Wifi.stored + Workspaces.stored + SpeedTest.stored
+    + KeepAwake.stored + MenuSearch.stored + Vpn.stored + Wifi.stored + Workspaces.stored + SpeedTest.stored + TmuxSessions.stored
 
   /// Every permission the app uses, for the Permissions page of Olm Settings: Accessibility for
   /// bringing an app forward, Input Monitoring for hearing the keys, and the three folders file
@@ -1582,6 +1583,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // migration.toml's serves names obsidian, step 7.9c. The notes opened here are the recency.json under
     // ~/.olm/data/obsidian that Hammerspoon's list reads and touches too.
     let obsidian = Obsidian()
+    // Tmux Sessions, step 9.2c4, docs/DESIGN-APP-TMUX.md, Olm's own plugin ported, opened here once
+    // migration.toml's serves names tmuxSessions, a failed jump said in a message.
+    let tmuxSessions = TmuxSessions(notify: { text in Messages.say(text) })
     // Browser tabs, step 7.10c, docs/DESIGN-APP-BROWSERTABS.md, its key, its launcher row, t and tabs
     // opening it here since migration.toml's serves names browserTabs, step 7.10d. The tabs opened here
     // and the Browsers switches are the files under ~/.olm/data/browserTabs Hammerspoon's list shares.
@@ -1593,7 +1597,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       menuSearch.manifest.name: menuSearch, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
       Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest,
-      Processes.id: processes, Obsidian.id: obsidian, BrowserTabs.id: browserTabs]
+      Processes.id: processes, Obsidian.id: obsidian, TmuxSessions.id: tmuxSessions, BrowserTabs.id: browserTabs]
     let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
     self.shownLauncher = shownLauncher
     // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
@@ -1640,7 +1644,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
       Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest,
-      Processes.id: processes, Obsidian.id: obsidian, BrowserTabs.id: browserTabs]
+      Processes.id: processes, Obsidian.id: obsidian, TmuxSessions.id: tmuxSessions, BrowserTabs.id: browserTabs]
     // The shadow answers on a source of its own, so a list a person has open is never touched.
     let shadowed = FileSearchSource(context: context)
     shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,

@@ -314,3 +314,10 @@ leaving on the record as the reason to measure a claim like it rather than write
 This whole plugin lives inside the already symlinked Olm.spoon, so every file here,
 including the new `providers/` subdirectory, resolves through that one existing symlink.
 Only adding a new top level spoon directory would need one.
+
+## Olm.app's twin
+
+Olm.app has this list too since step 9.2c4, `app/Plugins/TmuxSessions`, `docs/DESIGN-APP-TMUX.md`.
+The order lives in `~/.olm/data/tmuxSessions/recency.json`, `file = true` in the manifest, so both
+lift the same windows, and `test/tmuxsessions-record.lua` records what this plugin answers for the
+app to be held to. A change here that moves a row, a jump or a terminal is recorded again.
