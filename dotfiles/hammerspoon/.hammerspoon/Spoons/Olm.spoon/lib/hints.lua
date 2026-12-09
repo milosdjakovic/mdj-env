@@ -1028,7 +1028,11 @@ function obj.keyEntries(keymap, plan, deps)
       table.sort(rows, function(a, b)
         local pa, pb = placeOf(a), placeOf(b)
         if pa ~= pb then return pa < pb end
-        return tostring(a.key) < tostring(b.key)
+        local ka, kb = tostring(a.key), tostring(b.key)
+        if ka ~= kb then return ka < kb end
+        -- One action's two keys on one key, Info's Command and slash beside its question mark, by
+        -- their modifiers, so the order is the same on every load.
+        return table.concat(a.shownMods or {}, "+") < table.concat(b.shownMods or {}, "+")
       end)
       local name = ownerName(directory)
       for _, row in ipairs(rows) do

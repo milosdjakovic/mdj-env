@@ -3447,3 +3447,34 @@ dockAutoHide and fileSearch. The app's switches hold `serves` lowercased, and th
 had passed with the recording's spelling. The port compares names lowercased now, and the check
 runs both spellings. The launcher still uses Hammerspoon's table until the flip. What 9.2c1 adds is
 the app's own table and the evidence that it matches.
+
+## 2026-12-09 14:11, step 9.2c2a, the Olm Keys page's words worked out by the app
+
+9.2c2 is split in two. 9.2c2a is the page's words, `OlmKeys/KeyPage.swift`, a port of
+lib/hints.lua's keyEntries and lib/keypage.lua's subtitle and rows. It reuses what the app already
+ports: the keymap build, the sheet rows of 8.6d2, and every list's keys as ListShare builds them,
+handed to `AppKeymap.build` as its contexts, which until now took none. Plugins' names come from a
+table written out of the recording. 9.2c2b, the page shown in the app's launcher, comes next.
+
+Offline, test/sheets-record.lua now writes the entries the dry composition run's root holds, over
+the three fixture keymaps, and olm-fixtures holds the port to them line for line. Live, Hammerspoon
+hands its page to the app as `~/.olm/run/keypage.json`. The keys page shadow, `olm://catalog?do=keys`
+and 10 s after launch, compares the app's own entries with it into `shadow-keypage.jsonl` and
+`shadow-keypage-count.json`. On this machine: 259 entries, 0 differences, same order.
+
+Three things found on the way:
+
+- **Lua's list key order was not stable.** Info's two keys, Command slash and Command question
+  mark, sit on one key with one action, and `table.sort` broke the tie differently between loads.
+  keyEntries now breaks a tie by the modifiers, so both sides have one order.
+- **The app's build dropped every app key of apps.toml once Finder's default was among its own.**
+  It laid out only actions of owners it did not have, and the app toggler's actions are this
+  machine's apps. An app toggler action without a default is laid out now.
+- **An app key's words are the app's own name.** Hammerspoon names Chrome, iPhone Mirroring and
+  VS Code by each bundle's name, "Chrome" and "Code", not by the action id spelled out. The app
+  stamps each app toggler row with its bundle from apps.toml, whose keys are the apps, with the
+  machine file's apps section over it. The first try read the app catalog, whose names have spaces,
+  and then a section apps.toml does not have.
+
+The first shadow wrote `shadow-keys*`, which belongs to the keys shadow of step 8.4. It was renamed,
+and the 34 lines it wrote there were removed.

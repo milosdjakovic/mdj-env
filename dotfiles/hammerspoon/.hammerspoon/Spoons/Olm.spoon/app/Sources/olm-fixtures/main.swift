@@ -3166,6 +3166,25 @@ func runSheets(_ file: String, _ doc: [String: Any]) {
       .map { canon(["name": $0["name"] as Any, "layout": $0["layout"] as Any]) }.sorted()
     if got == want { passed += 1 } else { fail(file, "leaders", "answered \(got)\n        wanted   \(want)") }
   }
+  // The Olm Keys page, step 9.2c2: every entry lib/hints.lua's keyEntries answered over the same keymap,
+  // and each plugin's name as KeyPage writes it out.
+  if let page = doc["keyPage"] as? [String: Any], let pairs = doc["keycodes"] as? [[Any]], !pairs.isEmpty {
+    let descriptors = (doc["plan"] as? [String: Any])?["descriptors"] as? [String: Any] ?? [:]
+    let (made, contexts) = KeyPage.build(keymap: doc["keymap"], values: [:], keycodes: KeymapReader.Keycodes(pairs: pairs),
+      descriptors: descriptors)
+    let got = KeyPage.lines(KeyPage.entries(made, plan: sheetPlan, contexts: contexts))
+    let want = (page["entries"] as? [[String: Any]] ?? []).map {
+      [$0["chord"] as? String ?? "", $0["description"] as? String ?? "", $0["owner"] as? String ?? "",
+        $0["list"] as? String ?? "-"].joined(separator: "\t")
+    }
+    if got == want { passed += 1 } else {
+      let gotSet = Set(got), wantSet = Set(want)
+      fail(file, "key page", "\(got.count) entries against \(want.count), only the app's \(got.filter { !wantSet.contains($0) })\n        only Hammerspoon's \(want.filter { !gotSet.contains($0) })\n        order same: \(got.filter(wantSet.contains) == want.filter(gotSet.contains))")
+    }
+    if canon(KeyPage.ownerNames) == canon(page["owners"]) { passed += 1 } else {
+      fail(file, "key page owners", "KeyPage.ownerNames differs from the recorded names, write them out again")
+    }
+  }
   for c in doc["cases"] as? [[String: Any]] ?? [] where c["name"] as? String != "built" {
     guard let bound = sheetsBuilt, let name = c["name"] as? String else { continue }
     let got = SheetModel.rows(bound: bound, leader: name, plan: sheetPlan).map {

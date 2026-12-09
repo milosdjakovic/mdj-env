@@ -1023,6 +1023,1454 @@
    ]
   }
  ],
+ "keyPage": {
+  "entries": [
+   {
+    "chord": "◆,",
+    "description": "Previous Display",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆.",
+    "description": "Next Display",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆←",
+    "description": "Left Half",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆→",
+    "description": "Right Half",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆↑",
+    "description": "Full Height",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆↓",
+    "description": "Reasonable Size",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆↩",
+    "description": "Maximize",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆Z",
+    "description": "Small",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆=",
+    "description": "Increase Size",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆-",
+    "description": "Decrease Size",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆A",
+    "description": "Move Left",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆D",
+    "description": "Move Right",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆W",
+    "description": "Move Up",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆S",
+    "description": "Move Down",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆C",
+    "description": "Center",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "◆H",
+    "description": "Hide All Except Focused",
+    "owner": "Window Manager"
+   },
+   {
+    "chord": "✦W",
+    "description": "Browser Tabs",
+    "owner": "Browser Tabs"
+   },
+   {
+    "chord": "✦K",
+    "description": "Keep Awake",
+    "owner": "Keep Awake"
+   },
+   {
+    "chord": "✦X",
+    "description": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "✦1",
+    "description": "Color Picker",
+    "owner": "Color Picker"
+   },
+   {
+    "chord": "✦J",
+    "description": "Emoji & Symbol Picker",
+    "owner": "Emoji & Symbol Picker"
+   },
+   {
+    "chord": "✦;",
+    "description": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦E",
+    "description": "Menu Search",
+    "owner": "Menu Search"
+   },
+   {
+    "chord": "✦U",
+    "description": "Tmux Sessions",
+    "owner": "Tmux Sessions"
+   },
+   {
+    "chord": "✦P",
+    "description": "VPN",
+    "owner": "VPN"
+   },
+   {
+    "chord": "✦F",
+    "description": "Finder",
+    "owner": "App Toggler"
+   },
+   {
+    "chord": "✦2",
+    "description": "OCR",
+    "owner": "Screen Capture"
+   },
+   {
+    "chord": "✦3",
+    "description": "Screenshot",
+    "owner": "Screen Capture"
+   },
+   {
+    "chord": "✦4",
+    "description": "Screenshot to Clipboard",
+    "owner": "Screen Capture"
+   },
+   {
+    "chord": "✦5",
+    "description": "Record Screen",
+    "owner": "Screen Capture"
+   },
+   {
+    "chord": "✦␣",
+    "description": "Launcher",
+    "owner": "Launcher"
+   },
+   {
+    "chord": "✦§",
+    "description": "Lock Screen",
+    "owner": "Launcher"
+   },
+   {
+    "chord": "⌃⌥C",
+    "description": "Append Copy",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "⌃⌥V",
+    "description": "Paste Next",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "GLOBE",
+    "description": "Cycle Input Sources",
+    "owner": "Input Sources"
+   },
+   {
+    "chord": "✦I",
+    "description": "Use",
+    "list": "Audio Devices",
+    "owner": "Audio Devices"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Audio Devices",
+    "owner": "Audio Devices"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Audio Devices",
+    "owner": "Audio Devices"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Audio Devices",
+    "owner": "Audio Devices"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Audio Devices",
+    "owner": "Audio Devices"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Audio Devices",
+    "owner": "Audio Devices"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Audio Devices",
+    "owner": "Audio Devices"
+   },
+   {
+    "chord": "✦I",
+    "description": "Open",
+    "list": "Bridge",
+    "owner": "Bridge"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Bridge",
+    "owner": "Bridge"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Bridge",
+    "owner": "Bridge"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Bridge",
+    "owner": "Bridge"
+   },
+   {
+    "chord": "✦O",
+    "description": "Actions",
+    "list": "Bridge",
+    "owner": "Bridge"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Bridge",
+    "owner": "Bridge"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Bridge",
+    "owner": "Bridge"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Bridge",
+    "owner": "Bridge"
+   },
+   {
+    "chord": "✦I",
+    "description": "Select",
+    "list": "Browser Tabs",
+    "owner": "Browser Tabs"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Browser Tabs",
+    "owner": "Browser Tabs"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Browser Tabs",
+    "owner": "Browser Tabs"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Browser Tabs",
+    "owner": "Browser Tabs"
+   },
+   {
+    "chord": "✦O",
+    "description": "Actions",
+    "list": "Browser Tabs",
+    "owner": "Browser Tabs"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Browser Tabs",
+    "owner": "Browser Tabs"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Browser Tabs",
+    "owner": "Browser Tabs"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Browser Tabs",
+    "owner": "Browser Tabs"
+   },
+   {
+    "chord": "✦I",
+    "description": "Confirm",
+    "list": "Keep Awake",
+    "owner": "Keep Awake"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Keep Awake",
+    "owner": "Keep Awake"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Keep Awake",
+    "owner": "Keep Awake"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Keep Awake",
+    "owner": "Keep Awake"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Keep Awake",
+    "owner": "Keep Awake"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Keep Awake",
+    "owner": "Keep Awake"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Keep Awake",
+    "owner": "Keep Awake"
+   },
+   {
+    "chord": "✦I",
+    "description": "Paste",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "⌘PADENTER",
+    "description": "Copy",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "⌘↩",
+    "description": "Copy",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "✦D",
+    "description": "Scroll Preview Down",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "✦U",
+    "description": "Scroll Preview Up",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "✦A",
+    "description": "Append to Batch",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "✦R",
+    "description": "Delete",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "✦M",
+    "description": "Manage History",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "✦O",
+    "description": "Actions",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Clipboard History",
+    "owner": "Clipboard History"
+   },
+   {
+    "chord": "✦I",
+    "description": "Apply",
+    "list": "Display Profiles",
+    "owner": "Display Profiles"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Display Profiles",
+    "owner": "Display Profiles"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Display Profiles",
+    "owner": "Display Profiles"
+   },
+   {
+    "chord": "✦R",
+    "description": "Delete",
+    "list": "Display Profiles",
+    "owner": "Display Profiles"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Display Profiles",
+    "owner": "Display Profiles"
+   },
+   {
+    "chord": "✦O",
+    "description": "Actions",
+    "list": "Display Profiles",
+    "owner": "Display Profiles"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Display Profiles",
+    "owner": "Display Profiles"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Display Profiles",
+    "owner": "Display Profiles"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Display Profiles",
+    "owner": "Display Profiles"
+   },
+   {
+    "chord": "✦I",
+    "description": "Insert",
+    "list": "Emoji & Symbol Picker",
+    "owner": "Emoji & Symbol Picker"
+   },
+   {
+    "chord": "⌘PADENTER",
+    "description": "Copy",
+    "list": "Emoji & Symbol Picker",
+    "owner": "Emoji & Symbol Picker"
+   },
+   {
+    "chord": "⌘↩",
+    "description": "Copy",
+    "list": "Emoji & Symbol Picker",
+    "owner": "Emoji & Symbol Picker"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Emoji & Symbol Picker",
+    "owner": "Emoji & Symbol Picker"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Emoji & Symbol Picker",
+    "owner": "Emoji & Symbol Picker"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Emoji & Symbol Picker",
+    "owner": "Emoji & Symbol Picker"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Emoji & Symbol Picker",
+    "owner": "Emoji & Symbol Picker"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Emoji & Symbol Picker",
+    "owner": "Emoji & Symbol Picker"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Emoji & Symbol Picker",
+    "owner": "Emoji & Symbol Picker"
+   },
+   {
+    "chord": "✦I",
+    "description": "Open",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦F",
+    "description": "Reveal in Finder",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "⌘PADENTER",
+    "description": "Reveal in Finder",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "⌘↩",
+    "description": "Reveal in Finder",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦D",
+    "description": "Scroll Preview Down",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦U",
+    "description": "Scroll Preview Up",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦Q",
+    "description": "Quick Look",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦L",
+    "description": "Into Folder",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦H",
+    "description": "Up a Level",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦Y",
+    "description": "Copy Path",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦C",
+    "description": "Copy File",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦G",
+    "description": "Download",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦O",
+    "description": "Actions",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "File Search",
+    "owner": "File Search"
+   },
+   {
+    "chord": "✦I",
+    "description": "Use",
+    "list": "Input Sources",
+    "owner": "Input Sources"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Input Sources",
+    "owner": "Input Sources"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Input Sources",
+    "owner": "Input Sources"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Input Sources",
+    "owner": "Input Sources"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Input Sources",
+    "owner": "Input Sources"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Input Sources",
+    "owner": "Input Sources"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Input Sources",
+    "owner": "Input Sources"
+   },
+   {
+    "chord": "✦I",
+    "description": "Run",
+    "list": "Menu Search",
+    "owner": "Menu Search"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Menu Search",
+    "owner": "Menu Search"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Menu Search",
+    "owner": "Menu Search"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Menu Search",
+    "owner": "Menu Search"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Menu Search",
+    "owner": "Menu Search"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Menu Search",
+    "owner": "Menu Search"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Menu Search",
+    "owner": "Menu Search"
+   },
+   {
+    "chord": "✦I",
+    "description": "Open",
+    "list": "Obsidian",
+    "owner": "Obsidian"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Obsidian",
+    "owner": "Obsidian"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Obsidian",
+    "owner": "Obsidian"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Obsidian",
+    "owner": "Obsidian"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Obsidian",
+    "owner": "Obsidian"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Obsidian",
+    "owner": "Obsidian"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Obsidian",
+    "owner": "Obsidian"
+   },
+   {
+    "chord": "✦I",
+    "description": "Apply",
+    "list": "Text Case",
+    "owner": "Text Case"
+   },
+   {
+    "chord": "⌘PADENTER",
+    "description": "Copy",
+    "list": "Text Case",
+    "owner": "Text Case"
+   },
+   {
+    "chord": "⌘↩",
+    "description": "Copy",
+    "list": "Text Case",
+    "owner": "Text Case"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Text Case",
+    "owner": "Text Case"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Text Case",
+    "owner": "Text Case"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Text Case",
+    "owner": "Text Case"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Text Case",
+    "owner": "Text Case"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Text Case",
+    "owner": "Text Case"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Text Case",
+    "owner": "Text Case"
+   },
+   {
+    "chord": "✦I",
+    "description": "Select",
+    "list": "Tmux Sessions",
+    "owner": "Tmux Sessions"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Tmux Sessions",
+    "owner": "Tmux Sessions"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Tmux Sessions",
+    "owner": "Tmux Sessions"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Tmux Sessions",
+    "owner": "Tmux Sessions"
+   },
+   {
+    "chord": "✦O",
+    "description": "Actions",
+    "list": "Tmux Sessions",
+    "owner": "Tmux Sessions"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Tmux Sessions",
+    "owner": "Tmux Sessions"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Tmux Sessions",
+    "owner": "Tmux Sessions"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Tmux Sessions",
+    "owner": "Tmux Sessions"
+   },
+   {
+    "chord": "✦I",
+    "description": "Confirm",
+    "list": "Volume",
+    "owner": "Volume"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Volume",
+    "owner": "Volume"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Volume",
+    "owner": "Volume"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Volume",
+    "owner": "Volume"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Volume",
+    "owner": "Volume"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Volume",
+    "owner": "Volume"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Volume",
+    "owner": "Volume"
+   },
+   {
+    "chord": "✦I",
+    "description": "Confirm",
+    "list": "VPN",
+    "owner": "VPN"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "VPN",
+    "owner": "VPN"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "VPN",
+    "owner": "VPN"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "VPN",
+    "owner": "VPN"
+   },
+   {
+    "chord": "✦O",
+    "description": "Actions",
+    "list": "VPN",
+    "owner": "VPN"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "VPN",
+    "owner": "VPN"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "VPN",
+    "owner": "VPN"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "VPN",
+    "owner": "VPN"
+   },
+   {
+    "chord": "✦I",
+    "description": "Confirm",
+    "list": "Wi-Fi",
+    "owner": "Wi-Fi"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Wi-Fi",
+    "owner": "Wi-Fi"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Wi-Fi",
+    "owner": "Wi-Fi"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Wi-Fi",
+    "owner": "Wi-Fi"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Wi-Fi",
+    "owner": "Wi-Fi"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Wi-Fi",
+    "owner": "Wi-Fi"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Wi-Fi",
+    "owner": "Wi-Fi"
+   },
+   {
+    "chord": "✦I",
+    "description": "Apply",
+    "list": "Workspaces",
+    "owner": "Workspaces"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Workspaces",
+    "owner": "Workspaces"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Workspaces",
+    "owner": "Workspaces"
+   },
+   {
+    "chord": "✦R",
+    "description": "Delete",
+    "list": "Workspaces",
+    "owner": "Workspaces"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Workspaces",
+    "owner": "Workspaces"
+   },
+   {
+    "chord": "✦O",
+    "description": "Actions",
+    "list": "Workspaces",
+    "owner": "Workspaces"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Workspaces",
+    "owner": "Workspaces"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Workspaces",
+    "owner": "Workspaces"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Workspaces",
+    "owner": "Workspaces"
+   },
+   {
+    "chord": "✦I",
+    "description": "Choose",
+    "list": "Olm Chooser",
+    "owner": "Olm Chooser"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Olm Chooser",
+    "owner": "Olm Chooser"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Olm Chooser",
+    "owner": "Olm Chooser"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Olm Chooser",
+    "owner": "Olm Chooser"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Olm Chooser",
+    "owner": "Olm Chooser"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Olm Chooser",
+    "owner": "Olm Chooser"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Olm Chooser",
+    "owner": "Olm Chooser"
+   },
+   {
+    "chord": "✦I",
+    "description": "Choose",
+    "list": "Olm Placement",
+    "owner": "Olm Placement"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Olm Placement",
+    "owner": "Olm Placement"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Olm Placement",
+    "owner": "Olm Placement"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Olm Placement",
+    "owner": "Olm Placement"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Olm Placement",
+    "owner": "Olm Placement"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Olm Placement",
+    "owner": "Olm Placement"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Olm Placement",
+    "owner": "Olm Placement"
+   },
+   {
+    "chord": "✦I",
+    "description": "Switch",
+    "list": "Olm Plugins",
+    "owner": "Olm Plugins"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Olm Plugins",
+    "owner": "Olm Plugins"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Olm Plugins",
+    "owner": "Olm Plugins"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Olm Plugins",
+    "owner": "Olm Plugins"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Olm Plugins",
+    "owner": "Olm Plugins"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Olm Plugins",
+    "owner": "Olm Plugins"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Olm Plugins",
+    "owner": "Olm Plugins"
+   },
+   {
+    "chord": "✦I",
+    "description": "Apply",
+    "list": "Olm Theme",
+    "owner": "Olm Theme"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Olm Theme",
+    "owner": "Olm Theme"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Olm Theme",
+    "owner": "Olm Theme"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Olm Theme",
+    "owner": "Olm Theme"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Olm Theme",
+    "owner": "Olm Theme"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Olm Theme",
+    "owner": "Olm Theme"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Olm Theme",
+    "owner": "Olm Theme"
+   },
+   {
+    "chord": "✦I",
+    "description": "Stop",
+    "list": "Local Servers",
+    "owner": "Local Servers"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Local Servers",
+    "owner": "Local Servers"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Local Servers",
+    "owner": "Local Servers"
+   },
+   {
+    "chord": "✦S",
+    "description": "Sort by Load",
+    "list": "Local Servers",
+    "owner": "Local Servers"
+   },
+   {
+    "chord": "✦F",
+    "description": "Force Stop",
+    "list": "Local Servers",
+    "owner": "Local Servers"
+   },
+   {
+    "chord": "✦R",
+    "description": "Rescan",
+    "list": "Local Servers",
+    "owner": "Local Servers"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Local Servers",
+    "owner": "Local Servers"
+   },
+   {
+    "chord": "✦O",
+    "description": "Actions",
+    "list": "Local Servers",
+    "owner": "Local Servers"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Local Servers",
+    "owner": "Local Servers"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Local Servers",
+    "owner": "Local Servers"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Local Servers",
+    "owner": "Local Servers"
+   },
+   {
+    "chord": "✦I",
+    "description": "Confirm",
+    "list": "Speed Test",
+    "owner": "Speed Test"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Speed Test",
+    "owner": "Speed Test"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Speed Test",
+    "owner": "Speed Test"
+   },
+   {
+    "chord": "✦X",
+    "description": "Close",
+    "list": "Speed Test",
+    "owner": "Speed Test"
+   },
+   {
+    "chord": "✦O",
+    "description": "Actions",
+    "list": "Speed Test",
+    "owner": "Speed Test"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Speed Test",
+    "owner": "Speed Test"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Speed Test",
+    "owner": "Speed Test"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Speed Test",
+    "owner": "Speed Test"
+   },
+   {
+    "chord": "✦I",
+    "description": "Run",
+    "list": "Launcher",
+    "owner": "Launcher"
+   },
+   {
+    "chord": "✦J",
+    "description": "Move Down",
+    "list": "Launcher",
+    "owner": "Launcher"
+   },
+   {
+    "chord": "✦K",
+    "description": "Move Up",
+    "list": "Launcher",
+    "owner": "Launcher"
+   },
+   {
+    "chord": "✦␣",
+    "description": "Close",
+    "list": "Launcher",
+    "owner": "Launcher"
+   },
+   {
+    "chord": "⌘/",
+    "description": "Info",
+    "list": "Launcher",
+    "owner": "Launcher"
+   },
+   {
+    "chord": "⌘?",
+    "description": "Info",
+    "list": "Launcher",
+    "owner": "Launcher"
+   },
+   {
+    "chord": "⌘,",
+    "description": "Olm Settings",
+    "list": "Launcher",
+    "owner": "Launcher"
+   }
+  ],
+  "owners": {
+   "actionspane": "Actions",
+   "apptoggler": "App Toggler",
+   "arithmetic": "Arithmetic",
+   "audio": "Audio Devices",
+   "bridge": "Bridge",
+   "browserTabs": "Browser Tabs",
+   "caffeinate": "Keep Awake",
+   "capture": "Screen Capture",
+   "clipboard": "Clipboard History",
+   "colorPicker": "Color Picker",
+   "convert": "Convert",
+   "displayProfiles": "Display Profiles",
+   "dockAutoHide": "Dock",
+   "emoji": "Emoji & Symbol Picker",
+   "fileSearch": "File Search",
+   "inputsources": "Input Sources",
+   "launcher": "Launcher",
+   "leadersheet": "Leader Sheet",
+   "menuSearch": "Menu Search",
+   "obsidian": "Obsidian",
+   "olmchooser": "Olm Chooser",
+   "olmplacement": "Olm Placement",
+   "olmplugins": "Olm Plugins",
+   "olmtheme": "Olm Theme",
+   "processes": "Local Servers",
+   "queryscope": "Query Scope",
+   "speedtest": "Speed Test",
+   "stage": "Stage",
+   "systemsettings": "System Settings",
+   "textCase": "Text Case",
+   "tmuxSessions": "Tmux Sessions",
+   "volume": "Volume",
+   "vpn": "VPN",
+   "wifi": "Wi-Fi",
+   "windowmanager": "Window Manager",
+   "windowsize": "Window Size",
+   "workspaces": "Workspaces"
+  }
+ },
  "keycodes": [
   [
    "\u0010",

@@ -133,7 +133,7 @@ public enum AppKeymap {
   /// The app's keymap over lib/config.lua's keymap, the settings store's values and a key table.
   public static func build(keymap: Any?, values: [String: Any], keycodes: KeymapReader.Keycodes,
                            defaults: [AppKeyDefaults.Binding] = AppKeyDefaults.all,
-                           descriptors: [String: Any] = [:]) -> Result {
+                           descriptors: [String: Any] = [:], contexts: [String: Any] = [:]) -> Result {
     let (side, sideProblems) = R.forSide(keymap, "app")
     let (saved, savedLines) = savedKeys(side, values)
     var opts = KeymapReader.Options()
@@ -190,7 +190,11 @@ public enum AppKeymap {
     // laid out too, so its chord displaces a default as it does in Hammerspoon. Only the app's own
     // rows are compared, and from 8.3d only they are bound.
     for entry in config.keys where !entry.free {
-      guard let owner = entry.owner, let action = entry.action, !owners.contains(owner) else { continue }
+      // The app toggler's actions are this machine's apps, so an app key is laid out even where its
+      // default, Finder's, is among the app's own, the Olm Keys page's build.
+      guard let owner = entry.owner, let action = entry.action,
+        !owners.contains(owner) || (owner == SheetModel.appsOwner && !defaults.contains { $0.owner == owner && $0.action == action })
+      else { continue }
       if effective[owner] == nil { effective[owner] = ["bindings": [Any]()] }
       var answered = actions[owner] as? [String: Any] ?? [:]
       var d: [String: Any] = ["run": owner + "." + action]
@@ -203,7 +207,8 @@ public enum AppKeymap {
     }
 
     var inputs = KeymapBuild.Inputs()
-    inputs.plan = ["effective": effective, "contexts": [String: Any](), "identity": [String: Any](),
+    // Every list's keys where the caller hands the lists, the Olm Keys page's build, step 9.2c2.
+    inputs.plan = ["effective": effective, "contexts": contexts, "identity": [String: Any](),
       "order": effective.keys.sorted(by: R.byteLess)]
     inputs.roles = roles
     inputs.keycodes = keycodes

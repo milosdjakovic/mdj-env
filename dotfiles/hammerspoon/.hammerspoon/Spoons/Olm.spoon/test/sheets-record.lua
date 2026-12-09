@@ -226,7 +226,21 @@ return function(record, olm, spoonDir)
       tools[#tools + 1] = row.owner
     end
   end
-  return encode({ kind = "sheets.model", cases = cases, keymap = keymapIn, keycodes = pairsOut,
+  -- The Olm Keys page, step 9.2c2: lib/hints.lua's keyEntries as the root keeps them, each chord
+  -- spelled as text, and each plugin's name as an entry's owner reads, its description, else its
+  -- manifest's about title, else its identity, which Olm.app's KeyPage is held to.
+  local keyPage = { entries = array(), owners = {} }
+  for _, e in ipairs(record.keyEntries and record.keyEntries() or {}) do
+    keyPage.entries[#keyPage.entries + 1] = { chord = kbd.text(e.chord), description = e.description,
+      owner = e.owner, list = e.list }
+  end
+  for _, directory in ipairs(plan.order or {}) do
+    local description = ((plan.effective or {})[directory] or {}).description
+    local title = (((record.manifests or {})[directory] or {}).about or {}).title
+    keyPage.owners[directory] = (type(description) == "string" and description ~= "" and description)
+      or (type(title) == "string" and title ~= "" and title) or (identity[directory] or directory)
+  end
+  return encode({ kind = "sheets.model", cases = cases, keymap = keymapIn, keycodes = pairsOut, keyPage = keyPage,
     plan = { order = order, tools = tools, orders = sheetOrders, ownOrder = ownOrder, descriptors = descriptors },
     about = "Recorded by test/sheets-record.lua through the dry composition run, each leader's sheet rows and the sections host/leadersheet builds from them. Record it again with test/fixtures-record.sh." })
 end

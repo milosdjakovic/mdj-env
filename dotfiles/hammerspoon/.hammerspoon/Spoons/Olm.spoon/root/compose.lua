@@ -4255,6 +4255,21 @@ function obj.run(olm, cfg)
       })
       return keyCatalogCache
     end
+    -- On the composed record too, so Olm.app's own Olm Keys page, step 9.2c2, is recorded and compared
+    -- against these words, test/launcher-keys-record.lua.
+    w.record.keyEntries = keyCatalog
+    -- And handed to Olm.app as words, ~/.olm/run/keypage.json, which its keys shadow compares its own
+    -- page with, each entry its chord as text, its words, its owner and its list.
+    if modules[plan.identity.bridge or "bridge"] and type(modules[plan.identity.bridge or "bridge"].share) == "function" then
+      modules[plan.identity.bridge or "bridge"]:share("keypage", function()
+        local lines = {}
+        for _, e in ipairs(keyCatalog()) do
+          lines[#lines + 1] = { chord = kbdLib.text(e.chord), description = e.description, owner = e.owner,
+            list = e.list }
+        end
+        return { entries = lines }
+      end)
+    end
     local function keysPresentation()
       return keyPageLib.presentation({
         name = plan.identity.launcher or "launcher",

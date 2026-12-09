@@ -521,6 +521,71 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
   }
 
+  /// The Olm Keys page worked out by the app, step 9.2c2: every key this machine's keymap binds and
+  /// every list's keys, an app's name from where it is installed, an app toggler's action read as the
+  /// app apps.toml names it for.
+  @MainActor static func ownKeyPage() -> [KeyPage.Entry] {
+    let keymap = AppKeymap.config(keymapFile: configTOML("keymap.toml"), machineApps: configTOML("machine/apps.toml"))
+    let (made, contexts) = KeyPage.build(keymap: keymap, values: savedValues(), keycodes: KeyCodeTable.live())
+    // Each app toggler action's app, apps.toml, whose keys are the apps, with this machine's apps
+    // section over it, a bundle id or an entry naming it in app.
+    var bundles: [String: String] = [:]
+    for table in [configTOML("apps.toml"), configTOML("machine/apps.toml")?["apps"] as? [String: Any]] {
+      for (name, v) in table ?? [:] {
+        if let b = v as? String { bundles[name] = b } else if let b = (v as? [String: Any])?["app"] as? String { bundles[name] = b }
+      }
+    }
+    return KeyPage.entries(made, plan: SheetModel.Plan(CoreSurfaces.sheetPlan),
+      appName: { bundle in
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return nil }
+        return Bundle(url: url)?.object(forInfoDictionaryKey: "CFBundleName") as? String
+          ?? FileManager.default.displayName(atPath: url.path)
+      },
+      appFor: { _, action in bundles[action] },
+      contexts: contexts)
+  }
+
+  /// The keys shadow, step 9.2c2: the app's own Olm Keys page against the one Hammerspoon hands it,
+  /// ~/.olm/run/keypage.json, each line only one side has a line of ~/.olm/log/shadow-keypage.jsonl, and
+  /// the counts and whether the shared lines come in the same order in shadow-keypage-count.json.
+  @MainActor static func shadowKeys() {
+    guard let data = try? Data(contentsOf: olm.appendingPathComponent("run/keypage.json")),
+      let doc = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
+    let theirs = (doc["entries"] as? [[String: Any]] ?? []).map {
+      [$0["chord"] as? String ?? "", $0["description"] as? String ?? "", $0["owner"] as? String ?? "",
+        $0["list"] as? String ?? "-"].joined(separator: "\t")
+    }
+    let mine = KeyPage.lines(ownKeyPage())
+    // Each side's lines counted, so a key listed twice on one side and once on the other differs.
+    var left = Dictionary(mine.map { ($0, 1) }, uniquingKeysWith: +)
+    var onlyTheirs: [String] = []
+    for line in theirs { if let n = left[line], n > 0 { left[line] = n - 1 } else { onlyTheirs.append(line) } }
+    var onlyMine: [String] = []
+    var spent: [String: Int] = [:]
+    for line in mine where (left[line] ?? 0) > (spent[line] ?? 0) { spent[line, default: 0] += 1; onlyMine.append(line) }
+    let shared = Set(mine).intersection(theirs)
+    let sameOrder = mine.filter(shared.contains) == theirs.filter(shared.contains)
+    let at = ISO8601DateFormatter().string(from: Date())
+    var lines = ""
+    for (side, list) in [("app", onlyMine), ("hammerspoon", onlyTheirs)] {
+      for d in list {
+        if let json = try? JSONSerialization.data(withJSONObject: ["at": at, "only": side, "entry": d], options: [.sortedKeys]),
+          let line = String(data: json, encoding: .utf8) { lines += line + "\n" }
+      }
+    }
+    let log = olm.appendingPathComponent("log/shadow-keypage.jsonl")
+    if !lines.isEmpty {
+      if let handle = try? FileHandle(forWritingTo: log) {
+        handle.seekToEndOfFile(); handle.write(Data(lines.utf8)); try? handle.close()
+      } else { try? Data(lines.utf8).write(to: log) }
+    }
+    let count: [String: Any] = ["at": at, "app": mine.count, "hammerspoon": theirs.count,
+      "differences": onlyMine.count + onlyTheirs.count, "sameOrder": sameOrder]
+    if let json = try? JSONSerialization.data(withJSONObject: count, options: [.sortedKeys]) {
+      try? json.write(to: olm.appendingPathComponent("log/shadow-keypage-count.json"), options: .atomic)
+    }
+  }
+
   /// The delegate's run, reached through NSApp since the launcher is made before the delegate is.
   @MainActor static func runOnDelegate(_ plan: CatalogRun.Plan) async {
     guard let me = NSApp.delegate as? AppDelegate else {
@@ -1938,7 +2003,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       NSWorkspace.shared.open(url, configuration: configuration)
     }
     // The catalog shadow once the load has settled and Hammerspoon has shared its own, step 9.2b2.
-    DispatchQueue.main.asyncAfter(deadline: .now() + 10) { Self.shadowCatalog() }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 10) { Self.shadowCatalog(); Self.shadowKeys() }
     // The settings window built ahead, hidden, so its first open is quick and does not flicker.
     DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.settingsWindow.prepare() }
     // The first run, step 9.1: the first launch missing a permission Olm needs opens the Permissions
@@ -2075,6 +2140,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       } else if url.host == "catalog", item("do") == "shadow" {
         // The catalog shadow alone, step 9.2b2.
         Self.shadowCatalog()
+      } else if url.host == "catalog", item("do") == "keys" {
+        // The keys shadow alone, step 9.2c2.
+        Self.shadowKeys()
       } else if url.host == "catalog", item("do") == "memory" {
         // The launcher memory shadow alone, with no list shown, seeding the memory first when it has none, step 9.2b3a.
         let launcher = nativeLauncher
