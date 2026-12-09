@@ -3775,3 +3775,15 @@ Hammerspoon running too.
 edit never reached the disk. Milos had the four old side build folders deleted from
 `~/.olm/cache`, olmapp-keys, olmapp-launcher, olmapp-runner and olmapp-flip, about 1.5 GB.
 Space freed elsewhere since leaves 17 GB. One live unit failure during the full disk did not repeat.
+
+## 2026-12-09 23:02, opening Olm.app again shows its settings
+
+Milos opened Olm from Spotlight and saw nothing happen, since the app has no window, Dock icon or
+menu bar item. It was running and held its keys all along. The app now shows its settings window
+when it is opened again while running, `applicationShouldHandleReopen`. A launch with the app not
+running still shows nothing, so a launch at login stays quiet.
+
+Spotlight listed two Olms. Two stale bundles in `~/.olm/cache`, `olmapp-package/Olm.app` from
+an older build.sh and `olmapp-test/Olm.app` from test/olmapp.sh, were unregistered and deleted.
+The two entries remaining both point to `/Applications/Olm.app`, the only one Launch Services
+holds. One is the app and one its "Search Olm" entry, Spotlight's own and not a copy.

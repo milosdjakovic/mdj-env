@@ -1727,6 +1727,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     super.init()
   }
 
+  /// Opened again from Spotlight, Finder or the open command while it runs, the app shows its settings,
+  /// since it has no window, Dock icon or menu bar item to show otherwise and opening it seemed to do nothing.
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+    settingsWindow.show()
+    return false
+  }
+
   func applicationDidFinishLaunching(_ notification: Notification) {
     // The key table kept on the main thread, which alone may ask the layout, before any background work.
     KeyCodeTable.keepFresh()
