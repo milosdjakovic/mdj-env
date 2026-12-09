@@ -90,6 +90,25 @@ public enum CatalogBuild {
     return out
   }
 
+  /// The subtitle an application wears closed and open where an action naming it has a chord, by
+  /// bundle id, as host/launcher's catalogShare spells it, step 9.2d4. The actions naming an app are
+  /// the app toggler's, one per name in apps.toml, and System Settings' General pane, the root's
+  /// appChords, a plain combination winning over a chord on a leader.
+  public static func ownApps(chords: [String: Chord], ids: [String: String], settingsBundle: String = "com.apple.systempreferences")
+    -> [String: (closed: String, open: String)] {
+    var picked: [String: Chord] = [:]
+    for (id, chord) in chords.sorted(by: { $0.key < $1.key }) {
+      let bundle: String?
+      if id.hasPrefix("apptoggler.") { bundle = ids[String(id.dropFirst("apptoggler.".count))] }
+      else if id == "systemsettings.General" { bundle = settingsBundle }
+      else { bundle = nil }
+      guard let bundle else { continue }
+      if let had = picked[bundle], !(chord.leader == nil && had.leader != nil) { continue }
+      picked[bundle] = chord
+    }
+    return picked.mapValues { c in ("Application · " + spell(c), "Application · Open · " + spell(c)) }
+  }
+
   /// A chord's text, the leader's glyph and the key's, or the plain combination's keys.
   public static func spell(_ c: Chord) -> String {
     Kbd.binding(c.key, c.mods.isEmpty ? nil : c.mods, leader: c.leader.map { Kbd.leader($0) }).text

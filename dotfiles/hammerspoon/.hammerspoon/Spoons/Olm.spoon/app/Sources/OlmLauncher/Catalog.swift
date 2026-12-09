@@ -47,6 +47,15 @@ public struct CatalogShare: Sendable {
   /// moved, when every typed query is asked.
   public var gate: TypedGate?
 
+  /// The catalog the app builds itself, with no share from Hammerspoon, step 9.2d4: its own rows, the
+  /// subtitles of the apps its keymap gives a chord, the kinds that ignore usage and its typed gate. The
+  /// recency is the app's own memory, laid over it at each build, so it starts empty here.
+  public static func own(entries: [Entry], apps: [String: (closed: String, open: String)], ignoreUsage: Set<String>,
+    selfBundle: String?, gate: TypedGate?) -> CatalogShare {
+    CatalogShare(entries: entries, apps: apps, recency: [], ignoreUsage: ignoreUsage, selfBundle: selfBundle,
+      appWord: "Application", appOpen: "Application · Open", inApp: true, gate: gate)
+  }
+
   public static func parse(_ data: Data) -> CatalogShare? {
     guard let j = JSON.decode(data), j["version"].int == 1 else { return nil }
     var apps: [String: (String, String)] = [:]

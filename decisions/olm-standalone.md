@@ -3805,3 +3805,45 @@ day the bridge is retired, so it is brought up to date at the move.
 Spotlight still listing two Olms after the stale bundles went: Olm offers Spotlight nothing of its
 own, and Launch Services holds one Olm. The second entry is Spotlight's memory of a deleted copy,
 cleared by a reindex, which needs a password, so it is left to Milos.
+
+## 2026-12-09 23:29, 9.2d3 checked live, and 9.2d4, the launcher's whole catalog built in the app
+
+Run on Milos's "proceed with test yourself and developing features", with Hammerspoon quit.
+
+**What the test drove.** A small Swift tool posted the keys and read Olm's windows through
+accessibility, checking that the list was up before each key.
+- Neither the list nor the preview pane exposes its highlight, so the app now logs each list key it
+  answers alone: `~/.olm/log/held-keys.log`, giving the verb and where the highlight went.
+- One false failure: the tool's held-key events carried modifier flags left from its own Hyper
+  presses, so Caps Lock+J looked like Hyper+J and opened Emoji. A real Caps Lock press carries
+  none. With clean flags, every key passed.
+
+**Results:**
+- Hyper's modifier half: Hyper+X opened Clipboard, and J, J, K moved the highlight to rows 2, 3, 2.
+  X closed it.
+- The held half, Caps Lock: the same keys gave the same results.
+- The Globe key: it opened the input source list, which settled and switched to the previous
+  layout. A second press switched back.
+
+**9.2d4.** Built after the test. The launcher read its catalog from Hammerspoon's
+`~/.olm/run/launchercatalog.json`, so it opened alone only because that file was still on disk.
+With `catalogInApp` on, the app now builds the whole catalog itself, `ownShare`:
+- the rows and the typed gate it already built;
+- each app's subtitle, from the app toggler's keys and the bundle ids in `apps.toml` with this
+  machine's ids laid over them, plus System Settings' General pane, `CatalogBuild.ownApps`;
+- the usage kinds, from the launcher manifest's `ranking.ignoreUsage` unless `plugins.toml`
+  moves it;
+- its own bundle as the one never promoted.
+
+The catalog shadow now compares the apps and the usage kinds too. It read 0 differences across 101
+rows, 19 apps and the typed gate. With the file moved aside, the launcher opened alone with 226
+rows, Finder wearing its Hyper key. The file was then put back.
+
+**Found:**
+- **This Mac's Spotlight index is read-only.** It never indexed `/Applications/Olm.app`, so it
+  cannot drop the deleted copies either. That is why Spotlight lists two Olms. It is also why
+  `check-dependencies.sh` now warns that olmapp is missing: it asks Spotlight by bundle id, and
+  only the deleted cache copies had been indexed. `mdimport` does not help. `sudo mdutil -E /`
+  rebuilds the index, Milos's to run.
+- **A slow Hammerspoon start.** Started again with `env -i open`, it raised a window at launch and
+  only created its Lua state a minute later. The keys were handed over once it loaded.

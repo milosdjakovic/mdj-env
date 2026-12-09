@@ -478,6 +478,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return CatalogBuild.own(chords: chords, aliases: made.config.aliases)
   }
 
+  /// The whole launcher catalog built in the app, step 9.2d4, in place of the share Hammerspoon writes:
+  /// its rows, each app's subtitle from the app toggler's keys and the bundle ids of apps.toml with this
+  /// machine's laid over them, the kinds whose order never follows usage, the launcher manifest's
+  /// ranking.ignoreUsage unless plugins.toml's launcher table moves it, and the typed gate.
+  @MainActor static func ownShare() -> CatalogShare {
+    let made = catalogKeymap()
+    let chords = AppKeymap.chordParts(made).mapValues { CatalogBuild.Chord(leader: $0.leader, key: $0.key, mods: $0.mods) }
+    var ids: [String: String] = [:]
+    for (name, id) in configTOML("apps.toml") ?? [:] { if let id = id as? String { ids[name] = id } }
+    for (name, id) in configTOML("machine/apps.toml")?["apps"] as? [String: Any] ?? [:] { if let id = id as? String { ids[name] = id } }
+    let launcher = configTOML("plugins.toml")?["launcher"] as? [String: Any]
+    let ignore = (launcher?["ranking"] as? [String: Any])?["ignoreUsage"] as? [Any] ?? ["Olm", "Olm Settings"]
+    return CatalogShare.own(entries: CatalogBuild.own(chords: chords, aliases: made.config.aliases),
+      apps: CatalogBuild.ownApps(chords: chords, ids: ids), ignoreUsage: Set(ignore.compactMap { $0 as? String }),
+      selfBundle: Bundle.main.bundleIdentifier, gate: ownGate())
+  }
+
   /// The keymap the catalog and the typed gate read: every default the catalog spells, the keys
   /// Hammerspoon still binds for the app included, until 9.2d makes them the app's own.
   @MainActor static func catalogKeymap() -> AppKeymap.Result {
@@ -513,6 +530,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       let shared = CatalogShare.parse(data) else { return }
     var diff = CatalogBuild.differences(own: ownCatalog(), shared: shared.entries)
     if let gate = shared.gate { diff += TypedGate.differences(own: ownGate(), shared: gate).map { "typed: " + $0 } }
+    // The rest of the share the app now builds, step 9.2d4: each app's subtitle and the usage kinds.
+    let mine = ownShare()
+    for id in Set(mine.apps.keys).union(shared.apps.keys).sorted() {
+      let a = mine.apps[id], b = shared.apps[id]
+      if a?.closed != b?.closed || a?.open != b?.open {
+        diff.append("app \(id): \(a.map { $0.closed } ?? "none") here, \(b.map { $0.closed } ?? "none") shared")
+      }
+    }
+    if mine.ignoreUsage != shared.ignoreUsage { diff.append("ignoreUsage: \(mine.ignoreUsage.sorted()) here, \(shared.ignoreUsage.sorted()) shared") }
     let at = ISO8601DateFormatter().string(from: Date())
     var lines = ""
     for d in diff {
@@ -857,6 +883,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// Hammerspoon posted. A repeat runs only a binding that repeats.
   func ownListKey(_ leader: String, _ code: Int, _ mods: Set<Mod>, _ depth: Int) -> KeyOwner.ListAnswer? {
     guard HammerspoonPresence.running == false else { return nil }
+    // No list up is the open key of a list that is also its close key, answered as a global key.
     guard let tool = stage.showing else { return KeyOwner.ListAnswer() }
     let keycodes = KeyCodeTable.live()
     var exact: [String: Any]?, any: [String: Any]?
@@ -871,10 +898,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
       }
     }
-    guard let b = exact ?? any, let action = b["action"] as? String else { return KeyOwner.ListAnswer() }
+    guard let b = exact ?? any, let action = b["action"] as? String else {
+      Self.heldLog("list key %ld on %@ has no binding in %@", code, leader, tool)
+      return KeyOwner.ListAnswer()
+    }
     let repeats = KeymapReader.isTrueValue(b["repeats"])
     if depth > 0 && !repeats { return KeyOwner.ListAnswer(ran: true, repeats: false) }
-    stage.verb(tool, ListShare.methodFor[action] ?? action)
+    let verb = ListShare.methodFor[action] ?? action
+    stage.verb(tool, verb)
+    // Said in the keys log, since with no Hammerspoon nothing else tells what a list key did.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [stage] in
+      Self.heldLog("list key %ld on %@ ran %@ in %@, highlight %ld", code, leader, verb, tool, stage.highlightedRow)
+    }
     return KeyOwner.ListAnswer(ran: true, repeats: repeats)
   }
 
@@ -1697,7 +1732,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         },
         run: { plan in await Self.runOnDelegate(plan) },
         log: { key, plan, effects, disagreement in Self.logRunShadow(key: key, plan: plan, effects: effects, disagreement: disagreement) },
-        aliases: { Self.personAliases() }))
+        aliases: { Self.personAliases() }),
+      // The whole catalog built here while catalogInApp is on, step 9.2d4, so the launcher needs no file
+      // Hammerspoon wrote, the share then read only by the catalog shadow.
+      own: { await MainActor.run { Self.keySwitches().catalogInApp ? Self.ownShare() : nil } })
     // Passed through a tee, so each answer it settles on once typing pauses is compared with what
     // Hammerspoon's whole list would have been. A list a typed word handed over is left out.
     let compared = ShadowTee(inUse) { [searcher] query, answer, level in

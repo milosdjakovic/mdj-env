@@ -82,6 +82,22 @@ do {
   check(open.rows.contains { $0.key == "window:nextDisplay" }, "an open gate shows its row")
 }
 
+// The apps' subtitles the app builds itself, step 9.2d4, as host/launcher's catalogShare spells them.
+do {
+  let chords: [String: CatalogBuild.Chord] = ["apptoggler.Safari": .init(leader: "hyper", key: "s"),
+    "apptoggler.Mail": .init(leader: "hyper", key: "m"), "apptoggler.Mailbox": .init(leader: nil, key: "m", mods: ["alt", "ctrl"]),
+    "systemsettings.General": .init(leader: "hyper", key: ","), "apptoggler.Gone": .init(leader: "hyper", key: "g"),
+    "clipboard.open": .init(leader: "hyper", key: "x")]
+  let apps = CatalogBuild.ownApps(chords: chords, ids: ["Safari": "com.apple.Safari", "Mail": "com.apple.mail", "Mailbox": "com.apple.mail"])
+  check(apps["com.apple.Safari"]?.closed == "Application · " + CatalogBuild.spell(.init(leader: "hyper", key: "s")), "ownApps: an app toggled on a leader")
+  check(apps["com.apple.Safari"]?.open == "Application · Open · " + CatalogBuild.spell(.init(leader: "hyper", key: "s")), "ownApps: and its open subtitle")
+  check(apps["com.apple.mail"]?.closed == "Application · " + CatalogBuild.spell(.init(leader: nil, key: "m", mods: ["alt", "ctrl"])), "ownApps: a plain combination wins")
+  check(apps["com.apple.systempreferences"] != nil, "ownApps: System Settings' General pane names its app")
+  check(apps.count == 3, "ownApps: an app with no id and a tool's key name none, \(apps.keys.sorted())")
+  let own = CatalogShare.own(entries: [], apps: apps, ignoreUsage: ["Olm"], selfBundle: "local.olm.Olm", gate: nil)
+  check(own.inApp && own.recency.isEmpty && own.appOpen == "Application · Open", "CatalogShare.own: the app's own catalog")
+}
+
 if CommandLine.arguments.contains("--live") {
   let url = URL(fileURLWithPath: NSHomeDirectory() + "/.olm/run/launchercatalog.json")
   if let data = try? Data(contentsOf: url), let live = CatalogShare.parse(data) {

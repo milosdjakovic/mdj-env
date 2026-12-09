@@ -116,6 +116,8 @@ public actor NativeLauncher: ListSource {
   private let onMemoryCompared: @Sendable (_ picks: Int, _ differences: [String]) -> Void
   /// Running a chosen catalog row in the app, step 9.2b3b, nil for the shadow's.
   private let runs: Runs?
+  /// The catalog the app builds itself, step 9.2d4, nil while it reads Hammerspoon's share.
+  private let own: (@Sendable () async -> CatalogShare?)?
   /// A run waiting for the launcher to hide, done in close.
   private var waitingRun: CatalogRun.Plan?
 
@@ -131,7 +133,9 @@ public actor NativeLauncher: ListSource {
               details: [String: @Sendable () async -> String?] = [:],
               memory: URL? = nil,
               memoryCompared: @escaping @Sendable (Int, [String]) -> Void = { _, _ in },
-              runs: Runs? = nil) {
+              runs: Runs? = nil,
+              own: (@Sendable () async -> CatalogShare?)? = nil) {
+    self.own = own
     self.runs = runs
     memoryURL = memory
     onMemoryCompared = memoryCompared
@@ -153,6 +157,9 @@ public actor NativeLauncher: ListSource {
     let now = Date()
     if force || now.timeIntervalSince(shareChecked) > 1 {
       shareChecked = now
+      if let own, let built = await own() {
+        share = built
+      } else {
       let stamp = (try? FileManager.default.attributesOfItem(atPath: shareURL.path))?[.modificationDate] as? Date
       if stamp != shareStamp || share == nil {
         shareStamp = stamp
@@ -161,6 +168,7 @@ public actor NativeLauncher: ListSource {
         } else if share == nil {
           say("no catalog share at \(shareURL.path) yet")
         }
+      }
       }
     }
     if force || now.timeIntervalSince(scanned) > Self.scanAge {

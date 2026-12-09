@@ -164,6 +164,8 @@ public final class Stage {
   private var shown: String?
   /// The tool whose list is up, the name a verb is sent for, step 9.2d3.
   public var showing: String? { shown }
+  /// The highlighted row, counted from 1, for a line saying where a list key left it.
+  public var highlightedRow: Int { highlight }
   /// Told a tool's name and true as its list opens and false as it hides. Olm.app's composition
   /// root posts it to Hammerspoon.
   public var onShowing: ((String, Bool) -> Void)?
