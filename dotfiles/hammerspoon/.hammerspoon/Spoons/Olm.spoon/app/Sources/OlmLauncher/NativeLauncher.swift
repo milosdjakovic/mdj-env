@@ -294,6 +294,14 @@ public actor NativeLauncher: ListSource {
           emptyStatus: AliasDirectory.title + " has nothing matching " + rest)
       }
     }
+    // A word that narrows the catalog to one kind, the launcher's catalogScopes, answered here with
+    // the rows this open built, step 9.2e1, as the Lua scope reads rowsOfKind: Applications on a or app,
+    // Window Actions on w or window.
+    if let (scope, kind, rest) = catalogScope(query.text) {
+      localClaimed = true
+      let rows = built.rows.filter { built.items[$0.key]?["kind"].string == kind }
+      return RowsAnswer(rows: rows, rankText: rest, emptyStatus: scope.title + " has nothing matching " + rest)
+    }
     // A query none of Hammerspoon's other sources can answer is the app's alone, the calculator's
     // and convert's.
     if let gate = localGate(), !gate.asks(query.text) {
@@ -350,6 +358,19 @@ public actor NativeLauncher: ListSource {
 
   /// The gate with what the app answers itself taken out, convert where qalc is here, nil from a
   /// share that carries none.
+  /// The catalog scopes, by scope name the kind of row each narrows to, host/launcher's manifest.
+  static let catalogKinds = ["apps": "app", "windowActions": "window", "settingsPanes": "settingsPane"]
+
+  /// The catalog scope a typed word names, with the kind and what follows the word, while the app
+  /// runs the picks, nil for any other query.
+  private func catalogScope(_ text: String) -> (CatalogScopes.Scope, String, String)? {
+    guard ownsPicks, let runs, let (word, _, rest) = TypedGate.word(text) else { return nil }
+    let live = AliasDirectory.live(aliases: runs.aliases())
+    guard let name = AliasDirectory.scope(of: word, in: live), let kind = Self.catalogKinds[name],
+      let scope = live.first(where: { $0.scope.name == name })?.scope else { return nil }
+    return (scope, kind, rest)
+  }
+
   private func localGate() -> TypedGate? {
     guard var gate = share?.gate else { return nil }
     if convert.tool != nil { gate.sources.remove("convert") }
@@ -466,7 +487,8 @@ public actor NativeLauncher: ListSource {
       }
     }
     if let here {
-      await remember(pick.key, query: pick.query, effects: here)
+      // A row taken inside a catalog scope is a scope row in Lua, which no memory keeps.
+      if catalogScope(pick.query) == nil { await remember(pick.key, query: pick.query, effects: here) }
       return here
     }
     let effects = await inner.chooseItem(item, query: pick.query)

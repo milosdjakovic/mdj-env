@@ -3847,3 +3847,24 @@ rows, Finder wearing its Hyper key. The file was then put back.
   rebuilds the index, Milos's to run.
 - **A slow Hammerspoon start.** Started again with `env -i open`, it raised a window at launch and
   only created its Lua state a minute later. The keys were handed over once it loaded.
+
+## 2026-12-09 23:38, 9.2e1, the launcher's catalog scopes answered in the app
+
+With the catalog the app's own, 9.2d4, the only typed queries still asked of Hammerspoon were scope
+words with no hand over:
+- `?`, the alias directory, already the app's since 9.2c3;
+- `u` and `tmux`, Tmux Sessions, staying Hammerspoon's by Milos's call;
+- `a`/`app` and `w`/`window`, the launcher's own catalog scopes.
+
+The catalog scopes are now answered in `NativeLauncher` from the rows this open built, filtered to
+the kind each one narrows to, as Lua's `rowsOfKind`, while the app runs the picks. A pick inside
+one is not remembered, as a Lua scope row is not.
+
+Checked live against Hammerspoon's `bridgeTypedRows`: `a saf` gave Safari, and `w left` gave
+Left Half, Move Left and Halves, Left and Right, the same rows in the same order.
+
+System Settings' pane scope has no word by default and is not in the app's scope table, so a word
+a person gives it in `keymap.toml` is still Hammerspoon's to answer.
+
+Unit conversions and window sizes were already the app's, since 6.10. So typed rows need
+Hammerspoon only for Tmux and a person's word for the pane scope.
