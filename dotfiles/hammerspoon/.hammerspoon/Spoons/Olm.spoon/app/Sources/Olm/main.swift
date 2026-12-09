@@ -590,7 +590,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       } else { try? Data(lines.utf8).write(to: log) }
     }
     let count: [String: Any] = ["at": at, "app": mine.count, "hammerspoon": theirs.count,
-      "differences": onlyMine.count + onlyTheirs.count, "sameOrder": sameOrder]
+      "differences": onlyMine.count + onlyTheirs.count, "sameOrder": sameOrder,
+      // The layout the app spelled its keys on. Hammerspoon spells its page when it loads, so a layout
+      // switched since then shows as differences in the keys each layout types differently.
+      "layout": KeyCodeTable.layoutID() ?? "?"]
     if let json = try? JSONSerialization.data(withJSONObject: count, options: [.sortedKeys]) {
       try? json.write(to: olm.appendingPathComponent("log/shadow-keypage-count.json"), options: .atomic)
     }

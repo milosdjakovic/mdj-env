@@ -3574,3 +3574,28 @@ The design note and the plan now say Tmux stays Hammerspoon's alone. It is still
 launcher as before, `hosts` in migration.toml. 9.2c is done without it.
 
 Rejected for good: porting Tmux Sessions into Olm.app in any form.
+
+## 2026-12-09 17:29, a key the layout does not type, found by the keys page shadow
+
+The keys page shadow went from 0 differences to 6. Two causes, the first a defect.
+
+**The defect.** The app's key table, `KeyCodeTable.make`, knew a key only by what the layout in use
+types for it. On Serbian Latin no plain key types `;`, `=`, ``` or `\`. A layout asked offline with
+`UCKeyTranslate` showed all four missing, so the app could not find:
+- Hyper+; for File Search;
+- Meta+= for Increase Size;
+- Hyper+` for Rex;
+- Hyper+\ for Activity Monitor.
+
+Once 9.2d binds the app's own keys, those four would vanish on that layout with nothing said.
+Hammerspoon's map still answers each one at its US key, 41, 24, 50 and 42, and spells it by what
+the layout types there: č, +, < and ž.
+
+The fix: `KeyCodeTable.usNames` gives each relocatable key its US name, and a name the layout does
+not type falls back to it. The spelling stays the layout's. A name the layout does type stays where
+the layout puts it, so German keeps z and y swapped. olm-keys-check holds both. On ABC and US
+nothing changes, since every US name is typed there.
+
+**The rest is timing.** Hammerspoon spells its page when it loads, and the app spells its own when
+it compares, so a layout switched in between shows up as differences. Milos switched between Serbian
+Latin and ABC during the session. The count file now says which layout the app spelled on.

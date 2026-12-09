@@ -373,6 +373,18 @@ do {
   } else {
     print("  the keycode table is compared on an ABC or US layout, and this one is \(layout)")
   }
+  // A layout that types none of ; = ` and \\, Serbian Latin's keys 41, 24, 50 and 42: each name is
+  // still found at its US key and spelled by what the layout types, as Hammerspoon answers it.
+  do {
+    let serbian: [Int: String] = [41: "č", 24: "+", 50: "<", 42: "ž", 6: "z", 16: "y", 0: "a"]
+    let t = KeyCodeTable.make { serbian[$0] }
+    check(t.byName[";"] == 41 && t.byName["="] == 24 && t.byName["`"] == 50 && t.byName["\\"] == 42,
+      "keycodes: a name the layout does not type is found at its US key")
+    check(t.byCode[41] == "č" && t.byCode[24] == "+" && t.byCode[50] == "<" && t.byCode[42] == "ž",
+      "keycodes: such a key is spelled by what the layout types")
+    let german = KeyCodeTable.make { [6: "y", 16: "z"][$0] }
+    check(german.byName["z"] == 16 && german.byName["y"] == 6, "keycodes: a name the layout types stays where the layout puts it")
+  }
   check(KeyCodeTable.standalone("Globe") && KeyCodeTable.standalone(179 as NSNumber) && !KeyCodeTable.standalone("a"),
     "keycodes: the Globe key is standalone, by name or code, and a letter is not")
 
