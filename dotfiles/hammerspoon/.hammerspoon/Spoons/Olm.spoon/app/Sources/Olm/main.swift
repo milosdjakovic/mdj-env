@@ -835,7 +835,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   struct HeldFacts { var key: String?; var driven: Bool; var sheet: Bool }
   static var heldLeaderFacts: [String: HeldFacts] = [:]
   static var heldAllocation: [String: Any]?
-  static var heldHook: (@MainActor (Keymap, Keymap?) async -> Void)?
+  static var heldHook: (@MainActor (Keymap, Keymap?, Bool) async -> Void)?
   static var heldDropHook: (@MainActor () -> Void)?
   private var heldTap: HeldTap?
   private var heldRoutes: HeldRoutes?
@@ -854,8 +854,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   /// Serves the held key of every held leader the config hands the app, Hammerspoon letting each go,
   /// or none with the switch off, any served before given back.
-  fileprivate func heldTake(own: Keymap, shared: Keymap?) async {
-    guard Self.leadersInApp(), let shared else { return await heldStop() }
+  fileprivate func heldTake(own: Keymap, shared: Keymap?, alone: Bool = false) async {
+    // Alone, step 9.2d1, every row is the app's own, so its own keymap stands for the shared one.
+    guard Self.leadersInApp(), let shared = alone ? own : shared else { return await heldStop() }
     let wanted = shared.leaders.filter { $0.held && $0.keyCode != nil && own.appKeys.contains($0.name) }.map(\.name)
     guard !wanted.isEmpty else { return await heldStop() }
     guard AppFocus.allowed else {
@@ -876,8 +877,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       }
       heldTap = tap
     }
-    let answer = try? await bridge.request("releaseHeld", .object(["leaders": .array(wanted.map { .string($0) })]))
-    let released = answer?["released"].array?.compactMap(\.string) ?? []
+    let answer = alone ? nil : try? await bridge.request("releaseHeld", .object(["leaders": .array(wanted.map { .string($0) })]))
+    let released = alone ? wanted : answer?["released"].array?.compactMap(\.string) ?? []
     var lists: [String: [KeyOwner.ListCombo]] = [:]
     if case .object(let o)? = answer?["lists"] {
       for (name, combos) in o {
@@ -889,7 +890,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     // Leaders served before and not now are given back.
     let gone = heldServed.filter { !released.contains($0) }
-    if !gone.isEmpty { _ = try? await bridge.request("reclaimHeld", .object(["leaders": .array(gone.map { .string($0) })])) }
+    if !gone.isEmpty, !alone { _ = try? await bridge.request("reclaimHeld", .object(["leaders": .array(gone.map { .string($0) })])) }
     let routes = HeldRoutes(own: own, shared: shared, replaced: own.appCatalog ? AppCatalog.luaPrefix : nil,
       serving: released, lists: lists)
     heldRoutes = routes
@@ -1355,6 +1356,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var catalogInApp = false
     /// Whether a press on an app is the app's, step 6.2.
     var appToggler = false
+    /// Whether the app claims its own keys while Hammerspoon is not running, step 9.2d1.
+    var keysAlone = false
   }
 
   nonisolated static func keySwitches() -> KeySwitches {
@@ -1367,6 +1370,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     out.serves = Set((m["serves"] as? [Any] ?? []).compactMap { ($0 as? String)?.lowercased() })
     out.catalogInApp = m["catalogInApp"] as? Bool ?? false
     out.appToggler = m["appToggler"] as? Bool ?? false
+    out.keysAlone = m["keysAlone"] as? Bool ?? false
     return out
   }
 
@@ -1891,9 +1895,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
           let sharedKeymap = try? Keymap.read(keymapURL)
           // Every take serves the held keys after the combinations, step 8.6e3.
+          // Alone, step 9.2d1: keysAlone on and no Hammerspoon running, so nothing is asked of it.
+          let alone = Self.keySwitches().keysAlone && HammerspoonPresence.running == false
           func took(_ keymap: Keymap) async {
-            await owner.take(keymap)
-            await Self.heldHook?(keymap, sharedKeymap)
+            await owner.take(keymap, alone: alone)
+            await Self.heldHook?(keymap, sharedKeymap, alone)
           }
           if let share = sharedKeymap { Self.shadowKeymap(share) }
           let switches = Self.keySwitches()
@@ -1947,10 +1953,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
       }
       Self.retakeKeys = takeKeys
+      // Step 9.2d1, docs/DESIGN-APP-ALONE.md: with keysAlone on the app claims its own keys whenever
+      // Hammerspoon's process is not running, at launch and when it quits, and lets them go the moment
+      // it starts, Hammerspoon then handing over what it hands over as before. A reload keeps the
+      // process, so a reload never puts the app's keys beside Hammerspoon's.
+      await MainActor.run {
+        HammerspoonPresence.watch { running in
+          owner.drop()
+          Self.heldDropHook?()
+          NSLog("Olm keys: Hammerspoon %@", running ? "started, so the app's own keys wait for it" : "quit")
+          if !running { takeKeys() }
+        }
+        if HammerspoonPresence.running == false, Self.keySwitches().keysAlone { takeKeys() }
+      }
       await bridgeForApps.onOpen(takeKeys)
       await bridgeForApps.onKeysReady(takeKeys)
       await MainActor.run {
-        Self.heldHook = { [weak self] own, shared in await self?.heldTake(own: own, shared: shared) }
+        Self.heldHook = { [weak self] own, shared, alone in await self?.heldTake(own: own, shared: shared, alone: alone) }
         Self.heldDropHook = { [weak self] in self?.heldDrop() }
       }
       await bridgeForApps.onClose { Task { @MainActor in owner.drop(); Self.heldDropHook?() } }
@@ -2469,3 +2488,25 @@ final class WindowSettingsCache: @unchecked Sendable {
 
 // The insertion engine as the clipboard session asks for it, step 6.5e.
 extension Paster: CBInserting {}
+
+/// Whether Hammerspoon's process runs, step 9.2d1, read from NSWorkspace and never from its files,
+/// told on every start and quit.
+@MainActor enum HammerspoonPresence {
+  static let bundle = "org.hammerspoon.Hammerspoon"
+  static var running: Bool {
+    MainActor.assumeIsolated { !NSRunningApplication.runningApplications(withBundleIdentifier: bundle).isEmpty }
+  }
+  private static var watching: [NSObjectProtocol] = []
+
+  static func watch(_ told: @escaping @MainActor (Bool) -> Void) {
+    guard watching.isEmpty else { return }
+    let center = NSWorkspace.shared.notificationCenter
+    for (name, now) in [(NSWorkspace.didLaunchApplicationNotification, true), (NSWorkspace.didTerminateApplicationNotification, false)] {
+      watching.append(center.addObserver(forName: name, object: nil, queue: .main) { note in
+        let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+        guard app?.bundleIdentifier == bundle else { return }
+        MainActor.assumeIsolated { told(now) }
+      })
+    }
+  }
+}

@@ -82,6 +82,14 @@ with what to expect.
   - the held sheets shown by its own hold.
 
   Where both Olms run, each claims what it can, and the shadows report the overlap.
+
+  9.2d1, built 2026-12-09: behind `keysAlone`, off, the app claims its own keymap whenever Hammerspoon's
+  process is not running, read from NSWorkspace, at launch and when it quits. Nothing is asked of
+  Hammerspoon: every leader `appKeys` names is claimed, and with `leadersInApp` its held key too, the
+  app's own keymap standing for the shared one and its own allocation for the remap. The moment
+  Hammerspoon starts, every claim is dropped, and its connection hands keys over as before. A reload
+  keeps the process, so the two never claim side by side. Still to come: the list keys, the Globe
+  key, capture, the clipboard keys and the pane keys as the app's own rows, 9.2d2.
 - **9.2e Retiring.**
   - Every switch, every shadow, the telling and the seeds go.
   - The bridge goes, `OlmBridge`, `BridgedLauncher`, `BridgedLevel` and Hammerspoon's `host/bridge`,

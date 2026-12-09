@@ -3652,3 +3652,25 @@ Milos then ran the physical trial with kanata on and reported all good:
 
 On this machine kanata sends the modifiers, so the app's held key half is the fallback. The modifier
 half was always the app's. Turning `leadersInApp` off is the way back.
+
+## 2026-12-09 18:30, 9.2d1, the app's own keys while Hammerspoon is not running
+
+Built on Milos's proceed. The app claimed a key only when Hammerspoon's releaseKeys answer named it,
+so with Hammerspoon quit it had none. Now, behind `keysAlone`, off, it claims its own keymap itself
+whenever Hammerspoon's process is not running:
+- the combinations of every leader `appKeys` names, through the same `KeyOwner.take` with nothing
+  asked;
+- with `leadersInApp`, the held keys, its own keymap standing for Hammerspoon's shared one and its
+  own allocation, already computed for the remap, merged as before.
+
+The moment Hammerspoon starts, every claim is dropped, and its connection hands over what it hands
+over, as Milos's call of 2026-12-08 keeps it.
+
+Presence is Hammerspoon's process, read from NSWorkspace's launch and quit notifications, never the
+socket. A reload drops the socket but keeps the process, so if the socket decided, a reload would
+put the app's keys beside Hammerspoon's as it binds its own.
+
+Rejected: claiming on the socket closing after a wait. The wait would have had to guess how long a
+reload takes, and a slow load would still leave both Olms holding the same keys.
+
+Shipped off until a trial with Hammerspoon quit.

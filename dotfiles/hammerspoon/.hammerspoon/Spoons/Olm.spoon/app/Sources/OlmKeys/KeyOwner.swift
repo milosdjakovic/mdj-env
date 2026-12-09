@@ -111,8 +111,9 @@ public final class KeyOwner {
 
   /// Asks for the combinations of the app's own rows on each leader the config hands the app and
   /// claims what Hammerspoon released, every claim before it dropped first, so a keymap read afresh
-  /// after a load is what is claimed.
-  public func take(_ keymap: Keymap) async {
+  /// after a load is what is claimed. Alone, with no Hammerspoon running, step 9.2d1, nothing is
+  /// asked and every leader wanted is claimed, with no list key sitting on any.
+  public func take(_ keymap: Keymap, alone: Bool = false) async {
     take += 1
     let mine = take
     drop()
@@ -127,7 +128,7 @@ public final class KeyOwner {
     }
     let wanted = keymap.appKeys.filter { chords[$0] != nil }
     guard !wanted.isEmpty else { tell(); return }
-    let released = await words.release(wanted, chords)
+    let released = alone ? Released(leaders: wanted) : await words.release(wanted, chords)
     guard mine == take else { return }
     var refused: [String] = []
     for name in released.leaders {
@@ -154,7 +155,7 @@ public final class KeyOwner {
         log("the app holds \(name)'s \(made.count) combination(s)")
       }
     }
-    if !refused.isEmpty { await words.reclaim(refused) }
+    if !refused.isEmpty, !alone { await words.reclaim(refused) }
     tell()
   }
 
