@@ -3787,3 +3787,21 @@ Spotlight listed two Olms. Two stale bundles in `~/.olm/cache`, `olmapp-package/
 an older build.sh and `olmapp-test/Olm.app` from test/olmapp.sh, were unregistered and deleted.
 The two entries remaining both point to `/Applications/Olm.app`, the only one Launch Services
 holds. One is the app and one its "Search Olm" entry, Spotlight's own and not a copy.
+
+## 2026-12-09 23:09, Olm's own repository, one commit and its history in the README
+
+Milos's calls, building on 9.4's of 2026-12-02:
+- **Where:** `~/Development/personal/olm`, beside mdj-env.
+- **When:** once Olm.app needs nothing from Hammerspoon, so after 9.2, at 9.4.
+- **How:** it starts from a single commit. mdj-env is private, so its history cannot come along.
+- **The history:** the README tells how Olm came to be, and why one commit. It runs from
+  Hammerspoon's `hs.chooser` to the canvas chooser, then the Olm spoon with its core and plugins,
+  the swift chooser, and Olm.app leaning on Hammerspoon over the bridge, to Olm alone. It thanks
+  Hammerspoon and links to it.
+
+Drafted as `app/README.md` from the git history, so it moves with `app/`. It is written as of the
+day the bridge is retired, so it is brought up to date at the move.
+
+Spotlight still listing two Olms after the stale bundles went: Olm offers Spotlight nothing of its
+own, and Launch Services holds one Olm. The second entry is Spotlight's memory of a deleted copy,
+cleared by a reindex, which needs a password, so it is left to Milos.
