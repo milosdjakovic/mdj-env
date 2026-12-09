@@ -77,6 +77,8 @@ public enum AppKeyDefaults {
     open("colorPicker", "1", "Color Picker"),
     open("emoji", "j", "Emoji & Symbol Picker"),
     open("vpn", "p", "VPN"),
+    // The Globe key's cycle of input sources, the app's own list stepped by each press, step 9.2d3.
+    Binding(owner: "inputsources", action: "cycle", key: "globe", role: "", description: "Cycle Input Sources"),
   ]
 
   /// Owners with no default key whose keymap.toml keys the app may still bind, step 9.2d2: a System
@@ -95,7 +97,6 @@ public enum AppKeyDefaults {
   /// them to the same recorded builds as all.
   public static let listed: [Binding] = [
     Binding(owner: "apptoggler", action: "Finder", key: "f", role: "app", description: ""),
-    Binding(owner: "inputsources", action: "cycle", key: "globe", role: "", description: "Cycle Input Sources"),
     open("tmuxSessions", "u", "Tmux Sessions"),
   ]
 

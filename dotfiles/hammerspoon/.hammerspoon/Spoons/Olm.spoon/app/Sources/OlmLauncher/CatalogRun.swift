@@ -84,6 +84,12 @@ public enum CatalogRun {
       let place = screen.flatMap { $0.range(of: "^[A-Za-z]+$", options: .regularExpression) != nil ? "&screen=\($0)" : nil } ?? ""
       return "olm://\(owner.lowercased())?do=\(action)" + place
     }
+    // A cycle key, the Globe key's, as host/bridge's cycleInApp opens it, the app stepping the list on
+    // each further press, step 9.2d3.
+    if action == "cycle" {
+      let place = screen.flatMap { $0.range(of: "^[A-Za-z]+$", options: .regularExpression) != nil ? "screen=\($0)&" : nil } ?? ""
+      return "olm://tool?\(place)name=\(owner.lowercased())&query=&cycle=1"
+    }
     if owner == "systemsettings", let url = paneURLs[action] {
       return "olm://systemsettings?do=toggle" + query("url", url)
     }

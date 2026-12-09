@@ -825,6 +825,59 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return SheetGrid.build(sections, layout: layout, tokens: SheetLook.paneTokens(), padding: padding, measure: sheetMeasure)
   }
 
+  // MARK: The list keys of the app's own lists, step 9.2d3
+
+  /// Every list's keys as the app builds them, kept from the last take for a press to read.
+  nonisolated(unsafe) static var ownListContexts: [String: Any] = [:]
+  static var ownListHook: (@MainActor (String, Int, Set<Mod>, Int) -> KeyOwner.ListAnswer?)?
+
+  /// Each held leader's list key combinations over every list the app builds, the modifiers a key adds
+  /// to the leader's own, for a take with no Hammerspoon to name them. The lists are kept for a press.
+  nonisolated static func ownListCombos() -> [String: [KeyOwner.ListCombo]] {
+    let inputs = barInputs(title: ownTitle)
+    let contexts = ListShare.build(inputs).contexts
+    ownListContexts = contexts
+    let keycodes = inputs.keycodes
+    var out: [String: [KeyOwner.ListCombo]] = [:]
+    for case let ctx as [String: Any] in contexts.values {
+      for b in ctx["bindings"] as? [[String: Any]] ?? [] {
+        guard let leader = (b["leader"] as? String)?.lowercased(), let key = b["key"] as? String,
+          (b["chord"] as? Bool) != false, let code = keycodes?.byName[key.lowercased()] else { continue }
+        let mods = Set((b["mods"] as? [Any] ?? []).compactMap { ($0 as? String).flatMap(Mod.init(rawValue:)) })
+        let combo = KeyOwner.ListCombo(code: code, mods: mods)
+        if !(out[leader] ?? []).contains(combo) { out[leader, default: []].append(combo) }
+      }
+    }
+    return out
+  }
+
+  /// A list key pressed with no Hammerspoon running, answered on the app's own list that is up, nil while
+  /// Hammerspoon runs, which answers it as before. The binding of the open list on that leader, key and
+  /// modifiers, exact ones before a catch all, sent as lib/nav.lua names its method, the verb
+  /// Hammerspoon posted. A repeat runs only a binding that repeats.
+  func ownListKey(_ leader: String, _ code: Int, _ mods: Set<Mod>, _ depth: Int) -> KeyOwner.ListAnswer? {
+    guard HammerspoonPresence.running == false else { return nil }
+    guard let tool = stage.showing else { return KeyOwner.ListAnswer() }
+    let keycodes = KeyCodeTable.live()
+    var exact: [String: Any]?, any: [String: Any]?
+    for (name, value) in Self.ownListContexts where name.lowercased() == tool.lowercased() {
+      for b in (value as? [String: Any])?["bindings"] as? [[String: Any]] ?? [] {
+        guard (b["leader"] as? String)?.lowercased() == leader.lowercased(), let key = b["key"] as? String,
+          (b["chord"] as? Bool) != false, keycodes.byName[key.lowercased()] == code else { continue }
+        if let m = b["mods"] as? [Any] {
+          if Set(m.compactMap { ($0 as? String).flatMap(Mod.init(rawValue:)) }) == mods, exact == nil { exact = b }
+        } else if any == nil {
+          any = b
+        }
+      }
+    }
+    guard let b = exact ?? any, let action = b["action"] as? String else { return KeyOwner.ListAnswer() }
+    let repeats = KeymapReader.isTrueValue(b["repeats"])
+    if depth > 0 && !repeats { return KeyOwner.ListAnswer(ran: true, repeats: false) }
+    stage.verb(tool, ListShare.methodFor[action] ?? action)
+    return KeyOwner.ListAnswer(ran: true, repeats: repeats)
+  }
+
   // MARK: The held keys, step 8.6e3
 
   /// Whether the app serves the held keys, migration.toml's leadersInApp, only where the app catalog
@@ -891,6 +944,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Leaders served before and not now are given back.
     let gone = heldServed.filter { !released.contains($0) }
     if !gone.isEmpty, !alone { _ = try? await bridge.request("reclaimHeld", .object(["leaders": .array(gone.map { .string($0) })])) }
+    if alone { lists = Self.ownListCombos() }
     let routes = HeldRoutes(own: own, shared: shared, replaced: own.appCatalog ? AppCatalog.luaPrefix : nil,
       serving: released, lists: lists)
     heldRoutes = routes
@@ -992,7 +1046,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     Task { @MainActor [weak self] in
       // A list binding first, which only Hammerspoon can answer, its list being open or not.
-      if routes.isList(name, code: code, mods: mods), await hammerspoon(listOnly: true) { return }
+      if routes.isList(name, code: code, mods: mods) {
+        if let local = self?.ownListKey(name, code, mods, depth) {
+          if local.ran { return }
+        } else if await hammerspoon(listOnly: true) {
+          return
+        }
+      }
       guard let self else { return }
       let run: () -> Void
       let waits: Bool
@@ -1865,6 +1925,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           NSLog("Olm keys: %@ is not an action the app runs, so nothing ran", id)
         },
         list: { leader, code, mods, depth in
+          if let local = await MainActor.run(body: { Self.ownListHook?(leader, code, mods, depth) }) { return local }
           let answer = try? await bridgeForApps.request("listKey", .object(["leader": .string(leader),
             "code": .number(Double(code)), "mods": .array(mods.map(\.rawValue).sorted().map { .string($0) }),
             "depth": .number(Double(depth))]))
@@ -1903,7 +1964,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           // Alone, step 9.2d1: keysAlone on and no Hammerspoon running, so nothing is asked of it.
           let alone = Self.keySwitches().keysAlone && HammerspoonPresence.running == false
           func took(_ keymap: Keymap) async {
-            await owner.take(keymap, alone: alone)
+            await owner.take(keymap, alone: alone, lists: alone ? Self.ownListCombos() : [:])
             await Self.heldHook?(keymap, sharedKeymap, alone)
           }
           if let share = sharedKeymap { Self.shadowKeymap(share) }
@@ -1977,6 +2038,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       await bridgeForApps.onKeysReady(takeKeys)
       await MainActor.run {
         Self.heldHook = { [weak self] own, shared, alone in await self?.heldTake(own: own, shared: shared, alone: alone) }
+        Self.ownListHook = { [weak self] leader, code, mods, depth in self?.ownListKey(leader, code, mods, depth) }
         Self.heldDropHook = { [weak self] in self?.heldDrop() }
       }
       // A socket gone after Hammerspoon quit claims the app's own keys again, step 9.2d1, since the

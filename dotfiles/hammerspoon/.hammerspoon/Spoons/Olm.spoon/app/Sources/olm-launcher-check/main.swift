@@ -135,6 +135,8 @@ do {
     "keyURL: a pane's action toggles its pane, \(CatalogRun.keyURL("systemsettings.General", serves: served, screen: nil) ?? "none")")
   check(CatalogRun.paneURLs["WiFi"] == "x-apple.systempreferences:com.apple.wifi-settings-extension", "keyURL: Wi-Fi's action is WiFi")
   check(CatalogRun.keyURL("capture.captureArea", serves: ["clipboard"], screen: nil) == nil, "keyURL: an unserved tool has none")
+  check(CatalogRun.keyURL("inputsources.cycle", serves: ["inputsources"], screen: "cursor")
+    == "olm://tool?screen=cursor&name=inputsources&query=&cycle=1", "keyURL: the Globe key's cycle as cycleInApp opens it")
   check(CatalogRun.keyURL("clipboard.open", serves: served, screen: nil) == nil
     && CatalogRun.keyURL("systemsettings.Nowhere", serves: served, screen: nil) == nil, "keyURL: nor an open key or an unknown pane")
   check(plan(["kind": "special", "name": "tmuxSessions"]) == .hammerspoon("tmuxSessions is not served by the app"), "an unserved tool is Hammerspoon's")

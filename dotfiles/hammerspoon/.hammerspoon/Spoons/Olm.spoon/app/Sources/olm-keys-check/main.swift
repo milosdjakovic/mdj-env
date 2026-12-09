@@ -398,13 +398,14 @@ do {
   ], machineApps: ["keys": ["hyper+;": "apptoggler.Notes"]])
   let made = AppKeymap.build(keymap: config, values: [:], keycodes: keycodes)
   let own = AppKeymap.ownRows(made.built, keycodes: keycodes)
-  check(own.count == 30, "keymap: the app binds 30 of its 32 defaults here, maximize moved, \(own.count)")
+  check(own.count == 31, "keymap: the app binds 31 of its 33 defaults here, maximize moved, \(own.count)")
   // The served tools' keys the app binds itself since 9.2d2: capture after its leader's release, the
   // clipboard's plain combinations with their own modifiers.
   check(own.contains("capture.captureArea hyper any 20 - - afterRelease"), "keymap: capture waits for the release")
   check(own.contains("clipboard.appendCopy - alt+ctrl 8 - - -"), "keymap: append copy is a plain combination, \(own.filter { $0.hasPrefix("clipboard.append") })")
   check(own.contains("clipboard.open hyper any 7 - - -") && own.contains("vpn.open hyper any 35 - - -"), "keymap: a served tool's open key is the app's")
-  check(!own.contains { $0.hasPrefix("tmuxSessions.") || $0.hasPrefix("inputsources.") }, "keymap: Tmux and the Globe key stay Hammerspoon's")
+  check(!own.contains { $0.hasPrefix("tmuxSessions.") }, "keymap: Tmux stays Hammerspoon's")
+  check(own.contains { $0 == "inputsources.cycle -  179 - - -" }, "keymap: the Globe key is the app's, \(own.filter { $0.hasPrefix("inputsources") })")
   check(own.contains("windowmanager.maximize meta any 46 - - -"), "keymap: [app] moves maximize to meta+m")
   check(!own.contains { $0.hasPrefix("windowmanager.maximize meta any 36 ") }, "keymap: and its default goes")
   check(!own.contains { $0.hasPrefix("caffeinate.open ") }, "keymap: a shared false frees keep awake's key")
@@ -428,7 +429,7 @@ do {
   let diff = AppKeymap.differences(own: own, shared: AppKeymap.sharedRows(share))
   check(diff.filter { $0.side == "hammerspoon" }.map(\.row) == ["caffeinate.open hyper any 40 - - -"],
     "keymap: a row only Hammerspoon binds is a difference, an app toggle is not compared")
-  check(diff.filter { $0.side == "app" }.count == 29, "keymap: and every row only the app binds, \(diff.count)")
+  check(diff.filter { $0.side == "app" }.count == 30, "keymap: and every row only the app binds, \(diff.count)")
 
   // The keymap the app binds, step 8.3d: the rows it runs and no other, on the leaders as read, and the
   // chords it names of each leader, its base set with the row's own.

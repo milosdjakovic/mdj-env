@@ -3744,3 +3744,34 @@ posted Caps Lock hold after Hammerspoon reloaded. Every later press landed.
 
 A posted key is not a person's, so this is recorded rather than fixed. If Milos ever sees a first
 key after a restart do nothing, start here.
+
+## 2026-12-09 19:48, 9.2d3, Hyper's list keys on the app's own lists, and the Globe key
+
+Built on Milos's proceed.
+
+**List keys.** Over one of the app's lists, Hyper's list keys reached the app as a verb Hammerspoon
+posted from its `listKey` answer, so with Hammerspoon quit Hyper+J would open Emoji instead of
+moving down. With no Hammerspoon running:
+- The take claims every held leader's list combinations from the lists the app builds itself,
+  `ListShare.build`.
+- A press is answered on the list that is up, `ownListKey`: the binding on that leader, key and
+  modifiers, exact before a catch-all.
+- It is sent to the stage as `lib/nav.lua` names its method, through `ListShare.methodFor`, the
+  verb Hammerspoon posted.
+- A repeat runs only a binding that repeats.
+
+This covers the held half and the modifier half alike. While Hammerspoon runs, it answers as before.
+
+**The Globe key.** It moves to the app's own keys. `CatalogRun.keyURL` opens it as
+`host/bridge`'s `cycleInApp` does, `olm://tool?name=inputsources&cycle=1`, and the app steps
+its own list on each further press, as it already did. It is claimed as Hammerspoon claims it, a
+hotkey on code 179.
+
+**Found, not new.** A key typed over a cycled list of the app's own is not typed again into the app
+underneath. `Retype` reaches only a Hammerspoon-hosted level. This was so before 9.2d3, with
+Hammerspoon running too.
+
+**The disk filled mid-step.** Only 999 MB was free, the build failed with a disk I/O error, and one
+edit never reached the disk. Milos had the four old side build folders deleted from
+`~/.olm/cache`, olmapp-keys, olmapp-launcher, olmapp-runner and olmapp-flip, about 1.5 GB.
+Space freed elsewhere since leaves 17 GB. One live unit failure during the full disk did not repeat.

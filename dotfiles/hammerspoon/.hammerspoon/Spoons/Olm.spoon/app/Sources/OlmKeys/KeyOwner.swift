@@ -113,7 +113,7 @@ public final class KeyOwner {
   /// claims what Hammerspoon released, every claim before it dropped first, so a keymap read afresh
   /// after a load is what is claimed. Alone, with no Hammerspoon running, step 9.2d1, nothing is
   /// asked and every leader wanted is claimed, with no list key sitting on any.
-  public func take(_ keymap: Keymap, alone: Bool = false) async {
+  public func take(_ keymap: Keymap, alone: Bool = false, lists ownLists: [String: [ListCombo]] = [:]) async {
     take += 1
     let mine = take
     drop()
@@ -128,7 +128,8 @@ public final class KeyOwner {
     }
     let wanted = keymap.appKeys.filter { chords[$0] != nil }
     guard !wanted.isEmpty else { tell(); return }
-    let released = alone ? Released(leaders: wanted) : await words.release(wanted, chords)
+    // Alone, the list keys are the app's own lists', step 9.2d3, claimed beside the rows.
+    let released = alone ? Released(leaders: wanted, lists: ownLists) : await words.release(wanted, chords)
     guard mine == take else { return }
     var refused: [String] = []
     for name in released.leaders {
@@ -137,7 +138,7 @@ public final class KeyOwner {
       var made: [UInt32] = []
       var failed = false
       let lists = released.lists[name] ?? []
-      for combo in Self.combinations(keymap, leader: leader, base: base) {
+      for combo in Self.combinations(keymap, leader: leader, base: base, lists: alone ? lists : []) {
         if let id = keys.claim(code: combo.code, mods: combo.mods, exclusive: !keymap.systemKeys.contains(combo.code)) {
           claims[id] = Claim(leader: name, code: combo.code, mods: combo.mods, sub: combo.mods.subtracting(base),
             list: lists.contains { $0.code == combo.code && base.union($0.mods) == combo.mods })
