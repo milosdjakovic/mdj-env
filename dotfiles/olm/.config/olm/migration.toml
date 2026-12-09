@@ -164,8 +164,9 @@ sheetsLaidInApp = true
 # and Quit Olm App and Olm Settings. Every other row, Hammerspoon's own lists, lock and sleep among
 # them, is still Hammerspoon's. While it is on the launcher orders by the app's own recency and query
 # memory, ~/.olm/state/launcher-memory.json, step 9.2b3a. While it is off each pick's plan is logged
-# beside what Hammerspoon did, ~/.olm/log/shadow-run.jsonl. False is the way back.
-catalogInApp = false
+# beside what Hammerspoon did, ~/.olm/log/shadow-run.jsonl. False is the way back. On since 2026-12-09,
+# after 17 shadowed picks of every kind but Quit with no disagreement.
+catalogInApp = true
 
 # Whether Olm.app decides when holding a leader of modifiers shows its cheat sheet, step 8.6e1,
 # docs/DESIGN-APP-BARS.md: its key listener arms the hold delay when exactly the leader's modifiers

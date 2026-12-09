@@ -3599,3 +3599,33 @@ nothing changes, since every US name is typed there.
 **The rest is timing.** Hammerspoon spells its page when it loads, and the app spells its own when
 it compares, so a layout switched in between shows up as differences. Milos switched between Serbian
 Latin and ABC during the session. The count file now says which layout the app spelled on.
+
+## 2026-12-09 17:47, catalogInApp switched on after a driven round
+
+Milos: "do tests however you need and proceed". I drove the launcher myself through a guarded
+driver. Before every posted key it checked that Olm was focused, and before Return it checked that
+the first row was the one meant. Only harmless rows were picked.
+
+The run shadow went from 7 picks to 17, with 0 disagreements. Every kind of plan was seen except
+Quit:
+- lists pushed: Keep Awake, Emoji, VPN, Input Sources, Audio Devices, Clipboard and Olm Keys;
+- the Olm Aliases word seeded;
+- a System Settings pane by URL;
+- Olm Settings by URL;
+- apps brought forward: Finder, Safari, Handy;
+- a window action;
+- Olm Theme left to Hammerspoon.
+
+The guards refused two picks safely. "input sources" and "audio devices" start with their tools'
+typed words, so they scoped instead of matching the rows. They were retried as "sources" and
+"devices".
+
+With the switch on, the same picks ran in the app:
+- Olm Keys showed the app's own page, File Search as ✦; on ABC, where Hammerspoon's page still says
+  ✦č from its load under Serbian Latin.
+- Olm Aliases showed the app's directory, and its Applications row seeded `a `.
+- `? awake` narrowed the directory to Keep Awake, and a miss read "Aliases has nothing matching ...".
+- Keep Awake opened and Finder came forward.
+- No shadow line was written.
+
+Turning `catalogInApp` off is the way back.
