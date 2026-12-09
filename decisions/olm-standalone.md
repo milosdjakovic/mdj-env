@@ -3534,3 +3534,23 @@ Tmux Sessions is now one of the app's own lists, `app/Plugins/TmuxSessions`, the
   never takes the shared order with it.
 - Not served yet. migration.toml's `serves` gains `tmuxSessions` once the list has been seen live,
   which opens it on screen and so waits for Milos's go ahead.
+
+## 2026-12-09 17:02, Tmux Sessions served by the app, seen live
+
+Milos approved the screen round. A throwaway detached session, `olm-trial`, was started for it. The
+accessibility tree read the following:
+
+1. `olm://tmuxsessions` showed its one window over `olm-trial`, with Select and Actions in the bar.
+2. One guarded Escape closed it.
+3. `tmuxSessions` joined `serves` in migration.toml, and Hammerspoon was reloaded.
+4. Running Hyper+U's own bound action opened the list in Olm, with Hammerspoon's stage presenting
+   nothing, so it was the app's own list. Its window name, `[tmux]` by then, matched
+   `tmux list-windows`.
+5. A second guarded Escape closed it, and the session was killed.
+
+Corrected: my trial steps said the trial window would wear the ring. It did not, and that was right.
+The session was detached, and the ring marks only the window an attached session shows, which is the
+Lua's rule too.
+
+The dry suite failed once on "and is reached" and passed on both reruns, with nothing in that area
+changed. It reads as a timing case and is noted here in case it comes back.
