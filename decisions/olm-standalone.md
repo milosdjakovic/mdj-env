@@ -3629,3 +3629,26 @@ With the switch on, the same picks ran in the app:
 - No shadow line was written.
 
 Turning `catalogInApp` off is the way back.
+
+## 2026-12-09 18:17, leadersInApp switched on after a physical trial
+
+Turning `leadersInApp` on was owed a trial with real keys, the posted trials of 2026-12-08 having
+reached the app's tap only.
+
+With the switch on and Hammerspoon reloaded, the bridge showed the app holding hyper and meta. Four
+posted F18 holds with 0 followed:
+- The first, a 150 ms hold seconds after the reload, opened nothing.
+- The next three, at 450 ms and 150 ms, each opened the launcher.
+
+The first is taken for the tap missing its first key after a reload, not for a timing rule. Lua's
+ChordKey routes a key pressed under a hold whatever the time, and the app's port does too.
+
+Milos then ran the physical trial with kanata on and reported all good:
+- Hyper+0 opened the launcher.
+- A held Caps Lock showed the sheet, and a tapped one toggled Caps Lock.
+- A held Right Option showed META's sheet.
+- An app key brought its app forward.
+- Typing was unaffected.
+
+On this machine kanata sends the modifiers, so the app's held key half is the fallback. The modifier
+half was always the app's. Turning `leadersInApp` off is the way back.

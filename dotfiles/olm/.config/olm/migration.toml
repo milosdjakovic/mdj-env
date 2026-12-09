@@ -185,7 +185,7 @@ sheetHoldInApp = true
 # defined by its modifiers alone is never remapped. Hammerspoon's engine lets each key pass while the
 # app serves it and takes it back when the socket goes. It takes effect only where appCatalog is on and
 # the app has Accessibility. False is the way back.
-leadersInApp = false
+leadersInApp = true
 
 # Whether Olm.app draws its own message, colour and report toasts, step 8.7, docs/DESIGN-APP-TOASTS.md,
 # laid out as lib/hints.lua's toasts are and shown on the cheat sheet's glass, centred on the screen
