@@ -4289,3 +4289,14 @@ which was the app's file, so the spoon has its own, `lib/chooser/Match.swift`, t
 stay as the record of the migration, cited by some 150 comments, the olm repository holding the
 living copies. A path `olm/Sources/...` or `olm/Plugins/...` in the spoon names that repository's
 file. The units were not run, Hammerspoon being quit on this Mac.
+
+### 2026-12-10 20:31, the config followed by Olm.app
+
+The gap noted at 19:31, Olm.app reading keymap.toml only at launch, closed in the olm repository,
+`660d865`, `Sources/Olm/ConfigWatcher.swift`: the folder ~/.config/olm and every folder its
+stow links resolve to are followed, a burst told once half a second after its last event, and a
+change takes the keys again and redraws an open Olm Settings. Found on the way: the list bars' and
+the leader sheets' caches stamped the keymap.toml link itself, whose time never moves, so an edit
+never reached them before a restart. They are timed where the link points now, as the share and
+the look already were. Tried live with no restart: the temporary Keep Awake line in keymap.toml took
+the keys again and showed the conflict, and putting the file back cleared it in the open window.
