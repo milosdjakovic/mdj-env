@@ -4027,3 +4027,24 @@ Checked live: `olm://settings?do=set` for placement answered ok after a restart.
 
 Moving Hammerspoon's store to `~/.hammerspoon/olm/settings.json` is Lua work, done with the
 spoon's side of 9.2e7.
+
+## 2026-12-10 09:39, 9.2e6 and 9.2e7a, the app holds no bridge
+
+Olm.app no longer opens `~/.olm/run/bridge.sock` and asks Hammerspoon nothing. The launcher,
+`NativeLauncher`, takes the app's own lists by name in place of the two Hammerspoon launchers it
+wrapped: its catalog is `ownShare`, its typed rows are the app's, its icons are `CatalogIcons`
+alone, its memory starts empty on a machine that has none rather than being seeded, and a row it
+has no way to run is said on a toast and logged, never handed back. The launcher shadow, the file
+search shadow, the run shadow and the memory shadow went with it, and `olm://tool` for a tool the
+app holds no list for is explained by the plugin host. The held keys are the app's alone, a row
+only Hammerspoon's Olm runs said on a toast. The key owner's release and reclaim answer locally.
+Toasts never fall back to Hammerspoon: a colour or report toast that cannot show is said as a plain
+message, and one that cannot show at all is logged. A web link no plugin takes opens in Safari. The
+applications notices, `appsChanged` and `appsReady`, are gone. External plugins keep `BridgedLevel`,
+`Frame`, `Listener` and `JSON`, so those stay in the OlmBridge module. The design said
+`BridgedLevel` would go, and that no longer holds while the external plugins use it.
+
+Checked: the app builds, olm-launcher-check 77 and olm-keys-check 133 with no failure, olm-fixtures
+6388, the dry gate and the goldens clean. Restarted with Hammerspoon quit, Olm.app holds hyper 37,
+meta 16 and plain 3. The launcher has no off screen door, so opening it and running rows is left to
+Milos's hands-on pass. Hammerspoon was found running again at 09:39 and quit, as Milos asked.

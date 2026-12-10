@@ -63,17 +63,15 @@ final class PluginHost {
   /// Readings and installs run one after another.
   private var last: Task<Void, Never>?
   private var watcher: PluginWatcher?
-  private let bridge: Bridge
   /// The sandbox's refusals of a plugin's rules, followed while a plugin runs.
   private var reports: SandboxReports?
   /// Counts the times the last plugin stopped, so following ends only after a quiet stretch.
   private var quiet = 0
 
-  init(bridge: Bridge) {
-    self.bridge = bridge
+  init() {
     let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     runner = PluginRunner(appVersion: version, log: { ExternalPlugins.log.add($0, $1, from: $2) }, serve: { id, method, params in
-      await PluginHost.serve(id, method, params, bridge: bridge)
+      await PluginHost.serve(id, method, params)
     }, grants: { PluginRecords().unblocked($0) })
     core = Self.coreIDs.sorted().compactMap { id in
       guard var d = Self.coreFolder.flatMap({ PluginDeclarations.read(folder: $0.appendingPathComponent(id)) }), d.id == id
@@ -503,7 +501,7 @@ final class PluginHost {
   /// A core plugin's list, built in the app, what it asks of Olm answered in place, the same answers
   /// an external plugin's requests get, docs/DESIGN-APP-PLUGINS.md Core plugins.
   private func coreSource(_ p: PluginDeclarations, _ extra: [String: JSON], _ actions: [Action]) -> (any ListSource)? {
-    let id = p.id, bridge = self.bridge
+    let id = p.id
     switch id {
     case BrowserSwitcher.id:
       let host = BrowserSwitcher.Host(
@@ -567,7 +565,7 @@ final class PluginHost {
 
   // MARK: What a plugin asks of Olm
 
-  nonisolated static func serve(_ id: String, _ method: String, _ params: JSON, bridge: Bridge) async
+  nonisolated static func serve(_ id: String, _ method: String, _ params: JSON) async
     -> Result<JSON, RunningPlugin.Refusal> {
     guard ExternalPlugins.isOn(id), ExternalPlugins.plugin(id) != nil else { return .failure(.init(-32001, "it is switched off")) }
     switch method {

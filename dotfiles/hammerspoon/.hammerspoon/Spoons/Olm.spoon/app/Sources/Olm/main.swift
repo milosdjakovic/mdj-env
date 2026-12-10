@@ -94,9 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private lazy var stage = Stage(searcher: searcher)
   private let sources: [String: any ListSource]
   private let keepAwake: KeepAwake
-  private let shadows: [String: Shadow]
   // The catalog's shadow, reached by the tee over the launcher in use, step 6.1.
-  @MainActor enum CatalogCompare { static var shadow: Shadow? }
   // The keys in shadow and the tap it hears through, step 5.1, held for the app's life.
   private var keyShadow: KeyShadow?
   private var keyTap: KeyTap?
@@ -212,13 +210,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var keyOwner: KeyOwner?
   // The leaders' cheat sheets, step 5.2, drawn from what Hammerspoon laid out.
   private let sheets = SheetHost()
-  private let bridge = Bridge(path: context.run.appendingPathComponent("bridge.sock").path)
-  private let bridgedLauncher: BridgedLauncher
   /// The launcher a person opens, kept for the memory shadow's link, step 9.2b3a.
   private var nativeLauncher: NativeLauncher?
-  private let shownLauncher: BridgedLauncher
-  private let typedLauncher: BridgedLauncher
-  private let launcherShadow: Shadow
   // The external plugins the app runs, docs/DESIGN-APP-PLUGINS.md, Browser Switcher the first.
   private let plugins: PluginHost
   // The Olm Settings window, its changes sent over the bridge, S.3 of docs/DESIGN-APP-SETTINGS.md.
@@ -574,51 +567,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
   }
 
-  /// One pick's plan beside what Hammerspoon did, while catalogInApp is off, step 9.2b3b: a line of
-  /// log/shadow-run.jsonl, and the running counts in shadow-run-count.json.
-  nonisolated static func logRunShadow(key: String, plan: CatalogRun.Plan, effects: [String], disagreement: String?) {
-    let at = ISO8601DateFormatter().string(from: Date())
-    var line: [String: Any] = ["at": at, "key": key, "plan": "\(plan)", "effects": effects]
-    if let disagreement { line["disagreement"] = disagreement }
-    if let json = try? JSONSerialization.data(withJSONObject: line, options: [.sortedKeys]) {
-      let log = olm.appendingPathComponent("log/shadow-run.jsonl")
-      let data = json + Data("\n".utf8)
-      if let handle = try? FileHandle(forWritingTo: log) {
-        handle.seekToEndOfFile(); handle.write(data); try? handle.close()
-      } else { try? data.write(to: log) }
-    }
-    let countURL = olm.appendingPathComponent("log/shadow-run-count.json")
-    var count = (try? Data(contentsOf: countURL)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] ?? [:]
-    count["at"] = at
-    count["picks"] = (count["picks"] as? Int ?? 0) + 1
-    if case .hammerspoon = plan { count["hammerspoon"] = (count["hammerspoon"] as? Int ?? 0) + 1 }
-    if disagreement != nil { count["disagreements"] = (count["disagreements"] as? Int ?? 0) + 1 }
-    if let json = try? JSONSerialization.data(withJSONObject: count, options: [.sortedKeys]) {
-      try? json.write(to: countURL, options: .atomic)
-    }
-  }
-
-  /// The launcher memory shadow's answer, step 9.2b3a: each difference a line of
-  /// log/shadow-memory.jsonl, and the count of the last comparison in shadow-memory-count.json.
-  nonisolated static func logMemoryShadow(picks: Int, differences: [String]) {
-    let at = ISO8601DateFormatter().string(from: Date())
-    var lines = ""
-    for d in differences {
-      if let json = try? JSONSerialization.data(withJSONObject: ["at": at, "difference": d], options: [.sortedKeys]),
-        let line = String(data: json, encoding: .utf8) { lines += line + "\n" }
-    }
-    let log = olm.appendingPathComponent("log/shadow-memory.jsonl")
-    if !lines.isEmpty {
-      if let handle = try? FileHandle(forWritingTo: log) {
-        handle.seekToEndOfFile(); handle.write(Data(lines.utf8)); try? handle.close()
-      } else { try? Data(lines.utf8).write(to: log) }
-    }
-    let count: [String: Any] = ["at": at, "picks": picks, "differences": differences.count]
-    if let json = try? JSONSerialization.data(withJSONObject: count, options: [.sortedKeys]) {
-      try? json.write(to: olm.appendingPathComponent("log/shadow-memory-count.json"), options: .atomic)
-    }
-  }
-
   /// Step 8.6c. Whether the app lays out every list's bar, actions pane and field keys itself,
   /// migration.toml's barsInApp, docs/DESIGN-APP-BARS.md. Off, it reads Hammerspoon's keys files.
   nonisolated static func barsInApp() -> Bool { true }
@@ -791,7 +739,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var heldServed: [String] = []
   private var heldDown: Set<String> = []
   private var heldAfter: [String: [() -> Void]] = [:]
-  private var heldListOpen: [String: Bool] = [:]
   private var heldSheetUp: String?
   private var heldNoticeMade: HeldNotice?
   private var heldNotice: HeldNotice {
@@ -827,21 +774,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       }
       heldTap = tap
     }
-    let answer = alone ? nil : try? await bridge.request("releaseHeld", .object(["leaders": .array(wanted.map { .string($0) })]))
-    let released = alone ? wanted : answer?["released"].array?.compactMap(\.string) ?? []
-    var lists: [String: [KeyOwner.ListCombo]] = [:]
-    if case .object(let o)? = answer?["lists"] {
-      for (name, combos) in o {
-        lists[name] = (combos.array ?? []).compactMap { c in
-          guard let code = c["code"].number else { return nil }
-          return KeyOwner.ListCombo(code: Int(code), mods: Set((c["mods"].array ?? []).compactMap { $0.string }.compactMap(Mod.init(rawValue:))))
-        }
-      }
-    }
-    // Leaders served before and not now are given back.
-    let gone = heldServed.filter { !released.contains($0) }
-    if !gone.isEmpty, !alone { _ = try? await bridge.request("reclaimHeld", .object(["leaders": .array(gone.map { .string($0) })])) }
-    if alone { lists = Self.ownListCombos() }
+    // Every held key the app's own, step 9.2e7, its list keys its own lists'.
+    let released = wanted
+    let lists = Self.ownListCombos()
     let routes = HeldRoutes(own: own, shared: shared, replaced: own.appCatalog ? AppCatalog.luaPrefix : nil,
       serving: released, lists: lists)
     heldRoutes = routes
@@ -871,9 +806,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// Every held key given back, Hammerspoon told.
   private func heldStop() async {
     heldTap?.serve([], routes: nil, repeatDelay: 0.5, repeatInterval: 0.083)
-    let gone = heldServed
     heldReset()
-    if !gone.isEmpty { _ = try? await bridge.request("reclaimHeld", .object(["leaders": .array(gone.map { .string($0) })])) }
   }
 
   /// The socket gone, every held key let go at once, Hammerspoon taking them back on its side.
@@ -917,13 +850,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     Self.heldLog("%@'s key %@", name, down ? "down" : "up")
     if down {
       heldDown.insert(name)
-      heldListOpen[name] = nil
-      // Asked as the hold begins, so the answer is back before the delay passes.
-      let bridge = self.bridge
-      Task { [weak self] in
-        let answer = try? await bridge.request("sheetHold", .object(["leader": .string(name)]))
-        await MainActor.run { self?.heldListOpen[name] = answer?["listOpen"].bool ?? false }
-      }
     } else {
       heldDown.remove(name)
       // A row that waits for the leader's release runs now, lib/leader.lua's afterRelease.
@@ -935,22 +861,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   fileprivate func heldPress(_ name: String, _ code: Int, _ mods: Set<Mod>, _ depth: Int, _ autorepeat: Bool) {
     guard let routes = heldRoutes, let owner = keyOwner else { return }
-    let bridge = self.bridge
-    func hammerspoon(listOnly: Bool) async -> Bool {
-      let answer = try? await bridge.request("heldKey", .object(["leader": .string(name), "code": .number(Double(code)),
-        "mods": .array(mods.map(\.rawValue).sorted().map { .string($0) }), "depth": .number(Double(depth)),
-        "listOnly": .bool(listOnly), "autorepeat": .bool(autorepeat)]))
-      return answer?["ran"].bool ?? false
-    }
     Task { @MainActor [weak self] in
-      // A list binding first, which only Hammerspoon can answer, its list being open or not.
-      if routes.isList(name, code: code, mods: mods) {
-        if let local = self?.ownListKey(name, code, mods, depth) {
-          if local.ran { return }
-        } else if await hammerspoon(listOnly: true) {
-          return
-        }
-      }
+      // A list binding first, answered on the app's own list while one is up.
+      if routes.isList(name, code: code, mods: mods), let local = self?.ownListKey(name, code, mods, depth), local.ran { return }
       guard let self else { return }
       let run: () -> Void
       let waits: Bool
@@ -971,7 +884,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         run = { owner.runRow(row.id, depth: depth) }
         waits = row.afterRelease
       case .hammerspoon(let row)?:
-        run = { Task { _ = await hammerspoon(listOnly: false) } }
+        // A row only Hammerspoon's Olm runs, said rather than dropped, step 9.2e7.
+        run = { Messages.say("Olm.app does not run " + row.id) }
         waits = row.afterRelease
       default:
         return
@@ -982,9 +896,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   fileprivate func heldShowSheet(_ name: String) {
     Self.heldLog("%@ held past the delay", name)
-    guard !stage.isOpen, heldListOpen[name] != true, heldSheetUp == nil else {
-      return Self.heldLog("%@'s sheet stays down: a list of the app's open %d, Hammerspoon's %@, one up %@", name,
-        stage.isOpen ? 1 : 0, String(describing: heldListOpen[name]), heldSheetUp ?? "-")
+    guard !stage.isOpen, heldSheetUp == nil else {
+      return Self.heldLog("%@'s sheet stays down: a list open %d, one up %@", name, stage.isOpen ? 1 : 0, heldSheetUp ?? "-")
     }
     guard let leader = Self.cachedSheets().first(where: { $0.name == name }), let own = Self.sheetGrid(leader),
       let frame = Self.sheetFrame(own) else {
@@ -1022,7 +935,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var sheetArmTimer: Timer?
   private var sheetPollTimer: Timer?
   /// Hammerspoon's answer, as a hold began, whether one of its lists is open, by leader.
-  private var sheetListOpen: [String: Bool] = [:]
 
   /// The leaders of a release whose sheet the app may show: switched on, a sheet the app lays out,
   /// and held as a set of modifiers.
@@ -1077,17 +989,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       switch effect {
       case .arm(let name):
         sheetArmTimer?.invalidate()
-        sheetListOpen[name] = nil
-        // Asked now, so the answer is back long before the delay passes.
-        let bridge = self.bridge
-        Task { [weak self] in
-          let answer = try? await bridge.request("sheetHold", .object(["leader": .string(name)]))
-          await MainActor.run { self?.sheetListOpen[name] = answer?["listOpen"].bool ?? false }
-        }
         sheetArmTimer = Timer.scheduledTimer(withTimeInterval: Self.sheetHoldDelay, repeats: false) { [weak self] _ in
           MainActor.assumeIsolated {
             guard let self else { return }
-            let allowed = !self.stage.isOpen && self.sheetListOpen[name] != true
+            let allowed = !self.stage.isOpen
             self.sheetHoldApply(self.sheetHold.fired(name, live: Self.liveMods(), allowed: allowed))
           }
         }
@@ -1362,9 +1267,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let fileSearch = FileSearchSource(context: context, asksAccess: true,
       frecency: FileSearchSource.frecency(context), cloud: demo.map { CloudFiles.demo(fraction: $0) } ?? .system,
       build: FileSearchSource.indexBuild(context))
-    // The shadow's launcher, Hammerspoon's whole list, which the launcher in use is compared with,
-    // step 6.1, docs/DESIGN-APP-LAUNCHER.md.
-    let launcher = BridgedLauncher(bridge: bridge)
     // File Search's row and its typed word push the app's own file search over the launcher, step
     // 3.3e, the same source its own key opens.
     // Keep Awake, step 4.4, one for the app's life since its session outlives the list, restored at
@@ -1468,26 +1370,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
       Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest,
       Processes.id: processes, Obsidian.id: obsidian, BrowserTabs.id: browserTabs]
-    let shownLauncher = BridgedLauncher(bridge: bridge, shown: true, natives: natives)
-    self.shownLauncher = shownLauncher
-    // The launcher a person opens since step 6.1, its catalog built in the app and only the typed rows
-    // asked of Hammerspoon, or the whole list asked as before while the launcherCatalog switch is off.
-    let typedLauncher = BridgedLauncher(bridge: bridge, shown: true, typed: true, natives: natives)
-    self.typedLauncher = typedLauncher
-    let plugins = PluginHost(bridge: bridge)
+    let plugins = PluginHost()
     self.plugins = plugins
-    let inUse = NativeLauncher(inner: typedLauncher, fallback: shownLauncher, run: context.run,
+    let inUse = NativeLauncher(natives: natives,
       externals: { PluginHost.launcherRows() }, external: { id in await plugins.source(id) },
       sizes: Self.sizeHooks(),
       // The Text Case row says whether there is a selection to recase, read at each open, step 6.9c.
       details: [TextCase.id: { await textCase.launcherDetail() }],
-      // The launcher's own recency and query memory, step 9.2b3a, compared with Hammerspoon's at each open.
+      // The launcher's own recency and query memory, step 9.2b3a.
       memory: olm.appendingPathComponent("state/launcher-memory.json"),
-      memoryCompared: { picks, differences in Self.logMemoryShadow(picks: picks, differences: differences) },
-      // A chosen catalog row run here once catalogInApp is on, and each pick's plan logged beside what
-      // Hammerspoon did until then, step 9.2b3b.
+      // A chosen catalog row run here, step 9.2b3b, one the app has no way to run said on a toast.
       runs: Runs(
-        on: { Self.keySwitches().catalogInApp },
         here: {
           let switches = Self.keySwitches()
           return (serves: switches.serves,
@@ -1498,37 +1391,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             apps: switches.appToggler && AppFocus.allowed)
         },
         run: { plan in await Self.runOnDelegate(plan) },
-        log: { key, plan, effects, disagreement in Self.logRunShadow(key: key, plan: plan, effects: effects, disagreement: disagreement) },
+        unrun: { key, why in NSLog("Olm launcher: %@ was not run, %@", key, why); Messages.say("Olm cannot run this row, " + why) },
         aliases: { Self.personAliases() }),
-      // The whole catalog built here while catalogInApp is on, step 9.2d4, so the launcher needs no file
-      // Hammerspoon wrote, the share then read only by the catalog shadow.
-      own: { await MainActor.run { Self.keySwitches().catalogInApp ? Self.ownShare() : nil } })
-    // Passed through a tee, so each answer it settles on once typing pauses is compared with what
-    // Hammerspoon's whole list would have been. A list a typed word handed over is left out.
-    let compared = ShadowTee(inUse) { [searcher] query, answer, level in
-      guard answer.handOver == nil else { return }
-      let ranked = await searcher.rank(answer, query: query, level: level)
-      let kept = ranked.rows.filter { !$0.pinned && !$0.fromQuery && !$0.fallback }
-      let keys = await inUse.remembered(kept)
-      let claimed = await inUse.claimed
-      await MainActor.run { CatalogCompare.shadow?.settled(query: query, keys: keys, status: answer.status, claimed: claimed) }
-    }
+      // The whole catalog built here, step 9.2d4.
+      own: { await MainActor.run { Self.ownShare() } })
     sources = [KeysList.id: keysList, fileSearch.manifest.name: fileSearch, keepAwake.manifest.name: keepAwake, menuSearch.manifest.name: menuSearch,
-      shownLauncher.manifest.name: compared, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
+      inUse.manifest.name: inUse, Workspaces.id: workspaces, Clipboard.id: clipboard, Emoji.id: emoji,
       InputSources.id: inputSources, TextCase.id: textCase, DisplayProfiles.id: displayProfiles, Vpn.id: vpn, Wifi.id: wifi,
       Audio.id: audio, Volume.id: volume, Dock.id: dock, SpeedTest.id: speedTest,
       Processes.id: processes, Obsidian.id: obsidian, BrowserTabs.id: browserTabs]
-    // The shadow answers on a source of its own, so a list a person has open is never touched.
-    let shadowed = FileSearchSource(context: context)
-    shadows = [shadowed.manifest.name: Shadow(tool: shadowed.manifest.name, source: shadowed,
-      searcher: searcher, run: context.run, log: olm.appendingPathComponent("log"),
-      skip: { FileSearchSource.shadowSkip($0, settings: .read(from: context.run, config: context.config)) })]
-    bridgedLauncher = launcher
     nativeLauncher = inUse
-    launcherShadow = Shadow(tool: launcher.manifest.name, source: launcher, searcher: searcher,
-      run: context.run, log: olm.appendingPathComponent("log"), skip: { _ in nil },
-      named: { await launcher.remembered($0) }, toldAs: "app", answeredAs: "lua")
-    Self.CatalogCompare.shadow = launcherShadow
     super.init()
   }
 
@@ -1550,7 +1422,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         machineApps: Self.configTOML("machine/apps.toml")), values: Self.savedValues(), keycodes: KeyCodeTable.live())
       return AppKeymap.chords(made)
     }
-    Messages.bridge = bridge
     Messages.host = ToastHost(tokens: { SheetLook.paneTokens() }, place: { Self.sheetFrame($0) })
     // The browsers and their profiles for Browser Switcher, found once at launch and again before
     // each link and whenever its page is shown.
@@ -1571,11 +1442,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       NSApp.terminate(nil)
       return
     }
-    // Each answer the Lua list settles on is told by a distributed notification whose object is
-    // "<tool>:<id>", host/bridge's _tell, rather than olm://shadow, since running open while the
-    // Lua list was up left it with no rows, found in the 1.3f trial on 2026-11-08.
-    DistributedNotificationCenter.default().addObserver(self, selector: #selector(shadowNote(_:)),
-      name: Notification.Name("local.olm.Olm.shadow"), object: nil, suspensionBehavior: .deliverImmediately)
     // A served key tells the running app its olm:// URL the same way, host/bridge's serves, some
     // fifty milliseconds sooner than open, measured in the 1.4a trial on 2026-11-08.
     DistributedNotificationCenter.default().addObserver(self, selector: #selector(openNote(_:)),
@@ -1650,12 +1516,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     })
     self.keyTap = keyTap
     keyTap.start()
-    Task { await bridge.onKeyFired { keyShadow.fired($0) } }
     // A press on an app Hammerspoon hands over, step 6.2, run on the app's own queue, and whether it
     // may, said once each session opens and again on a change. Accessibility is asked for once, by
     // macOS's own prompt, and until it is given Hammerspoon runs every press as before.
     let appFocus = appFocus
-    let bridgeForApps = bridge
     // The motion every surface shares, before any of them shows, Look.applyMotion.
     applySharedMotion()
     if !appsAllowed { AppFocus.ask() }
@@ -1664,84 +1528,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // never asked for at launch, since the prompt belongs to the moment a person asks for it.
     WFLocation.shared.onChange { grants.tell("location", $0) }
     Task {
-      await bridgeForApps.onAppRun { params in
-        guard let press = AppPress(params) else { return }
-        // While the app keeps the catalog, its table says what a press does, not Lua's toggler.
-        if AppsHeld.shared.keeps {
-          appFocus.run(AppsHeld.shared.press(press.id, bundle: press.bundle))
-        } else {
-          appFocus.run(press)
-        }
-      }
-      // A leader's cheat sheet Hammerspoon laid out, drawn here, step 5.2, docs/DESIGN-APP-KEYS.md.
-      // Since step 8.6d4 the app lays the same leader's sheet out itself, compares the two, and draws
-      // its own where sheetsLaidInApp says so.
-      let sheets = self.sheets
-      await bridgeForApps.onSheet { params in
-        let box = UncheckedSendable(params)
-        Task { @MainActor in Self.takeSheet(box.value, into: sheets) }
-      }
       // The keys the app claims, step 5.3. Asked each time a session opens and each time Hammerspoon
       // says its leaders started, the keymap read afresh, and every claim dropped as the session goes.
       let windowRun = self.windowRun
       let owner = KeyOwner(words: KeyOwner.Words(
-        release: { names, chords in
-          var named: [String: JSON] = [:]
-          for (name, combos) in chords {
-            named[name] = .array(combos.map { c in
-              .object(["code": .number(Double(c.code)), "mods": .array(c.mods.map(\.rawValue).sorted().map { .string($0) })])
-            })
-          }
-          // The leaders whose sheet the app shows on the hold, step 8.6e1, while sheetHoldInApp says so.
-          let sheetNames: [String] = await MainActor.run { [weak self] in self?.sheetHoldNames(names) ?? [] }
-          let answer = try? await bridgeForApps.request("releaseKeys", .object(["leaders": .array(names.map { .string($0) }),
-            "chords": .object(named), "sheets": .array(sheetNames.map { .string($0) })]))
-          let releasedNow = Set(answer?["released"].array?.compactMap(\.string) ?? [])
-          await MainActor.run { [weak self] in self?.sheetHoldTaken(names, sheetNames.filter { releasedNow.contains($0) }) }
-          var lists: [String: [KeyOwner.ListCombo]] = [:]
-          for (name, combos) in answer?["lists"].object ?? [:] {
-            lists[name] = (combos.array ?? []).compactMap { c in
-              guard let code = c["code"].number else { return nil }
-              return KeyOwner.ListCombo(code: Int(code), mods: Set((c["mods"].array ?? []).compactMap { $0.string.flatMap(Mod.init(rawValue:)) }))
-            }
-          }
-          return KeyOwner.Released(leaders: answer?["released"].array?.compactMap(\.string) ?? [], lists: lists)
-        },
-        reclaim: { names in
-          _ = try? await bridgeForApps.request("reclaimKeys", .object(["leaders": .array(names.map { .string($0) })]))
-          await MainActor.run { [weak self] in self?.sheetHoldGiven(names) }
-        },
+        // Every key is the app's own since step 9.2e7, so nothing is asked of Hammerspoon: a release
+        // hands back the leaders named, and a reclaim only lets the sheets' hold go.
+        release: { names, _ in KeyOwner.Released(leaders: names, lists: [:]) },
+        reclaim: { names in await MainActor.run { [weak self] in self?.sheetHoldGiven(names) } },
         run: { id, depth in
-          // A row of the app's own keymap, step 8.3d, run here, and Hammerspoon told only so the
-          // leader's sheet goes down. The owner holds only rows the app runs, so nothing goes back.
-          // An app's key the app keeps, step 6.2b, run with the table's mode and place.
+          // A row of the app's own keymap, step 8.3d, run here. An app's key the app keeps, step 6.2b, run with the table's mode and place.
           if id.hasPrefix(AppCatalog.prefix) {
             let bundle = String(id.dropFirst(AppCatalog.prefix.count))
             appFocus.run(AppsHeld.shared.press(id, bundle: bundle))
-            let leader = AppsHeld.shared.leader(bundle).map { JSON.string($0) } ?? .null
-            await bridgeForApps.notify("keyRan", .object(["id": .string(id), "leader": leader]))
             return
           }
           // A window key, step 6.3b.
           if let action = WindowShadow.action(id), let settings = Self.windowSettings() {
             await windowRun.run(action, depth: depth, settings: settings)
-            await bridgeForApps.notify("keyRan", .object(["id": .string(id)]))
             return
           }
-          // A list's open key, the list opened as Hammerspoon's served key opened it.
+          // A list's open key, the list opened by its olm:// URL.
           if let url = Self.openURL(id) {
             await MainActor.run { (NSApp.delegate as? AppDelegate)?.application(NSApp, open: [url]) }
-            await bridgeForApps.notify("keyRan", .object(["id": .string(id)]))
             return
           }
           NSLog("Olm keys: %@ is not an action the app runs, so nothing ran", id)
+          Messages.say("Olm.app does not run " + id)
         },
         list: { leader, code, mods, depth in
-          if let local = await MainActor.run(body: { Self.ownListHook?(leader, code, mods, depth) }) { return local }
-          let answer = try? await bridgeForApps.request("listKey", .object(["leader": .string(leader),
-            "code": .number(Double(code)), "mods": .array(mods.map(\.rawValue).sorted().map { .string($0) }),
-            "depth": .number(Double(depth))]))
-          return KeyOwner.ListAnswer(ran: answer?["ran"].bool ?? false, repeats: answer?["repeats"].bool ?? false)
+          await MainActor.run(body: { Self.ownListHook?(leader, code, mods, depth) })
+            ?? KeyOwner.ListAnswer(ran: false, repeats: false)
         }),
         gate: { name in
           guard name == "multipleDisplays" else { return true }
@@ -1817,17 +1634,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           let made = keymap.replacing(AppCatalog.luaPrefix, with: rows)
           for row in made.clashes { NSLog("Olm apps: %@'s key is held by another action, so it is left out", row.id) }
           await took(made.keymap)
-          // The keys claimed, told to Hammerspoon so its Hyper sheet and the launcher's app rows say
-          // what a press does, in place of the toggler's own rows.
+          // The keys claimed, so the sheet and the launcher's app rows say what a press does.
           let claimed = made.keymap.rows.filter { $0.id.hasPrefix(AppCatalog.prefix) }
           AppsHeld.shared.leaders(claimed.map { (String($0.id.dropFirst(AppCatalog.prefix.count)), $0.leader) })
-          let list: [JSON] = claimed.map { row in
-            .object(["bundle": .string(String(row.id.dropFirst(AppCatalog.prefix.count))),
-              "leader": row.leader.map { .string($0) } ?? .null, "key": .string(row.key),
-              "mods": .array((row.mods ?? []).map(\.rawValue).sorted().map { .string($0) })])
-          }
-          await bridgeForApps.notify("appsChanged", .object(["apps": .array(list),
-            "replaces": .string(String(AppCatalog.luaPrefix.dropLast()))]))
         }
       }
       Self.retakeKeys = takeKeys
@@ -1835,27 +1644,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       // keeps them, Hammerspoon running or not, Milos's call of 2026-12-10, so running both Olms is a
       // choice made knowing they compete for keys. The watch of Hammerspoon's process, 9.2d1, is gone.
       if Self.keySwitches().keysAlone { takeKeys() }
-      await bridgeForApps.onOpen(takeKeys)
-      await bridgeForApps.onKeysReady(takeKeys)
       await MainActor.run {
         Self.heldHook = { [weak self] own, shared, alone in await self?.heldTake(own: own, shared: shared, alone: alone) }
         Self.ownListHook = { [weak self] leader, code, mods, depth in self?.ownListKey(leader, code, mods, depth) }
         Self.heldDropHook = { [weak self] in self?.heldDrop() }
       }
-      // A socket gone after Hammerspoon quit claims the app's own keys again, step 9.2d1, since the
-      // close can land after the quit was told and would otherwise drop what the app just claimed.
-      await bridgeForApps.onClose { Task { @MainActor in
-        // The app's own keys are not Hammerspoon's to take away, so with keysAlone a close drops nothing.
-        guard !Self.keySwitches().keysAlone else { return }
-        owner.drop(); Self.heldDropHook?()
-      } }
-      // Step 8.4d2, a change Hammerspoon missed while it was away told as it connects.
-      await bridgeForApps.onOpen {
-        Task { await bridgeForApps.notify("appsReady", .object(["ready": .bool(AppFocus.allowed)])) }
-      }
-      // The motion every surface shares, read again as Hammerspoon connects, since a load may have
-      // moved it, Look.applyMotion.
-      await bridgeForApps.onOpen { Task { @MainActor in applySharedMotion() } }
     }
     useOwnLook { Self.ownLook() }
     // Step 8.4d2, every reader in the app draws from the share in use and the window exports the
@@ -1878,7 +1671,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSLog("Olm apps: Accessibility is %@", now ? "allowed" : "not allowed")
         // Which keys the app runs itself follows it, step 8.3d, so the keys are taken again.
         Self.retakeKeys?()
-        Task { await bridgeForApps.notify("appsReady", .object(["ready": .bool(now)])) }
       }
     }
     // A plugin's list is told up by its own name too, and Hammerspoon's bridge, which serves no such
@@ -1892,9 +1684,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       name: Notification.Name("local.olm.Olm.verb"), object: nil, suspensionBehavior: .deliverImmediately)
     DistributedNotificationCenter.default().addObserver(self, selector: #selector(askNote(_:)),
       name: Notification.Name("local.olm.Olm.ask"), object: nil, suspensionBehavior: .deliverImmediately)
-    // The bridge, step 2.3. Each answer the Lua launcher settles on comes as the shadow notification.
-    let bridge = bridge, launcher = bridgedLauncher, shown = shownLauncher, typed = typedLauncher
-    stage.onTextBudget = { budget in Task { await bridge.setTextBudget(budget) } }
     // Command and comma in any list, docs/DESIGN-APP-SETTINGS.md S.4. Handed to LaunchServices as
     // olm://settings, the way Hammerspoon's row opens it, rather than shown here, since the panel never
     // makes the app active and an app may only ask to come forward, which the app in front declines,
@@ -1917,29 +1706,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       configuration.activates = true
       NSWorkspace.shared.open(url, configuration: configuration)
     }
-    Task {
-      // What the Lua launcher settles on is no longer compared, since from step 6.1 the shadow
-      // compares the launcher in use with Hammerspoon's whole list, through the tee above.
-      await bridge.attach(launcher: launcher, shown: shown, also: [typed], settled: { _ in })
-      // A hosted list's redraw asked by its tool, a timed session ending, step 3.3, where it is up.
-      let stage = self.stage
-      await bridge.onRedraw { list, hold in Task { @MainActor in stage.redraw(list, hold: hold) } }
-      // The launcher's typed rows answered late, menu search's read, redrawn where it is up.
-      if let launcherList = self.sources[shown.manifest.name] {
-        await bridge.onLauncherRedraw { Task { @MainActor in stage.redraw(launcherList, hold: true) } }
-      }
-      await bridge.onEffects { list, effects in Task { @MainActor in stage.applyEffects(list, effects) } }
-      // What a hosted list's pane drew in Lua, step 3.3d, drawn where it is up.
-      await bridge.onPaneDrawn { list, drawing in Task { @MainActor in stage.drawn(list, drawing) } }
-      if let why = await bridge.start() { NSLog("Olm: the bridge's socket is not listening, %@", why) }
-    }
-  }
-
-  func applicationWillTerminate(_ notification: Notification) {
-    let bridge = bridge
-    let done = DispatchSemaphore(value: 0)
-    Task.detached { await bridge.stop(); done.signal() }
-    _ = done.wait(timeout: .now() + 0.5)
   }
 
   @objc private func verbNote(_ note: Notification) {
@@ -1954,13 +1720,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   @objc private func openNote(_ note: Notification) {
     guard let object = note.object as? String, let url = URL(string: object) else { return }
     application(NSApp, open: [url])
-  }
-
-  @objc private func shadowNote(_ note: Notification) {
-    guard let object = note.object as? String else { return }
-    let parts = object.split(separator: ":")
-    guard parts.count == 2, let shadow = shadows[String(parts[0])], let id = Int(parts[1]) else { return }
-    shadow.run(id: id)
   }
 
   /// The request the olm command wrote under ~/.olm/run/requests, read once and removed, nil for an id
@@ -1979,8 +1738,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   func application(_ application: NSApplication, open urls: [URL]) {
     for url in urls {
       if Links.isWeb(url) {
-        // A plugin the app runs takes it when one may, else Hammerspoon's, else Safari.
-        if !plugins.takeLink(url, sender: Links.sender(), stage: stage) { Links.route(url, bridge: bridge) }
+        // A plugin the app runs takes it when one may, else Safari.
+        if !plugins.takeLink(url, sender: Links.sender(), stage: stage) { Links.fallback(url) }
         continue
       }
       guard url.scheme == "olm" else { continue }
@@ -1988,9 +1747,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       func item(_ name: String) -> String? { items.first(where: { $0.name == name })?.value }
       if let nonce = Ping.nonce(url) {
         Ping.answer(nonce, in: context.run)
-      } else if url.host == "shadow", let tool = item("tool"), let shadow = shadows[tool],
-        let id = item("id").flatMap({ Int($0) }) {
-        shadow.run(id: id)
       } else if url.host == "apps-plan" {
         // What a press on each app named would do now, written to ~/.olm/run/apps-plan.json and
         // changing nothing, so the live check compares it with lib/appfocus.lua's plan, step 6.2.
@@ -2036,10 +1792,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let data = try? JSONSerialization.data(withJSONObject: out, options: [.prettyPrinted, .sortedKeys]) {
           try? data.write(to: olm.appendingPathComponent("log/sheets-compare.json"))
         }
-      } else if url.host == "catalog", item("do") == "memory" {
-        // The launcher memory shadow alone, with no list shown, seeding the memory first when it has none, step 9.2b3a.
-        let launcher = nativeLauncher
-        Task { await launcher?.checkMemory() }
       } else if url.host == "settings", let act = item("do"), act == "set" || act == "done", let id = item("id") ?? (act == "done" ? "" : nil) {
         // One setting changed or reset, or the window's close, through the service the window uses, with
         // no window, the answer written to ~/.olm/run/settings-set.json, step 8.4d2.
@@ -2155,16 +1907,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           stage.open(source, query: item("query") ?? "", screen: item("screen"))
         }
       } else if url.host == "tool", let name = item("name") {
-        // A tool's own key, step 3.8, its hosted list asked of the Lua side first and then opened.
-        let launcher = shownLauncher, stage = stage
-        let query = item("query") ?? "", screen = item("screen")
-        // Its cycle key, step 3.9, the list shown bare, a press heard before it is up counted.
-        let cycle = item("cycle") == "1"
-        if cycle { stage.expectCycle(name) }
-        Task { @MainActor in
-          guard let level = await launcher.openTool(name, query: query, cycle: cycle) else { return }
-          stage.open(level, query: query, screen: screen, cycle: cycle ? (level.cycleIdle ?? 0.8) : nil)
-        }
+        // A tool the app holds no list for, Hammerspoon's alone, step 9.2e7, said rather than dropped.
+        plugins.explain(name.lowercased())
       } else if let host = Self.toolName(url.host, in: sources), let source = sources[host] {
         stage.open(source, query: item("query") ?? "", screen: item("screen"))
       } else if let host = url.host, ExternalPlugins.plugin(host) != nil {
