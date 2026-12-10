@@ -5,6 +5,26 @@ menu search, clipboard history, emoji and symbols, browser tabs, a colour picker
 window placement and more, each a list you open with a key, filter as you type and act on without
 the mouse. It is a native app, Olm.app, with Swift plugins that run sandboxed beside it.
 
+## Leader keys, and kanata
+
+Most of Olm is reached through three held keys, its leaders: Hyper on Caps Lock, Meta on Right
+Option and Super on Right Command. Olm needs nothing else for them. It remaps a leader's key to a
+spare function key with macOS's own key remapping, Caps Lock to F18 and so on, and reads it through
+an event tap. Only a leader some key is bound on is remapped, so an unused one types as itself.
+
+That has one limit worth knowing. While a password field has focus, or a terminal has Secure
+Keyboard Entry on, macOS turns on secure input, and secure input hides every key from every event
+tap. A held leader then does nothing, and Olm says so on a toast naming the app that holds secure
+input, rather than leaving the key silently dead.
+
+[kanata](https://github.com/jtroo/kanata) is the more powerful alternative. It remaps the keyboard
+below every app, through Karabiner's virtual keyboard driver, so a held Caps Lock arrives as the four
+real modifiers, Shift, Control, Option and Command, and Right Option as three of them. Olm answers
+those as plain modifier combinations too, so the keys keep working where secure input is on, and
+kanata adds tap and hold, layers and anything else its config can say. The cost is a system
+driver, two root daemons and macOS's Input Monitoring grants. Olm listens on both forms of every
+leader, the function key and the modifiers, so it works with kanata and without it, unchanged.
+
 ## How Olm came to be
 
 Olm did not start as an app. It grew through 2026 inside my private dotfiles repository, mdj-env,
