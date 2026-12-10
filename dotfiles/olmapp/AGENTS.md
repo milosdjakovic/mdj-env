@@ -1,6 +1,7 @@
 # Olm.app's module
 
-Olm.app is the native Olm, built from the olm repository, a checkout beside this one as `../olm`,
+Olm.app is the native Olm, built from the olm repository, `git@github.com:milosdjakovic/olm.git`,
+private, a checkout beside this one as `../olm`,
 by `src/setup-olmapp.sh` wherever the `olmapp` piece is on, and skipped with a closing note where
 that checkout is missing. It lived in the Olm spoon until step 9.4 moved it out on 2026-12-10. This module holds no configuration and is never stowed. The app reads Olm's
 config from the `olm` package, stowed wherever either Olm is on. What is here is the app's

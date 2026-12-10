@@ -33,7 +33,7 @@ source "$ROOT/src/lib/olm-signing.sh"
 lsregister="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 build="$(dirname "$ROOT")/olm/build.sh"
 if [ ! -x "$build" ]; then
-  mdj_note "Olm.app was not built, its repository is not checked out beside mdj-env, as ../olm. Clone or copy it there and run src/setup-olmapp.sh again."
+  mdj_note "Olm.app was not built, its repository is not checked out beside mdj-env, as ../olm. Clone it there, git clone git@github.com:milosdjakovic/olm.git, and run src/setup-olmapp.sh again."
   exit 0
 fi
 
