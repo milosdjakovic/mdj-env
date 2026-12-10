@@ -4300,3 +4300,16 @@ the leader sheets' caches stamped the keymap.toml link itself, whose time never 
 never reached them before a restart. They are timed where the link points now, as the share and
 the look already were. Tried live with no restart: the temporary Keep Awake line in keymap.toml took
 the keys again and showed the conflict, and putting the file back cleared it in the open window.
+
+### 2026-12-10 21:21, the separation finished
+
+The olm repository is `milosdjakovic/olm` on GitHub, private, MIT licensed, its README carrying
+install steps, and `release.sh` builds the zip a release carries, signed ad hoc by the bundle id so
+a person's permissions survive an update, never with the certificate of the Mac that built it. Its
+first release, v0.1, was downloaded back and its SHA-256 checked. Notarization, which needs an Apple
+Developer ID, was turned down by Milos for now, so a first open needs Open Anyway.
+`src/setup-olmapp.sh` names the repository's address where `../olm` is missing. The swift chooser's
+`Package.swift` header no longer says Olm.app is built on it. The caches only the app's old home
+used, `~/.olm/cache/olmapp-package`, `olmapp-package-port`, `olmapp-test`, `swiftchooser-package`
+and `bridge`, the bridge's pictures for Hammerspoon's Olm.app connection, were removed, about
+3.5 GB, the dry suite rebuilding `swiftchooser-package` as its own scratch.

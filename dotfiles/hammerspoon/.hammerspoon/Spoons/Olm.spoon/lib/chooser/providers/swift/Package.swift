@@ -3,7 +3,7 @@
 // of docs/PLAN-STANDALONE.md. Hammerspoon's build is unchanged, lib/swiftbuild.lua compiling every
 // file in native/ with swiftc as before. This one leaves out the two files that are the Lua seam,
 // Lua.swift and Entry.swift, and bridge.h, so what it builds is the panel alone, driven through
-// ChooserSource in native/Source.swift. Olm.app is built on this. olm-chooser-smoke shows a list
+// ChooserSource in native/Source.swift. Olm.app was built on this until step 9.4, and the olm repository keeps its own copy as Chooser/. olm-chooser-smoke shows a list
 // from a fake source with no window, test/swiftpackage.sh in the spoon runs it.
 
 import PackageDescription
