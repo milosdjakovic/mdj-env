@@ -3910,7 +3910,7 @@ repository, untouched, and nothing was removed. The app then held hyper 37, meta
 Clipboard opened, moved and closed through both halves of Hyper.
 
 **Left to Milos.** Hammerspoon is still a login item. Removing it from here was refused by the
-session's permission check, so it is his to remove, in System Settings, General, Login Items.
+session's permission check, so it is for Milos to remove, in System Settings, General, Login Items.
 Otherwise it starts at the next login and competes for the keys.
 
 **Gates.** `test/units.sh` runs through a live Hammerspoon, so it cannot run on this Mac any
