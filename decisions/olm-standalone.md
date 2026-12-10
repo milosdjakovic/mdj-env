@@ -4000,3 +4000,30 @@ Milos's pass, with Hammerspoon quit and kanata stopped, found these.
    routine line. To be designed before it is built.
 
 The window role was moved back to Meta, `keymap.toml` as committed, for a Meta round.
+
+## 2026-12-10 09:15, the hands-on pass, the Meta round
+
+Milos, with Hammerspoon quit and kanata stopped:
+- META on Right Option: its sheet and every window key worked.
+- Globe cycled the input sources. The probe saw none of its presses, so how the key arrives without
+  kanata is still unmeasured, and it works.
+- Hyper and W, after the fix, and Command and comma: no fault reported.
+
+Not yet confirmed is Hyper's toast under secure input.
+
+## 2026-12-10 09:29, 9.2e5, Olm Settings the app's alone
+
+Olm Settings' service saves every change in the app's own store, `~/.olm/settings.json`, and
+applies it in the app. Gone:
+- `SettingsTeller`, which told Hammerspoon each change, and with it `setting`, `settingsDone`
+  and `settingsImport`;
+- the `settingsInApp` switch;
+- the one-time fill from `~/.olm/state/settings.json`, the store Hammerspoon's Olm keeps.
+
+A new machine starts from the defaults, and an import reads a file the person chooses. The share,
+the window settings and the look are built from the app's store alone.
+
+Checked live: `olm://settings?do=set` for placement answered ok after a restart.
+
+Moving Hammerspoon's store to `~/.hammerspoon/olm/settings.json` is Lua work, done with the
+spoon's side of 9.2e7.

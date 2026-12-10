@@ -167,8 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// The numbers by each setting's key, and the named sizes by the action each is, read again only
   /// when the share's file changed, since a held key asks on every repeat.
   nonisolated static func windowSettings() -> WindowSettings? {
-    let stamp = settingsInApp() ? shareKey()
-      : "\((try? FileManager.default.attributesOfItem(atPath: SettingsShare.path.path))?[.modificationDate] as? Date ?? .distantPast)"
+    let stamp = shareKey()
     if let cached = WindowSettingsCache.shared.get(stamp) { return cached }
     guard let share = currentShare() else { return nil }
     var values: [String: Double] = [:]
@@ -224,7 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private let plugins: PluginHost
   // The Olm Settings window, its changes sent over the bridge, S.3 of docs/DESIGN-APP-SETTINGS.md.
   private lazy var settingsWindow = SettingsWindow(share: { ExternalPlugins.merged(Self.currentShare()) },
-    service: Self.settingsService(bridge), permissions: Self.permissions(), installer: plugins.installer,
+    service: Self.settingsService(), permissions: Self.permissions(), installer: plugins.installer,
     stored: Self.stored)
 
   /// What every core plugin keeps on this Mac, each declared beside its plugin, docs/DESIGN-APP-STORAGE.md.
@@ -333,28 +332,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return out
   }
 
-  /// The values Olm Settings saved: the app's own store once settingsInApp is on, step 8.4d2, else
-  /// the one Hammerspoon keeps.
-  nonisolated static func savedValues() -> [String: Any] {
-    if settingsInApp() { return appStore().values() }
-    return hammerspoonValues()
-  }
+  /// The values Olm Settings saved, the app's own store, step 9.2e5.
+  nonisolated static func savedValues() -> [String: Any] { appStore().values() }
 
-  /// The store Hammerspoon keeps, ~/.olm/state/settings.json, which it is told every change until 9.2.
-  nonisolated static let hammerspoonStore = olm.appendingPathComponent("state/settings.json")
   /// The app's own store, ~/.olm/settings.json, Milos's call of 2026-12-02.
   nonisolated static let appStorePath = olm.appendingPathComponent("settings.json")
 
-  nonisolated static func hammerspoonValues() -> [String: Any] {
-    ((try? JSONSerialization.jsonObject(with: Data(contentsOf: hammerspoonStore))) as? [String: Any])?["values"] as? [String: Any] ?? [:]
-  }
-
-  /// Whether the app's store is the truth for Olm Settings, migration.toml's settingsInApp, step 8.4d2,
-  /// read again at most once a second, since a held window key asks on every repeat.
-  nonisolated static func settingsInApp() -> Bool {
-    // Settled on in 9.2e4, migration.toml no longer read; the off path goes with the bridge.
-    true
-  }
 
   /// The app's store, opened once, filled on its first open from the store Hammerspoon kept, so the
   /// flip loses no value. The app is its only writer, so what it holds in memory is the file.
@@ -364,11 +347,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     appStoreLock.lock()
     defer { appStoreLock.unlock() }
     if let s = appStoreOpen { return s }
+    // Its own from the first launch, step 9.2e5; a new machine starts from the defaults.
     let s = SettingsStore.file(appStorePath.path, log: { NSLog("%@", $0) })
-    if s.isEmpty {
-      let taken = s.fill(from: hammerspoonValues())
-      NSLog("Olm settings: the app's store is filled from Hammerspoon's, %d value(s)", taken.count)
-    }
     appStoreOpen = s
     return s
   }
@@ -377,7 +357,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// on, built again only when the store or a config file it reads has a new time, Hammerspoon's file
   /// otherwise. Each file is timed where its stow link points.
   nonisolated static func currentShare() -> SettingsShare? {
-    guard settingsInApp() else { return SettingsShare.read() }
     let key = shareKey()
     shareLock.lock()
     if let c = shareCache, c.key == key {
@@ -440,7 +419,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       let path = context.config?.appendingPathComponent(name).resolvingSymlinksInPath().path ?? ""
       return "\((try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date ?? .distantPast)"
     }
-    let saved = (settingsInApp() ? appStorePath : hammerspoonStore).path
+    let saved = appStorePath.path
     let key = (stamps + ["\((try? FileManager.default.attributesOfItem(atPath: saved))?[.modificationDate] as? Date ?? .distantPast)",
       LookSource.accent() ?? ""]).joined(separator: "|")
     ownLookLock.lock()
@@ -664,7 +643,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     guard barsInApp() else { return nil }
     let config = home.appendingPathComponent(".config/olm")
     let files = [config.appendingPathComponent("keymap.toml"), config.appendingPathComponent("machine/apps.toml"),
-      config.appendingPathComponent("icons.toml"), settingsInApp() ? appStorePath : hammerspoonStore]
+      config.appendingPathComponent("icons.toml"), appStorePath]
     let stamp = files.map { (try? FileManager.default.attributesOfItem(atPath: $0.path))?[.modificationDate] as? Date }
     appBarsLock.lock()
     defer { appBarsLock.unlock() }
@@ -1166,7 +1145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   @MainActor static func cachedSheets() -> [SheetModel.Leader] {
     let config = home.appendingPathComponent(".config/olm")
     let files = [config.appendingPathComponent("keymap.toml"), config.appendingPathComponent("machine/apps.toml"),
-      config.appendingPathComponent("settings.toml"), settingsInApp() ? appStorePath : hammerspoonStore]
+      config.appendingPathComponent("settings.toml"), appStorePath]
     let stamp = files.map { (try? FileManager.default.attributesOfItem(atPath: $0.path))?[.modificationDate] as? Date }
     if let cache = sheetCache, cache.stamp == stamp { return cache.leaders }
     let leaders = appSheets()
@@ -1349,74 +1328,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return keymap
   }
 
-  static func settingsService(_ bridge: Bridge) -> SettingsService {
-    let teller = Self.teller(bridge)
-    return SettingsService(change: { id, value, reset in
-      // A plugin the app runs keeps its settings in the app's own store, never Hammerspoon's.
+  /// Olm Settings' service, step 9.2e5: every change checked and saved by the app in its own store and
+  /// applied here, nothing told to Hammerspoon, whose Olm keeps a store of its own.
+  static func settingsService() -> SettingsService {
+    SettingsService(change: { id, value, reset in
+      // A plugin the app runs keeps its settings in the app's own store.
       if id.hasPrefix(ExternalPlugins.prefix) {
         let why = ExternalPlugins.change(id, value, reset: reset)
         return SettingAnswer(ok: why == nil, why: why, share: ExternalPlugins.merged(currentShare()))
       }
-      // Step 8.4d2. Checked and saved by the app, then told to Hammerspoon, which still applies what
-      // it runs for the app until 9.2. The window draws what the app holds.
-      if settingsInApp() {
-        let settings = appSettings(appStore(), log: { NSLog("%@", $0) })
-        let (ok, why) = settings.change(id, reset ? nil : value.any)
-        guard ok else { return SettingAnswer(ok: false, why: why, share: ExternalPlugins.merged(currentShare())) }
-        if id == AppCatalog.settingId || id == AppCatalog.modeId { retakeKeys?() }
-        let share = ExternalPlugins.merged(currentShare())
-        Task { await teller.tell(id, value: JSON(value.any), reset: reset) }
-        return SettingAnswer(ok: true, why: nil, share: share)
-      }
-      do {
-        let answer = try await bridge.request("setting", .object(["id": .string(id), "value": JSON(value.any),
-          "reset": .bool(reset)]))
-        guard case .object(let o) = answer else { return SettingAnswer(ok: false, why: "was answered oddly", share: nil) }
-        let share = o["share"].flatMap { try? JSONSerialization.data(withJSONObject: $0.any) }.flatMap(SettingsShare.parse)
-        let ok = o["ok"] == .bool(true)
-        if ok, id == AppCatalog.settingId || id == AppCatalog.modeId { retakeKeys?() }
-        return SettingAnswer(ok: ok, why: o["why"]?.string, share: share.flatMap { ExternalPlugins.merged($0) })
-      } catch {
-        return SettingAnswer(ok: false, why: "was not changed, Hammerspoon did not answer (\(error))", share: nil)
-      }
+      let settings = appSettings(appStore(), log: { NSLog("%@", $0) })
+      let (ok, why) = settings.change(id, reset ? nil : value.any)
+      guard ok else { return SettingAnswer(ok: false, why: why, share: ExternalPlugins.merged(currentShare())) }
+      if id == AppCatalog.settingId || id == AppCatalog.modeId { retakeKeys?() }
+      return SettingAnswer(ok: true, why: nil, share: ExternalPlugins.merged(currentShare()))
     }, done: {
-      guard settingsInApp() else {
-        _ = try? await bridge.request("settingsDone", .object([:]))
-        return
-      }
-      // The keys and leaders saved are taken here too, so they apply with Hammerspoon not running.
+      // The keys and leaders saved are taken again, so they apply at once.
       retakeKeys?()
-      await teller.done()
     }, importValues: { data in
-      if settingsInApp() {
-        guard let values = try? JSONSerialization.jsonObject(with: data) else { return (["values"], nil) }
-        let settings = appSettings(appStore(), log: { NSLog("%@", $0) })
-        let refused = settings.importing(values) { settings.change($0, $1) }.map { r in
-          (r["id"] ?? "") + ((r["why"]).map { " " + $0 } ?? "")
-        }
-        retakeKeys?()
-        await teller.catchUp(force: true)
-        return (refused, ExternalPlugins.merged(currentShare()))
+      guard let values = try? JSONSerialization.jsonObject(with: data) else { return (["values"], nil) }
+      let settings = appSettings(appStore(), log: { NSLog("%@", $0) })
+      let refused = settings.importing(values) { settings.change($0, $1) }.map { r in
+        (r["id"] ?? "") + ((r["why"]).map { " " + $0 } ?? "")
       }
-      guard let values = JSON.decode(data),
-        let answer = try? await bridge.request("settingsImport", .object(["values": values])),
-        case .object(let o) = answer else { return (["values"], nil) }
-      let refused = (o["refused"]?.array ?? []).compactMap { r -> String? in
-        guard let id = r["id"].string else { return nil }
-        return id + (r["why"].string.map { " " + $0 } ?? "")
-      }
-      let share = o["share"].flatMap { try? JSONSerialization.data(withJSONObject: $0.any) }.flatMap(SettingsShare.parse)
-      return (refused, share.flatMap { ExternalPlugins.merged($0) })
+      retakeKeys?()
+      return (refused, ExternalPlugins.merged(currentShare()))
     })
-  }
-
-  /// The one teller of the window's changes to Hammerspoon, step 8.4d2, made on first asking.
-  static var settingsTeller: SettingsTeller?
-  static func teller(_ bridge: Bridge) -> SettingsTeller {
-    if let t = settingsTeller { return t }
-    let t = SettingsTeller(bridge: bridge)
-    settingsTeller = t
-    return t
   }
 
   override init() {
@@ -1828,7 +1765,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         KeyRecording.hold = { [weak owner] on in owner?.hold(on) }
       }
       let keymapURL = context.run.appendingPathComponent("keymap.json")
-      let service = Self.settingsService(bridgeForApps)
+      let service = Self.settingsService()
       // The keys the app claims, step 8.3d, docs/DESIGN-APP-KEYMAP.md: the rows of its own keymap
       // whose action it runs itself, and its app keys, read from Olm's config and never from what
       // Hammerspoon shares. keymap.json is still read for the shadow of 8.3c while Hammerspoon writes it.
@@ -1913,8 +1850,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         owner.drop(); Self.heldDropHook?()
       } }
       // Step 8.4d2, a change Hammerspoon missed while it was away told as it connects.
-      let teller = Self.teller(bridgeForApps)
-      await bridgeForApps.onOpen { Task { if Self.settingsInApp() { await teller.catchUp() } } }
       await bridgeForApps.onOpen {
         Task { await bridgeForApps.notify("appsReady", .object(["ready": .bool(AppFocus.allowed)])) }
       }
@@ -1926,7 +1861,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Step 8.4d2, every reader in the app draws from the share in use and the window exports the
     // store in use, the app's own once settingsInApp is on.
     SettingsShare.current = { Self.currentShare() }
-    SettingsShare.store = { Self.settingsInApp() ? Self.appStorePath : Self.hammerspoonStore }
+    SettingsShare.store = { Self.appStorePath }
     // Step 8.6c, every list's bar, actions pane and field keys laid out by the app while barsInApp is
     // on, built once now so the first list opened does not wait for it.
     AppBars.docs = { Self.appBarDocs() }
@@ -2108,7 +2043,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       } else if url.host == "settings", let act = item("do"), act == "set" || act == "done", let id = item("id") ?? (act == "done" ? "" : nil) {
         // One setting changed or reset, or the window's close, through the service the window uses, with
         // no window, the answer written to ~/.olm/run/settings-set.json, step 8.4d2.
-        let service = Self.settingsService(bridge)
+        let service = Self.settingsService()
         let value = item("value").flatMap { $0.data(using: .utf8) }.flatMap { try? JSONSerialization.jsonObject(with: $0, options: [.fragmentsAllowed]) }
         let reset = item("reset") == "1"
         Task { @MainActor in
@@ -2309,83 +2244,6 @@ final class AppsHeld: @unchecked Sendable {
   func luaAction(_ bundle: String) -> String? {
     lock.lock(); defer { lock.unlock() }
     return catalog.first { $0.bundle == bundle }.map { AppCatalog.luaPrefix + $0.name }
-  }
-}
-
-/// Step 8.4d2 of docs/PLAN-STANDALONE.md, the one store told on, docs/DESIGN-APP-SETTINGS.md under
-/// 8.4d. Every change the app saved is told to Hammerspoon in the order the window made them, so
-/// Hammerspoon keeps applying what it still runs for the app until 9.2, and the window's close is told
-/// as settingsDone. A change Hammerspoon refused or did not answer is a line in
-/// ~/.olm/log/settings-told.jsonl and in the console, and leaves a catch-up owed, marked by a file so an
-/// app that quits still owes it. The next close, the next bridge open or an import then tells
-/// Hammerspoon every value its store holds otherwise than the app's.
-actor SettingsTeller {
-  let bridge: Bridge
-  static let owed = olm.appendingPathComponent("state/settings-owed")
-  static let log = olm.appendingPathComponent("log/settings-told.jsonl")
-
-  init(bridge: Bridge) { self.bridge = bridge }
-
-  /// One change told, answering whether Hammerspoon took it. Five seconds unanswered counts as not.
-  @discardableResult func tell(_ id: String, value: JSON, reset: Bool) async -> Bool {
-    let params = JSON.object(["id": .string(id), "value": value, "reset": .bool(reset)])
-    let bridge = self.bridge
-    let answer: JSON? = await withTaskGroup(of: JSON?.self) { group in
-      group.addTask { try? await bridge.request("setting", params) }
-      group.addTask {
-        try? await Task.sleep(nanoseconds: 5_000_000_000)
-        return nil
-      }
-      let first = await group.next() ?? nil
-      group.cancelAll()
-      return first
-    }
-    guard case .object(let o)? = answer else {
-      record(id, "Hammerspoon did not answer, so it is told again when it next connects")
-      return false
-    }
-    guard o["ok"] == .bool(true) else {
-      record(id, "Hammerspoon refused it, \(o["why"]?.string ?? "with no reason")")
-      return false
-    }
-    return true
-  }
-
-  /// The window closed: what is owed told first, then settingsDone, so a change that waits for a
-  /// reload is applied once.
-  func done() async {
-    await catchUp()
-    let bridge = self.bridge
-    _ = await withTaskGroup(of: Bool.self) { group in
-      group.addTask { (try? await bridge.request("settingsDone", .object([:]))) != nil }
-      group.addTask {
-        try? await Task.sleep(nanoseconds: 5_000_000_000)
-        return false
-      }
-      let first = await group.next() ?? false
-      group.cancelAll()
-      return first
-    }
-  }
-
-  /// Every value Hammerspoon's store holds otherwise than the app's told to it, while a catch-up is
-  /// owed or when forced. Hammerspoon's own rows, the chooser, the theme and its own plugins' switches,
-  /// are its alone and never told. The mark goes once every difference was told, taken or refused.
-  func catchUp(force: Bool = false) async {
-    guard force || FileManager.default.fileExists(atPath: Self.owed.path) else { return }
-    try? FileManager.default.removeItem(at: Self.owed)
-    let changes = AppSettings.owed(mine: AppDelegate.appStore().values(), theirs: AppDelegate.hammerspoonValues())
-    var told = 0
-    for (id, value) in changes where await tell(id, value: value.map { JSON($0) } ?? .null, reset: value == nil) { told += 1 }
-    if !changes.isEmpty { NSLog("Olm settings: caught Hammerspoon up, %d of %d value(s) taken", told, changes.count) }
-  }
-
-  /// A change Hammerspoon did not take, a line in the log and the console, the catch-up owed.
-  private func record(_ id: String, _ why: String) {
-    NSLog("Olm settings: %@ was saved in the app and not told to Hammerspoon, %@", id, why)
-    AppDelegate.appendLine(["at": ISO8601DateFormatter().string(from: Date()), "id": id, "why": why], to: Self.log)
-    try? FileManager.default.createDirectory(at: Self.owed.deletingLastPathComponent(), withIntermediateDirectories: true)
-    try? Data().write(to: Self.owed)
   }
 }
 
