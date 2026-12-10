@@ -84,7 +84,7 @@
 ---   style      per-instance surface override; nil inherits the configured default.
 ---   backend    per-instance drawing backend, function(frame, window, configured) -> backend,
 ---              handed the factory configure set so it can draw through it, nil drawing through
----              that factory alone. The cheat sheet's panel takes Olm.app's this way, step 5.2.
+---              that factory alone.
 ---   level      window level, an hs.canvas.windowLevels value (default popUpMenu), which
 ---              either backend puts its window at.
 ---   content    REQUIRED renderer:

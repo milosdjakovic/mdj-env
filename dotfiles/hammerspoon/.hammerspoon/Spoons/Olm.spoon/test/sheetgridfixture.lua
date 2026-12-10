@@ -14,7 +14,7 @@
 -- things stand in. The measurer's two system calls, hs.styledtext.new, which keeps the string and its
 -- attributes as a table, and the icon engine, which answers a marker naming the app a row's icon
 -- stands for, so a picture is compared by what it stands for and never by its bytes. The elements are
--- encoded by host/bridge/pane.lua's encode, the very wire the sheet notification carries.
+-- encoded by lib/paneencode.lua's encode.
 --
 -- The tokens are the shape lib/chooser/providers/swift/pane.lua hands Olm.app, so the app is checked
 -- against the very tokens it is handed.
@@ -55,7 +55,7 @@ function M.new(spoon, measured)
   local layoutLib = load("lib/ui/layout.lua")
   local measure = load("lib/ui/measure.lua").new()
   local kbd = load("lib/kbd.lua")
-  local pane = load("host/bridge/pane.lua")
+  local pane = load("lib/paneencode.lua")
   local engine = layoutLib.new({ measure = measure, icon = function(source) return { ["$app"] = source } end })
 
   local runner = {}

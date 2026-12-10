@@ -1,10 +1,12 @@
 // Every manifest's declared icons, written out of Hammerspoon's manifests once on 2026-12-09, step
-// 9.2b3c of docs/PLAN-STANDALONE.md, so the launcher's rows wear their icons with no bridge. Generated
+// 9.2b3c of docs/PLAN-STANDALONE.md, so the launcher's rows wear their icons with no Lua. Generated
 // from the icons test/fixtures/launcher/catalog.json records, which olm-fixtures compares this table
 // with, so an icon changed in a manifest and not here fails. A spec is read as host/bridge's icons
-// method reads it, the SF Symbol where one is declared and the emoji otherwise.
+// method read it, the SF Symbol where one is declared and the emoji otherwise. Olm.app's own
+// icons are AppOwn's, laid over these in declared.
 
 import OlmKit
+import OlmKeys
 
 public enum CatalogIcons {
   public struct Spec: Sendable, Equatable {
@@ -20,12 +22,18 @@ public enum CatalogIcons {
   /// The icon an owner's manifest declares under a key, nil for one it does not.
   public static func icon(_ owner: String, _ key: String) -> Icon? { declared[owner]?[key]?.icon }
 
-  /// Each owner's table, as the bridge would answer it for that owner.
+  /// Each owner's table, a key to its icon.
   public static func table(_ owner: String) -> [String: Icon] {
     (declared[owner] ?? [:]).compactMapValues(\.icon)
   }
 
-  public static let declared: [String: [String: Spec]] = [
+  /// Every owner's icons, the recorded ones and Olm.app's own, AppOwn.
+  public static let declared: [String: [String: Spec]] = recorded.merging([AppOwn.identity: AppOwn.icons.mapValues {
+    Spec(sf: $0["sf"] as? String, emoji: $0["emoji"] as? String)
+  }]) { $1 }
+
+  /// The icons recorded from the spoon's manifests alone, which olm-fixtures holds to the catalog fixture.
+  public static let recorded: [String: [String: Spec]] = [
     "actionspane": [
       "back": Spec(sf: "chevron.left", emoji: "⬅️"),
       "cancel": Spec(sf: "xmark", emoji: "✖️"),
@@ -48,11 +56,6 @@ public enum CatalogIcons {
       "input": Spec(sf: "mic", emoji: "🎙️"),
       "output": Spec(sf: "speaker.wave.3", emoji: "🔊"),
       "warn": Spec(sf: "exclamationmark.triangle", emoji: "⚠️"),
-    ],
-    "bridge": [
-      "launcher": Spec(sf: "flask", emoji: "🧪"),
-      "quit": Spec(sf: "xmark.circle", emoji: "🛑"),
-      "settings": Spec(sf: "gearshape", emoji: "⚙️"),
     ],
     "browserTabs": [
       "ask": Spec(sf: "lock.open", emoji: "🔓"),

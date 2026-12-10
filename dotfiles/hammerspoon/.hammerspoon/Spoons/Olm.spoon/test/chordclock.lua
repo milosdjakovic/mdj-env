@@ -17,7 +17,7 @@
 --                  down = code or "leader", up = code or "leader", with auto = true for an
 --                  autorepeat, flags = { "shift", ... } and posted = true for an event not from the
 --                  keyboard
---                  secure = bool, tapOff = true, suspend = true, resume = true
+--                  secure = bool, tapOff = true
 --   stop         when the clock stops, the last step's time plus a second if absent
 --
 -- Its answer is the timeline, every line { at, what } in the order it happened, at in milliseconds:
@@ -149,9 +149,6 @@ function M.run(c)
     last = step.at
     if step.secure ~= nil then secure = step.secure end
     if step.tapOff then tapEnabled = false end
-    -- Olm.app taking the key and giving it back, step 8.6e3, Hammerspoon's side alone.
-    if step.suspend then engine:suspendKey(leader) end
-    if step.resume then engine:resumeKey(leader) end
     if step.down ~= nil then event(step, true) end
     if step.up ~= nil then event(step, false) end
   end

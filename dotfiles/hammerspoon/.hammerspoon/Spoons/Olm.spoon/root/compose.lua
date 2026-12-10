@@ -64,62 +64,6 @@ local keycodesLib = load("lib/keycodes.lua")
 -- The one place a global key is bound, walking the keymap's rows in order. Pure like the keymap,
 -- with the engines handed in, so a plain case drives the same dispatch this file runs.
 local binderLib = load("lib/binder.lua")
--- What Olm.app is handed of the keys, the bound rows and the leaders in use, and the rows the binder
--- is handed wrapped so each run tells the app which row ran, step 5.1, docs/DESIGN-APP-KEYS.md.
-local keyShareLib = load("lib/keyshare.lua")
-
--- The rows the binder is handed. Where Olm.app is on, the bridge writes what the binder binds to
--- ~/.olm/run/keymap.json and the rows are wrapped so each run sends keyFired, which the app's shadow
--- of the keys pairs with what it resolved itself, step 5.1, docs/DESIGN-APP-KEYS.md. With no bridge
--- the rows are bound as they are.
-local function sharedKeys(bridge, bound, leaderSpecs, keyTable, leaders, plain)
-  if not (bridge and type(bridge.share) == "function" and type(bridge.notify) == "function") then return bound end
-  bridge:share("keymap", function()
-    local share = keyShareLib.share(bound, leaderSpecs, { bindable = binderLib.bindable, keycodes = keyTable })
-    -- The leaders whose modifier combinations the app claims, step 5.3.
-    if type(bridge.appKeys) == "function" then share.appKeys = bridge:appKeys() end
-    -- Whether the app runs the window manager's keys itself, step 6.3b.
-    if type(bridge.windowsInApp) == "function" then share.windowsInApp = bridge:windowsInApp() end
-    -- Whether the app keeps the app catalog, each app's key, mode and place, step 6.2b.
-    if type(bridge.switchOn) == "function" then share.appCatalog = bridge:switchOn("appCatalog") end
-    -- No key is claimed beside macOS. Input Sources owns the Globe key while it is on, so macOS's own
-    -- picker never shows beside its cycle.
-    share.systemKeys = {}
-    return share
-  end)
-  local wrapped = keyShareLib.wrap(bound, function(method, params) bridge:notify(method, params) end)
-  -- The rows the app runs by id once it claims a leader's keys, the very wrapped rows bound here,
-  -- and the plain leader among the leaders as plain, the name appKeys hands it over by.
-  if type(bridge.keyHost) == "function" then
-    local all = {}
-    for name, leader in pairs(leaders or {}) do all[name] = leader end
-    all.plain = plain
-    bridge:keyHost(all, wrapped)
-  end
-  return wrapped
-end
-
--- Tells the app the leaders have started, step 5.3, so it asks for the keys it claims.
-local function announceKeys(bridge)
-  if bridge and type(bridge.keysReady) == "function" then bridge:keysReady() end
-end
--- Hands lib/appfocus.lua the bridge's forwarder, so a press on an app runs in Olm.app while it may
--- act and in Lua otherwise, step 6.2, docs/DESIGN-APP-APPS.md. Answers the bridge, so the binder's
--- call carries it and this function's caller adds no local. With no bridge nothing is forwarded.
-local function forwardApps(appfocus, bridge)
-  if appfocus and type(appfocus.forwardTo) == "function" then
-    appfocus.forwardTo(bridge and type(bridge.appForwarder) == "function" and bridge:appForwarder(appfocus.plan) or nil)
-  end
-  return bridge
-end
--- Hands the cheat sheet the bridge's backend, so a leader's sheet is drawn by Olm.app while its
--- socket is up and the sheetsInApp switch is on, and by Hammerspoon otherwise, step 5.2,
--- docs/DESIGN-APP-KEYS.md. A call rather than locals at its caller, which is at Lua's limit.
-local function routeSheets(cheatSheet, bridge)
-  if cheatSheet and type(cheatSheet.setBackend) == "function" and bridge and type(bridge.sheetBackend) == "function" then
-    cheatSheet:setBackend(bridge:sheetBackend(function() return (cheatSheet._model or {}).leader end))
-  end
-end
 -- How rows other plugins contribute reach the launcher and how a chosen one runs, assembled
 -- from the plan's set answers. A pure module like the registrar, so the unit case drives the
 -- same code this file runs.
@@ -404,11 +348,6 @@ end
 -- obj.run's locals.
 local olmSettings = nil
 
--- The Olm Settings window's words over the bridge, docs/DESIGN-APP-SETTINGS.md S.3. A change is
--- checked and saved by the settings, the placement, the theme and the highlight applied at once
--- through the words that already apply them, and any other change waits for done, the window
--- closing, which reloads once. deps holds overlay, appearance, reload and reshare, the last
--- writing ~/.olm/run/settings.json again so the window opened next shows the change.
 -- The keymap with the keys saved in Olm Settings laid over it, the setting keys, an action id to
 -- its chord or false for none. Every chord the keymap gives a named action is dropped first, so a
 -- key set in the window replaces the file's rather than adding a second, and a chord another action
@@ -445,123 +384,6 @@ local function savedKeys(keymap, settings)
   return out
 end
 
--- The app keys Olm.app keeps, step 6.2b, docs/DESIGN-APP-APPS.md, as it last sent them with
--- appsChanged: the list of { bundle, leader, key, mods }, the identity whose app rows they stand in
--- for, and what follows a change, the sheets laid out again and the launcher's catalog handed on.
--- nil until the app sends them, so a load with no app is as before. Kept at file level so it never
--- counts against obj.run's locals.
-local appKeys = { list = nil, replaces = nil, onChange = {} }
-
--- The two groups an app key's sheet row is filed under, running and not, the second faded, as the
--- app toggler's rows were, read from one enumeration of the running apps a quarter second old at most.
-local APP_RUNNING, APP_DORMANT = { title = "RUNNING" }, { title = "DORMANT", faded = true }
-local appsRunning = { at = nil, set = nil }
-local function appRunning(bundle)
-  local now = hs.timer.secondsSinceEpoch()
-  if not appsRunning.set or not appsRunning.at or now - appsRunning.at >= 0.25 then
-    local set = {}
-    for _, app in ipairs(hs.application.runningApplications()) do
-      local id = app:bundleID()
-      if id then set[id] = true end
-    end
-    appsRunning.set, appsRunning.at = set, now
-  end
-  return appsRunning.set[bundle] == true
-end
-
-local function appKeysChanged(params)
-  if type(params) ~= "table" or type(params.apps) ~= "table" then return end
-  appKeys.list = params.apps
-  appKeys.replaces = type(params.replaces) == "string" and params.replaces or nil
-  for name, fn in pairs(appKeys.onChange) do
-    local ok, err = pcall(fn)
-    if not ok then log.w("Olm compose, the app keys' " .. name .. " raised, " .. tostring(err)) end
-  end
-end
-
--- A leader's sheet rows with the rows the app's keys stand in for left out and one row per app key
--- on that leader laid in their place, under the same owner, so the block keeps its place.
-local function withAppKeyRows(rows, leaderName)
-  if not appKeys.list then return rows end
-  local out = {}
-  for _, row in ipairs(rows) do
-    if not (row.app ~= nil and row.owner == appKeys.replaces) then out[#out + 1] = row end
-  end
-  for _, a in ipairs(appKeys.list) do
-    if type(a) == "table" and a.leader == leaderName and type(a.bundle) == "string" and type(a.key) == "string" then
-      local bundle = a.bundle
-      out[#out + 1] = { key = a.key, mods = type(a.mods) == "table" and #a.mods > 0 and a.mods or nil,
-        action = "app:" .. bundle, app = bundle, owner = appKeys.replaces,
-        group = function() return appRunning(bundle) and APP_RUNNING or APP_DORMANT end }
-    end
-  end
-  return out
-end
-
--- The launcher's app chords with the app's keys laid over them, the chords of the rows they stand
--- in for left out.
-local function withAppKeyDetails(details)
-  return function()
-    local base = details()
-    if not appKeys.list then return base end
-    local out = {}
-    for bundle, d in pairs(base) do
-      if d.owner ~= appKeys.replaces then out[bundle] = d end
-    end
-    for _, a in ipairs(appKeys.list) do
-      if type(a) == "table" and type(a.bundle) == "string" and type(a.key) == "string" then
-        out[a.bundle] = { chord = { leader = a.leader, key = a.key,
-          mods = type(a.mods) == "table" and #a.mods > 0 and a.mods or nil } }
-      end
-    end
-    return out
-  end
-end
-
-local function settingsService(deps)
-  local reloadDue = false
-  local function appearanceSet(value)
-    if deps.appearance and value ~= nil then deps.appearance.set(value) end
-  end
-  local live = {
-    placement = function(value)
-      if deps.overlay and deps.overlay.setMode and value ~= nil then deps.overlay.setMode(value) end
-    end,
-    theme = appearanceSet,
-    highlight = appearanceSet,
-  }
-  return {
-    change = function(id, value)
-      local ok, why = olmSettings.change(id, value)
-      if not ok then return false, why end
-      local decl = olmSettings.declaration and olmSettings.declaration(id)
-      if live[id] then
-        live[id](olmSettings.value(id))
-      elseif decl and type(decl.changed) == "function" then
-        -- A plugin setting naming onChange, told its key and value at once.
-        local told, why = pcall(decl.changed, decl.target and decl.target[#decl.target] or id, olmSettings.value(id))
-        if not told then log.e("Olm settings, " .. id .. "'s onChange failed, " .. tostring(why)) end
-      else
-        if olmSettings.applies(id) == "reload" then reloadDue = true end
-      end
-      if deps.reshare then deps.reshare() end
-      return true
-    end,
-    share = function() return olmSettings.share() end,
-    -- An exported config taken whole, every value through change above, then one reload.
-    import = function(values, self)
-      local refused = olmSettings.import(values, function(id, value) return self.change(id, value) end)
-      reloadDue = true
-      return refused
-    end,
-    done = function()
-      if not reloadDue then return end
-      reloadDue = false
-      deps.reload()
-    end,
-  }
-end
-
 -- The watcher that reapplies a look following the system accent when the accent changes, kept at
 -- file level so it lives as long as the config and never counts against obj.run's locals.
 local appearanceWatcher = nil
@@ -594,68 +416,6 @@ end
 -- made, which is after wireSwiftChooser has run, and the answer cannot change within a session,
 -- since the provider decides once at configure time. It lives outside obj.run for the same reason
 -- wireSwiftChooser does.
--- The shadow of step 1.3e of docs/PLAN-STANDALONE.md. Each tool the bridge shadows hands it its
--- list as it settles, ranked by the shared search exactly as the stage ranks it, the presentation's
--- searchText and rowLimit included, and named by each row's key, so the app can answer the same
--- query and log what differs. A tool must offer watch and held, which the line below says when it
--- does not. The root names no tool here, the config's shadows list does.
--- A stage word asked while Olm.app runs a hosted list's code answers there first, step 3.3c,
--- host/bridge's hostedWord, the request's own row and query read, and a word that changes the list
--- recorded as the answer's effect. handled is false outside such a request. At file scope, since
--- the root's own function is at the 200 locals a Lua function may hold.
-local function hostedWord(modules, plan, name, ...)
-  local bridge = modules and plan and modules[plan.identity.bridge or "bridge"]
-  if not (bridge and bridge.hostedWord) then return false end
-  return bridge:hostedWord(name, ...)
-end
-
--- The preview pane's drawing backend for one plugin, step 3.3d, the bridge's router over the
--- backend previewPaneBackend picks, so the pane draws in Olm.app while the app shows that plugin's
--- list hosted, and as before otherwise. Resolved at the pane's first paint, after the bridge is
--- wired. At file scope, since the root's own function is at the 200 locals a Lua function may hold.
-local function paneBackendFor(modules, plan, owner, base)
-  local bridge = modules and plan and modules[plan.identity.bridge or "bridge"]
-  if bridge and type(bridge.paneBackend) == "function" then return bridge:paneBackend(owner, base) end
-  return base
-end
-
-local function wireShadows(bridge, modules, registry, rank, matcher, opts)
-  if not (bridge and type(bridge.shadowed) == "function" and type(bridge.shadowWith) == "function") then return end
-  opts = opts or {}
-  for _, identity in ipairs(bridge:shadowed()) do
-    local tool = modules[identity]
-    -- A host's own presentation where the registry has none, the launcher's, step 2.3.
-    local presentation = registry and registry.presentationFor and registry.presentationFor(identity)
-    if not presentation and tool and type(tool.presentation) == "function" then presentation = tool:presentation() end
-    -- search-exempt, the shadow ranks a tool's held rows as the stage does only to compare them with the app's, and shows nothing
-    local ranks = rank and type(rank.apply) == "function"
-    if not (ranks and tool and type(tool.watch) == "function" and type(tool.held) == "function" and presentation) then
-      log.w("the shadow of " .. identity .. " is off, the tool offers no watch and held or has no presentation")
-    else
-      -- The key a row is named by, the tool's own word where it has one, the launcher's memory key.
-      local keyOf = type(tool.shadowKey) == "function" and function(row) return tool:shadowKey(row) end
-        or function(row) return row.key end
-      bridge:shadowWith(identity, {
-        -- The launcher's answer goes over the app's socket, since the app answers it through the bridge.
-        socket = identity == opts.launcher,
-        watch = function(fn) tool:watch(fn) end,
-        answer = function()
-          local held = tool:held()
-          -- search-exempt, the stage's own ranking, run again only to hand the app what the list a person sees holds
-          local ranked = rank.apply(held.items or {}, held.query or "", matcher,
-            { searchText = presentation.searchText, rowLimit = presentation.rowLimit or opts.rowLimit })
-          local keys = {}
-          for _, row in ipairs(ranked or {}) do
-            local key = not row.pinned and not row.fromQuery and not row.fallback and keyOf(row) or nil
-            if key ~= nil then keys[#keys + 1] = key end
-          end
-          return { query = held.query or "", status = held.status, claimed = held.claimed, keys = keys }
-        end,
-      })
-    end
-  end
-end
-
 local function previewPaneBackend(chooserAtom, chosen)
   local swift = chooserAtom.providers and chooserAtom.providers.swift
   if swift and chosen == swift and swift.serving() == "swift" then
@@ -1437,12 +1197,7 @@ function obj.run(olm, cfg)
               chosen = "chosen", notChosen = "notChosen", on = "checked", off = "unchecked", none = "none", says = "says" },
   })
   -- The sf source renders every declared symbol it lacks in the background, see wireIconRenders.
-  -- A share for Olm.app written before its pictures were drawn is written again once they are, so
-  -- the app's info bar item carries its icon rather than the question mark it falls back to.
-  wireIconRenders(prepareIcons, declaredIcons, sharedDepsScope, chooserAtom, function()
-    local bridge = modules and plan and modules[plan.identity.bridge or "bridge"]
-    if bridge and type(bridge.reshare) == "function" then bridge:reshare() end
-  end)
+  wireIconRenders(prepareIcons, declaredIcons, sharedDepsScope, chooserAtom, function() end)
   -- The door a plugin may draw an icon through at its own draw time, over the same resolver, so
   -- an owner and a key resolve one way. No host uses it for a row any more, the chooser draws
   -- those, and the door stays as the lib a plugin can ask for.
@@ -2016,10 +1771,6 @@ function obj.run(olm, cfg)
     refreshLauncher = launcherInPlan and function()
       local launcher = modules[launcherIdentity]
       if launcher then launcher:refresh() end
-      -- The same late answer reaches Olm.app's launcher, which asks again only when told, menu
-      -- search's read of an app it had no snapshot for, found by Milos on 2026-11-29.
-      local bridge = modules[(firstPass.identity or {}).bridge or "bridge"]
-      if bridge and type(bridge.launcherRedraw) == "function" then bridge:launcherRedraw() end
     end or nil,
 
     -- The shared when name to predicate table every gated binding is resolved against.
@@ -2047,16 +1798,9 @@ function obj.run(olm, cfg)
     -- or the stage's own configure had run, which is a wiring defect rather than a state a key
     -- press should silently swallow, so it is left to read as an inert press rather than
     -- guarded into looking intentional.
-    --
-    -- Olm.app is asked first, step 3.8, docs/DESIGN-APP-HOSTED.md under 3.8, so every tool's own
-    -- key opens its list in the app while the app shows that tool and its socket is up, through
-    -- this one door rather than one key at a time, and the Lua stage shows it otherwise.
     stagePresent = function(name)
       local presentation = wiredRegistry.presentationFor and wiredRegistry.presentationFor(name)
       if not presentation then return end
-      local bridgeHost = modules and modules[(firstPass.identity or {}).bridge or "bridge"]
-      if bridgeHost and type(bridgeHost.presentInApp) == "function"
-        and bridgeHost:presentInApp(name, presentation) then return end
       if stageModule then stageModule:present(presentation) end
     end,
 
@@ -2091,10 +1835,6 @@ function obj.run(olm, cfg)
     -- for every caller, token or none. Without resetRow the stage keeps the highlight on the
     -- same item by its key, so an answer that inserts a row above the person never moves them.
     redrawPresented = function(name, resetRow, token)
-      -- The same tool's list hosted in Olm.app is redrawn there too, step 3.3, and a redraw asked
-      -- while the app runs that list's code goes back with the answer instead, host/bridge.
-      local bridge = modules and plan and modules[plan.identity.bridge or "bridge"]
-      if bridge and bridge.presentedRedraw then bridge:presentedRedraw(name, token, resetRow) end
       if not stageModule then return end
       if token ~= nil then
         if stageModule:isCurrent(token) then stageModule:refresh(resetRow) end
@@ -2111,7 +1851,6 @@ function obj.run(olm, cfg)
     -- closure under one name, the identical shape stagePresent and redrawPresented already
     -- take, since the question is "hide the shared window" and never which plugin is asking.
     stageHide = function()
-      if hostedWord(modules, plan, "stageHide") then return end
       if stageModule then stageModule:hide() end
     end,
 
@@ -2129,8 +1868,6 @@ function obj.run(olm, cfg)
     -- a now stale sibling, DisplayProfiles' own delete leaving both the delete frame and the
     -- profile it just removed behind in one press.
     stagePop = function()
-      local handled, value = hostedWord(modules, plan, "stagePop")
-      if handled then return value end
       return (stageModule and stageModule:pop()) or false
     end,
 
@@ -2138,8 +1875,6 @@ function obj.run(olm, cfg)
     -- its own tool through this, the same push a row's onSelect answering a child gets, since a
     -- verb has no onSelect to answer one through. Rename in Workspaces is the first.
     stagePush = function(child)
-      local handled, value = hostedWord(modules, plan, "stagePush", child)
-      if handled then return value end
       return (stageModule and stageModule:pushChild(child)) or false
     end,
 
@@ -2152,7 +1887,6 @@ function obj.run(olm, cfg)
     -- underneath it, already call refresh(true) once an intercept answers true, so nothing
     -- here has to ask for a rebuild on top of what the atom already gives every intercept.
     stageSetQuery = function(text)
-      if hostedWord(modules, plan, "stageSetQuery", text) then return end
       if stageModule then stageModule:setQuery(text) end
     end,
 
@@ -2164,7 +1898,6 @@ function obj.run(olm, cfg)
     -- stageSetQuery gives the field's own text, Stage:setPlaceholder already public for the
     -- launcher's own paging to reach.
     stageSetPlaceholder = function(text)
-      if hostedWord(modules, plan, "stageSetPlaceholder", text) then return end
       if stageModule then stageModule:setPlaceholder(text) end
     end,
 
@@ -2179,8 +1912,6 @@ function obj.run(olm, cfg)
     -- directly instead of keeping a cache that cannot answer the question the widget already
     -- answers.
     stageSelectedItem = function()
-      local handled, value = hostedWord(modules, plan, "stageSelectedItem")
-      if handled then return value end
       return stageModule and stageModule:selectedItem() or nil
     end,
 
@@ -2188,8 +1919,6 @@ function obj.run(olm, cfg)
     -- harness reads it beside stageSelectedItem so a round can tell a query that never landed
     -- from a ranking that was wrong, and no plugin reads it for behaviour.
     stageQuery = function()
-      local handled, value = hostedWord(modules, plan, "stageQuery")
-      if handled then return value end
       return stageModule and stageModule:query() or ""
     end,
 
@@ -2232,8 +1961,6 @@ function obj.run(olm, cfg)
     end,
 
     stageSelectedRow = function()
-      local handled, value = hostedWord(modules, plan, "stageSelectedRow")
-      if handled then return value end
       return stageModule and stageModule:selectedRow() or nil
     end,
 
@@ -2245,21 +1972,6 @@ function obj.run(olm, cfg)
 
     -- This machine's identity, for anything keyed per host.
     host = localHostName,
-
-    -- Whether Olm.app serves a tool at this moment, host/bridge's servesNow, so a tool with a watch
-    -- of its own, the clipboard's capture, stands aside while the app does it, step 6.5f. Asked at
-    -- each call, since the bridge is configured after this table is built.
-    appServes = function(identity)
-      local bridge = modules[plan.identity.bridge or "bridge"]
-      return bridge ~= nil and type(bridge.servesNow) == "function" and bridge:servesNow(identity) == true
-    end,
-
-    -- Work handed to Olm.app while it serves the tool and runs, host/bridge's runInApp, true when
-    -- sent and false when the caller does it itself, step 6.11, System Settings' panes and search.
-    appRun = function(identity, action, params)
-      local bridge = modules[plan.identity.bridge or "bridge"]
-      return bridge ~= nil and type(bridge.runInApp) == "function" and bridge:runInApp(identity, action, params) == true
-    end,
 
     -- A scope closure used to sit here, the attached displays as one sorted string of screen
     -- UUIDs, published under the field name scope for whichever plugin remembered state per
@@ -2522,20 +2234,6 @@ function obj.run(olm, cfg)
   -- after the leaders that close over this, so the presentation is asked through it at each call.
   local surfaceOf = listOpenLib.surfaceOf
   local listOpenDeps = {
-    -- Olm.app's list of a tool it serves counts as open while the app says it is up, step 1.4f,
-    -- docs/DESIGN-APP-LIST-KEYS.md, and a list key routed to it is posted to the app as a verb.
-    -- The bridge is asked at each call, since it answers from what the app last said. No local of
-    -- its own, since this function is at Lua's limit of two hundred.
-    served = function(identity)
-      local bridge = modules[plan.identity.bridge or "bridge"]
-      return bridge ~= nil and type(bridge.showing) == "function" and bridge:showing(identity) == true
-    end,
-    -- A list hosted on top of the app's launcher has its keys live, while the root's calls into the
-    -- tool still run its Lua code, so it is asked apart from served.
-    hosted = function(identity)
-      local bridge = modules[plan.identity.bridge or "bridge"]
-      return bridge ~= nil and type(bridge.hosting) == "function" and bridge:hosting(identity) == true
-    end,
     owners = contextOwners,
     identity = plan.identity,
     presentationFor = function(identity)
@@ -2886,8 +2584,7 @@ function obj.run(olm, cfg)
   -- It replaced the docked hint panel on 2026-10-23, docs/PLAN-ACTION-BAR.md, a CanvasPanel
   -- under the window that appeared after a pause, built here the same way for the same reason.
   -- Hammerspoon's own lists leave Command and comma out of the bar and the info pane, since Olm
-  -- Settings is Olm.app's window and Hammerspoon never opens it, Milos's rule of 2026-12-02. The
-  -- keys the bridge writes for a list the app draws keep it, the app answering it itself.
+  -- Settings is Olm.app's window and Hammerspoon never opens it, Milos's rule of 2026-12-02.
   local stageBottomBar
   do
     local ownBarDeps = setmetatable({ omitShared = { openSettings = true } }, { __index = hintsDeps })
@@ -2953,15 +2650,15 @@ function obj.run(olm, cfg)
     -- Its chrome and its quiet state are CanvasPanel's and its text is the kit's, named here
     -- and nowhere else, so a pane in a plugin draws only its own content. Its drawing backend
     -- follows the chooser that serves, see previewPaneBackend above obj.run.
-    -- One factory per plugin, so the pane knows whose it is, which the bridge's router asks.
-    previewPane = servicesLib.perName(function(owner)
+    -- One factory per plugin.
+    previewPane = servicesLib.perName(function()
       return function(spec)
         return previewPaneLib.new({
           ui = uiAtom,
           surface = canvasPanel.surfaceElements,
           emptyState = canvasPanel.emptyStateElements,
           backend = function(frame, window)
-            return paneBackendFor(modules, plan, owner, previewPaneBackend(chooserAtom, chooserProvider))(frame, window)
+            return previewPaneBackend(chooserAtom, chooserProvider)(frame, window)
           end,
         }, spec)
       end
@@ -3039,15 +2736,6 @@ function obj.run(olm, cfg)
   local function surfaceAdapterFor(module, spec, identity)
     return setmetatable({}, {
       __index = function(_, methodName)
-        -- The app's list, step 1.4f. It is open, and every other method is a verb the app runs on
-        -- its own highlight, so a list key never acts on a row Hammerspoon only remembers.
-        -- A tool's list hosted in the app is the same, step 3.8, the verb going to the app's list
-        -- it sits in, or to itself when its own key opened it alone.
-        if identity and not listOpenDeps.direct and listOpenLib.inApp(identity, listOpenDeps) then
-          if methodName == "isShowing" then return function() return true end end
-          local bridge = modules[plan.identity.bridge or "bridge"]
-          return function() bridge:verb(identity, methodName) end
-        end
         if identity and stageModule and wiredRegistry and wiredRegistry.presentationFor
           and wiredRegistry.presentationFor(identity) then
           -- Wrapped in the identical pcall guard the non presenting branch below already
@@ -3206,17 +2894,6 @@ function obj.run(olm, cfg)
       local answered, refused, problems, order = registrarLib.validateActions(identity, manifest, module, actionOpts)
       pluginActions[directory], refusedActions[directory], actionOrder[directory] = answered, refused, order
       for _, problem in ipairs(problems) do w.problem("actions", problem.where, problem.why) end
-      -- An action whose descriptor says inApp, Olm.app running it itself while it serves the tool,
-      -- the clipboard's Append Copy, Paste Next and Manage History, step 6.5f, sent to the app while
-      -- it runs and run here while it does not. Swapped on the descriptor, so its key and its
-      -- launcher row both follow, and nothing else.
-      local bridgeForActions = modules[plan.identity.bridge or "bridge"]
-      if bridgeForActions and type(bridgeForActions.servesAction) == "function" then
-        for name, descriptor in pairs(answered or {}) do
-          local sent = descriptor.inApp == true and bridgeForActions:servesAction(identity, name, descriptor.run)
-          if type(sent) == "function" then descriptor.run = sent end
-        end
-      end
     end
   end
 
@@ -3242,10 +2919,6 @@ function obj.run(olm, cfg)
     return function()
       local presentation = wiredRegistry.presentationFor(identity)
       if not presentation then return end
-      -- Olm.app is asked first, step 3.9, as stagePresent asks it, and the Lua stage cycles otherwise.
-      local bridgeHost = modules and modules[(firstPass.identity or {}).bridge or "bridge"]
-      if bridgeHost and type(bridgeHost.cycleInApp) == "function"
-        and bridgeHost:cycleInApp(identity, presentation) then return end
       if stageModule then stageModule:cycle(presentation, { keyCode = keyCode }) end
     end
   end
@@ -3349,374 +3022,12 @@ function obj.run(olm, cfg)
     end
   end
 
-  -- A tool Olm.app serves on this machine keeps its open key, and the key opens the app's list
-  -- through host/bridge rather than the Lua one, step 1.2 of docs/PLAN-STANDALONE.md. The bridge
-  -- answers only where this machine's olmapp piece is on and the app is built, so on every other
-  -- machine nothing changes. Only the function a row runs is swapped, never its chord or its
-  -- words, so the keymap, the cheat sheets and the goldens read the same, and the composed record
-  -- says which rows the app serves. The list is kept on the keymap, since this function is at
-  -- Lua's limit of locals.
-  keymap.servedByApp = {}
-  do
-    local bridgeModule = modules[plan.identity.bridge or "bridge"]
-    if bridgeModule and type(bridgeModule.serves) == "function" then
-      for _, row in ipairs(keymap.bound or {}) do
-        if row.action == "open" then
-          -- The key's own run is the fallback while the app is not running, since the bridge never
-          -- starts it, Milos's rule of 2026-12-01.
-          local run = bridgeModule:serves(row.owner, row.run)
-          if type(run) == "function" then
-            row.run = run
-            keymap.servedByApp[#keymap.servedByApp + 1] = tostring(row.owner)
-            -- A served tool with no list, Color Picker, its launcher row sent to the app with its
-            -- key, its own open the fallback, step 7.12, docs/DESIGN-APP-EYEDROPPER.md.
-            if wiredRegistry and type(wiredRegistry.serveOpen) == "function" then
-              wiredRegistry.serveOpen(row.owner, function(open) return bridgeModule:serves(row.owner, open) end)
-            end
-          end
-          -- The launcher's own open key, step 3.5, the app's launcher while its socket is up and
-          -- the Lua one otherwise, asked at every press. Not a served tool, since serves also warms
-          -- a list and names what the launcher hands over natively.
-          if run == nil and row.owner == bridgeModule.LAUNCHER and type(bridgeModule.launcherOpen) == "function" then
-            local flipped = bridgeModule:launcherOpen(row.run)
-            if type(flipped) == "function" then
-              row.run = flipped
-              keymap.servedByApp[#keymap.servedByApp + 1] = tostring(row.owner)
-            end
-          end
-        end
-      end
-    end
-    -- The look Olm.app draws its lists with, the swift chooser's own, handed as the very tables its
-    -- view sends the native panel for each half and the layout they are placed by, so the app's
-    -- list and this one cannot look different. The bridge writes it only where the piece is on.
-    -- The bar's height is in the layout, as the stage's list has one.
-    if bridgeModule and type(bridgeModule.placeWith) == "function" then
-      bridgeModule:placeWith(function() return overlay and overlay.mode() end)
-    end
-    local swift = chooserAtom.providers and chooserAtom.providers.swift
-    if bridgeModule and type(bridgeModule.share) == "function" and swift and swift.look then
-      bridgeModule:share("chooser", function() return swift.look({ bottomBar = function() return nil end }) end)
-    end
-    -- lib/kbd.lua's vocabulary, so a shortcut the app reads, a menu item's, is spelled as kbd.text
-    -- spells it and no glyph is written in Swift, docs/DESIGN-APP-MENU-SEARCH.md.
-    if bridgeModule and type(bridgeModule.share) == "function" then
-      bridgeModule:share("kbd", function() return kbdLib.vocabulary() end)
-    end
-    -- Every setting the Olm Settings window shows, each plugin a person can switch off among them,
-    -- with what this load has, docs/DESIGN-APP-SETTINGS.md. Written once at load.
-    -- The app's own app keys, laid over the sheets and the launcher as it sends them, step 6.2b.
-    appKeys.list, appKeys.replaces = nil, nil
-    if bridgeModule and type(bridgeModule.onAppsChanged) == "function" then
-      bridgeModule:onAppsChanged(function(apps, replaces) appKeysChanged({ apps = apps, replaces = replaces }) end)
-    end
-    -- A plugin setting naming a switch in liveWhen applies live while the bridge has it on.
-    if bridgeModule and type(bridgeModule.switchOn) == "function" then
-      olmSettings.liveWhen(function(name) return bridgeModule:switchOn(name) end)
-    end
-    if bridgeModule and type(bridgeModule.share) == "function" then
-      bridgeModule:share("settings", function()
-        local rows = switchLib.catalog({ manifests = allManifests, directories = directories,
-          switchable = isSwitchable, disabled = disabled, lockedBy = locks, offBecause = offBecause })
-        -- Each plugin's shortcuts as its manifest declares them, the action id, its words and the key
-        -- it suggests, listed on its page where a person sets or clears each one, saved in the keys
-        -- setting.
-        local shortcuts = {}
-        for _, d in ipairs(keymap and keymap.declared or {}) do
-          local list = shortcuts[d.owner] or {}
-          shortcuts[d.owner] = list
-          local id = d.owner .. "." .. d.action
-          local seen = false
-          for _, s in ipairs(list) do if s.action == id then seen = true end end
-          if not seen then
-            list[#list + 1] = { action = id, title = d.action == "open" and "Open" or d.description,
-              chord = d.chord }
-          end
-        end
-        for _, row in ipairs(rows) do
-          olmSettings.declare("plugin." .. row.identity, { section = "plugins", kind = "switch",
-            applies = "reload", title = row.about.title or row.identity, detail = row.about.description,
-            details = row.about.details,
-            keywords = { row.identity, "plugin", "enable", "disable" },
-            member = { list = "plugins.off", name = row.identity },
-            shortcuts = shortcuts[row.identity],
-            locked = row.lockedBy and ("set in plugins.toml") or nil })
-        end
-        return olmSettings.share()
-      end)
-    end
-    -- The bar, the info pane and the field keys of each list the app serves, from the same plan the
-    -- Lua list reads with the person's lists section laid over it, written once at load, step 1.4f.
-    if bridgeModule and type(bridgeModule.shareEach) == "function" and swift and swift.barShare then
-      bridgeModule:shareEach("keys", function(identity)
-        for contextName, owner in pairs(contextOwners) do
-          if owner == identity then
-            return hintsLib.appShare(contextName, plan, hintsDeps, { flatten = swift.barShare,
-              flattenRows = swift.actionsShare,
-              methodFor = navMethodFor, keycode = function(key) return hs.keycodes.map[key] end })
-          end
-        end
-        return nil, "no list context is owned by " .. tostring(identity)
-      end, { plan.identity.launcher or "launcher", table.unpack(bridgeModule.hosted and bridgeModule:hosted() or {}) })
-    end
-    -- The tools each list the app serves declares, resolved through the one door, so the app runs
-    -- the very binaries this side does and no tool is looked up twice, file search's fd for its
-    -- folder search, step 1.4e. A tool that did not resolve is left out, and the app says so the
-    -- way this side's source does.
-    if bridgeModule and type(bridgeModule.shareEach) == "function" then
-      bridgeModule:shareEach("tools", function(identity)
-        local manifest = manifests[identity]
-        if not manifest then return nil, "no manifest for " .. tostring(identity) end
-        local paths = {}
-        for _, tool in ipairs((manifest.needs or {}).tools or {}) do
-          local path = sharedDepsScope.path(tool.name)
-          if type(path) == "string" then paths[tool.name] = path end
-        end
-        return { paths = paths }
-      end)
-      -- The uses a list the app serves remembers, for the app to take when this side holds a newer
-      -- one than it took last, file search's frecency, step 1.4d, docs/DESIGN-APP-FRECENCY.md. A
-      -- list with no history word is handed none.
-      bridgeModule:shareEach("history", function(identity)
-        local tool = modules[identity]
-        if not (tool and type(tool.history) == "function") then return nil, tostring(identity) .. " keeps no history" end
-        return tool:history()
-      end)
-    end
-    -- The other way, the uses Olm.app holds folded into each list with a takeHistory word on every
-    -- load, served or not, since going back is the piece turned off and a reload, step 1.5.
-    if bridgeModule and type(bridgeModule.appState) == "function" then
-      for identity, tool in pairs(modules) do
-        if type(tool) == "table" and type(tool.takeHistory) == "function" then
-          local doc = bridgeModule:appState(identity, "frecency")
-          if doc then pcall(tool.takeHistory, tool, doc) end
-        end
-      end
-    end
-    -- The verbs of a hosted tool's list, step 3.3b of docs/PLAN-STANDALONE.md. The context is the
-    -- first the tool owns, the one the keys share is written from, so the app's actions pane and
-    -- these answers read one list. A verb's applies is asked as the Lua pane asks it, a method that
-    -- does not exist or answers anything but false or nil applying, and a level's rows are the Lua
-    -- pane's, Cancel and the confirm row, or the choices with the radio pair marking them.
-    local function hostedVerbs()
-      local function contextOf(identity)
-        for contextName, owner in pairs(contextOwners) do
-          if owner == identity then return contextName end
-        end
-      end
-      local function rowOf(contextName, action)
-        for _, row in ipairs(hintsLib.rowsFor(contextName, plan, hintsDeps)) do
-          if row.action == action then return row end
-        end
-      end
-      local panelOwner = hintsDeps.panelOwner
-      return {
-        ids = function(identity)
-          local contextName = contextOf(identity)
-          local out = {}
-          for _, row in ipairs(contextName and hintsLib.rowsFor(contextName, plan, hintsDeps) or {}) do
-            if row.action then out[#out + 1] = row.action end
-          end
-          return out
-        end,
-        actions = function(identity, item)
-          local contextName = contextOf(identity)
-          if not contextName then return {} end
-          local out = {}
-          for _, row in ipairs(hintsLib.rowsFor(contextName, plan, hintsDeps)) do
-            if row.action then
-              local applies = true
-              if row.applies then
-                local ok, answer, exists = pcall(actionsPaneOpts.call, row.applies, item, contextName)
-                applies = not ok or not exists or (answer ~= false and answer ~= nil)
-              end
-              if applies then out[#out + 1] = { action = row.action, title = row.title } end
-            end
-          end
-          return out
-        end,
-        level = function(identity, action, item)
-          local contextName = contextOf(identity)
-          local row = contextName and rowOf(contextName, action)
-          if not row then return {} end
-          if row.confirm then
-            local title = type(row.confirm) == "string" and row.confirm or row.title
-            return { { title = "Cancel", icon = "cancel", iconOwner = panelOwner, cancel = true },
-                     { title = title, icon = row.icon, iconOwner = row.owner } }
-          end
-          if not row.choices then return {} end
-          local ok, choices = pcall(actionsPaneOpts.call, row.choices, item, contextName)
-          local out = {}
-          for _, c in ipairs(ok and type(choices) == "table" and choices or {}) do
-            local icon, owner = c.icon, row.owner
-            if c.on ~= nil then icon, owner = (c.on and "checked" or "unchecked"), panelOwner
-            elseif c.current then icon, owner = "chosen", panelOwner
-            elseif icon == nil then icon, owner = "notChosen", panelOwner end
-            out[#out + 1] = { title = tostring(c.title or c.value or ""), subTitle = c.subtitle, icon = icon,
-              iconOwner = owner, current = c.current == true, enabled = c.enabled ~= false, value = c.value,
-              on = c.on }
-          end
-          return out
-        end,
-        -- The tool's own code, never a verb sent back to the app, step 3.8. The app asked for it on
-        -- its own row, so the adapter's road to the app is closed while it is looked up and run,
-        -- or a hosted list's action went to the app and back again.
-        run = function(identity, action, item, value)
-          listOpenDeps.direct = true
-          local surface = surfaceByOwner and surfaceByOwner[identity]
-          local fn = surface and surface[navMethodFor[action] or action]
-          local ok, err = true, nil
-          if type(fn) == "function" then ok, err = pcall(fn, value) end
-          listOpenDeps.direct = nil
-          if not ok then error(err, 0) end
-        end,
-      }
-    end
-    -- The launcher served read only over the app's socket where the bridge's socket setting is on,
-    -- step 2.2 of docs/PLAN-STANDALONE.md, the same rows the stage is handed.
-    if bridgeModule and type(bridgeModule.serveLauncher) == "function" then
-      local launcher = modules[plan.identity.launcher or "launcher"]
-      if launcher and type(launcher.bridgeRows) == "function" then
-        -- The catalog the app builds its launcher from, ~/.olm/run/launchercatalog.json, step 6.1,
-        -- written once after the load and again after every pick.
-        if type(launcher.onCatalog) == "function" then
-          launcher:onCatalog(function()
-            bridgeModule:share("launchercatalog", function()
-              local share = launcher:catalogShare()
-              share.inApp = type(bridgeModule.catalogInApp) == "function" and bridgeModule:catalogInApp() or false
-              -- What the app needs to know which typed queries Hammerspoon still answers, the typed
-              -- rows in the app, every live alias of the query scope and the query sources wired
-              -- the way the launcher's are, so a query none of them answers is never asked.
-              -- handOvers is each word whose scope hands over to a list the app shows itself, by the
-              -- name the hand over carries, so the app pushes it without asking, step 6.10d.
-              local words, sources, handOvers = {}, {}, {}
-              local scopes = modules[plan.identity.queryscope or "queryscope"]
-              if scopes and type(scopes.catalog) == "function" then
-                for _, s in ipairs(scopes:catalog()) do
-                  -- The list a word leads to, the one its scope hands over to, or the scope's own tool,
-                  -- keep awake's, whose word answers rows here and opens nothing.
-                  local to = s.handsTo or s.name
-                  local native = type(to) == "string" and type(bridgeModule.listsInApp) == "function"
-                    and bridgeModule:listsInApp(to)
-                  for _, a in ipairs(s.aliases or {}) do
-                    words[#words + 1] = tostring(a):lower()
-                    if native then handOvers[tostring(a):lower()] = to:lower() end
-                  end
-                end
-              end
-              for _, identity in ipairs((plan.sets.launcher or {}).queryRows or {}) do
-                if modules[identity] then sources[#sources + 1] = identity end
-              end
-              share.typed = { scopeWords = words, sources = sources, handOvers = handOvers }
-              -- The floor a size source was configured with this load, which the app's own size row
-              -- raises a typed edge to, step 6.10c, read off whichever wired source carries one.
-              for _, identity in ipairs(sources) do
-                local edge = tonumber(modules[identity]._smallestEdge)
-                if edge then share.typed.smallestEdge = edge end
-              end
-              return share
-            end)
-          end)
-        end
-        -- A web link Olm.app received as the default browser goes to the first plugin in load order
-        -- that provides links, docs/DESIGN-BROWSER-SWITCHER.md, found by what it declares and never
-        -- by name. None, and the app opens the link in Safari.
-        local linkHandler
-        for _, directory in ipairs(plan.order) do
-          local identity = plan.identity[directory] or directory
-          local manifest = manifests[directory] or manifests[identity] or {}
-          local spec = (manifest.provides or {}).links
-          local member = spec ~= nil and registrarLib.memberSpec(spec) or nil
-          local module = modules[identity] or modules[directory]
-          local declared = olmSettings.declaration("ability." .. identity .. ".receiveLinks")
-          if member ~= nil and declared == nil then
-            log.e("Olm compose, '" .. tostring(identity) .. "' provides links but declares no receiveLinks ability, so links skip it")
-          elseif member ~= nil and registrarLib.memberResolves(module, member) then
-            -- Asked before every link, so turning Receive Links off sends the next one to Safari.
-            local handle = registrarLib.action(modules, identity, identity, spec)
-            linkHandler = function(params)
-              if not olmSettings.allowed(identity, "receiveLinks") then return false end
-              return handle(params)
-            end
-            break
-          elseif spec ~= nil then
-            log.e("Olm compose, '" .. tostring(identity) .. "' provides links but it names no function on the module, so links skip it")
-          end
-        end
-        bridgeModule:serveLauncher({
-          link = linkHandler,
-          notify = notify,
-          -- A titled list a list of the app's own reports, Workspaces' apply, drawn on the report
-          -- toast with each app's icon, step 6.4b, since the app has no toast of its own yet.
-          report = function(model)
-            for _, r in ipairs(type(model) == "table" and type(model.rows) == "table" and model.rows or {}) do
-              if type(r.bundle) == "string" then r.icon = hs.image.imageFromAppBundle(r.bundle) end
-            end
-            report(model)
-          end,
-          -- A colour Olm.app's Color Picker picked, drawn on the colour toast, step 7.12.
-          color = showColor,
-          launcher = {
-            rows = function(query) return launcher:bridgeRows(query) end,
-            -- The typed rows alone, for the catalog the app builds itself, step 6.1.
-            typedRows = type(launcher.bridgeTypedRows) == "function"
-              and function(query) return launcher:bridgeTypedRows(query) end or nil,
-            -- An open of the app's launcher, so the covered app menu search reads is this open's.
-            opened = type(launcher.bridgeOpened) == "function"
-              and function() launcher:bridgeOpened() end or nil,
-            -- Return on a row of the app's launcher, step 3.1, through the launcher's own run path.
-            choose = function(item, query, hosted) return launcher:bridgeChoose(item, query, hosted) end,
-            memoryKey = function(item) return launcher:memoryKeyOf(item) end,
-            memory = function() return launcher:memory() end,
-            -- The memory and the timeline whole, for the app's one-time seed, step 9.2b3a.
-            memoryStore = function() return launcher:memoryStore() end,
-            recency = function() return launcher:recency() end,
-            placeholder = function() return launcher:placeholderText() end,
-          },
-          icons = function(owner)
-            local manifest = manifests[owner]
-            return manifest and manifest.icons or nil
-          end,
-          version = tostring(olm.version),
-          rowLimit = policy.chooserRowLimit,
-          -- The idle a list cycled in the app completes after, the Lua stage's own, step 3.9.
-          cycleIdle = stageModule and stageModule.CYCLE_IDLE or nil,
-          -- The Olm Settings window's changes, S.3, see settingsService above obj.run.
-          settings = settingsService({ overlay = overlay, appearance = appearance, reload = scheduleSwitchReload,
-            reshare = function() bridgeModule:share("settings", function() return olmSettings.share() end) end }),
-          -- A tool's own key opening its hosted list as the only level, step 3.8.
-          presentationFor = function(name)
-            return wiredRegistry.presentationFor and wiredRegistry.presentationFor(name) or nil
-          end,
-          -- A hosted list's rows learn their icons' owner as the stage's own do, step 3.3.
-          stampIcons = iconRows.stampAll,
-          -- A hosted list's actions pane, step 3.3b, the verbs of the list its tool owns answered
-          -- as the Lua pane answers them, through the same rows, the same call and the same
-          -- surface the dispatch reaches, by the owner rather than by the list showing, since the
-          -- list showing is the app's.
-          verbs = hostedVerbs(),
-        })
-        -- After each pick the memory records, the app is told the queries that moved, step 2.3.
-        if type(launcher.onMemory) == "function" and type(bridgeModule.memoryChanged) == "function" then
-          launcher:onMemory(function() bridgeModule:memoryChanged() end)
-        end
-      end
-    end
-    wireShadows(bridgeModule, modules, wiredRegistry, chooserAtom.rank,
-      chooserAtom.matchers and chooserAtom.matchers[policy.matcher],
-      { launcher = plan.identity.launcher or "launcher", rowLimit = policy.chooserRowLimit })
-  end
-
   -- The binder, the one place a global key is bound. Each row lands on the leader named the way
   -- the row spells it, the catalog name lowercased, and a row with no leader lands on the plain
   -- leader. The order the leaders receive the rows in is the order the paths it replaced bound
   -- them in, which is the order of the keymap's bound list. Two roles naming one catalog leader
   -- share that one leader and its policy, which a keymap collision would name if two rows met.
-  -- Where Olm.app is on, it is handed what the binder binds and the binder the rows wrapped to say
-  -- each run, sharedKeys above. A call rather than locals here, since this function is at Lua 5.4's
-  -- limit of 200.
-  for _, problem in ipairs(binderLib.bind(sharedKeys(forwardApps(atoms.appfocus, modules[plan.identity.bridge or "bridge"]), keymap.bound,
-    leaderSpecs, keyTable, leadersByName, plainLeader), {
+  for _, problem in ipairs(binderLib.bind(keymap.bound, {
     engines = leadersByName,
     plain = plainLeader,
   })) do
@@ -3797,21 +3108,13 @@ function obj.run(olm, cfg)
       -- is open rather than to that list's surface, and the one list instance is the stage's,
       -- so it is the stage that is asked, and a provider drawing no bottom bar does nothing.
       showInfo = function()
-        local served = listOpenLib.servedOpen(listOpenDeps)
-        if served then return modules[plan.identity.bridge or "bridge"]:verb(served, "showInfo") end
         if stageModule then stageModule:toggleInfo() end
       end,
-      -- THE SEAM, Command and comma. Olm Settings is Olm.app's window, so a list the app draws is
-      -- told the verb and opens it itself, and over a list Hammerspoon draws the key does nothing
-      -- and the list stays open, since Hammerspoon never opens the app's window and has its four
-      -- settings lists in the launcher instead, Milos's rule of 2026-12-02.
-      openSettings = function()
-        local served = listOpenLib.servedOpen(listOpenDeps)
-        if served then return modules[plan.identity.bridge or "bridge"]:verb(served, "openSettings") end
-      end,
+      -- THE SEAM, Command and comma. Olm Settings is Olm.app's window, so over a list Hammerspoon
+      -- draws the key does nothing and the list stays open, since Hammerspoon never opens the app's
+      -- window and has its four settings lists in the launcher instead, Milos's rule of 2026-12-02.
+      openSettings = function() end,
       openActionsPane = function()
-        local served = listOpenLib.servedOpen(listOpenDeps)
-        if served then return modules[plan.identity.bridge or "bridge"]:verb(served, "openActionsPane") end
         local actionsPaneModule = modules[plan.identity.actionspane or "actionspane"]
         if not actionsPaneModule then return end
         for contextName in pairs(plan.contexts) do
@@ -3909,7 +3212,6 @@ function obj.run(olm, cfg)
   -- saying so, which leaves every leader its own native key.
   keyRemapAtom:apply(remapRows, sharedDepsScope.path("hidutil"))
   w.start(leaderList, chordKeyAtom)
-  announceKeys(modules[plan.identity.bridge or "bridge"])
 
   -- A held leader is deaf while another application holds secure input, so its press there says
   -- which one, see lib/securenotice.lua. ioreg comes through the door from root/manifest.lua.
@@ -3919,8 +3221,7 @@ function obj.run(olm, cfg)
       noticeKeys[#noticeKeys + 1] = { code = spec.keyCode, name = displayName(spec.catalogName) }
     end
   end
-  secureNoticeLib.start({ keys = noticeKeys, ioreg = sharedDepsScope.path("ioreg"), notify = notify,
-    served = function(code) return chordKeyAtom:isSuspended(code) end })
+  secureNoticeLib.start({ keys = noticeKeys, ioreg = sharedDepsScope.path("ioreg"), notify = notify })
 
   ------------------------------------------------------------------------------
   -- ActionsPane's own configure. Deferred to here for the identical reason step
@@ -3948,7 +3249,6 @@ function obj.run(olm, cfg)
   -- needs it. A row standing for an app wears that app's name and icon, resolved here once, and
   -- an app not on this machine is left off. The sheet draws by the leader's own keycode, which the
   -- adapter hands it, or by its name for a leader of modifiers.
-  routeSheets(cheatSheetAtom, modules[plan.identity.bridge or "bridge"])
   if leaderSheetModule then
     local sheetIdentity = plan.identity.leadersheet or "leadersheet"
     local directoryOfIdentity = {}
@@ -3970,7 +3270,7 @@ function obj.run(olm, cfg)
     for _, spec in ipairs(leaderSpecs) do
       if spec.policy.sheet and spec.inUse then
         local layout = leaderLib.sheetLayout(spec.policy, cheatSheetAtom.DEFAULTS, spec.heading)
-        local rows = withAppKeyRows(hintsLib.sheetRows(keymap, plan, spec.name, { registry = wiredRegistry }), spec.name)
+        local rows = hintsLib.sheetRows(keymap, plan, spec.name, { registry = wiredRegistry })
         sheets[#sheets + 1] = {
           name = spec.name,
           -- Nil on a leader of modifiers, whose sheet the host finds by name.
@@ -3989,9 +3289,6 @@ function obj.run(olm, cfg)
     return sheets
     end
     local sheets = sheetsNow()
-    appKeys.onChange.sheets = function()
-      leaderSheetModule:configure({ sheets = sheetsNow() })
-    end
     -- The renderer and the predicates are given again beside the sheets, and the table is keyed
     -- by DIRECTORY in lateData rather than by identity, since that is how a manifest is keyed and
     -- the delivery check reads the two side by side.
@@ -4035,8 +3332,8 @@ function obj.run(olm, cfg)
     for _, s in ipairs(scopes) do
       local presentation = s.presentation
       if presentation then
-        -- The list handed over to, which the bridge reads off the claim to push it in Olm.app's
-        -- launcher, step 3.3e, since the stage it pushes on below is not the one on screen there.
+        -- The list handed over to, which the query scope's catalog names, recorded for Olm.app's
+        -- own scopes by test/launcher-catalog-record.lua.
         s.handOverTo = presentation
         s.handOver = function(rest, prefix)
           if not stageModule then return end
@@ -4208,16 +3505,12 @@ function obj.run(olm, cfg)
     -- What an app row shows beyond the app, the chord of an action whose descriptor names that
     -- app, built from the descriptors and the keymap, so the launcher reads no person data, names
     -- no plugin, and no plugin answers anything for an app row.
-    local appDetails = withAppKeyDetails(contributionsLib.appChords({
+    local appDetails = contributionsLib.appChords({
       plan = plan,
       actions = pluginActions,
       actionOrder = actionOrder,
       keymap = keymap,
-    }))
-    appKeys.onChange.launcher = function()
-      local m = modules[plan.identity.launcher or "launcher"]
-      if m and type(m.catalogChanged) == "function" then m:catalogChanged() end
-    end
+    })
 
     -- The launcher's own Aliases row is root policy with no tool behind it, a catalog row of kind
     -- special with no owner, so the registry has no presentation for it. This is the one place the
@@ -4258,18 +3551,6 @@ function obj.run(olm, cfg)
     -- On the composed record too, so Olm.app's own Olm Keys page, step 9.2c2, is recorded and compared
     -- against these words, test/launcher-keys-record.lua.
     w.record.keyEntries = keyCatalog
-    -- And handed to Olm.app as words, ~/.olm/run/keypage.json, which its keys shadow compares its own
-    -- page with, each entry its chord as text, its words, its owner and its list.
-    if modules[plan.identity.bridge or "bridge"] and type(modules[plan.identity.bridge or "bridge"].share) == "function" then
-      modules[plan.identity.bridge or "bridge"]:share("keypage", function()
-        local lines = {}
-        for _, e in ipairs(keyCatalog()) do
-          lines[#lines + 1] = { chord = kbdLib.text(e.chord), description = e.description, owner = e.owner,
-            list = e.list }
-        end
-        return { entries = lines }
-      end)
-    end
     local function keysPresentation()
       return keyPageLib.presentation({
         name = plan.identity.launcher or "launcher",
@@ -4523,9 +3804,6 @@ function obj.run(olm, cfg)
   -- no engine and no hotkey holds. The offline bound recording, drygate-composerun.lua, writes them
   -- into a fixture's golden from here, and the live key probe does not read them yet.
   record.fieldKeys = fieldKeyList
-  -- The tools whose open key Olm.app serves this load, host/bridge, empty where the olmapp piece is
-  -- off, step 1.2 of docs/PLAN-STANDALONE.md.
-  record.servedByApp = keymap.servedByApp
   -- The catalog names the remap was applied with, so the key inventory's last line can say which
   -- held leaders this load claimed without reading the hardware.
   record.remap = activeLeaderNames

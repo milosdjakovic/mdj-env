@@ -96,6 +96,3 @@
 96	settingsPane:x-apple.systempreferences:com.apple.Software-Update-Settings.extension	Software Update	System Settings	softwareUpdate	systemsettings	-	upgrade, macos update | System Settings	50
 97	settingsPane:x-apple.systempreferences:com.apple.settings.Storage	Storage	System Settings	storage	systemsettings	-	disk space, free space | System Settings	50
 98	settingsPane:x-apple.systempreferences:com.apple.Profiles-Settings.extension	Device Management	System Settings	deviceManagement	systemsettings	-	profiles, mdm | System Settings	50
-99	bridge:launcher	App Launcher	Olm	launcher	bridge	olmAppLauncher	Olm	-
-100	bridge:quit	Quit Olm App	Olm	quit	bridge	inOlmApp	olm.app, stop, exit | Olm	-
-101	bridge:settings	Olm Settings	Olm	settings	bridge	inOlmApp	preferences, options, configure, theme, placement, chooser, plugins | Olm	-

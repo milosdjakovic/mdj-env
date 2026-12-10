@@ -932,9 +932,6 @@ local DESCRIPTOR_FIELDS = {
   -- The action posts a keystroke a held leader would stand in front of, so its key runs it only
   -- once the leader that fired it is released. Capture's actions are the case.
   afterRelease = { "boolean" },
-  -- Olm.app runs the action itself while it serves this plugin's tool, step 6.5f of
-  -- docs/PLAN-STANDALONE.md, so the root hands its key and its row to host/bridge's servesAction.
-  inApp = { "boolean" },
   when = { "string" },
   -- The section a sheet files the row under, a word, a table { title, faded } for a section
   -- drawn faded, or a function answering either, asked at every show so the section may follow

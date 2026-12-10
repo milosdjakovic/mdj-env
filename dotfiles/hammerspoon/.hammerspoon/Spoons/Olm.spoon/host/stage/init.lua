@@ -146,8 +146,7 @@ local CONSTRUCTION_PLACEHOLDER = ""
 
 -- How long a cycled list waits after the last press of its key before it completes by itself.
 -- 0.8 seconds, settled by trying 1.2, 0.6, 0.35 and 0.5 on 2026-10-25, the shorter ones closing
--- before a second tap could land. Published, since Olm.app's cycle reads the same number through
--- the bridge, step 3.9, so the two cannot drift.
+-- before a second tap could land. Published, since the settings declare it as the cycle's default.
 obj.CYCLE_IDLE = 0.8
 
 -- How long after a cycled list closes on a typed key that key is typed again, so the app the list

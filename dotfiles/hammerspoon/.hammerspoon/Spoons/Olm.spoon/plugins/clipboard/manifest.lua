@@ -115,11 +115,6 @@ return {
       --
       -- Optional because both actions still do their work without it, which is precisely why its
       -- absence went unnoticed. They worked perfectly, and silently.
-      -- Whether Olm.app serves this tool right now, so the monitor stands aside while the app's
-      -- captures, docs/DESIGN-APP-CLIPBOARD.md, one side watching the pasteboard at a time.
-      appServes = { source = "root", policy = "optional",
-        breaks = "Hammerspoon goes on capturing while Olm.app serves the clipboard, so a copy is "
-          .. "read by both and the history file is written from two sides" },
       notify = { source = "root", policy = "optional",
         breaks = "appending to an entry and stepping back through history both happen in "
           .. "silence, so the two actions whose result is otherwise invisible look exactly "

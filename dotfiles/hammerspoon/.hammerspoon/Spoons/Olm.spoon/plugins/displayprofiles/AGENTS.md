@@ -111,11 +111,10 @@ every profile captured on every machine. `store.lua` refuses the write and says 
 
 ## One applier at a time
 
-While Olm.app serves `displayProfiles` and runs, it watches the screens and applies, and this engine
-stands aside. The root word `appServes` is asked at each reconcile, forced or not, so quitting the app
-hands the next screen change back here with no reload. While it stands aside the engine forgets what
-it applied last, so taking over applies whatever matches then. It says once that the app applies,
-`docs/DESIGN-APP-DISPLAY-PROFILES.md`.
+Olm.app has a display profiles engine of its own over the same files. The two Olms are independent
+and neither asks the other, so this engine applies whether the app runs or not, and one of the two
+is run. Until 2026-12-10 this engine stood aside while the app served the tool, asked over the
+bridge, which is gone, `decisions/olm-standalone.md`.
 
 ## A failed apply is forgotten
 

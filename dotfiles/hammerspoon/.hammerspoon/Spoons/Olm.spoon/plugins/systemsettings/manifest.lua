@@ -77,15 +77,6 @@ return {
   },
 
   needs = {
-    -- Olm.app opening the pane, deciding the toggle and focusing the search field while it serves
-    -- systemsettings and runs, step 6.11, docs/DESIGN-APP-SYSTEM-SETTINGS.md, true when it took
-    -- the work.
-    data = {
-      appRun = { source = "root", policy = "optional",
-        breaks = "Hammerspoon goes on opening every pane and focusing the search field itself while "
-          .. "Olm.app serves System Settings" },
-    },
-
     lib = {
       -- Opening a pane by url, which a pane's action runs unless the press hides System Settings,
       -- a decision this plugin makes itself in paneToggle. Required,

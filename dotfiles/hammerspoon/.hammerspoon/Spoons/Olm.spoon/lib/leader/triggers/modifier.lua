@@ -64,15 +64,6 @@ function obj.new(spec)
   -- adds no second hotkey competing for it.
   local hotkeys, claimed = {}, {}
   local started = false
-  -- Whether Olm.app holds this set's combinations, step 5.3, docs/DESIGN-APP-KEYS.md, false for
-  -- none, or since step 8.3d a set of the combinations it named, by "code|mods". While it does each
-  -- of them is made and kept disabled here, so the app can claim it, and reclaim enables them again.
-  local released = false
-  -- Whether Olm.app shows this leader's sheet on the hold, step 8.6e1.
-  local sheetReleased = false
-  local function held(id)
-    return released == true or (type(released) == "table" and released[id] == true)
-  end
   -- Declared before the claims, since a claimed combo hands this trigger to the adapter with every
   -- press, which is how the adapter knows which trigger fired, see _onKey in lib/leader.lua.
   local trigger = {}
@@ -131,7 +122,7 @@ function obj.new(spec)
     return false
   end
 
-  local function bindCombo(host, binding, combo, id, repeats)
+  local function bindCombo(host, binding, combo, repeats)
     local flags, code = flagsFor(combo), binding.code
     -- A leader stating drivenRepeat hands a repeating handler how deep into the hold it is, 0 on
     -- the press and one more per OS autorepeat, the same argument the held path gives. Here the
@@ -152,11 +143,8 @@ function obj.new(spec)
     -- does not, since hs.hotkey reads a name against that table and the Globe key has no name there.
     local key = binding.key
     if type(key) ~= "string" or hs.keycodes.map[key:lower()] == nil then key = code end
-    -- Bound as it always was, and only made, disabled, while the app holds this set, so a combination
-    -- the app claimed is never contended. bind is new and enable.
-    local make = held(id) and hs.hotkey.new or hs.hotkey.bind
     if repeats then
-      return make(combo, key, press, nil, function()
+      return hs.hotkey.bind(combo, key, press, nil, function()
         local fn, rep = host:_onKey(code, flags)
         if fn and rep then
           if driven then
@@ -168,7 +156,7 @@ function obj.new(spec)
         end
       end)
     end
-    return make(combo, key, press)
+    return hs.hotkey.bind(combo, key, press)
   end
 
   -- Each claim runs under its own pcall, so one combination that raises costs that combination
@@ -189,7 +177,7 @@ function obj.new(spec)
     -- Claimed already and its repeat answer unchanged, nothing to do. A binding arriving later that
     -- repeats on a combination claimed without the callback replaces that hotkey with one that has it.
     if held and (held.repeats or not repeats) then return end
-    local ok, hotkey = pcall(bindCombo, host, binding, combo, id, repeats)
+    local ok, hotkey = pcall(bindCombo, host, binding, combo, repeats)
     if not ok then
       log.w(string.format("the plain combo %s on %s could not be claimed, %s, so it is not bound",
         tostring(binding.key), table.concat(combo, "+"), tostring(hotkey)))
@@ -254,13 +242,6 @@ function obj.new(spec)
   local function startReveal(host)
     trigger._lastSet = nil
     local function onFlags(flags)
-      -- Olm.app shows this sheet while it holds the leader, step 8.6e1, and gives it back with the
-      -- leader when its socket goes.
-      if sheetReleased then
-        trigger._lastSet = nil
-        stopTimer("_armTimer")
-        return conceal(host)
-      end
       local now = spelled(flags)
       -- A change of fn or caps lock alone leaves the counted set as it was, which is no change.
       if now == trigger._lastSet then return end
@@ -318,64 +299,6 @@ function obj.new(spec)
     end
     return true
   end
-
-  --- trigger.release(plain, combos) lets Olm.app hold the combinations it names, step 8.3d, each a
-  --- { code, mods } with the whole set the app claims, base and the row's own, every hotkey on one of
-  --- them disabled and one made later on one of them made disabled, so every other combination stays
-  --- here. Answers false for an empty base set unless plain says this is the plain leader, whose
-  --- combinations are each row's own modifiers, and false with no combination named.
-  function trigger.release(plain, combos, sheet)
-    if #baseMods == 0 and not plain then return false end
-    if type(combos) ~= "table" or #combos == 0 then return false end
-    -- The app shows this leader's sheet on the hold too, step 8.6e1, so the reveal stands aside.
-    sheetReleased = sheet == true
-    local named = {}
-    for _, c in ipairs(combos) do
-      local has = {}
-      for _, m in ipairs(type(c.mods) == "table" and c.mods or {}) do has[m] = true end
-      local mods = {}
-      for _, m in ipairs(REAL_MODS) do
-        if has[m] then mods[#mods + 1] = m end
-      end
-      if tonumber(c.code) then named[tostring(math.tointeger(tonumber(c.code)) or c.code) .. "|" .. table.concat(mods, "+")] = true end
-    end
-    released = named
-    for id, h in pairs(claimed) do
-      if named[id] and h.hotkey then pcall(h.hotkey.disable, h.hotkey) end
-    end
-    return true
-  end
-
-  --- trigger.releasedCombos() -> the "code|mods" ids the app holds now, sorted, for the bridge's
-  --- answer and the tests.
-  function trigger.releasedCombos()
-    local out = {}
-    if type(released) == "table" then
-      for id in pairs(released) do out[#out + 1] = id end
-    end
-    table.sort(out)
-    return out
-  end
-
-  --- trigger.reclaim() takes them back, each disabled and enabled again, so one the app still held a
-  --- moment ago is registered afresh.
-  function trigger.reclaim()
-    released = false
-    sheetReleased = false
-    for _, held in pairs(claimed) do
-      if held.hotkey then
-        pcall(held.hotkey.disable, held.hotkey)
-        pcall(held.hotkey.enable, held.hotkey)
-      end
-    end
-    return true
-  end
-
-  function trigger.isReleased() return released ~= false end
-  function trigger.sheetReleased() return sheetReleased end
-
-  -- The base set, read by the leader's listCombos, step 5.3.
-  trigger.baseMods = baseMods
 
   function trigger.bound(host, binding)
     if started then claim(host, binding) end

@@ -375,7 +375,7 @@ end
 --- user, so the saved value is laid over what the plugin is handed and the plugin reads it with no
 --- word of its own. The id is the identity, a dot and the key, so no plugin can take another's or
 --- one of Olm's own, and every such setting applies on reload, since the data is handed over once a
---- load, unless liveWhen names a switch of the bridge that is on, its owner then the app. A spec that cannot be read is left out and named in problems, the rest still declared.
+--- load, unless liveWhen names a switch the root answers on, settings.liveWhen. A spec that cannot be read is left out and named in problems, the rest still declared.
 function M.fromManifest(identity, specs)
   local out, problems = {}, {}
   if specs == nil then return out, problems end
@@ -609,7 +609,8 @@ function M.new(opts)
   --- settings.declare(id, fields) lays fields over a declaration, or adds one, the choices of the
   --- chooser and theme known only once their stores are built, a default, a plugin's switch.
   --- default in fields is the file's value for a setting with no target.
-  -- What answers a declaration's liveWhen, a switch's name to whether it is on, set by the root.
+  -- What answers a declaration's liveWhen, a switch's name to whether it is on, set by a caller.
+  -- Hammerspoon's root sets none, so every such setting applies on reload here.
   local switchOn = function() return false end
 
   --- settings.liveWhen(fn)

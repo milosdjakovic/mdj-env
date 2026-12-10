@@ -297,9 +297,9 @@ local function placeActs(place)
     and ((place.display ~= nil and place.display ~= "was") or place.center == true or type(place.size) == "table")
 end
 
--- What Lua can do of a place when the app cannot run the press, a centred window at a size in points.
--- A display, a kept position, a percent and the least and the most are the app's alone, so a press Lua
--- runs places only what it can and leaves the rest.
+-- What Lua can do of a place, a centred window at a size in points. A display, a kept position, a
+-- percent and the least and the most are Olm.app's alone, so a press here places only what it can and
+-- leaves the rest.
 local function luaPlacement(place)
   if not placeActs(place) or place.center ~= true then return nil end
   local size = type(place.size) == "table" and place.size or {}
@@ -314,22 +314,15 @@ end
 --- showing, launching, or focusing rather than a plain cycle.
 function obj:_buildAction(spec, bundleID)
   local self_ref = self
-  -- A placement written as a Lua function cannot cross to the app, so such an app runs here.
-  local crosses = type(spec.placement) ~= "function"
-  local id = "apptoggler." .. tostring(self._names and self._names[bundleID] or bundleID)
   return function()
-    -- Olm.app runs the press when it can, step 6.2, and Lua as before when it cannot.
-    if crosses and self_ref._appFocus.toApp({ id = id, bundle = bundleID, hides = spec.hides == true,
-      placement = spec.placement }) then
-      return
-    end
-    -- An own place reaches Lua as what Lua can do of it.
-    local placement = spec.place ~= nil and luaPlacement(spec.place) or spec.placement
+    -- An own place reaches Lua as what Lua can do of it, and nothing where Lua can do none of it.
+    local placement = spec.placement
+    if spec.place ~= nil then placement = luaPlacement(spec.place) end
     local outcome
     if spec.hides then
       outcome = self_ref:toggle(bundleID)
     else
-      outcome = self_ref._appFocus.focusOrCycle(bundleID, id, true)
+      outcome = self_ref._appFocus.focusOrCycle(bundleID)
     end
     if placement and PLACING_OUTCOMES[outcome] then
       self_ref:_setupPlacement(bundleID, placement)
@@ -589,7 +582,7 @@ function obj:_build(apps, styles, toggles)
         name = name, app = bundleID, description = style and style.description or nil,
         group = function() return self_ref:_isRunning(bundleID) and RUNNING or DORMANT end,
         run = spec and self:_buildAction(spec, bundleID)
-          or function() appFocus.focusOrCycle(bundleID, "apptoggler." .. name) end,
+          or function() appFocus.focusOrCycle(bundleID) end,
       }
     end
   end

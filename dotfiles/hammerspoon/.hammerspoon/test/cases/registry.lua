@@ -681,24 +681,3 @@ do
     #out == 3 and out[1].name == "browserTabs" and out[2].name == "fileSearch" and out[3].name == "colorPicker"
   )
 end
-
--- serveOpen, step 7.12, a served tool with no list has its open, and so its launcher row, swapped
--- for what the wrap answers over the old open, and a tool with a list keeps its own.
-do
-  local r = freshRegistry(1)
-  local ran = {}
-  r.register({ name = "colorPicker", apiVersion = 1, shortcut = "leader", open = function() ran[#ran + 1] = "lua" end })
-  r.activate({ "colorPicker" })
-  local handed
-  local swapped = r.serveOpen("colorPicker", function(open)
-    handed = open
-    return function() ran[#ran + 1] = "app" end
-  end)
-  r.run("colorPicker")
-  check("serveOpen swaps a lone tool's open for the wrap's", swapped == true and ran[1] == "app", table.concat(ran, ","))
-  handed()
-  check("serveOpen hands the wrap the old open, the fallback", ran[2] == "lua", table.concat(ran, ","))
-  check("serveOpen keeps the open when the wrap answers nothing",
-    r.serveOpen("colorPicker", function() return nil end) == false)
-  check("serveOpen answers false for a name never registered", r.serveOpen("nothing", function() return function() end end) == false)
-end

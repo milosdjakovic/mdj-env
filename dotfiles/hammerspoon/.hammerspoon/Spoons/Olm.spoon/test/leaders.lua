@@ -45,15 +45,6 @@ hs = {
       hotkeysBound[#hotkeysBound + 1] = { mods = mods, key = key, press = press, release = release, rep = rep }
       return {}
     end,
-    -- new and enable record through bind, whatever bind a case put there, so a hotkey made disabled
-    -- records nothing until it is enabled, and disable is counted.
-    new = function(mods, key, press, release, rep)
-      local hk = { disabled = 0 }
-      function hk:enable() hs.hotkey.bind(mods, key, press, release, rep); self.on = true; return self end
-      function hk:disable() self.on = false; self.disabled = self.disabled + 1; return self end
-      function hk:delete() self.on = false end
-      return hk
-    end,
   },
   eventtap = {
     checkKeyboardModifiers = function() return heldMods end,
@@ -816,23 +807,6 @@ do
   timers[1].fn()
   eq(#sheet5.shown, 0, "reveal: nothing shows over an open list")
   eq(#timers, 1, "reveal: and no poll runs for a sheet that is not up")
-  -- Olm.app shows the sheet on the hold of a leader it holds with its sheet, step 8.6e1, so the
-  -- reveal stands aside, and takes it back with the leader.
-  local l6, sheet6 = setup(HYPER, true)
-  local ok = l6:releaseModifiers({ combos = { { code = 4, mods = HYPER } }, sheet = true })
-  eq(ok, true, "reveal: a leader is released with its sheet")
-  heldMods = allOf(HYPER)
-  flags(taps[1], allOf(HYPER))
-  eq(#timers, 0, "reveal: a hold of a leader whose sheet the app shows arms nothing")
-  l6:reclaimModifiers()
-  flags(taps[1], allOf(HYPER))
-  eq(#timers, 1, "reveal: reclaimed, the same hold arms again")
-  timers[1].fn()
-  eq(#sheet6.shown, 1, "reveal: and shows the sheet here")
-  local l7, sheet7 = setup(HYPER, true)
-  l7:releaseModifiers({ combos = { { code = 4, mods = HYPER } } })
-  flags(taps[1], allOf(HYPER))
-  eq(#timers, 1, "reveal: a leader released without its sheet keeps its hold here")
   heldMods = {}
   -- No tap without a sheet, or without a base set.
   setup(HYPER, false)
@@ -1003,87 +977,6 @@ do
   flags({ shift = true })
   eq(sheet.hid, 2, "sheet: and a change of the set takes it down")
   heldMods = {}
-
-  -- Olm.app serving the held key, step 8.6e3: the engine suspends it, the modifier half keeps its
-  -- claims, a press the app forwards runs here, and the reclaim resumes the key.
-  local suspended = {}
-  engine.suspendKey = function(_, code) suspended[code] = true return true end
-  engine.resumeKey = function(_, code) suspended[code] = nil return true end
-  local served = build()
-  local ran = 0
-  served:bind("a", function() ran = ran + 1 end)
-  served:start()
-  local ok = served:releaseHeld()
-  eq(ok, true, "held: a composite leader lets the app serve its held key")
-  eq(suspended[F18], true, "held: the engine lets F18 pass")
-  eq(#hotkeysBound, 1, "held: and the modifiers stay claimed here")
-  local wentOn, repeats = served:runHeldKey(0, {}, 0)
-  eq(wentOn == true and ran == 1 and repeats == false, true, "held: a press the app forwards runs the row here")
-  eq((served:runHeldKey(11, {}, 0)), false, "held: a key nothing binds runs nothing")
-  local again = served:runHeldKey(0, {}, 0, { autorepeat = true })
-  eq(again == true and ran == 1, true, "held: an autorepeat of a row that does not repeat runs nothing more")
-  eq((served:runHeldKey(0, {}, 0, { listOnly = true })), false, "held: with no list open the list layer runs nothing")
-  eq(#served:heldListCombos(), 0, "held: a leader with no list binding answers none")
-  served:reclaimHeld()
-  eq(suspended[F18], nil, "held: the reclaim serves F18 here again")
-  local bare = newLeader(HYPER_POLICY, predicates, { name = "meta", trigger = modifier.new({ mods = FOUR }) })
-  eq((bare:releaseHeld()), false, "held: a leader of modifiers alone has no held key to give")
-  engine.suspendKey, engine.resumeKey = nil, nil
-end
-
--- Olm.app holding a leader's modifiers, step 5.3, narrowed to the combinations it names in 8.3d.
--- Released before it starts, a named combination is made and not enabled while every other one is,
--- reclaim enables them all, a release naming none is refused, a leader holding list keys hands their
--- combinations over and runs a press on one through its list pass, and the held half of a composite
--- is never touched.
-do
-  local modifier = assert(loadfile(lib .. "leader/triggers/modifier.lua"))()
-  hotkeysBound = {}
-  local m = newLeader({}, predicates, { trigger = modifier.new({ mods = { "shift", "ctrl", "alt" } }) })
-  m:bind("a", function() end, nil, { repeats = true })
-  m:bind("c", function() end)
-  eq((m:releaseModifiers()), false, "release: a release naming no combination is refused")
-  local ok = m:releaseModifiers({ combos = { { code = hs.keycodes.map.a, mods = { "alt", "shift", "ctrl" } } } })
-  eq(ok, true, "release: a leader of modifiers may be released")
-  eq(table.concat(m:releasedCombos(), ","), tostring(hs.keycodes.map.a) .. "|shift+ctrl+alt",
-    "release: the combination named, spelled in the trigger's order whatever order it came in")
-  m:start()
-  eq(#hotkeysBound, 1, "release: released before it starts, only the combination not named is enabled")
-  m:reclaimModifiers()
-  eq(#hotkeysBound, 2, "release: reclaim enables every combination, the one the app held too")
-  -- A leader holding list keys and a row that waits for release may be released since Hyper's step,
-  -- its list combinations handed to the app and a press on one run by the list pass.
-  local ran = {}
-  local listed = newLeader({ ranked = true }, predicates,
-    { trigger = modifier.new({ mods = { "shift", "ctrl", "alt", "cmd" } }) })
-  listed:bind("c", function() ran[#ran + 1] = "listC" end, nil, { when = "ctxA", repeats = true })
-  listed:bind("c", function() ran[#ran + 1] = "listCB" end, nil, { when = "ctxB", priority = 5 })
-  listed:bind("b", function() ran[#ran + 1] = "listShiftB" end, { "cmd" }, { when = "ctxA" })
-  listed:bind("a", function() ran[#ran + 1] = "global" end, nil, { afterRelease = true })
-  eq((listed:releaseModifiers({ combos = { { code = hs.keycodes.map.c, mods = { "shift", "ctrl", "alt", "cmd" } } } })), true,
-    "release: a leader holding list keys and a release wait may be released")
-  local combos = listed:listCombos()
-  eq(#combos, 1, "release: a list key asking for a base modifier is left to the held half, and one combination per key")
-  eq(combos[1] and combos[1].code, hs.keycodes.map.c, "release: the list key's combination")
-  eq(combos[1] and #combos[1].mods, 0, "release: on the base set alone")
-  live.ctxA, live.ctxB = false, false
-  local r1 = listed:runListKey(hs.keycodes.map.c, {}, 0)
-  eq(r1, false, "list key: with no list open the list pass runs nothing")
-  eq(#ran, 0, "list key: and nothing ran")
-  live.ctxA = true
-  local r2, rep2 = listed:runListKey(hs.keycodes.map.c, {}, 0)
-  eq(r2, true, "list key: with its list open the list binding runs")
-  eq(rep2, true, "list key: and says it repeats")
-  eq(ran[1], "listC", "list key: the open list's binding")
-  live.ctxB = true
-  listed:runListKey(hs.keycodes.map.c, {}, 0)
-  eq(ran[2], "listCB", "list key: ranked by priority as _resolve ranks them")
-  eq((listed:runListKey(hs.keycodes.map.a, {}, 0)), false, "list key: a global key is never the list pass's")
-  live.ctxA, live.ctxB = false, false
-  local plain = newLeader({}, predicates, { trigger = modifier.new({ mods = {} }) })
-  eq((plain:releaseModifiers()), false, "release: the plain leader, an empty set, is refused unless named")
-  eq((plain:releaseModifiers({ plain = true, combos = { { code = 50, mods = { "alt" } } } })), true,
-    "release: and released when the bridge names it plain")
 end
 
 print(string.format("leaders: %d checks, %d failed", checks, failures))

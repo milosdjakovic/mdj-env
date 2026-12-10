@@ -929,8 +929,8 @@ highlight, a lit row, the actions pane's lit line, a lit bar group and the bar i
 pointer, draws in one lit ink, `Style.ink(lit:)` in the swift library, the selection text colour
 with every role and the key chip at its own strength against the foreground, so no surface picks a
 lit colour of its own. The Swift side, Olm.app and the swift chooser, follows the same set. A Swift
-view reads every font and colour from the `Style` the Lua view hands over, the one in
-`~/.olm/run/chooser.json` for the app, and never builds a font, writes an `NSColor` or picks a
+view reads every font and colour from the `Style` the Lua view hands over, the one the app's own
+look model builds in the app, and never builds a font, writes an `NSColor` or picks a
 symbol weight itself. The dry gate refuses one outside the files that read the look,
 `test/drygate-swiftlook.lua`, and a line that must, a mask drawn in black whose colour is never
 seen, declares `look-exempt, <reason>`. A surface that looks wrong is a hole in this rule, so the

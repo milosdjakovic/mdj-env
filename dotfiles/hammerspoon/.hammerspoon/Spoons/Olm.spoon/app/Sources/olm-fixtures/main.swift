@@ -822,8 +822,8 @@ func runCatalog(_ file: String, _ doc: [String: Any]) {
           want[owner, default: [:]][key] = CatalogIcons.Spec(sf: s["sf"] as? String, emoji: s["emoji"] as? String)
         }
       }
-      if want == CatalogIcons.declared { passed += 1 } else {
-        let owners = Set(want.keys).union(CatalogIcons.declared.keys).filter { want[$0] != CatalogIcons.declared[$0] }.sorted()
+      if want == CatalogIcons.recorded { passed += 1 } else {
+        let owners = Set(want.keys).union(CatalogIcons.recorded.keys).filter { want[$0] != CatalogIcons.recorded[$0] }.sorted()
         fail(file, name, "CatalogIcons differs from this recording for \(owners.joined(separator: ", ")), write it out again")
       }
     }
@@ -3140,13 +3140,14 @@ func runFieldUses(_ file: String, _ doc: [String: Any]) {
 }
 
 // surfaces.data, each list's owner and the icons its manifest declares, recorded by
-// test/surfacedata.lua, against the copy Olm.app keeps in CoreSurfaces, step 8.6.
+// test/surfacedata.lua, against the copy Olm.app keeps in CoreSurfaces, step 8.6, its recorded part
+// alone, since Olm.app's own, AppOwn, is declared by no manifest.
 func runSurfaceData(_ file: String, _ doc: [String: Any]) {
   for c in doc["cases"] as? [[String: Any]] ?? [] {
-    if canon(CoreSurfaces.owners) == canon(c["owners"]) { passed += 1 } else {
+    if canon(CoreSurfaces.recordedOwners) == canon(c["owners"]) { passed += 1 } else {
       fail(file, "owners", "CoreSurfaces differs from the manifests' owners, write it again from this file")
     }
-    if canon(CoreSurfaces.icons) == canon(c["icons"]) { passed += 1 } else {
+    if canon(CoreSurfaces.recordedIcons) == canon(c["icons"]) { passed += 1 } else {
       fail(file, "icons", "CoreSurfaces differs from the manifests' icons, write it again from this file")
     }
   }
@@ -3172,7 +3173,7 @@ func runSheets(_ file: String, _ doc: [String: Any]) {
   }
   let sheetPlan = SheetModel.Plan(doc["plan"] as? [String: Any])
   if doc["plan"] != nil {
-    if canon(CoreSurfaces.sheetPlan) == canon(doc["plan"]) { passed += 1 } else {
+    if canon(CoreSurfaces.recordedSheetPlan) == canon(doc["plan"]) { passed += 1 } else {
       fail(file, "plan", "CoreSurfaces' sheetPlan differs from the recorded plan, write it again from this file")
     }
   }

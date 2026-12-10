@@ -104,36 +104,10 @@ do
   open.picker = true
   eq(listOpen.isShowing("pickerList", deps), true, "open: a root that answers isShowing itself")
   open.picker = false
-  -- Olm.app's list of a served tool, step 1.4f, is open while the bridge says so, asked first.
-  local served = {}
-  deps.served = function(identity) return served[identity] == true end
-  eq(listOpen.isShowing("vpnList", deps), false, "open: a served tool whose app list is down asks the stage")
-  served.vpnIdentity = true
-  eq(listOpen.isShowing("vpnList", deps), true, "open: a served tool's app list up is open")
-  eq(listOpen.anyShowing(deps), true, "any: the app's list counts")
-  eq(listOpen.servedOpen(deps), "vpnIdentity", "served: names the tool whose app list is up")
-  served.vpnIdentity = nil
+  -- A tool whose list is on the stage answers through the stage.
   stage.now, stage.up = "vpnIdentity", true
-  eq(listOpen.isShowing("vpnList", deps), true, "open: its Lua list on the stage still answers")
+  eq(listOpen.isShowing("vpnList", deps), true, "open: its list on the stage answers")
   stage.now, stage.up = nil, false
-  eq(listOpen.servedOpen(deps), nil, "served: none while no app list is up")
-  deps.served = nil
-  eq(listOpen.servedOpen(deps), nil, "served: and none with no bridge")
-  -- A list hosted on top of the app's launcher is open, so its keys are live, and is never the
-  -- served list itself, step 3.3.
-  deps.hosted = function(identity) return identity == "vpnIdentity" end
-  eq(listOpen.isShowing("vpnList", deps), true, "open: a list hosted on top of the app's launcher is open")
-  eq(listOpen.servedOpen(deps), nil, "served: a hosted list is none while no bridge answers served")
-  deps.served = function(identity) return served[identity] == true end
-  eq(listOpen.servedOpen(deps), "vpnIdentity", "served: a hosted list answers when no served one is up, step 3.8")
-  eq(listOpen.inApp("vpnIdentity", deps), true, "in app: a hosted list is in the app")
-  served.other = true
-  deps.owners.otherList, deps.identity.otherOwner = "otherOwner", "other"
-  eq(listOpen.servedOpen(deps), "other", "served: a served list answers before a hosted one")
-  served.other, deps.owners.otherList, deps.identity.otherOwner = nil, nil, nil
-  deps.hosted = nil
-  eq(listOpen.inApp("vpnIdentity", deps), false, "in app: not once nothing hosts it")
-  deps.served = nil
   eq(listOpen.surfaceOf(modules.nested, true), modules.nested, "surface: true is the module itself")
   eq(listOpen.surfaceOf(modules.nested, "chooser.missing.deeper"), nil, "surface: a path through nothing is nil")
 end
@@ -187,65 +161,6 @@ do
   deps.actFor, deps.redirectFor = nil, nil
   eq(run({ kind = "scope", name = "files", acts = true }), nil, "intercept: with no scope host a scope row runs as ever")
   eq(said({ kind = "scope", name = "files", acts = true }), nil, "in place: with no scope host a scope row says nothing")
-end
-
--- What Olm.app is handed for a served list, step 1.4f. The bar's actions become the verbs the app
--- runs, and the keys the list's own field answers go with their key codes and their verbs.
-do
-  local hints = assert(loadfile(here .. "../lib/hints.lua"))()
-  local plan = { contexts = { fileSearch = { bindings = {
-    { key = "i", leader = "hyper", action = "insertSelected", shared = "primary", description = "Open" },
-    { key = "return", mods = { "cmd" }, leader = false, action = "revealInFinder", shared = "secondary" },
-    { key = "/", mods = { "cmd" }, leader = false, action = "showInfo", shared = "showInfo" },
-    { key = "q", leader = "hyper", action = "peekPreview" },
-    { key = "delete", leader = false, action = "leave", chord = false },
-  } } } }
-  local seen
-  local share = hints.appShare("fileSearch", plan, {}, {
-    flatten = function(model) seen = model; return { right = { { action = "revealInFinder" }, { action = "insertSelected" } } } end,
-    methodFor = { revealInFinder = "reveal" },
-    keycode = function(key) return ({ ["return"] = 36, ["/"] = 44 })[key] end,
-  })
-  eq(type(seen), "table", "appShare: the bar is flattened from bottomBarModel's answer")
-  eq(share.bar.right[1].action, "reveal", "appShare: a bar action is the verb lib/nav.lua routes it to")
-  eq(share.bar.right[2].action, "insertSelected", "appShare: an action nav does not rename stays itself")
-  eq(#share.fieldKeys, 2, "appShare: only the field's own keys, never a leader's and never a listing")
-  eq(share.fieldKeys[1].code .. ":" .. table.concat(share.fieldKeys[1].mods, "+") .. ":" .. share.fieldKeys[1].verb,
-    "36:cmd:reveal", "appShare: a field key carries its code, its modifiers and its verb")
-  eq(share.fieldKeys[2].verb, "showInfo", "appShare: Command and ? opens the info pane")
-
-  -- The actions pane's rows and the bar while it is open, piece three.
-  local flattened = {}
-  local open = hints.appShare("fileSearch", plan, {}, {
-    flatten = function(model)
-      flattened[#flattened + 1] = model
-      return { right = { { action = model.panelOpen and nil or "insertSelected" } }, panelOpen = model.panelOpen }
-    end,
-    flattenRows = function(rows)
-      local out = {}
-      for _, r in ipairs(rows) do if r.action then out[#out + 1] = { action = r.action, title = r.title } end end
-      return out
-    end,
-    methodFor = { revealInFinder = "reveal" },
-  })
-  eq(flattened[2] and flattened[2].panelOpen, true, "appShare: the open bar is bottomBarModel with the pane open")
-  eq(open.panelBar and open.panelBar.panelOpen, true, "appShare: the open bar is shared")
-  eq(flattened[1].panelOpen, false, "appShare: the bar at rest is still the closed one")
-  local verbs = {}
-  for _, r in ipairs(open.actions or {}) do verbs[#verbs + 1] = r.action end
-  -- This plan names no kinds, so rowsFor keeps every binding, the chordless leave among them.
-  eq(table.concat(verbs, ",", 1, 2), "peekPreview,leave",
-    "appShare: the pane's rows in rowsFor's order, Back, the primary and the secondary left out")
-
-  -- The actions pane's own input field rides on the open bar, its placeholder from the pane, and
-  -- never on the bar at rest.
-  local models = {}
-  hints.appShare("fileSearch", plan, {
-    actionsPaneField = function() return { held = "", placeholder = "Search Actions" } end,
-  }, { flatten = function(model) models[#models + 1] = model; return {} end })
-  eq(models[2] and models[2].panelField and models[2].panelField.placeholder, "Search Actions",
-    "appShare: the open bar carries the pane's input field")
-  eq(models[1] and models[1].panelField, nil, "appShare: the bar at rest carries no pane field")
 end
 
 print(string.format("rootmechanism: %d checks, %d failed", checks, failures))

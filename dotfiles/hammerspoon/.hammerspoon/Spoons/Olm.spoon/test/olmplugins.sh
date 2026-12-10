@@ -2,7 +2,7 @@
 #
 # Checks Olm.app's runner for external plugins, step 4.1 of docs/PLAN-STANDALONE.md and
 # docs/DESIGN-APP-PLUGINS.md. It builds olm-plugin-check from app/ with the swift inside the command
-# line tools, as test/olmbridge.sh builds its program, and runs it. That builds the test plugin under
+# line tools, as test/olmappcheck.sh builds its program, and runs it. That builds the test plugin under
 # app/Plugins/External/misbehave into ~/.olm/cache/plugin-check, runs it in its sandbox through the
 # real runner, has it answer slowly, hang, spin, burn the processor, leak, crash and flood, and checks
 # what the runner did about each while timing the main thread. It touches no running app and takes

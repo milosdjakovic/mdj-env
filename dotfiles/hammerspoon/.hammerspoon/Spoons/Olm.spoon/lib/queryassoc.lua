@@ -239,8 +239,7 @@ function M.new(opts)
     return nil
   end
 
-  --- instance.queries() -> every query remembered, sorted, for the bridge to send the memory whole,
-  --- step 2.2 of docs/PLAN-STANDALONE.md
+  --- instance.queries() -> every query remembered, sorted
   function instance.queries()
     local out = {}
     for query in pairs(loaded()) do out[#out + 1] = query end

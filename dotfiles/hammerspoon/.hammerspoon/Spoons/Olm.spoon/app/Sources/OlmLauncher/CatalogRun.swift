@@ -10,6 +10,7 @@
 
 import Foundation
 import OlmBridge
+import OlmKeys
 
 public enum CatalogRun {
   public enum Plan: Sendable, Equatable {
@@ -156,10 +157,10 @@ public enum CatalogRun {
     case ("special", "systemsettings") where name == "searchSettings":
       return here.serves.contains("systemsettings") ? .url("olm://systemsettings?do=search")
         : .hammerspoon("System Settings is not served by the app")
-    case ("bridge", "bridge"):
+    case (AppOwn.identity, AppOwn.identity):
       if name == "quit" { return .quit }
       if name == "settings" { return .url("olm://settings") }
-      return .hammerspoon("the bridge's \(name)")
+      return .hammerspoon("Olm.app's own \(name)")
     case (_, let owner?) where inApp[owner]?.contains(name) == true:
       return here.serves.contains(owner) || always.contains(owner) ? .url("olm://\(owner)?do=\(name)")
         : .hammerspoon("\(owner) is not served by the app")

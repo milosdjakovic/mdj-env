@@ -63,63 +63,6 @@ function obj.new(spec)
     return false
   end
 
-  -- Olm.app holding a set of modifiers, step 5.3, is the modifier half's, so both words go to every
-  -- half that answers them, the held key staying where it is.
-  function trigger.release(plain, combos, sheet)
-    local any = false
-    for _, half in ipairs(halves) do
-      if type(half.release) == "function" and half.release(plain, combos, sheet) then any = true end
-    end
-    return any
-  end
-
-  -- Olm.app serving the held half's key, step 8.6e3, the modifier half unchanged.
-  function trigger.releaseHeld()
-    for _, half in ipairs(halves) do
-      if type(half.releaseHeld) == "function" then return half.releaseHeld() end
-    end
-    return false
-  end
-  function trigger.reclaimHeld()
-    for _, half in ipairs(halves) do
-      if type(half.reclaimHeld) == "function" then half.reclaimHeld() end
-    end
-    return true
-  end
-  function trigger.heldKeyCode()
-    for _, half in ipairs(halves) do
-      if type(half.heldKeyCode) == "function" then return half.heldKeyCode() end
-    end
-    return nil
-  end
-
-  -- Whether Olm.app shows the sheet on the modifier half's hold, step 8.6e1.
-  function trigger.sheetReleased()
-    for _, half in ipairs(halves) do
-      if type(half.sheetReleased) == "function" then return half.sheetReleased() end
-    end
-    return false
-  end
-
-  function trigger.releasedCombos()
-    for _, half in ipairs(halves) do
-      if type(half.releasedCombos) == "function" then return half.releasedCombos() end
-    end
-    return {}
-  end
-
-  function trigger.reclaim()
-    for _, half in ipairs(halves) do
-      if type(half.reclaim) == "function" then half.reclaim() end
-    end
-    return true
-  end
-
-  -- The modifier half's base set, the one half that has one.
-  for _, half in ipairs(halves) do
-    if half.baseMods then trigger.baseMods = half.baseMods end
-  end
-
   function trigger.bound(host, binding)
     for _, half in ipairs(halves) do half.bound(host, binding) end
   end

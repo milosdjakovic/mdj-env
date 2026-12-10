@@ -79,42 +79,19 @@ local function decide(bundleID, hides)
 end
 
 --- appfocus.plan(bundleID, hides) -> { outcome, window }
---- What a press would do, the window a cycle reaches by its id, changing nothing. Handed to the
---- app beside each press it runs, so its shadow compares its own decision with this one.
+--- What a press would do, the window a cycle reaches by its id, changing nothing.
 function M.plan(bundleID, hides)
   local outcome, window = decide(bundleID, hides)
   return { outcome = outcome, window = window and window:id() or nil }
 end
 
--- Who runs a press in Olm.app, set by the root, step 6.2. Called with the press, { id, bundle,
--- hides, placement }, it answers true when the app took it and false when Lua runs it as before.
-local forward = nil
-
---- appfocus.forwardTo(fn) sets the forwarder, nil taking it away, docs/DESIGN-APP-APPS.md.
-function M.forwardTo(fn)
-  forward = type(fn) == "function" and fn or nil
-  return M
-end
-
---- appfocus.toApp(press) -> whether Olm.app took the press, { id, bundle, hides, placement }, a
---- placement handed only as a table. A raise in the forwarder is a press Lua runs.
-function M.toApp(press)
-  if not forward or type(press) ~= "table" or type(press.bundle) ~= "string" then return false end
-  local ok, took = pcall(forward, press)
-  if not ok then log.w("the app did not take a press, " .. tostring(took)) end
-  return ok and took == true
-end
-
---- appfocus.focusOrCycle(bundleID, id) -> outcome
+--- appfocus.focusOrCycle(bundleID) -> outcome
 --- Focus an app, or cycle through its windows if already frontmost. Never hides. First press
 --- shows the last focused window, each subsequent press moves to the next window and wraps to
 --- the first. Answers "launched", "focused", or "cycled", so a caller that also asked for
 --- placement knows a cycle within an already frontmost app never counts as the outcome
---- placement fires on, and "app" when Olm.app took the press, id naming who pressed for its
---- shadow, the launcher when none is handed. here true runs it in Lua whatever the forwarder says,
---- for a caller whose own part of the press, a placement written as a function, stays in Lua.
-function M.focusOrCycle(bundleID, id, here)
-  if not here and M.toApp({ id = id or "launcher", bundle = bundleID, hides = false }) then return "app" end
+--- placement fires on.
+function M.focusOrCycle(bundleID)
   local outcome, window = decide(bundleID, false)
   if outcome == "cycled" then
     window:focus()

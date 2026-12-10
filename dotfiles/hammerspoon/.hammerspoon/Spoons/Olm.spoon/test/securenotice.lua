@@ -101,21 +101,4 @@ check("stop deletes the key", hotkeys[2].deleted, true)
 lib.start({ keys = {}, notify = function() end })
 check("no held leader arms no poll", #timers, 2)
 
--- A key Olm.app serves says the notice there, step 8.6e4, so it is left unclaimed here while it does,
--- and claimed again once the app gives it back.
-local served = true
-secure = true
-lib.start({ keys = { { code = 79, name = "Hyper" } }, notify = function() end,
-  served = function(code) return code == 79 and served end })
-local k = hotkeys[#hotkeys]
-check("a served key is not claimed under secure input", k.enabled, false)
-served = false
-timers[#timers].fn()
-check("and is claimed once the app gives it back", k.enabled, true)
-served = true
-timers[#timers].fn()
-check("and let go when the app takes it again", k.enabled, false)
-lib.stop()
-secure = false
-
 if failed then os.exit(1) end

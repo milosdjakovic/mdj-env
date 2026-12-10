@@ -2,7 +2,7 @@
 #
 # Checks bringing an app forward in Olm.app, step 6.2 of docs/PLAN-STANDALONE.md and
 # docs/DESIGN-APP-APPS.md. It builds olm-apps-check from app/ with the swift inside the command line
-# tools, as test/olmbridge.sh builds its program, and runs it, the decision, the placement geometry,
+# tools, as test/olmappcheck.sh builds its program, and runs it, the decision, the placement geometry,
 # the press and the shadow's counts. It touches no running app and no window and takes no lock. Exit 2
 # when this machine has no command line tools.
 

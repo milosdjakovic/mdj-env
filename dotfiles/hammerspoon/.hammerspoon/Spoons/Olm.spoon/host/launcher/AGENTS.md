@@ -431,49 +431,26 @@ out is a row this launcher built. A contributed row handed back through `runItem
 its owner, so it reaches its plugin's runner exactly as it would have from the full list, and
 the dispatcher gains no case and learns nothing new.
 
-## The catalog Olm.app builds itself, step 6.1
+## The catalog Olm.app's launcher is held to
 
-Olm.app builds this host's catalog itself since step 6.1 of `docs/PLAN-STANDALONE.md`, and only the
-typed rows are asked of this host per keystroke, `bridgeTypedRows`. `catalogShare` hands the app
-every row that is not an application as data, written by the root as `launchercatalog.json` once
-after a load and again from `_promote` after every pick through `onCatalog`. So a change to how a row
-is built here, its subtitle, its keywords, its key or its gate, reaches the app through the share and
-must keep the share's fields, and a change to the order in `_orderedRows` or the scan has a twin in
-`app/Sources/OlmLauncher`. `docs/DESIGN-APP-LAUNCHER.md` has the design.
+Olm.app has a launcher of its own, `app/Sources/OlmLauncher`, built from the same config and answering
+every row itself, and it asks this host nothing. The two are kept alike by fixtures rather than by a
+share. `catalogShare` answers every row this host shows that is not an application as data, and
+`test/launcher-catalog-record.lua` records it, which `test/fixtures.lua` replays and the app's port is
+held to. So a change to how a row is built here, its subtitle, its keywords, its key or its gate,
+records that fixture again, and a change to the order in `_orderedRows` or the scan has a twin in
+`app/Sources/OlmLauncher`. A row whose detail a live closure answers carries `live`, the words before
+and after the detail, so the port says a detail it reads itself. `docs/DESIGN-APP-LAUNCHER.md` has the
+design.
 
-Since step 6.10a the app answers the calculator itself and asks for the typed rows only when the
-query has a shape the scope, convert or window size answers, `TypedGate.swift`, read from `typed` in
-the share, the live aliases and the query sources wired. A new query source, or a scope grammar
-other than a word and a space, changes that gate in the same change, since the gate asks for
-everything only for a source it does not know by name.
+The app keeps a recency and query memory of its own, `app/Sources/OlmLauncher/LauncherMemory.swift`,
+a port of `lib/queryassoc.lua` and of `_promote` held to `test/fixtures/launcher/memory.json`. So a
+change to how a pick is promoted or noted, or to the store's numbers or rules, records that fixture
+again with `test/launcher-memory-record.lua` and moves the port with it.
 
-Since step 6.10c a typed size is the app's too while it runs the window manager, the windowsInApp
-switch on and Accessibility given, `WindowSize.swift` held to `test/fixtures/windowsize/rows.json`,
-and the share carries the floor this load configured as `typed.smallestEdge`. With the switch off
-the gate asks Hammerspoon for a size as before.
-
-Since step 6.10d a typed word whose list the app shows itself is pushed there with no request, read
-from `typed.handOvers` in the share, which `root/compose.lua` builds from the query scope's catalog,
-its `handsTo`, and the bridge's `listsInApp`. A scope for a served tool is never asked of
-Hammerspoon in the app's launcher, so its Lua rows run only in Hammerspoon's own launcher.
-
-A scope the app still asks for that reads the covered app, menu search's `m`, reads the app beneath
-the app's launcher, since every show of that launcher opens a bridge level and the bridge tells this
-host through `bridgeOpened`, which records the covered app and a new open id as `show` does. Before
-that it read whatever Hammerspoon's own launcher last covered, nothing after a reload, and `m `
-answered No match, found by Milos on 2026-11-29.
-
-A row whose detail a live closure answers carries `live` in the share, the words before and after
-the detail, so the app's launcher puts in a detail it reads itself at each open, Text Case's, since
-step 6.9c. Without it the app showed the words this host read when it last wrote the share.
-
-A late answer reaches the app's launcher too. The root's `refreshLauncher` redraws this launcher and also calls the bridge's `launcherRedraw`, a notification naming each launcher level open, and Olm.app asks the one it shows for its rows again. Without it menu search's reading row stayed in the app's launcher until the next keystroke, found by Milos on 2026-11-29.
-
-Since step 9.2b3a the app keeps the launcher's recency and query memory beside this host's,
-`app/Sources/OlmLauncher/LauncherMemory.swift`, a port of `lib/queryassoc.lua` and of `_promote` held
-to `test/fixtures/launcher/memory.json`. So a change to how a pick is promoted or noted, or to the
-store's numbers or rules, records that fixture again with `test/launcher-memory-record.lua` and moves
-the port with it. The app seeds its memory once from `memoryStore`, the store whole.
+Until 2026-12-10 the app also asked this host over the bridge for typed rows, its catalog share and a
+pick's run, through words named `bridgeRows`, `bridgeChoose`, `bridgeTypedRows`, `bridgeOpened`,
+`onCatalog` and `onMemory`. The bridge is gone and so are they, `decisions/olm-standalone.md`.
 
 ## App enumeration and caching
 

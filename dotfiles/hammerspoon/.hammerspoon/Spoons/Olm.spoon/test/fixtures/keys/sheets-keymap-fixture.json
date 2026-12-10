@@ -1225,54 +1225,6 @@
    },
    {
     "chord": "✦I",
-    "description": "Open",
-    "list": "Bridge",
-    "owner": "Bridge"
-   },
-   {
-    "chord": "✦J",
-    "description": "Move Down",
-    "list": "Bridge",
-    "owner": "Bridge"
-   },
-   {
-    "chord": "✦K",
-    "description": "Move Up",
-    "list": "Bridge",
-    "owner": "Bridge"
-   },
-   {
-    "chord": "✦X",
-    "description": "Close",
-    "list": "Bridge",
-    "owner": "Bridge"
-   },
-   {
-    "chord": "✦O",
-    "description": "Actions",
-    "list": "Bridge",
-    "owner": "Bridge"
-   },
-   {
-    "chord": "⌘/",
-    "description": "Info",
-    "list": "Bridge",
-    "owner": "Bridge"
-   },
-   {
-    "chord": "⌘?",
-    "description": "Info",
-    "list": "Bridge",
-    "owner": "Bridge"
-   },
-   {
-    "chord": "⌘,",
-    "description": "Olm Settings",
-    "list": "Bridge",
-    "owner": "Bridge"
-   },
-   {
-    "chord": "✦I",
     "description": "Select",
     "list": "Browser Tabs",
     "owner": "Browser Tabs"
@@ -2417,7 +2369,6 @@
    "apptoggler": "App Toggler",
    "arithmetic": "Arithmetic",
    "audio": "Audio Devices",
-   "bridge": "Bridge",
    "browserTabs": "Browser Tabs",
    "caffeinate": "Keep Awake",
    "capture": "Screen Capture",
@@ -3421,20 +3372,6 @@
  "kind": "sheets.model",
  "plan": {
   "descriptors": {
-   "bridge": {
-    "launcher": {
-     "description": "App Launcher",
-     "when": "olmAppLauncher"
-    },
-    "quit": {
-     "description": "Quit Olm App",
-     "when": "inOlmApp"
-    },
-    "settings": {
-     "description": "Olm Settings",
-     "when": "inOlmApp"
-    }
-   },
    "capture": {
     "captureArea": {
      "description": "Screenshot"
@@ -3685,10 +3622,6 @@
    {
     "directory": "audio",
     "identity": "audio"
-   },
-   {
-    "directory": "bridge",
-    "identity": "bridge"
    },
    {
     "directory": "browserTabs",

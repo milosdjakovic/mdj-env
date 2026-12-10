@@ -26,7 +26,7 @@ public enum KeyPage {
   /// to it by olm-fixtures.
   public static let ownerNames: [String: String] = [
     "actionspane": "Actions", "apptoggler": "App Toggler", "arithmetic": "Arithmetic", "audio": "Audio Devices",
-    "bridge": "Bridge", "browserTabs": "Browser Tabs", "caffeinate": "Keep Awake", "capture": "Screen Capture",
+    "browserTabs": "Browser Tabs", "caffeinate": "Keep Awake", "capture": "Screen Capture",
     "clipboard": "Clipboard History", "colorPicker": "Color Picker", "convert": "Convert",
     "displayProfiles": "Display Profiles", "dockAutoHide": "Dock", "emoji": "Emoji & Symbol Picker",
     "fileSearch": "File Search", "inputsources": "Input Sources", "launcher": "Launcher",
@@ -50,7 +50,7 @@ public enum KeyPage {
   /// appFor the app an action of the app toggler's stands for where the row does not say, and
   /// listOwners each list's directory.
   public static func entries(_ made: AppKeymap.Result, plan: SheetModel.Plan,
-                             names: [String: String] = ownerNames,
+                             names: [String: String] = ownerNames.merging([AppOwn.identity: AppOwn.title]) { $1 },
                              listOwners: [String: String] = CoreSurfaces.owners,
                              appName: (String) -> String? = { _ in nil },
                              appFor: (String, String) -> String? = { _, _ in nil },

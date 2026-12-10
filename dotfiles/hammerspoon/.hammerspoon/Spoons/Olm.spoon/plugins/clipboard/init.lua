@@ -231,8 +231,6 @@ function obj:actions()
     out[#out + 1] = {
       name = a.name, description = a.description, icon = a.icon, keywords = a.keywords,
       kind = "special",
-      -- Olm.app runs all three itself while it serves the clipboard, step 6.5f.
-      inApp = true,
       run = function() obj.manager[a.call]() end,
     }
   end

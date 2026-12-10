@@ -189,11 +189,6 @@ function obj:_promote(key)
   while #mru > MRU_MAX do table.remove(mru) end
   hs.settings.set(MRU_SETTINGS_KEY, mru)
   self._orderedRowsCache = nil
-  -- The app's catalog orders by the same timeline, so it is handed the timeline again, step 6.1.
-  if self._onCatalog then
-    local ok, err = pcall(self._onCatalog)
-    if not ok then log.w("the catalog share raised, " .. tostring(err)) end
-  end
 end
 
 --- Launcher:configure(opts)
@@ -576,8 +571,8 @@ function obj:_buildActionRows()
       -- The alias hint is appended here exactly as add appends it to the static subtitle,
       -- since a live subtitle replacing the static one must not cost the row its typed word.
       local hint = self._aliasHint(name)
-      -- The words around the live detail, handed to Olm.app in the catalog share so its launcher
-      -- can say a detail it reads itself at each open, step 6.9c of docs/PLAN-STANDALONE.md.
+      -- The words around the live detail, which the catalog share records for Olm.app's port,
+      -- test/launcher-catalog-record.lua.
       live = { prefix = prefix, hint = hint }
       subTitleFn = function()
         local d = detailFn()
@@ -976,67 +971,21 @@ function obj:_commandRows(query)
   -- A claim whose tool's list fits its rows makes the window fit them while it holds, and any other
   -- list of the launcher's is the chooser's own height, docs/DESIGN-FIT-HEIGHT.md.
   if self._stage and self._stage.setFit then self._stage:setFit(claimed == true and fit == true) end
-  -- What the stage was last handed, for the shadow of step 2.3, see watch and held.
-  self._held = { query = query or "", items = rows, claimed = claimed == true }
-  for _, fn in ipairs(self._watchers or {}) do
-    local ok, err = pcall(fn)
-    if not ok then log.w("a watcher raised, " .. tostring(err)) end
-  end
   return rows
-end
-
---- Launcher:watch(fn)
---- Method
---- fn is called with nothing after every list the stage is handed, the shadow of step 2.3 of
---- docs/PLAN-STANDALONE.md, as file search's engine answers it.
-function obj:watch(fn)
-  if type(fn) ~= "function" then return end
-  self._watchers = self._watchers or {}
-  self._watchers[#self._watchers + 1] = fn
-end
-
---- Launcher:held() -> { query, items, claimed }, the rows the stage was last handed, in the
---- supplier's order, and whether a query source claimed the query
---- Method
-function obj:held()
-  return self._held or { query = "", items = {}, claimed = false }
-end
-
---- Launcher:presentation() -> the one presentation this host hands the stage, which the shadow
---- ranks with as the stage does
---- Method
-function obj:presentation()
-  return self._presentation
-end
-
---- Launcher:shadowKey(row) -> the key the shadow names a row by, its memory key, or nil
---- Method
-function obj:shadowKey(row)
-  return type(row) == "table" and recencyKey(row.item) or nil
-end
-
---- Launcher:onMemory(fn)
---- Method
---- fn is called with nothing after every pick the memory records, so the bridge can tell the app,
---- step 2.3. One callback, a second call replacing the first.
-function obj:onMemory(fn)
-  self._onMemory = type(fn) == "function" and fn or nil
 end
 
 --- Launcher:_rowsAndClaim(query) -> rows, claimed
 --- Method
 --- The supplier's rows, and whether a query source claimed the query, so its rows are the whole
---- list. The bridge serves both, step 2.2 of docs/PLAN-STANDALONE.md, as `exclusive`.
---- The claim's hand over comes back fourth. Asked quiet, the bridge asking for Olm.app's launcher,
---- nothing is scheduled, since this launcher is not the list on screen, step 3.3e.
-function obj:_rowsAndClaim(query, quiet)
+--- list. The claim's hand over comes back fourth.
+function obj:_rowsAndClaim(query)
   -- A hosted list. The field holds only what the user typed, so the page's own prefix goes in
   -- front of it before the sources are asked, and their answer is the whole list. One line,
   -- because hosting reuses the mechanism a typed word already goes through rather than adding a
   -- second one, and this spoon still cannot tell what it is hosting.
   if self._page then
     local out, _, handOver, fit = self:_queryRows(self._page .. query)
-    if handOver and not quiet then self:_scheduleHandOver(handOver) end
+    if handOver then self:_scheduleHandOver(handOver) end
     return out, true, fit, handOver
   end
   local out, exclusive, handOver, fit = self:_queryRows(query)
@@ -1044,7 +993,7 @@ function obj:_rowsAndClaim(query, quiet)
   -- skipped. This one line is the whole of what the launcher knows about being scoped, and the
   -- claim's fit, whether the claimed list is as tall as its rows, docs/DESIGN-FIT-HEIGHT.md.
   if exclusive then
-    if handOver and not quiet then self:_scheduleHandOver(handOver) end
+    if handOver then self:_scheduleHandOver(handOver) end
     return out, true, fit, handOver
   end
   local preds = self._predicates
@@ -1063,77 +1012,10 @@ function obj:_rowsAndClaim(query, quiet)
   return out, false
 end
 
---- Launcher:bridgeRows(query) -> rows, claimed, fit, handOver
---- Method
---- What host/bridge serves the launcher by, step 2.2 of docs/PLAN-STANDALONE.md, read only. The
---- same rows the stage is handed, so the app's launcher and this one cannot list different rows.
---- A claim that hands its list over answers the hand over too, never called, its rest, its word
---- and the list it shows, which the bridge pushes in the app, step 3.3e.
-function obj:bridgeRows(query)
-  return self:_rowsAndClaim(type(query) == "string" and query or "", true)
-end
-
---- Launcher:bridgeChoose(item, query, hosted) -> effects, run
---- Method
---- Return on a row of the app's launcher, step 3.1 of docs/PLAN-STANDALONE.md, what onSelect does for
---- the stage's. A row that would become another list is asked what it would show, never run, since
---- asking what a row would do must not do it. A tool's list the app hosts, hosted(presentation)
---- true, step 3.3, is promoted as intercept promotes it and answered present, which the bridge
---- pushes as a level of its own. Any other, an alias, a scope's word or a tool not hosted yet,
---- answers unserved. Any other row is promoted and remembered under the query the request carries,
---- answers hide, and hands back its run for the bridge to call once the app has hidden.
-function obj:bridgeChoose(item, query, hosted)
-  if type(item) ~= "table" then return {} end
-  if self:_replacementFor(item) then
-    local inPlace = self._actions.rowInPlace and self._actions.rowInPlace(item) or nil
-    if not inPlace then
-      local ask = self._actions.rowPresentation
-      local p = ask and ask(item) or nil
-      inPlace = p and { present = p } or {}
-    end
-    local presentation = inPlace.present
-    if presentation and type(hosted) == "function" and hosted(presentation) then
-      self:_promote(recencyKey(item))
-      self:_noteAssociation(item)
-      return { { present = presentation } }
-    end
-    -- Step 3.6. A row that seeds a word types it into the app's field, which asks its rows again,
-    -- and a scope row that acts runs now and redraws the list it stands on, as forRow's do.
-    if type(inPlace.seed) == "string" then
-      self:_promote(recencyKey(item))
-      return { { setQuery = { query = inPlace.seed } } }
-    end
-    if type(inPlace.act) == "function" then
-      self:_promote(recencyKey(item))
-      inPlace.act()
-      return { { rows = { hold = true } } }
-    end
-    return { { unserved = { name = item.name or item.kind } } }
-  end
-  self:_promote(recencyKey(item))
-  self:_noteAssociation(item, type(query) == "string" and query or "")
-  return { { hide = {} } }, function() self:_runItem(item, true) end
-end
-
---- Launcher:bridgeTypedRows(query) -> rows, claimed, fit, handOver
---- Method
---- The rows made from what was typed and nothing else, for the app's own catalog, step 6.1 of
---- docs/PLAN-STANDALONE.md, docs/DESIGN-APP-LAUNCHER.md. The app builds the catalog itself and asks
---- only for what the query sources compute, a claim answering the whole list as bridgeRows does.
-function obj:bridgeTypedRows(query)
-  query = type(query) == "string" and query or ""
-  if self._page then
-    local out, _, handOver, fit = self:_queryRows(self._page .. query)
-    return out, true, fit, handOver
-  end
-  local out, exclusive, handOver, fit = self:_queryRows(query)
-  if exclusive then return out, true, fit, handOver end
-  return out, false
-end
-
 --- Launcher:catalogShare() -> table
 --- Method
---- The catalog the app builds its launcher from, step 6.1, every row this host shows that is not an
+--- The catalog as data, the twin Olm.app's launcher builds is held to, test/fixtures.lua replaying
+--- test/launcher-catalog-record.lua's record, every row this host shows that is not an
 --- application, in its natural order, as data, each with the key it is remembered by and the gate it
 --- waits on, the subtitle an application with a chord wears closed and open, since the chord is
 --- spelled here, the recency timeline, the kinds that ignore usage and this host's own bundle, which
@@ -1179,51 +1061,14 @@ function obj:catalogShare()
     ignoreUsage = ignore, recency = recency, apps = apps, rows = rows }
 end
 
---- Launcher:onCatalog(fn)
---- Method
---- Who is handed the catalog again after each pick, the bridge writing the app's share. It is
---- handed it once a few seconds after the load too, off the load's own path, since building the
---- static rows is work. The timer's handle is kept, since one nothing refers to can be collected.
---- Launcher:catalogChanged()
---- Method
---- Hands the catalog to its listener again, the app's keys having changed, step 6.2b.
-function obj:catalogChanged()
-  if not self._onCatalog then return end
-  local ok, err = pcall(self._onCatalog)
-  if not ok then log.w("the catalog share raised, " .. tostring(err)) end
-end
-
-function obj:onCatalog(fn)
-  self._onCatalog = type(fn) == "function" and fn or nil
-  if self._catalogTimer then self._catalogTimer:stop() end
-  self._catalogTimer = nil
-  if self._onCatalog then
-    self._catalogTimer = hs.timer.doAfter(3, function()
-      self._catalogTimer = nil
-      if self._onCatalog then
-        local ok, err = pcall(self._onCatalog)
-        if not ok then log.w("the catalog share raised, " .. tostring(err)) end
-      end
-    end)
-  end
-end
-
---- Launcher:memoryKeyOf(item) -> the key the launcher remembers a row by, or nil
---- Method
---- recencyKey, which the bridge sends as a row's memoryKey and keys the row by.
-function obj:memoryKeyOf(item)
-  return recencyKey(item)
-end
-
 --- Launcher:memory() -> { [query] = { memoryKey, ... } }
 --- Method
---- Every remembered query and its order, best first, as orderFor answers each, which the bridge
---- sends on the launcher's open so the app works the bonus out without asking, docs/PROTOCOL-BRIDGE.md.
+--- Every remembered query and its order, best first, as orderFor answers each, read by
+--- test/ranking.lua.
 function obj:memory()
   local out = {}
   if not (self._assoc and self._assoc.queries) then return out end
-  -- A row whose kind ignores usage is left out, so the app's launcher, which works the bonus out
-  -- from this, orders it as this one does.
+  -- A row whose kind ignores usage is left out, as _memoryBonus leaves it out.
   self:_orderedRows()
   local free = self._usageFree or {}
   for _, query in ipairs(self._assoc.queries()) do
@@ -1236,25 +1081,6 @@ function obj:memory()
   return out
 end
 
---- Launcher:recency() -> the timeline's keys, the most recent first, a copy
---- Method
-function obj:recency()
-  local out = {}
-  for i, k in ipairs(self._mru or {}) do out[i] = k end
-  return out
-end
-
---- Launcher:memoryStore() -> table
---- Method
---- The query memory as lib/queryassoc.lua keeps it, each query's leader, clock and scores, for the
---- app's one-time seed of its own, step 9.2b3a of docs/PLAN-STANDALONE.md, so the app's memory
---- starts where this one stands rather than from orders alone. Read only.
-function obj:memoryStore()
-  local raw = hs.settings.get(ASSOC_SETTINGS_KEY)
-  return type(raw) == "table" and raw or {}
-end
-
---- Launcher:placeholderText() -> the words the empty field shows
 --- Method
 function obj:placeholderText()
   return self._placeholder or ""
@@ -1304,7 +1130,7 @@ function obj:_memoryBonus(query)
   return out
 end
 
---- Launcher:_noteAssociation(item, query)
+--- Launcher:_noteAssociation(item)
 --- Method
 --- Record that this row was chosen while this query was in the field, which is what makes the
 --- next search for the same thing land on it. Keyed by the same recencyKey the timeline uses,
@@ -1314,18 +1140,11 @@ end
 --- Nothing is recorded while a page is hosted, because this host's own catalog is not the list
 --- being shown then. The rows on screen belong to whichever tool the page reached, they are
 --- built by that tool rather than ranked here, and the query carries that tool's own prefix.
----
---- query is the query the pick was made under where the caller knows it, the bridge's choose,
---- step 3.1, which hosts no page, and otherwise the stage's.
-function obj:_noteAssociation(item, query)
-  if not self._assoc or (self._page and query == nil) then return end
+function obj:_noteAssociation(item)
+  if not self._assoc or self._page then return end
   local key = recencyKey(item)
   if not key then return end
-  self._assoc.note(query or self:currentQuery(), key)
-  if self._onMemory then
-    local ok, err = pcall(self._onMemory)
-    if not ok then log.w("the memory callback raised, " .. tostring(err)) end
-  end
+  self._assoc.note(self:currentQuery(), key)
 end
 
 --- Launcher:rowsOfKind(kind) -> rows
@@ -1516,7 +1335,7 @@ function obj:refresh()
   end
 end
 
---- Launcher:_runItem(it, now)
+--- Launcher:_runItem(it)
 --- Method
 --- The one dispatcher. Maps a row descriptor back to a call. A row a plugin contributed, or a
 --- computed row a query source answered, carries its owner's identity, and an owner that
@@ -1535,13 +1354,11 @@ end
 --- stage.push before onSelect is ever asked, synchronously, with no close and no wait.
 --- self._runTimer holds whichever branch's timer, one at a time, since only one kind ever
 --- fires per call and a Hammerspoon timer nothing refers to can be collected before it runs.
-function obj:_runItem(it, now)
+function obj:_runItem(it)
   if not it then return end
   local a = self._actions
-  -- now runs at once, for a caller that already waited for focus to come back, the bridge's
-  -- choose once the app's chooser has hidden, step 3.1 of docs/PLAN-STANDALONE.md.
   local function later(fn)
-    if now then fn() else self._runTimer = hs.timer.doAfter(0.1, fn) end
+    self._runTimer = hs.timer.doAfter(0.1, fn)
   end
   -- An owned row whose owner runs it. The whole item goes back, so a plugin reads whichever
   -- fields it put there itself, a name, a url, a typed size, and the launcher interprets none
@@ -1929,21 +1746,6 @@ function obj:show(query)
   if query and query ~= "" then
     self._stage:setQuery(query)
     self._stage:refresh(true, true)
-  end
-end
-
---- Launcher:bridgeOpened()
---- Method
---- Olm.app's launcher opened, so this open's covered app and id are recorded as show() records its
---- own, since a typed scope the app asks for, menu search's m, reads them through coveredApp. The
---- app's panel does not take focus, so the front app is the one beneath it, and neither this host
---- nor the app is ever recorded, for the same reason show() keeps itself out.
-function obj:bridgeOpened()
-  self._openId = (self._openId or 0) + 1
-  local front = hs.application.frontmostApplication()
-  local bundle = front and front:bundleID()
-  if front and bundle ~= SELF_BUNDLE and bundle ~= "local.olm.Olm" then
-    self._coveredApp = front
   end
 end
 

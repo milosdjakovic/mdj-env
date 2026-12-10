@@ -71,20 +71,6 @@
       "sf": "exclamationmark.triangle"
      }
     },
-    "bridge": {
-     "launcher": {
-      "emoji": "🧪",
-      "sf": "flask"
-     },
-     "quit": {
-      "emoji": "🛑",
-      "sf": "xmark.circle"
-     },
-     "settings": {
-      "emoji": "⚙️",
-      "sf": "gearshape"
-     }
-    },
     "browsertabs": {
      "ask": {
       "emoji": "🔓",
@@ -826,7 +812,6 @@
     "launcher": "launcher",
     "menuSearch": "menusearch",
     "obsidian": "obsidian",
-    "olmAppPlugin": "bridge",
     "olmchooser": "olmchooser",
     "olmplacement": "olmplacement",
     "olmplugins": "olmplugins",

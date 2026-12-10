@@ -57,7 +57,6 @@ function obj:configure(opts)
   self._deps = opts.deps
   self._searchRow = opts.searchRow
   self._appFocus = opts.appFocus
-  self._appRun = type(opts.appRun) == "function" and opts.appRun or nil
   self._actions = self:_buildActions()
   return self
 end
@@ -111,12 +110,6 @@ end
 --- may hide rather than go, the one case the rule cannot know. Answers "hidden", or the outcome
 --- appfocus answers, or nil with no appfocus to open through.
 function obj:paneToggle(url)
-  -- Olm.app decides it with its own memory of the pane it last opened while it serves this plugin,
-  -- step 6.11, and this side remembers too, so a press after the app quits goes where it would.
-  if self:_inApp("toggle", { url = url }) then
-    self._lastPaneURL = url
-    return "inApp"
-  end
   local app = hs.application.get(SETTINGS_BUNDLE)
   if app and app:isFrontmost() and #app:allWindows() > 0 and self._lastPaneURL == url then
     app:hide()
@@ -125,14 +118,6 @@ function obj:paneToggle(url)
   if not self._appFocus then return nil end
   self._lastPaneURL = url
   return self._appFocus.openURL(SETTINGS_BUNDLE, url)
-end
-
--- Whether Olm.app took the work, the root's appRun, so the app opens the pane, decides the toggle
--- or focuses the search field while it serves systemsettings and runs, step 6.11.
-function obj:_inApp(action, params)
-  if not self._appRun then return false end
-  local ok, sent = pcall(self._appRun, "systemsettings", action, params)
-  return ok and sent == true
 end
 
 --- SystemSettings:actions() -> descriptors
@@ -178,7 +163,6 @@ function obj:open(url)
   -- Remembered for paneToggle, so a pane key pressed after a pane row was picked goes to its own
   -- pane rather than hiding the one the row opened.
   self._lastPaneURL = url
-  if self:_inApp("open", { url = url }) then return end
   local openPath = self._deps and self._deps.path("open")
   if not openPath then
     log.w("no open, could not open the System Settings pane at " .. url)
@@ -226,7 +210,6 @@ end
 --- collector is free to take. One step is pending at a time, so one field is enough, and a
 --- second call supersedes an earlier poll rather than racing it.
 function obj:focusSearch()
-  if self:_inApp("search") then return end
   hs.application.launchOrFocusByBundleID(SETTINGS_BUNDLE)
   local attempts = 0
   local function try()

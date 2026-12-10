@@ -52,7 +52,7 @@ for i, r in ipairs(L._specialRows or {}) do
   special[i].hint = L._aliasHint(r.name)
 end
 local share = L:catalogShare()
--- Every manifest's declared icons, sf and emoji alone as host/bridge's icons method answers them,
+-- Every manifest's declared icons, sf and emoji alone,
 -- for the app's own CatalogIcons, step 9.2b3c.
 local icons = {}
 for owner, manifest in pairs(spoon.Olm._composed.manifests or {}) do
@@ -87,14 +87,17 @@ for _, sc in ipairs(spoon.Olm._composed.modules.queryscope._scopes or {}) do
     end
   end
 end
-local serves = {}
-for id, on in pairs(spoon.Olm._composed.modules.bridge._serves or {}) do
-  if on == true then serves[#serves + 1] = id end
+-- serves and typed are the app's typed gate's inputs, written by the bridge's share until it went on
+-- 2026-12-10. Hammerspoon has neither now, so they are carried over from the committed fixture as
+-- they were last recorded, for olm-fixtures to go on replaying the gate against them.
+local serves, typed = {}, nil
+local kept = io.open(spoonDir .. "test/fixtures/launcher/catalog.json")
+if kept then
+  local old = hs.json.decode(kept:read("a")) or {}
+  kept:close()
+  local case = (old.cases or {})[1] or {}
+  serves, typed = case.serves or {}, case.typed
 end
-table.sort(serves)
-local sharedFile = io.open(os.getenv("HOME") .. "/.olm/run/launchercatalog.json")
-local typed = sharedFile and (hs.json.decode(sharedFile:read("a")) or {}).typed or nil
-if sharedFile then sharedFile:close() end
 
 local doc = {
   kind = "launcher.catalog",

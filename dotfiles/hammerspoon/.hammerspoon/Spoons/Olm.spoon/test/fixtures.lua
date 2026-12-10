@@ -28,8 +28,6 @@
 --                  expecting every element the pane drew and its height.
 --   stage.prefix   a level's prefix and its field's text through host/stage's _strip, expecting the
 --                  query the source is asked or leave, a delete into the word.
---   bridge.transcript  a conversation over host/bridge's socket, each step a message sent and the
---                  answers expected, against a fake launcher the case describes, test/bridgereplay.lua.
 --   calls          calls an existing test made into a module, recorded by fixtures-record.lua,
 --                  each replayed and its answer compared, see fixtures-encode.lua for the shape.
 --
@@ -589,13 +587,6 @@ local function runCall(case)
       .. "... got ..." .. got:sub(from, at + 60) .. "..." }
   end
   return {}
-end
-
--- The bridge's transcripts, step 2.2, replayed by their own module, loaded only when a file asks.
-local replayModule
-local function bridgeReplay()
-  replayModule = replayModule or assert(loadfile(here .. "bridgereplay.lua"))()
-  return replayModule
 end
 
 -- stage.prefix, the field of a level a typed word reached, through the stage's own _strip over a
@@ -1246,7 +1237,6 @@ local KINDS = {
   ["rank.order"] = function(case) return runOrder(case) end,
   queryassoc = function(case) return runSteps(case, false) end,
   launcher = function(case) return runSteps(case, true) end,
-  ["bridge.transcript"] = function(case) return bridgeReplay().replay(case) end,
 }
 
 local function readFile(path)

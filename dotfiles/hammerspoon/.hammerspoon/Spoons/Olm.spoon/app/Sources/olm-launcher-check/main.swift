@@ -167,7 +167,7 @@ do {
   check(plan(["kind": "special", "name": "searchSettings", "owner": "systemsettings"]) == .url("olm://systemsettings?do=search"), "the settings search")
   check(plan(["kind": "window", "name": "leftHalf", "owner": "windowmanager"]) == .window("leftHalf"), "a window action the app runs")
   check(plan(["kind": "app", "bundleID": "com.apple.Safari"]) == .app("com.apple.Safari"), "an app")
-  check(plan(["kind": "bridge", "name": "quit", "owner": "bridge"]) == .quit && plan(["kind": "bridge", "name": "settings", "owner": "bridge"]) == .url("olm://settings"),
+  check(plan(["kind": "olmapp", "name": "quit", "owner": "olmapp"]) == .quit && plan(["kind": "olmapp", "name": "settings", "owner": "olmapp"]) == .url("olm://settings"),
     "the app's own two rows")
   check(plan(["kind": "special", "name": "keys"]) == .hammerspoon("the app has no Olm Keys page"), "Olm Keys stays Hammerspoon's where the app has no page")
   var withKeys = here
@@ -190,7 +190,7 @@ do {
   let doc = (try? Data(contentsOf: fixture))
     .flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
   let rows = ((doc?["cases"] as? [Any])?.first as? [String: Any])?["rows"] as? [[String: Any]] ?? []
-  check(rows.count == 101, "the recorded catalog read, \(rows.count) rows")
+  check(rows.count == 98, "the recorded catalog read, \(rows.count) rows")
   var tally: [String: Int] = [:]
   for r in rows {
     let p = plan(r["item"] as? [String: Any] ?? [:])
@@ -206,7 +206,8 @@ do {
     }
     tally[word, default: 0] += 1
   }
-  check(tally == ["list": 4, "url": 53, "window": 22, "hammerspoon": 21, "quit": 1],
+  // Olm.app's own rows are AppOwn's and recorded nowhere, their plans checked above.
+  check(tally == ["list": 4, "url": 52, "window": 22, "hammerspoon": 20],
     "the recorded rows' plans, \(tally.sorted { $0.key < $1.key })")
 }
 

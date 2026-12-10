@@ -1,7 +1,7 @@
 // How the tables that describe a chooser are read, whoever hands them over. Lua.swift reads them off
-// the Lua stack for Hammerspoon. JSONFields reads the same fields out of the JSON Olm.app is handed,
-// `~/.olm/run/chooser.json`, which the bridge writes from the very tables the Lua view sends the
-// panel, docs/PLAN-STANDALONE.md. The field names below are the one list of them, so Hammerspoon's
+// the Lua stack for Hammerspoon. JSONFields reads the same fields out of the JSON Olm.app's look
+// model builds and test/look-record.lua records from the very tables the Lua view sends the panel,
+// docs/DESIGN-APP-LOOK.md. The field names below are the one list of them, so Hammerspoon's
 // panel and the app cannot read a look two ways. Every answer is nil when the field is missing or of
 // another type, so a caller writes one fallback rather than a type check.
 
@@ -141,7 +141,7 @@ extension Motion {
 }
 
 // The bottom bar's model, read here for Hammerspoon's panel and for Olm.app alike, so the bar the
-// app draws from the share host/bridge writes, step 1.4f, reads the very fields the Lua view sends.
+// app draws reads the very fields the Lua view sends.
 extension BottomBar {
   init(_ f: Fields) {
     f.each("right") { e in

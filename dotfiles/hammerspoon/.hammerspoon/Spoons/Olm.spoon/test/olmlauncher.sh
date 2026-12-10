@@ -2,7 +2,7 @@
 #
 # Checks the launcher's catalog built in Olm.app, step 6.1 of docs/PLAN-STANDALONE.md and
 # docs/DESIGN-APP-LAUNCHER.md. It builds olm-launcher-check from app/ with the swift inside the
-# command line tools, as test/olmbridge.sh builds its program, and runs it, the order of
+# command line tools, as test/olmappcheck.sh builds its program, and runs it, the order of
 # host/launcher/init.lua's catalog over a share and applications of its own. It reads no machine's
 # applications, touches no running app and takes no lock. Exit 2 when this machine has no command
 # line tools.

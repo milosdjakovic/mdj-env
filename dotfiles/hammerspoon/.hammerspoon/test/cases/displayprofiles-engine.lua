@@ -1,7 +1,6 @@
 -- Unit case for plugins/displayprofiles' engine and store, the parts step 7.1 of
--- docs/PLAN-STANDALONE.md changed, docs/DESIGN-APP-DISPLAY-PROFILES.md. The engine stands aside while
--- Olm.app serves the tool, forgetting what it applied so taking over again applies whatever matches,
--- and a failed displayplacer run is forgotten too, so the next change tries again. The store refuses
+-- docs/PLAN-STANDALONE.md changed, docs/DESIGN-APP-DISPLAY-PROFILES.md. A failed displayplacer run is
+-- forgotten, so the next change tries again. The store refuses
 -- to write over a file it cannot read, the only copy of every captured profile. hs.execute is swapped
 -- for a stand-in for the run and put back however it ends, so nothing touches the displays. The runner
 -- reaches this file with a dofile call carrying an absolute path, so it locates itself by path.
@@ -36,11 +35,9 @@ hs.execute = function(command)
 end
 
 local ok, err = pcall(function()
-  local serving = false
   engine:configure({
     binary = "tools/bin/displayplacer",
     profiles = { { name = "Desk", command = 'displayplacer "id:P1 res:1x1 origin:(0,0)"' } },
-    standAside = function() return serving end,
   })
 
   engine:reconcile()
@@ -54,14 +51,6 @@ local ok, err = pcall(function()
   failing = false
   engine:reconcile()
   check("so the next change tries again", #runs == 3 and engine._lastApplied ~= nil)
-
-  serving = true
-  engine:reconcile(true)
-  check("nothing runs while Olm.app serves the tool, forced or not", #runs == 3)
-  check("and what was applied is forgotten", engine._lastApplied == nil)
-  serving = false
-  engine:reconcile()
-  check("taking over again applies what matches", #runs == 4)
 end)
 hs.execute = realExecute
 check("the engine case ran to its end", ok, tostring(err))

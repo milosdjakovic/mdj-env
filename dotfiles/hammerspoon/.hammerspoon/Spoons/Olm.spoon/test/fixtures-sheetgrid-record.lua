@@ -87,7 +87,7 @@ function M.record(spoon, out)
     .. "test/fixtures/keys/sheets-*.json, the renderer fields its layout states, the half and a padding where it "
     .. "states one, else twice the kit's pad. The tokens are each half's as lib/chooser/providers/swift/pane.lua "
     .. "hands them to the app, measured holds every width and font metric the layout asked the system for, and the "
-    .. "elements expected are the content the sheet notification carries, encoded by host/bridge/pane.lua, a "
+    .. "elements expected are the content the sheet notification carries, encoded by lib/paneencode.lua, a "
     .. "picture written as the app it stands for, all recorded from the live Hammerspoon on " .. os.date("%Y-%m-%d")
     .. " by test/fixtures-sheetgrid-record.lua. test/fixtures.lua lays every case out again over the measured "
     .. "answers, and olm-fixtures lays it out with the app's own measurer, frames within half a point."

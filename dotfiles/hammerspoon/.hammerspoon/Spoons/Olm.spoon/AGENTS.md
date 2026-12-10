@@ -973,8 +973,9 @@ application holds secure input is measured live, not assumed.
 
 Olm.app draws with this chooser's look, `docs/PLAN-STANDALONE.md` rule 9. `M.look` builds an
 engine over a view whose native table only records, `View.detached`, and has it describe each half,
-`Engine:describe`, which runs the restyle and the place a show runs and shows nothing. The bridge
-writes the result to `~/.olm/run/chooser.json`. `native/Fields.swift` is the one list of field names
+`Engine:describe`, which runs the restyle and the place a show runs and shows nothing.
+`test/look-record.lua` records the result, and Olm.app builds the same look with its own model,
+`app/Sources/OlmLookModel`, held to that recording. `native/Fields.swift` is the one list of field names
 a style, a placement and the motion are read by, through `LuaFields` here and `JSONFields` in the
 app, so a field added to `restyle` or `place` is added there once and both sides read it. The app
 places the rectangles with its port of `geometry.resolve`, which `test/fixtures/chooser/geometry.json`

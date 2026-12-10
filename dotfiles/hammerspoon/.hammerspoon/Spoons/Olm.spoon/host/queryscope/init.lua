@@ -187,7 +187,7 @@ function obj:catalog()
   for _, s in ipairs(self._scopes) do
     local aliases = self:aliasesOf(s.name)
     if #aliases > 0 then
-      -- handsTo names the list a scope hands over to, so Olm.app can push its own for a word, 6.10d.
+      -- handsTo names the list a scope hands over to, recorded for Olm.app's own scopes.
       local to = s.handOver and type(s.handOverTo) == "table" and s.handOverTo.name or nil
       out[#out + 1] = { name = s.name, title = s.title, icon = s.icon, iconOwner = s.iconOwner or s.name,
                         aliases = aliases, handsTo = type(to) == "string" and to or nil }
@@ -339,12 +339,10 @@ end
 -- shows can keep the word in its field. pcall wrapped like run, peek and act, so a tool that
 -- raises while taking the list costs a console line.
 --
--- The callable is a table carrying the rest, the word and the scope's handOverTo, the list it hands
--- over to where the root named one, so a launcher shown in Olm.app can say over the bridge what a
--- hand over would show rather than call it, step 3.3e of docs/PLAN-STANDALONE.md.
+-- The callable is a table carrying the rest and the word.
 function obj:_handOverFor(scope, rest, prefix)
   if not scope.handOver then return nil end
-  return setmetatable({ rest = rest, prefix = prefix, target = scope.handOverTo }, { __call = function()
+  return setmetatable({ rest = rest, prefix = prefix }, { __call = function()
     local ok, err = pcall(scope.handOver, rest, prefix)
     if not ok then
       hs.printf("QueryScope: handing the %s scope over failed, %s", scope.name, tostring(err))

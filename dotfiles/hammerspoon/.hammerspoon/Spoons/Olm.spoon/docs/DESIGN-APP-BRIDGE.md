@@ -1,5 +1,8 @@
 # The app on the bridge, and the launcher's shadow, step 2.3
 
+**Status, 2026-12-10.** History. The bridge and every shadow are gone, steps 9.2e6 and 9.2e7 of
+`docs/PLAN-STANDALONE.md`, and Olm.app's launcher answers every row itself.
+
 A design note for step 2.3 of `docs/PLAN-STANDALONE.md`, written and agreed with Milos on
 2026-11-13, both questions at the end answered as proposed, and built the same day. Step 2.2 left Hammerspoon able to serve the launcher over `~/.olm/run/bridge.sock`, read
 only and switched off, with nothing on the other end but a test client. This step puts the app on

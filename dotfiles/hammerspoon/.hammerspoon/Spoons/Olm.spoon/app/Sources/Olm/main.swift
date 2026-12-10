@@ -456,11 +456,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let launcher = configTOML("plugins.toml")?["launcher"] as? [String: Any]
     let ignore = (launcher?["ranking"] as? [String: Any])?["ignoreUsage"] as? [Any] ?? ["Olm", "Olm Settings"]
     // Rows the app does not run leave its catalog, step 9.2e2: Hammerspoon's four settings lists, which
-    // Olm Settings covers, the App Launcher row Hammerspoon's launcher shows for this one, and Tmux
-    // Sessions, Hammerspoon's alone by Milos's call.
+    // Olm Settings covers, and Tmux Sessions, Hammerspoon's alone by Milos's call.
     let entries = CatalogBuild.own(chords: chords, aliases: made.config.aliases).filter { e in
       let name = e.item["name"].string ?? ""
-      if e.item["kind"].string == "bridge" { return name != "launcher" }
       return e.item["kind"].string != "special" || e.item["owner"].string != nil || !Self.notRun.contains(name)
     }
     return CatalogShare.own(entries: entries,

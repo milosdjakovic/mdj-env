@@ -79,11 +79,6 @@ public enum CatalogDeclarations {
       ["iconOwner": "systemsettings", "keywords": "profiles, mdm", "order": 50, "title": "Device Management", "group": "System Settings", "icon": "deviceManagement", "item": ["key": "x-apple.systempreferences:com.apple.Profiles-Settings.extension", "kind": "settingsPane", "url": "x-apple.systempreferences:com.apple.Profiles-Settings.extension", "owner": "systemsettings"] as [String: Any]] as [String: Any],
     ],
     [
-      ["iconOwner": "bridge", "title": "App Launcher", "when": "olmAppLauncher", "group": "Olm", "item": ["name": "launcher", "kind": "bridge", "owner": "bridge"] as [String: Any], "icon": "launcher"] as [String: Any],
-      ["iconOwner": "bridge", "keywords": "olm.app, stop, exit", "title": "Quit Olm App", "when": "inOlmApp", "group": "Olm", "icon": "quit", "item": ["name": "quit", "kind": "bridge", "owner": "bridge"] as [String: Any]] as [String: Any],
-      ["iconOwner": "bridge", "keywords": "preferences, options, configure, theme, placement, chooser, plugins", "title": "Olm Settings", "when": "inOlmApp", "group": "Olm", "icon": "settings", "item": ["name": "settings", "kind": "bridge", "owner": "bridge"] as [String: Any]] as [String: Any],
-    ],
-    [
       ["iconOwner": "capture", "order": 10, "title": "OCR", "group": "Screen Capture", "item": ["name": "ocrArea", "kind": "capture", "owner": "capture"] as [String: Any], "icon": "ocr"] as [String: Any],
       ["iconOwner": "capture", "order": 10, "title": "Screenshot", "group": "Screen Capture", "item": ["name": "captureArea", "kind": "capture", "owner": "capture"] as [String: Any], "icon": "screenshot"] as [String: Any],
       ["iconOwner": "capture", "order": 10, "title": "Screenshot to Clipboard", "group": "Screen Capture", "item": ["name": "captureAreaClipboard", "kind": "capture", "owner": "capture"] as [String: Any], "icon": "screenshot"] as [String: Any],

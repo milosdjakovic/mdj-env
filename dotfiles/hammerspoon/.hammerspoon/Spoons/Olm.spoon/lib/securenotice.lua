@@ -17,9 +17,8 @@
 --
 -- start(opts) takes opts.keys, a list of { code, name }, the function key each held leader in use
 -- listens on and the name a person reads it by, opts.ioreg, the path to ioreg or nil, and
--- opts.notify, a function(text) drawing a transient message, and opts.served, a function(code)
--- answering whether Olm.app serves that key now, step 8.6e4, which then says the notice itself, so
--- the key is left unclaimed here. Calling it again replaces what an earlier call armed.
+-- opts.notify, a function(text) drawing a transient message. Calling it again replaces what an
+-- earlier call armed.
 
 local M = {}
 
@@ -27,7 +26,7 @@ local M = {}
 -- answered, which costs a message and nothing else.
 local POLL_SECONDS = 0.25
 
-local state = { keys = {}, on = false, codes = {} }
+local state = { keys = {}, on = false }
 
 -- The application holding secure input, from ioreg's IOConsoleUsers, or nil.
 function M.holderIn(text)
@@ -76,7 +75,7 @@ function M.stop()
   if state.timer then state.timer:stop() end
   state.timer = nil
   for _, k in ipairs(state.keys) do k:delete() end
-  state.keys, state.on, state.codes, state.claimed = {}, false, {}, {}
+  state.keys, state.on, state.claimed = {}, false, {}
 end
 
 function M.start(opts)
@@ -86,19 +85,17 @@ function M.start(opts)
     local ok, key = pcall(hs.hotkey.new, {}, spec.code, pressed(opts, spec.name))
     if ok and key then
       state.keys[#state.keys + 1] = key
-      state.codes[key] = spec.code
     else
       print("Olm secure notice, the key of " .. tostring(spec.name) .. " could not be claimed, " .. tostring(key))
     end
   end
   if #state.keys == 0 then return end
-  -- A key claims only while secure input is on and the app does not serve it, asked every poll, since
-  -- the app takes a key and gives it back at its own moments.
+  -- A key claims only while secure input is on, asked every poll.
   local function sync()
     local want = hs.eventtap.isSecureInputEnabled()
     state.on = want
     for _, k in ipairs(state.keys) do
-      local claim = want and not (opts.served and opts.served(state.codes[k]))
+      local claim = want
       if claim ~= (state.claimed and state.claimed[k] or false) then
         state.claimed = state.claimed or {}
         state.claimed[k] = claim

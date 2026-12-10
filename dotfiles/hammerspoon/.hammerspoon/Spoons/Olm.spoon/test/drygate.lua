@@ -1137,7 +1137,7 @@ do
               accepted[#accepted + 1] = string.format("accepted, %s:%d, look-exempt, %s", rel, hit.line, hit.exempt)
             else
               findings[#findings + 1] = string.format(
-                "dry gate refused '%s', line %d, %s, '%s', read it from the look, the Style the bridge hands over, or declare it with a look-exempt comment and a reason",
+                "dry gate refused '%s', line %d, %s, '%s', read it from the look, the Style the view hands over, or declare it with a look-exempt comment and a reason",
                 rel, hit.line, hit.what, hit.source)
             end
           end

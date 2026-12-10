@@ -4089,3 +4089,57 @@ Found the same morning: Hammerspoon kept starting during Milos's pass because `r
 most correct way: everything inside the app first with Hammerspoon kept quit, then the spoon's side in
 one announced session, since its units need Hammerspoon running and Hammerspoon clears the key remap
 as it quits, so Olm.app is restarted after it.
+
+## 2026-12-10 10:50, 9.2e7d, the bridge out of the spoon
+
+`host/bridge` is gone with every hook into it, so Hammerspoon's Olm runs as it did before Olm.app
+existed: `lib/keyshare.lua`, the key engine's release, suspend and serve machinery, the `inApp`
+manifest field, the list, bar, action and look shares, `served` in the secure notice, `forwardTo` in
+the app focus lib, the file search history words, the window manager's run report, and the
+`[bridge]` block of `plugins.toml`, which was the only reason Lua read `migration.toml`. The tests
+of those, `test/bridge.lua`, `bridgeserve.lua`, `bridgereplay.lua`, `keyshare.lua` and the
+transcript fixture, went with them. The pane encoder the sheet grid and toast fixtures record
+through moved to `lib/paneencode.lua`, since those fixtures hold the app's ports to Lua.
+
+Decided: Hammerspoon's settings store stays, `~/.olm/state/settings.json`, apart from the app's
+`~/.olm/settings.json`. The plan's Next line named it as going, which was wrong: Hammerspoon Olm
+keeps its own Olm Placement, Olm Theme and plugin switches, and the two Olms share no store.
+`liveWhen` in the settings lib stays, a format the settings record still writes.
+
+Decided: the rows and the list the bridge module declared for the app, Quit Olm App, Olm Settings
+and the external plugins' list `olmAppPlugin`, are the app's own, `app/Sources/OlmKeys/AppOwn.swift`,
+under the identity `olmapp` in place of `bridge`. CoreSurfaces, CatalogIcons, CatalogDeclarations
+and the key page lay it over their recorded tables, and olm-fixtures holds only the recorded part,
+`recordedOwners`, `recordedIcons`, `recordedSheetPlan` and `CatalogIcons.recorded`, since no
+manifest declares it. The App Launcher row, Hammerspoon's door into the app and gated off in the
+app, is gone. Renaming the kind loses no remembered pick, since the Olm group is in `ignoreUsage`.
+Rejected: keeping a declaration-only Lua module for those rows, which would leave Hammerspoon
+declaring Olm.app's rows.
+
+Bug found: `apptoggler`'s own placement fell back to the raw place table where Lua could do none
+of it, an `and/or` with a nil middle, so a place naming only a display reached the placement step
+as a table. Fixed with an explicit branch, pinned by `test/appfocus.lua`.
+
+Belief corrected: `actionsInApp` was put back on the Lua side for a moment as the app's surface
+format. Nothing in the spoon declares it now, so it lives on `AppOwn`'s surface alone.
+
+Checked offline: the dry gate, the goldens refreshed and read, every change a bridge row, list key
+or key page entry leaving, fixtures 5107, olm-fixtures 6370, olm-app-check 60, olm-apps-check 87,
+olm-keys-check 128, olm-launcher-check 77 with its counts moved to 98 recorded rows. olm-plugin-check's
+timing cases failed with the load average at 13 and a simulator running, its no-plugin baseline
+included, and nothing in `OlmPlugins` changed.
+
+The live session, 10:50 to 10:55: Hammerspoon started, its console showed one keymap problem,
+`hyper+0 = "bridge.launcher"` in this machine's `hammerspoon-apps.toml`, Hammerspoon's key for
+Olm.app's launcher from step 3.2. It is gone with the bridge, the app never held it and opens its
+own launcher on Hyper and Space, so the line left this machine's file and `setup-hammerspoon-apps.sh`
+made it live. The units found four cases testing what this step removed, the launcher's
+`bridgeChoose`, the registry's `serveOpen`, frecency's export and merge with the engine's `held`,
+and Display Profiles standing aside, so `launcher-bridgechoose.lua` went, the others lost those
+parts, and the launcher's and file search's `watch` and `held`, the shadow's readers, went with
+nothing left calling them. After that the console read no problems, apart from the hotkeys Olm.app
+already held, and the units ran 2227 assertions with none failing. The catalog recorded live
+matched the hand-edited fixture, 98 rows, but for five values that follow the keyboard layout and
+the selection at the moment of recording, so the hand-edited file was kept. Hammerspoon was quit
+and Olm.app restarted: Caps Lock to F18 and Right Option to F16 remapped again, and the app holds
+hyper 37, meta 16 and plain 3, as before.

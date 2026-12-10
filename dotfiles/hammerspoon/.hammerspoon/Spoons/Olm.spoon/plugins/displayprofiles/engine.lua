@@ -36,8 +36,6 @@ E._debounce = nil     -- delayed timer that fires one reconcile per settled burs
 E._lastApplied = nil  -- signature of the last profile applied, the loop guard
 E._onChange = nil     -- injected, called after a settled screen change so a view can redraw
 E._attachedCache = nil -- cached { ids, count } from displayplacer, cleared on a screen change
-E._standAside = nil   -- injected, true while Olm.app serves the tool and applies in its place
-E._stoodAside = false -- whether the last reconcile stood aside, so it is said once
 
 -- The pure half, the parsing and the match, shared with Olm.app's port, model.lua beside this file.
 local model = assert(loadfile(debug.getinfo(1, "S").source:sub(2):match("(.*/)") .. "model.lua"))()
@@ -59,7 +57,6 @@ function E:configure(opts)
   self._binary = opts.binary
   self._settleDelay = opts.settleDelay or 1.5
   if opts.onChange ~= nil then self._onChange = opts.onChange end
-  if opts.standAside ~= nil then self._standAside = opts.standAside end
   local prepared, ignored = model.prepare(opts.profiles)
   for _, name in ipairs(ignored) do
     log.w("profile '" .. name .. "' names no id, ignored")
@@ -114,16 +111,6 @@ end
 --- the displays changed. Logs the attached ids when nothing matches, so you can see what to
 --- capture.
 function E:reconcile(force)
-  -- One applier at a time. While Olm.app serves the tool it applies, and this side forgets what it
-  -- applied last, so taking over again applies whatever matches then rather than trusting a profile
-  -- the app may have replaced. Said once each time it stands aside.
-  if self._standAside and self._standAside() then
-    self._lastApplied = nil
-    if not self._stoodAside then log.i("Olm.app applies display arrangements while it serves displayProfiles") end
-    self._stoodAside = true
-    return self
-  end
-  self._stoodAside = false
   local attachedIds, attachedCount = self:_attached()
   local p = self:_match(attachedIds, attachedCount)
   if not p then

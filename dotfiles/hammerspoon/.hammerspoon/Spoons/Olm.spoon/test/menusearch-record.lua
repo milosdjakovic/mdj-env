@@ -3,8 +3,7 @@
 -- a menu read, items with their shortcut's character and modifier names as accessibility reads them,
 -- and what the Lua answers is written as its expect, the row and the key of each item, the order a
 -- remembered run puts them in and the file name of a bundle id, so Olm.app's port is checked against
--- the very rows Hammerspoon's list shows. lib/kbd.lua's vocabulary is written beside the cases, as
--- the bridge shares it. Rerun after a change made on purpose, and read every changed case.
+-- the very rows Hammerspoon's list shows. lib/kbd.lua's vocabulary is written beside the cases. Rerun after a change made on purpose, and read every changed case.
 --
 -- "$OLM_LUA" test/menusearch-record.lua
 

@@ -568,50 +568,6 @@
         [
           {
             "chord" : {
-              "key" : "0",
-              "leader" : "hyper"
-            },
-            "iconOwner" : "bridge",
-            "title" : "App Launcher",
-            "when" : "olmAppLauncher",
-            "group" : "Olm",
-            "item" : {
-              "name" : "launcher",
-              "kind" : "bridge",
-              "owner" : "bridge"
-            },
-            "icon" : "launcher"
-          },
-          {
-            "iconOwner" : "bridge",
-            "keywords" : "olm.app, stop, exit",
-            "title" : "Quit Olm App",
-            "when" : "inOlmApp",
-            "group" : "Olm",
-            "icon" : "quit",
-            "item" : {
-              "name" : "quit",
-              "kind" : "bridge",
-              "owner" : "bridge"
-            }
-          },
-          {
-            "iconOwner" : "bridge",
-            "keywords" : "preferences, options, configure, theme, placement, chooser, plugins",
-            "title" : "Olm Settings",
-            "when" : "inOlmApp",
-            "group" : "Olm",
-            "icon" : "settings",
-            "item" : {
-              "name" : "settings",
-              "kind" : "bridge",
-              "owner" : "bridge"
-            }
-          }
-        ],
-        [
-          {
-            "chord" : {
               "key" : "2",
               "leader" : "hyper"
             },
@@ -3225,65 +3181,6 @@
             "owner" : "systemsettings"
           },
           "word" : "System Settings"
-        },
-        {
-          "icon" : {
-            "key" : "launcher",
-            "owner" : "bridge"
-          },
-          "subtitle" : "Olm · ✦0",
-          "keywords" : [
-            "Olm"
-          ],
-          "title" : "App Launcher",
-          "key" : "bridge:launcher",
-          "when" : "olmAppLauncher",
-          "item" : {
-            "name" : "launcher",
-            "kind" : "bridge",
-            "owner" : "bridge"
-          },
-          "word" : "Olm"
-        },
-        {
-          "icon" : {
-            "key" : "quit",
-            "owner" : "bridge"
-          },
-          "subtitle" : "Olm",
-          "keywords" : [
-            "olm.app, stop, exit",
-            "Olm"
-          ],
-          "title" : "Quit Olm App",
-          "key" : "bridge:quit",
-          "when" : "inOlmApp",
-          "item" : {
-            "name" : "quit",
-            "kind" : "bridge",
-            "owner" : "bridge"
-          },
-          "word" : "Olm"
-        },
-        {
-          "icon" : {
-            "key" : "settings",
-            "owner" : "bridge"
-          },
-          "subtitle" : "Olm",
-          "keywords" : [
-            "preferences, options, configure, theme, placement, chooser, plugins",
-            "Olm"
-          ],
-          "title" : "Olm Settings",
-          "key" : "bridge:settings",
-          "when" : "inOlmApp",
-          "item" : {
-            "name" : "settings",
-            "kind" : "bridge",
-            "owner" : "bridge"
-          },
-          "word" : "Olm"
         }
       ],
       "scopes" : [
@@ -3779,20 +3676,6 @@
           "warn" : {
             "emoji" : "⚠️",
             "sf" : "exclamationmark.triangle"
-          }
-        },
-        "bridge" : {
-          "launcher" : {
-            "emoji" : "🧪",
-            "sf" : "flask"
-          },
-          "quit" : {
-            "emoji" : "🛑",
-            "sf" : "xmark.circle"
-          },
-          "settings" : {
-            "emoji" : "⚙️",
-            "sf" : "gearshape"
           }
         },
         "browserTabs" : {

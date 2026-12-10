@@ -495,10 +495,6 @@ function M:start()
     pollInterval = config.pollInterval,
     onCapture = session.noteCapture,
     onUserPaste = session.resetSequence,
-    -- While Olm.app serves the clipboard and runs, its monitor captures and this one stands aside.
-    standAside = function()
-      return type(config.appServes) == "function" and config.appServes("clipboard") == true
-    end,
   })
   -- The manage history page, policy over the store and nothing else. It holds no state of its
   -- own between opens, so like the session layer it is configured and never started.

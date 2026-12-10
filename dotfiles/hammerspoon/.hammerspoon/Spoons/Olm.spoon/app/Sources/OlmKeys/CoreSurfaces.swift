@@ -1,26 +1,40 @@
 // Every list's surface block, its owner, the owners' icons and Olm's own list keys, step 8.6b of docs/PLAN-STANDALONE.md,
 // docs/DESIGN-APP-BARS.md. Each manifest's surface declaration, keyed by its context name, and
 // lib/keymap.lua's listDefaults, written out of a recorded root run once on 2026-12-08 and kept here,
-// so the app lays out every list's keys with no Lua. While both exist, olm-fixtures holds this data
+// so the app lays out every list's keys with no Lua. Olm.app's own list, rows and icons are AppOwn's,
+// laid over these at the accessors. While both exist, olm-fixtures holds this data
 // to the surface.context cases of test/fixtures/keys/surfaces.json, which test/fixtures-record.sh
 // records from the root, so a block changed in a manifest and not here fails.
 
 import Foundation
 
 public enum CoreSurfaces {
-  /// A context name to its manifest's surface block.
-  public static var surfaces: [String: [String: Any]] { parsed.surfaces }
+  /// A context name to its manifest's surface block, Olm.app's own list laid over them, AppOwn.
+  public static var surfaces: [String: [String: Any]] { parsed.surfaces.merging(AppOwn.surfaces) { $1 } }
   /// Olm's own all layer, a shared verb to the key or keys it sits on.
   public static var listDefaults: [String: Any] { parsed.listDefaults }
-  /// A context name to the plugin that owns it, root/compose.lua's contextOwners.
-  public static var owners: [String: String] { parsed.owners }
+  /// A context name to the plugin that owns it, root/compose.lua's contextOwners, and Olm.app's own.
+  public static var owners: [String: String] { parsed.owners.merging([AppOwn.pluginContext: AppOwn.identity]) { $1 } }
   /// A plugin to the icons its manifest declares, a key to its spec, sf and emoji, the actions pane's
-  /// own among them. Held to test/fixtures/keys/surfacedata.json, which test/surfacedata.lua records.
-  public static var icons: [String: [String: [String: Any]]] { parsed.icons }
+  /// own among them, and Olm.app's own.
+  public static var icons: [String: [String: [String: Any]]] { parsed.icons.merging([AppOwn.identity: AppOwn.icons]) { $1 } }
   /// Every plugin in plan order with its identity, the tools in registration order and each owner's
-  /// cheatSheetOrder, what a leader's sheet orders its rows by, step 8.6d2. Held to the plan
-  /// test/sheets-record.lua writes into test/fixtures/keys/sheets-*.json.
-  public static var sheetPlan: [String: Any] { sheetPlanDoc }
+  /// cheatSheetOrder, what a leader's sheet orders its rows by, step 8.6d2, Olm.app's own last.
+  public static var sheetPlan: [String: Any] {
+    var plan = sheetPlanDoc
+    var descriptors = plan["descriptors"] as? [String: Any] ?? [:]
+    descriptors[AppOwn.identity] = AppOwn.descriptors
+    plan["descriptors"] = descriptors
+    plan["order"] = (plan["order"] as? [Any] ?? []) + [["directory": AppOwn.identity, "identity": AppOwn.identity]]
+    return plan
+  }
+
+  /// What was recorded from the spoon alone, without Olm.app's own, which olm-fixtures holds to
+  /// test/fixtures/keys/surfacedata.json and the plan test/sheets-record.lua writes.
+  public static var recordedOwners: [String: String] { parsed.owners }
+  public static var recordedIcons: [String: [String: [String: Any]]] { parsed.icons }
+  public static var recordedSheetPlan: [String: Any] { sheetPlanDoc }
+
   nonisolated(unsafe) static let sheetPlanDoc: [String: Any] = {
     ((try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any])?["sheetPlan"] as? [String: Any] ?? [:]
   }()
@@ -102,20 +116,6 @@ public enum CoreSurfaces {
    "warn": {
     "emoji": "\u26a0\ufe0f",
     "sf": "exclamationmark.triangle"
-   }
-  },
-  "bridge": {
-   "launcher": {
-    "emoji": "\ud83e\uddea",
-    "sf": "flask"
-   },
-   "quit": {
-    "emoji": "\ud83d\uded1",
-    "sf": "xmark.circle"
-   },
-   "settings": {
-    "emoji": "\u2699\ufe0f",
-    "sf": "gearshape"
    }
   },
   "browsertabs": {
@@ -908,7 +908,6 @@ public enum CoreSurfaces {
   "launcher": "launcher",
   "menuSearch": "menusearch",
   "obsidian": "obsidian",
-  "olmAppPlugin": "bridge",
   "olmchooser": "olmchooser",
   "olmplacement": "olmplacement",
   "olmplugins": "olmplugins",
@@ -924,20 +923,6 @@ public enum CoreSurfaces {
  },
  "sheetPlan": {
   "descriptors": {
-   "bridge": {
-    "launcher": {
-     "description": "App Launcher",
-     "when": "olmAppLauncher"
-    },
-    "quit": {
-     "description": "Quit Olm App",
-     "when": "inOlmApp"
-    },
-    "settings": {
-     "description": "Olm Settings",
-     "when": "inOlmApp"
-    }
-   },
    "capture": {
     "captureArea": {
      "description": "Screenshot"
@@ -1188,10 +1173,6 @@ public enum CoreSurfaces {
    {
     "directory": "audio",
     "identity": "audio"
-   },
-   {
-    "directory": "bridge",
-    "identity": "bridge"
    },
    {
     "directory": "browserTabs",
@@ -1581,15 +1562,6 @@ public enum CoreSurfaces {
   },
   "obsidian": {
    "context": "obsidian",
-   "primary": {
-    "action": "insertSelected",
-    "description": "Open"
-   }
-  },
-  "olmAppPlugin": {
-   "actionsInApp": true,
-   "context": "olmAppPlugin",
-   "member": "_pluginSurface",
    "primary": {
     "action": "insertSelected",
     "description": "Open"

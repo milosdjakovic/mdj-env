@@ -230,9 +230,6 @@ function obj:actions()
     out[#out + 1] = {
       name = a.name, description = a.description, icon = a.icon,
       kind = "capture", afterRelease = true,
-      -- Olm.app runs it while it serves capture and runs, step 7.11, docs/DESIGN-APP-CAPTURE.md, the
-      -- release still waited for here, and this chain runs it while it does not.
-      inApp = true,
       run = function() self:capture(a.name) end,
     }
   end

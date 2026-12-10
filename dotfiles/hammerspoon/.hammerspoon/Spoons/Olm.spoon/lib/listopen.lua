@@ -16,10 +16,6 @@
 ---                    that does not present there. Asked at every call, since the registry it reads
 ---                    is built after the leaders that close over this.
 ---   stage            the shared stage, answering current and isShowing, or nil
----   hosted           optional, a function of an identity answering true while its list is hosted
----                    on top of a list of Olm.app's that is up, step 3.3.
----   served           optional, a function of an identity answering true while Olm.app's list for
----                    that tool is up, host/bridge's showing, asked before the stage
 ---   modules          directory to the loaded module
 ---   manifests        directory to the manifest, read for where the module keeps its surface
 
@@ -63,12 +59,6 @@ function obj.isShowing(contextName, deps)
   local owner = deps.owners[contextName]
   if not owner then return false end
   local ownerIdentity = deps.identity[owner] or owner
-  -- The app's list of a tool it serves is open while the app says so, step 1.4f of
-  -- docs/PLAN-STANDALONE.md. Otherwise the stage is asked, since the launcher's scope still shows
-  -- the Lua list of a served tool.
-  if type(deps.served) == "function" and deps.served(ownerIdentity) == true then return true end
-  -- A list hosted on top of the app's launcher is open too, so its own keys are live there.
-  if type(deps.hosted) == "function" and deps.hosted(ownerIdentity) == true then return true end
   local stage = deps.stage
   if stage and deps.presentationFor(ownerIdentity) then
     return stage:current() == ownerIdentity and stage:isShowing() == true
@@ -86,35 +76,6 @@ function obj.isShowing(contextName, deps)
   if ok then return answer == true end
   local dotOk, dotAnswer = pcall(holder.isShowing)
   return dotOk and dotAnswer == true
-end
-
---- listopen.servedOpen(deps) -> identity or nil
---- The tool whose list Olm.app shows now, through deps.served, step 1.4f, for the verbs that belong
---- to whichever list is open rather than to one list's surface, the info pane's and the actions
---- pane's. A tool's list hosted in the app answers too, after any served one, since its verbs go to
---- the app's list it sits in through the bridge's verb, step 3.8, found in its trial when a list
---- opened alone by its own key took no Hyper key, which inside the launcher only the launcher's own
---- keys had been answering.
-function obj.servedOpen(deps)
-  if type(deps.served) ~= "function" then return nil end
-  for _, owner in pairs(deps.owners) do
-    local identity = deps.identity[owner] or owner
-    if deps.served(identity) == true then return identity end
-  end
-  if type(deps.hosted) ~= "function" then return nil end
-  for _, owner in pairs(deps.owners) do
-    local identity = deps.identity[owner] or owner
-    if deps.hosted(identity) == true then return identity end
-  end
-  return nil
-end
-
---- listopen.inApp(identity, deps) -> whether Olm.app shows identity's list now, its own or hosted,
---- so a key on that list is a verb the app runs on its own highlight, step 3.8.
-function obj.inApp(identity, deps)
-  if type(identity) ~= "string" then return false end
-  if type(deps.served) == "function" and deps.served(identity) == true then return true end
-  return type(deps.hosted) == "function" and deps.hosted(identity) == true
 end
 
 --- listopen.anyShowing(deps) -> boolean

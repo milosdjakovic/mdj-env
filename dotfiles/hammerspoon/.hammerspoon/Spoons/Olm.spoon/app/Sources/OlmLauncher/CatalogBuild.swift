@@ -50,7 +50,10 @@ public enum CatalogBuild {
   /// app's keymap binds, a tool by <tool>.open and a contributed row by its owner and name, and each
   /// alias hint from the tool's shipped aliases or the person's in keymap.toml.
   public static func own(chords: [String: Chord], aliases person: [String: [String]]) -> [CatalogShare.Entry] {
-    let input = Inputs(listing: CatalogDeclarations.listing, suppliers: CatalogDeclarations.suppliers,
+    // Olm.app's own rows, AppOwn, stand where the bridge's supplier stood, after System Settings'.
+    var suppliers = CatalogDeclarations.suppliers
+    suppliers.insert(AppOwn.launcherRows, at: min(1, suppliers.count))
+    let input = Inputs(listing: CatalogDeclarations.listing, suppliers: suppliers,
       special: CatalogDeclarations.special, order: CatalogDeclarations.order)
     var shipped: [String: [String]] = [:]
     for e in input.listing + input.special {
