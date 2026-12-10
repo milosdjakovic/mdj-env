@@ -392,20 +392,16 @@ public struct SettingsShare: Equatable, Sendable {
     })
   }
 
-  public static let path = FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent(".olm/run/settings.json")
+  /// The share every reader in the app draws from, the app's own, set at launch, none before it.
+  nonisolated(unsafe) public static var current: @Sendable () -> SettingsShare? = { nil }
 
-  /// The share every reader in the app draws from: Hammerspoon's until the flip of step 8.4d, the
-  /// app's own after it, set at launch.
-  nonisolated(unsafe) public static var current: @Sendable () -> SettingsShare? = { read() }
-
-  /// The store the window's export reads, Hammerspoon's until the flip, the app's after it.
+  /// The store the window's export reads, the app's own, set at launch.
   nonisolated(unsafe) public static var store: @Sendable () -> URL = {
-    FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".olm/state/settings.json")
+    FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".olm/settings.json")
   }
 
   /// The share at url, or nil when it is missing or is not one.
-  public static func read(from url: URL = path) -> SettingsShare? {
+  public static func read(from url: URL) -> SettingsShare? {
     guard let data = try? Data(contentsOf: url) else { return nil }
     return parse(data)
   }

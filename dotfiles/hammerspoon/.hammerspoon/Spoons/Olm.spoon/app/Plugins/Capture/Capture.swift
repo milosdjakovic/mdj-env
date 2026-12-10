@@ -1,7 +1,7 @@
 // Screen Capture's four actions run by Olm.app, step 7.11 of docs/PLAN-STANDALONE.md,
-// docs/DESIGN-APP-CAPTURE.md, sent by Hammerspoon as olm://capture?do=<action> once the key's leader is
-// released, while migration.toml's serves names capture. The chain of backends, tried in the order
-// settings.toml's capture.providers names, each read on every press.
+// docs/DESIGN-APP-CAPTURE.md, run by olm://capture?do=<action> once the key's leader is released. The
+// chain of backends, tried in the order settings.toml's capture.providers names, each read on every
+// press.
 //
 // OCR is the app's own, macOS's area selection read by Vision and copied, so it needs no ocr tool and
 // is always usable here, asked by Milos on 2026-12-07 after the tool, run as Olm.app's child, did not

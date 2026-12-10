@@ -146,7 +146,7 @@ eq(WindowRun.runs("sizeWide", withSizes), true, "and a named size the settings c
 eq(WindowRun.runs("sizeGone", withSizes), false, "a named size they do not stays in Hammerspoon")
 eq(WindowRun.runs("exactSize", withSizes), false, "and so does an exact size, which a key cannot carry")
 
-// The catalog the app keeps, step 6.2b: the seed from Hammerspoon's keys and styles, the applications
+// The catalog the app keeps, step 6.2b: the seed from the keymap's app keys and the styles, the applications
 // with a key, and what a press runs.
 let popupPlace: AppPlace = {
   var p = AppPlace()
@@ -164,25 +164,25 @@ let hsCatalog = [
     placement: popupPlace),
   CatalogApp(name: "Notes", bundle: "com.apple.Notes", style: nil, hides: nil, placed: false, added: false, path: nil),
 ]
-let luaKeys = [
-  AppCatalog.LuaKey(id: "apptoggler.Finder", leader: "hyper", key: "f", code: 3, mods: []),
-  AppCatalog.LuaKey(id: "apptoggler.Herdr", leader: "hyper", key: "`", code: 50, mods: []),
-  AppCatalog.LuaKey(id: "apptoggler.Herdr", leader: "hyper", key: "h", code: 4, mods: []),
-  AppCatalog.LuaKey(id: "apptoggler.Notes", leader: "hyper", key: "n", code: 45, mods: []),
-  AppCatalog.LuaKey(id: "apptoggler.Gone", leader: "hyper", key: "g", code: 5, mods: []),
+let keymapKeys = [
+  AppCatalog.KeymapKey(id: "apptoggler.Finder", leader: "hyper", key: "f", code: 3, mods: []),
+  AppCatalog.KeymapKey(id: "apptoggler.Herdr", leader: "hyper", key: "`", code: 50, mods: []),
+  AppCatalog.KeymapKey(id: "apptoggler.Herdr", leader: "hyper", key: "h", code: 4, mods: []),
+  AppCatalog.KeymapKey(id: "apptoggler.Notes", leader: "hyper", key: "n", code: 45, mods: []),
+  AppCatalog.KeymapKey(id: "apptoggler.Gone", leader: "hyper", key: "g", code: 5, mods: []),
 ]
 let before: [String: AppOverride] = [
   "dev.herdr.app": AppOverride(mode: "cycle"),
   "com.example.Own": AppOverride(key: AppKey(leader: "hyper", key: "n", code: 45)),
 ]
-let seeded = AppCatalog.seed(before, keys: luaKeys, catalog: hsCatalog) ?? [:]
+let seeded = AppCatalog.seed(before, keys: keymapKeys, catalog: hsCatalog) ?? [:]
 eq(seeded["com.apple.finder"]?.key, AppKey(leader: "hyper", key: "f", code: 3), "the seed lays in a catalog action's key")
 eq(seeded["dev.herdr.app"]?.key, AppKey(leader: "hyper", key: "`", code: 50), "the first key it binds")
 eq(seeded["dev.herdr.app"]?.mode, "cycle", "a mode of its own is kept over its style's")
 eq(seeded["dev.herdr.app"]?.place, popupPlace, "and its style's place laid in")
 eq(seeded["com.apple.Notes"]?.key == nil, true, "a key the table gives another application is left out")
 eq(seeded.count, 3, "an action no catalog app has adds nothing, an app with nothing gets no entry")
-eq(AppCatalog.seed(seeded, keys: luaKeys, catalog: hsCatalog) == nil, true, "a seeded table seeds to nothing more")
+eq(AppCatalog.seed(seeded, keys: keymapKeys, catalog: hsCatalog) == nil, true, "a seeded table seeds to nothing more")
 let clashing: [String: AppOverride] = [
   "a.one": AppOverride(key: AppKey(leader: "hyper", key: "x", code: 7)),
   "b.two": AppOverride(key: AppKey(leader: "hyper", key: "x", code: 7)),

@@ -46,13 +46,13 @@ public enum CatalogRun {
 
   /// What the app may do now, read at the pick.
   public struct Here: Sendable {
-    /// The tools migration.toml's serves names, lowercased.
+    /// The tools whose list the app shows as its own, lowercased.
     public var serves: Set<String>
     /// Whether the app shows its own list under this name, the bridged launcher's natives.
     public var lists: @Sendable (String) -> Bool
-    /// Whether the app runs this window action now, windowsInApp on, Accessibility given, an action it knows.
+    /// Whether the app runs this window action now, Accessibility given and an action it knows.
     public var window: @Sendable (String) -> Bool
-    /// Whether the app brings applications forward now, the appToggler switch on and Accessibility given.
+    /// Whether the app brings applications forward now, Accessibility given.
     public var apps: Bool
     /// The text that enters a scope, its first live alias and the separator, nil for none, step 9.2c3.
     public var queryFor: @Sendable (String) -> String? = { _ in nil }

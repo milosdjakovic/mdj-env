@@ -22,8 +22,9 @@ the Hammerspoon console, and Olm runs as if that file were empty.
 
 Every file is data and nothing else. What the Lua config used to work out in its own files is done
 by the readers: this machine's keys and ids laid in, the theme, type and icon paths found beside
-`settings.toml`, and each plugin handed the files it reads. `migration.toml` holds the switches of
-the move into Olm.app and goes at step 9.2 of the spoon's plan.
+`settings.toml`, and each plugin handed the files it reads. `migration.toml`, the switches of the
+move into Olm.app, left on 2026-12-10 at step 9.2e7e of the spoon's plan, every switch then settled
+on in Olm.app's code.
 
 `machine/` is not in this package. It is this machine's app keys, display profiles and pieces,
 written by `src/setup-hammerspoon-apps.sh`, which is why `NO-FOLD` keeps `~/.config/olm` a real

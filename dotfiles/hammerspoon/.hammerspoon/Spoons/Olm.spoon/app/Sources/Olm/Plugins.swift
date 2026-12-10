@@ -85,7 +85,6 @@ final class PluginHost {
     Self.moveIntoCore()
     // Read here as well as in start, so a link that launched Olm finds the plugin it goes to.
     publish(Self.scan(records))
-    Self.migrate()
   }
 
   /// Builds and loads what may run, off the main thread, and from then on follows the folder.
@@ -626,23 +625,16 @@ final class PluginHost {
 
   // MARK: The bar
 
-  /// The bottom bar, the actions pane's rows and the field keys of a plugin's list, laid out as
-  /// Hammerspoon lays a tool's out, the leader legend and the keys every list shares taken from the
-  /// launcher's share, and the plugin's own Return, secondary and actions from its manifest.
+  /// The bottom bar, the actions pane's rows and the field keys of a plugin's list, laid out as a core
+  /// list's is, the leader legend and the keys every list shares taken from the launcher's document,
+  /// and the plugin's own Return, secondary and actions from its manifest.
   static func bars(_ p: PluginDeclarations) -> [String: Any] {
-    let run = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".olm/run")
-    func doc(_ name: String) -> [String: Any]? {
-      guard let data = try? Data(contentsOf: run.appendingPathComponent(name)) else { return nil }
-      return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-    }
-    // The app's own documents while barsInApp is on, step 8.6c, else Hammerspoon's files.
-    let app = AppBars.docs?()
-    let launcher = app?["launcher"] ?? doc("launcherkeys.json") ?? [:]
+    // The app's own documents, step 8.6c.
+    let app = AppBars.docs?() ?? [:]
+    let launcher = app["launcher"] ?? [:]
     // The actions pane's chord as the person's keymap has it, read off any list that carries one.
     var actionsChord: Any = [[["glyph": "\u{2726}", "symbol": "sparkle"], ["glyph": "O"]]] // kbd-exempt, the bar share's own shape for a plugin Hammerspoon writes no share for, until the keys move to the app
-    let docs: [[String: Any]] = app.map { $0.keys.sorted().compactMap { app?[$0] } }
-      ?? ((try? FileManager.default.contentsOfDirectory(atPath: run.path)) ?? []).sorted()
-        .filter { $0.hasSuffix("keys.json") }.compactMap { doc($0) }
+    let docs: [[String: Any]] = app.keys.sorted().compactMap { app[$0] }
     search: for d in docs {
       for item in ((d["bar"] as? [String: Any])?["right"] as? [[String: Any]]) ?? []
       where item["action"] as? String == "openActionsPane" {
@@ -696,19 +688,6 @@ final class PluginHost {
         NSLog("Olm plugins: the external copy of %@ could not go to the Trash, %@", id, error.localizedDescription)
       }
     }
-  }
-
-  /// The favourites saved for the Lua Browser Switcher, taken over once by the plugin that replaced
-  /// it, so its first open shows what the old one did.
-  static func migrate() {
-    let key = "browserswitcher.favourites"
-    guard ExternalPlugins.plugin("browserswitcher") != nil, ExternalPlugins.store.value(key) == nil else { return }
-    let old = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".olm/state/settings.json")
-    guard let data = try? Data(contentsOf: old),
-      let doc = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-      let saved = (doc["values"] as? [String: Any])?["browserSwitcher.favourites"] as? [String], !saved.isEmpty
-    else { return }
-    ExternalPlugins.store.set(key, saved)
   }
 
   /// Favourites saved by the titles used until 2026-11-25, Google Chrome (Work), taken over by the id

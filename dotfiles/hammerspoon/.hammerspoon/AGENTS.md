@@ -6,7 +6,7 @@ Configuration in `dotfiles/hammerspoon/.hammerspoon/`:
   read by `Spoons/Olm.spoon/lib/config.lua` here and by Olm.app through `OlmConfig`. `keymap.toml`
   holds every key and alias, `plugins.toml` each plugin's overrides, data, wiring and switch,
   `settings.toml` the global settings, and `apps.toml`, `toggles.toml`, `displays.toml`,
-  `filesearch.toml`, `processes.toml` and `migration.toml` beside them. `machine/` there is this
+  `filesearch.toml` and `processes.toml` beside them. `machine/` there is this
   machine's app keys, display profiles and pieces, written by `src/setup-hammerspoon-apps.sh`.
   `dotfiles/olm/AGENTS.md` has the format and how a change is applied.
 - `config/` - Empty but for its README since 2026-12-05. The Lua configuration that sat here until

@@ -296,9 +296,8 @@ public final class Stage {
       }
       placedRects = Self.rects(placement, pane: pane != nil)
     } else {
-      // No look has been written yet, so the panel draws on its own defaults until Hammerspoon
-      // loads with the piece on.
-      NSLog("Olm: no chooser look at %@, the panel's defaults are used", Look.path)
+      // No look could be built, so the panel draws on its own defaults, said in the log.
+      NSLog("Olm: no chooser look, the panel's defaults are used")
       panel.place(Look.fallback())
     }
     // A list with no pane opened over one that had it leaves no pane behind.
@@ -502,10 +501,9 @@ public final class Stage {
       if self.servesKeys(child.manifest.name) {
         self.tell(child.manifest.name)
       } else if self.unknownVerbs.insert("unkeyed:" + child.manifest.name).inserted {
-        // Hammerspoon's leaders reach a pushed list only when serves.json names it, so a list left
-        // out has no Hyper keys, which a test writing that file once left every list but file search
-        // with, found on 2026-12-07.
-        NSLog("Olm: %@ is pushed with no Hyper list keys, serves.json does not name it", child.manifest.name)
+        // A pushed list takes the list keys only where the app serves it, so a list left out has no
+        // Hyper keys, said once.
+        NSLog("Olm: %@ is pushed with no Hyper list keys, the app serves no list by that name", child.manifest.name)
       }
       self.prefix = handOver?.prefix ?? ""
       self.text = handOver?.query ?? ""

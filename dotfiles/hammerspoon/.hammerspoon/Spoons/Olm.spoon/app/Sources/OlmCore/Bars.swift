@@ -1,25 +1,24 @@
-// The bottom bar a served list shows in the app, step 1.4f, docs/DESIGN-APP-LIST-KEYS.md piece 2.
-// host/bridge writes it at every load as `~/.olm/run/<tool>keys.json`, from lib/hints.lua's
-// bottomBarModel for the tool's context with the person's lists section laid over it, flattened as
-// the swift view flattens it for Hammerspoon's panel. So the words and the key caps under the app's
-// list are the ones under the Lua list, read through the bar's one reader in Fields.swift. Each
-// action is already the verb the app runs, lib/nav.lua's name for it.
+// The bottom bar a list shows in the app, step 1.4f, docs/DESIGN-APP-LIST-KEYS.md piece 2. The app lays
+// out each list's document itself, ListShare, step 8.6c, held to what lib/hints.lua's bottomBarModel
+// answers for the tool's context with the person's lists section laid over it, flattened as the swift
+// view flattens it for Hammerspoon's panel. So the words and the key caps under the app's list are the
+// ones under the Lua list, read through the bar's one reader in Fields.swift. Each action is already
+// the verb the app runs, lib/nav.lua's name for it.
 
 import CoreGraphics
 import Foundation
 @preconcurrency @testable import OlmChooser
 
 /// The bar of each list a plugin the app runs shows, laid out by the app from the plugin's manifest,
-/// since Hammerspoon writes no share for it, docs/DESIGN-APP-PLUGINS.md. The same shape as a share.
+/// docs/DESIGN-APP-PLUGINS.md. The same shape as a core list's document.
 public enum ExternalBars {
   nonisolated(unsafe) public static var docs: [String: [String: Any]] = [:]
 }
 
 /// Step 8.6c, docs/DESIGN-APP-BARS.md. Every list's keys document the app works out itself, by the
-/// list's name in lower case, answered by the app's root while migration.toml's barsInApp is on and
-/// nil while it is off, so Bars.read then takes the file Hammerspoon's last load wrote.
+/// list's name in lower case, answered by the app's root, the only bars the app reads since step 9.2e7e.
 public enum AppBars {
-  nonisolated(unsafe) public static var docs: (() -> [String: [String: Any]]?)?
+  nonisolated(unsafe) public static var docs: (() -> [String: [String: Any]])?
 }
 
 // What the share holds for one tool, the bar, the actions pane's rows and the keys the list's own
@@ -51,20 +50,12 @@ struct Bars {
   var allActions: [ActionRow] = []
   var fieldKeys: [FieldKey] = []
 
-  // What the bridge last wrote for the tool, or nothing when there is none, so the list shows no
-  // bar rather than a wrong one and its field answers no key it was not told of.
-  // The app's own document first while barsInApp is on, a symbol named or an emoji drawn by the app,
-  // else the file Hammerspoon's last load wrote, and an external plugin's either way.
+  // The app's own document for the tool, a symbol named or an emoji drawn by the app, else an external
+  // plugin's, else nothing, so the list shows no bar rather than a wrong one and its field answers no
+  // key it was not told of.
   static func read(_ tool: String) -> Bars {
     let name = tool.lowercased()
-    var read: [String: Any]?
-    if let app = AppBars.docs?() {
-      read = app[name]
-    } else {
-      let path = FileManager.default.homeDirectoryForCurrentUser.path + "/.olm/run/\(name)keys.json"
-      read = FileManager.default.contents(atPath: path).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-    }
-    guard let doc = read ?? ExternalBars.docs[name] else { return Bars() }
+    guard let doc = AppBars.docs?()[name] ?? ExternalBars.docs[name] else { return Bars() }
     func bottomBar(_ d: [String: Any]) -> BottomBar {
       var bar = BottomBar(JSONFields(d))
       if bar.keysImage == nil, bar.keysSymbol == nil, let e = d["keysEmoji"] as? String { bar.keysImage = Stage.emojiImage(e) }

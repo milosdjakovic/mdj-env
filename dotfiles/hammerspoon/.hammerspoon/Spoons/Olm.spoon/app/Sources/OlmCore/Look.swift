@@ -1,16 +1,15 @@
-// How the app's chooser looks and where it stands, the swift chooser's own. The bridge writes
-// `~/.olm/run/chooser.json` on every load where the olmapp piece is on, from the very tables the
-// Lua view sends Hammerspoon's panel, look in lib/chooser/providers/swift/init.lua, so the style is
-// read here through the same field list Hammerspoon's panel reads, Fields.swift, and the rectangles
-// come from the port of the Lua geometry, OlmLook. Nothing about the look is written in Swift, so a
-// change in settings.toml, the theme or the typography reaches the app on the next load.
+// How the app's chooser looks and where it stands, the swift chooser's own. The app builds the look
+// document itself, OlmLookModel, held to what lib/chooser/providers/swift/init.lua's look records, so
+// the style is read here through the same field list Hammerspoon's panel reads, Fields.swift, and the
+// rectangles come from the port of the Lua geometry, OlmLook. Nothing about the look is written in
+// Swift, so a change in settings.toml, the typography or a saved setting reaches the next list opened.
 //
 // The file holds both halves, so the app follows the system's light and dark switch by itself.
 //
 // A list whose manifest has a preview pane is placed with one as wide as the list, as the Lua
 // presentation's previewPaneWidth answers true, so the window opens at its full width, and the
 // window, the list's frame and the pane's region inside it are View colon place's, windowRects in
-// lib/chooser/providers/swift/view.lua. The pane is laid out with the pane tokens the bridge wrote
+// lib/chooser/providers/swift/view.lua. The pane is laid out with the pane tokens the document holds
 // beside the style, step 1.4a.
 
 import AppKit
@@ -29,21 +28,14 @@ struct Look {
   let paneDark: PaneTokens?
   let paneLight: PaneTokens?
 
-  static let path = FileManager.default.homeDirectoryForCurrentUser.path + "/.olm/run/chooser.json"
-
   /// The app's own look, step 8.5c of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-LOOK.md, set by the
-  /// app at launch. It answers the document the app works out, or nil while migration.toml's
-  /// lookInApp is off, and then the look is read from the file Hammerspoon writes, as before.
+  /// app at launch. It answers the document the app works out, the only look the app draws with since
+  /// step 9.2e7e, when Hammerspoon's chooser.json stopped being read.
   nonisolated(unsafe) static var own: (@Sendable () -> [String: Any]?)?
 
-  private static func document() -> [String: Any]? {
-    if let own, let doc = own() { return doc }
-    guard let data = FileManager.default.contents(atPath: path) else { return nil }
-    return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-  }
+  private static func document() -> [String: Any]? { own?() }
 
-  // How every surface the app shows comes and goes, the motion block of the look the bridge last
-  // wrote, applied for all of them at once. The app calls it as it starts and as each session
+  // How every surface the app shows comes and goes, the motion block of the look, applied for all of them at once. The app calls it as it starts and as each session
   // opens, so a cheat sheet shown before any list moves as the launcher does. Until 2026-11-23 only
   // a list opening applied it, and every sheet before the first list came and went at once.
   static func applyMotion() {
@@ -51,8 +43,7 @@ struct Look {
     Motion.apply(JSONFields(doc["motion"]))
   }
 
-  // The look the bridge last wrote, or nil when there is none, a machine whose Hammerspoon has not
-  // loaded with the piece on since the app was built. The motion is applied as it is read.
+  // The look, or nil when the app could not build one. The motion is applied as it is read.
   static func read() -> Look? {
     guard let doc = document(),
       let style = doc["style"] as? [String: Any],

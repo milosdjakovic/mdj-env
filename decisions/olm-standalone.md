@@ -4143,3 +4143,40 @@ matched the hand-edited fixture, 98 rows, but for five values that follow the ke
 the selection at the moment of recording, so the hand-edited file was kept. Hammerspoon was quit
 and Olm.app restarted: Caps Lock to F18 and Right Option to F16 remapped again, and the app holds
 hyper 37, meta 16 and plain 3, as before.
+
+## 2026-12-10 15:44, 9.2e7e, the migration switches out of the app, with migration.toml
+
+Every switch of the move, settled on in code at 9.2e4, is gone from Olm.app with the path its off
+side took: `KeySwitches`, `barsInApp`, `leadersInApp`, `sheetHoldInApp`, `sheetsLaidInApp`, the
+keymap's `windowsInApp` and `appCatalog`, `WindowsSwitch`, the catalog share's `inApp`, and the
+`alone` mode of `KeyOwner` with its release and reclaim words, so the owner claims what the app's
+keymap names and nothing else. The files those paths read are no longer read: Hammerspoon's
+`chooser.json` behind the look, every `<tool>keys.json` behind the bars and the external plugins'
+bars, `keymap.json` behind the key take and the Applications page, the default `run/settings.json`
+and `state/settings.json` of `SettingsShare`, and the sheet notification that `takeSheet` and
+`olm://sheets?do=compare` compared, both gone. The one list the switches still meant, the tools the
+app serves, is `AppDelegate.servedTools`. `migration.toml` left the `olm` package and this Mac's
+`~/.config/olm`. No Lua read it.
+
+Bug found: the app catalog's seed read Hammerspoon's `keymap.json`, so a Mac running only Olm.app
+seeded no app key and Hyper opened no app at all. The seed reads the app keys Olm's own keymap gives
+now, this machine's `machine/apps.toml` laid under `keymap.toml`, `keymapAppKeys`, with the styles
+of `apps.toml` as before. This Mac was seeded on 2026-11-23, so its table is unchanged, and the new
+seed is checked by reasoning and `olm-apps-check`'s seed cases, not on a fresh Mac.
+
+Bug found: since 9.2e7a nothing named the leaders whose sheet the app shows on a hold of their
+modifiers. The bridge's release had called `sheetHoldTaken` and the stand-in release did not, so a
+leader reached as modifiers, kanata's Hyper and META, showed no sheet. Every take of the keys now
+names them, `sheetHoldWant`, and `~/.olm/run/sheet-hold.json` reads hyper and meta after the
+restart. Kanata is stopped for the hands-on pass, so the hold was not felt.
+
+Belief corrected: 9.2e5 said nothing is read from Hammerspoon's store. Olm.app's plugin host still
+took Browser Switcher's favourites from `~/.olm/state/settings.json` once, and its Data page listed
+that file as its own row. The one-time take is gone, and the file is listed as what another Olm
+wrote, which Remove All leaves alone.
+
+Checked offline: the dry gate, fixtures 5107, olm-fixtures 6370, olm-app-check 60, olm-apps-check
+87, olm-keys-check 126 and olm-launcher-check 75, each fewer by the checks of a field that left,
+`swift build`, and the dependency check. The units were not run, since no Lua and nothing
+Hammerspoon reads changed and Hammerspoon stays quit for the pass. Olm.app restarted on the build:
+hyper 37, meta 16 and plain 3, both held keys served, as before.

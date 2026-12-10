@@ -1,5 +1,5 @@
 // The window manager run by the app, step 6.3b of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-WINDOWS.md.
-// A META window key the app claims is run here once the windowsInApp switch is on and the app holds
+// A META window key the app claims is run here once the app holds
 // Accessibility: the focused window and the screens read as WindowRead reads them, the plan
 // WindowPlan answers with Olm's own settings and named sizes, and the frame written. Hide Others
 // hides every regular app showing but the one in front, as macOS's own does.

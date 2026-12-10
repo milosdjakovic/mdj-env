@@ -17,8 +17,7 @@
 //   history records, and remembers it too.
 // - The launcher row's subtitle says whether there is a selection to recase, launcherDetail().
 //
-// Served since step 6.9d: its launcher row, tc and case open this list while migration.toml's
-// serves names textCase.
+// Served since step 6.9d: its launcher row, tc and case open this list.
 
 import AppKit
 import ApplicationServices

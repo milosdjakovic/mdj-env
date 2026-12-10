@@ -180,26 +180,11 @@ final class AppsPageModel: ObservableObject {
     return NSImage(cgImage: out, size: NSSize(width: 28, height: 28))
   }
 
-  /// The keys of the app actions, apptoggler.<name>, as chords, hyper+C: the app's own keymap, else
-  /// the one Hammerspoon wrote to ~/.olm/run/keymap.json.
-  nonisolated static func readKeys() -> [String: String] {
-    if let source = SettingsKeys.source { return source() }
-    let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".olm/run/keymap.json")
-    guard let data = try? Data(contentsOf: url),
-      let doc = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
-    var out: [String: String] = [:]
-    for row in doc["rows"] as? [[String: Any]] ?? [] {
-      guard let id = row["id"] as? String, let key = row["key"] as? String, out[id] == nil else { continue }
-      var parts: [String] = []
-      if let leader = row["leader"] as? String { parts.append(leader) }
-      parts += (row["mods"] as? [String] ?? [])
-      parts.append(key)
-      out[id] = parts.joined(separator: "+")
-    }
-    return out
-  }
+  /// The keys of the app actions, apptoggler.<name>, as chords, hyper+C, from the app's own keymap,
+  /// none where the app set no source.
+  nonisolated static func readKeys() -> [String: String] { SettingsKeys.source?() ?? [:] }
 
-  /// Reads the keymap Hammerspoon wrote again, after a reload moved a key.
+  /// Reads the app's keymap again, after a key moved.
   func refreshKeys() {
     Task.detached(priority: .userInitiated) {
       let keys = AppsPageModel.readKeys()

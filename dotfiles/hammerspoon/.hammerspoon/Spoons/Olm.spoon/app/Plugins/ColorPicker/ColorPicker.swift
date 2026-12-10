@@ -1,8 +1,7 @@
 // Color Picker run by Olm.app, step 7.12 of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-EYEDROPPER.md,
-// sent by Hammerspoon as olm://colorpicker by its open key and its launcher row while
-// migration.toml's serves names colorPicker. macOS's own colour sampler shown by the app itself, so
-// it needs no compiler and no helper, and the colour picked copied as #RRGGBB and shown on Olm's
-// colour toast. Escape copies nothing and says nothing.
+// run by olm://colorpicker from its open key and its launcher row. macOS's own colour sampler shown by
+// the app itself, so it needs no compiler and no helper, and the colour picked copied as #RRGGBB and
+// shown on Olm's colour toast. Escape copies nothing and says nothing.
 
 import AppKit
 

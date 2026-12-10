@@ -13,7 +13,7 @@ import OlmKit
 /// What the launcher needs to answer a typed size itself, step 6.10c, handed in by the app, which
 /// holds the window manager.
 public struct SizeHooks: Sendable {
-  /// Whether the app runs the window manager now, the windowsInApp switch on and Accessibility given.
+  /// Whether the app runs the window manager now, Accessibility given.
   public var here: @Sendable () -> Bool
   /// The visible frame's size of the focused window's screen, and the app in front's name when it
   /// has a focused window.

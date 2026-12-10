@@ -5247,7 +5247,7 @@ func runStored() {
   let nested = paths.flatMap { a in paths.filter { b in b != a && b.hasPrefix(a + "/") }.map { a + " holds " + $0 } }
   check("removing one item never removes another", nested.isEmpty, "\(nested)")
   check("what is shared with Olm for Hammerspoon says so", all.filter(\.shared).map(\.id).sorted()
-    == ["clipboard.history", "emoji.recent", "fileSearch.index", "inputsources.recent", "olm.logs", "olm.settingsHammerspoon",
+    == ["clipboard.history", "emoji.recent", "fileSearch.index", "inputsources.recent", "olm.logs",
         "speedtest.history", "vpn.state", "workspaces.layouts"], "\(all.filter(\.shared).map(\.id).sorted())")
 
   // What no declaration claims, over a made up home.
@@ -5262,8 +5262,10 @@ func runStored() {
     fm.createFile(atPath: tmp.appendingPathComponent(f).path, contents: Data("x".utf8))
   }
   let left = Stored.unclaimed(all, home: tmp)
+  // Hammerspoon's own settings store is no part of Olm.app since step 9.2e7e, so it is listed as
+  // something another Olm wrote, never removed by Remove All.
   check("what nothing declares is listed, and nothing declared or under run is",
-    left.map(\.key) == ["~/.olm/data/someplugin", "~/.olm/cache/icons"], "\(left.map(\.key))")
+    left.map(\.key) == ["~/.olm/data/someplugin", "~/.olm/state/settings.json", "~/.olm/cache/icons"], "\(left.map(\.key))")
   check("an item not declared is a folder or a file as it is on disk, and counts as shared",
     left.first?.place == .folder("~/.olm/data/someplugin") && left.allSatisfy(\.shared))
   let clip = all.first { $0.id == "clipboard.history" }!

@@ -5,17 +5,11 @@
 // It runs as an accessory, so it has no Dock icon and no menu bar, and keeps one instance.
 // olm://ping?nonce=N answers a test, Ping.swift. olm://<name>?screen=MODE&query=TEXT opens the
 // source registered under that name with TEXT in its input field, on the screen MODE names.
-// olm://shadow?tool=<name>&id=N compares the Lua list's answer with the app's, OlmCore's Shadow, and
-// the distributed notification local.olm.Olm.shadow, object "<name>:<N>", asks the same, which is
-// how host/bridge asks it.
-// The bridge's socket, ~/.olm/run/bridge.sock, is listened on from launch, step 2.3, and the launcher
-// Hammerspoon serves over it is shadowed, each answer the Lua launcher settles on ranked again here
-// and every difference logged to ~/.olm/log/shadow-launcher.jsonl. olm://launcher shows the app's own
-// launcher, a second bridged launcher with a level for each show, opened by the trial key of step
-// 3.2, docs/DESIGN-APP-LAUNCHER.md, while Hyper and Space still opens the Lua one.
+// olm://launcher shows the app's own launcher, docs/DESIGN-APP-LAUNCHER.md.
 // olm://apps-plan?bundles=A,B&hides=0 writes what a press on each app would do, changing nothing.
-// olm://settings shows the Olm Settings window, docs/DESIGN-APP-SETTINGS.md, drawn from the share
-// Hammerspoon writes at every load.
+// olm://settings shows the Olm Settings window, docs/DESIGN-APP-SETTINGS.md, drawn from the app's own
+// store and Olm's config. Nothing here asks Hammerspoon or reads a file it writes, step 9.2e7 of
+// docs/PLAN-STANDALONE.md, so the two Olms run apart.
 // An olm:// URL never runs anything, and one this app does not know is logged, and says so.
 // An http or https link, Olm being the default browser, is handed on by Links.swift.
 
@@ -139,8 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     show: { hex in Messages.color(hex) })
   /// The attached displays read by the app beside displayplacer's list, step 7.1b,
   /// docs/DESIGN-APP-DISPLAY-PROFILES.md, logged and never applied.
-  /// Display Profiles' engine and the screen watch it shares with the shadow, step 7.1c, applying only
-  /// while migration.toml's serves names displayProfiles, the one applier rule, since the flip, 7.1d.
+  /// Display Profiles' engine and its screen watch, step 7.1c, applying since the flip, 7.1d.
   private let displayEngine: DPEngine
   private let displayProfiles: DisplayProfiles
   private let displayWatch = DPWatch(settle: { AppDelegate.displaySettle() })
@@ -152,11 +145,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       ?? (configTOML("displays.toml")?["settleDelay"] as? NSNumber)?.doubleValue ?? 1.5
   }
 
-  /// Whether the app applies display arrangements, the one applier rule, read at each reconcile.
-  nonisolated static func servesDisplays() -> Bool {
-    keySwitches().serves.contains(DisplayProfiles.id)
-  }
-  // The window manager run here once windowsInApp is on, step 6.3b, its refusals in the same log.
+  // The window manager run here, step 6.3b, its refusals in the same log.
   private lazy var windowRun = WindowRun()
   /// The window manager's settings as Olm's settings share holds them, by each setting's key.
   /// The numbers by each setting's key, and the named sizes by the action each is, read again only
@@ -187,7 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   nonisolated static func sizeHooks() -> SizeHooks {
     let run = WindowRun()
     return SizeHooks(
-      here: { WindowsSwitch.on && AppFocus.allowed },
+      here: { AppFocus.allowed },
       read: {
         let snap = await WindowRead.snapshot()
         let screen = snap.screens.first { $0.uuid == snap.screen } ?? snap.screens.first
@@ -293,9 +282,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ] + folders
   }
 
-  // The tools the app serves, migration.toml's serves lowercased and sorted, the list Hammerspoon
-  // wrote to ~/.olm/run/serves.json until step 9.2a read it here.
-  nonisolated static func served() -> [String] { keySwitches().serves.sorted() }
+  // The tools the app serves, sorted.
+  nonisolated static func served() -> [String] { servedTools.sorted() }
 
   /// The window's two words over the bridge, a change answered with the share as Hammerspoon now
   /// holds it, and done once the window closes.
@@ -343,9 +331,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return s
   }
 
-  /// The share the window and every reader draw from, step 8.4d2: the app's own while settingsInApp is
-  /// on, built again only when the store or a config file it reads has a new time, Hammerspoon's file
-  /// otherwise. Each file is timed where its stow link points.
+  /// The share the window and every reader draw from, step 8.4d2: the app's own, built again only when
+  /// the store or a config file it reads has a new time. Each file is timed where its stow link points.
   nonisolated static func currentShare() -> SettingsShare? {
     let key = shareKey()
     shareLock.lock()
@@ -367,7 +354,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// The times of the app's store and every config file its share reads.
   nonisolated static func shareKey() -> String {
     let files = ["settings.toml", "plugins.toml", "apps.toml", "toggles.toml", "keymap.toml", "typography.toml",
-      "icons.toml", "migration.toml", "displays.toml", "machine/apps.toml"]
+      "icons.toml", "displays.toml", "machine/apps.toml"]
     let stamps = files.map { name -> String in
       let path = context.config?.appendingPathComponent(name).resolvingSymlinksInPath().path ?? ""
       return "\((try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date ?? .distantPast)"
@@ -395,16 +382,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   /// What the app's own look was last built from, the times of the files it reads and the accent, and
-  /// the document then, nil while lookInApp is off.
+  /// the document then.
   nonisolated(unsafe) static var ownLookCache: (key: String, doc: [String: Any]?)?
   nonisolated static let ownLookLock = NSLock()
 
-  /// Step 8.5c, docs/DESIGN-APP-LOOK.md. The app's own look while migration.toml's lookInApp is on,
-  /// nil otherwise so the file Hammerspoon writes is read as before. Built again only when one of
-  /// the files it reads has a new time or the accent moved, so the stage's read on each list open
-  /// costs four stats and the accent. A file is timed where its link points.
+  /// Step 8.5c, docs/DESIGN-APP-LOOK.md. The app's own look, the only one it draws with. Built again
+  /// only when one of the files it reads has a new time or the accent moved, so the stage's read on
+  /// each list open costs three stats and the accent. A file is timed where its link points.
   nonisolated static func ownLook() -> [String: Any]? {
-    let stamps = ["settings.toml", "typography.toml", "migration.toml"].map { name -> String in
+    let stamps = ["settings.toml", "typography.toml"].map { name -> String in
       // Resolved first, since the files are stow links and a link's own time never moves.
       let path = context.config?.appendingPathComponent(name).resolvingSymlinksInPath().path ?? ""
       return "\((try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date ?? .distantPast)"
@@ -421,17 +407,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         .flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
     }
     ownLookCache = (key, doc)
-    NSLog("Olm look: %@", doc != nil ? "the app's own, built again" : "chooser.json, lookInApp is off")
+    NSLog("Olm look: %@", doc != nil ? "built again" : "could not be built, so the panel's defaults are used")
     return doc
   }
 
-  /// When chooser.json was last compared, so a timer that finds it unchanged does nothing.
-  nonisolated(unsafe) static var lookShadowStamp: Date?
-
-  /// Step 8.5b. The app's own look compared with the one Hammerspoon last wrote into chooser.json,
-  /// each part's every value, a difference a line in ~/.olm/log/shadow-look.jsonl. Run when
-  /// chooser.json has changed since the last check, or always when forced. The colours are left out
-  /// while Hammerspoon serves the canvas chooser, whose theme the app's glass does not take.
   /// The app's own launcher catalog, step 9.2b2: the declarations, the chords of its own keymap and
   /// the aliases of keymap.toml.
   @MainActor static func ownCatalog() -> [CatalogShare.Entry] {
@@ -474,6 +453,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       defaults: AppKeyDefaults.all + AppKeyDefaults.listed.filter { $0.owner != "apptoggler" })
   }
 
+  /// The keys Olm's own keymap gives the app toggler's actions, apptoggler.Safari, this machine's
+  /// machine/apps.toml laid under keymap.toml, the seed of the app catalog, step 9.2e7e. In id order,
+  /// a key with no code on this layout left out.
+  @MainActor static func keymapAppKeys() -> [AppCatalog.KeymapKey] {
+    let keycodes = KeyCodeTable.live()
+    return AppKeymap.chordParts(catalogKeymap()).filter { $0.key.hasPrefix(AppCatalog.keymapPrefix) }
+      .sorted { $0.key < $1.key }.compactMap { id, chord in
+        keycodes.byName[chord.key.lowercased()].map {
+          AppCatalog.KeymapKey(id: id, leader: chord.leader, key: chord.key, code: $0, mods: chord.mods)
+        }
+      }
+  }
+
   /// keymap.toml's aliases section, each scope's words the person set, which the alias directory and
   /// the words entering a scope read, step 9.2c3.
   nonisolated static func personAliases() -> [String: [String]] {
@@ -485,13 +477,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   }
 
   /// The app's own typed gate, step 9.2c1: the scopes written out of Hammerspoon with keymap.toml's
-  /// aliases over them, handed over where migration.toml's serves names the list, and window size's
+  /// aliases over them, handed over where the app shows the list, and window size's
   /// floor from plugins.toml, 200 as its manifest ships it.
   @MainActor static func ownGate() -> TypedGate {
     let config = catalogKeymap().config
     let data = (configTOML("plugins.toml")?["windowsize"] as? [String: Any])?["data"] as? [String: Any]
     let edge = (data?["smallestEdge"] as? NSNumber)?.doubleValue ?? 200
-    return TypedGate.own(aliases: config.aliases, serves: Set(keySwitches().serves), smallestEdge: edge)
+    return TypedGate.own(aliases: config.aliases, serves: servedTools, smallestEdge: edge)
   }
 
   /// The Olm Keys page worked out by the app, step 9.2c2: every key this machine's keymap binds and
@@ -552,19 +544,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       }
       await windowRun.run(action, depth: 0, settings: settings)
     case .app(let bundle):
-      let press = AppsHeld.shared.keeps ? AppsHeld.shared.press("launcher", bundle: bundle)
-        : AppPress(id: "launcher", bundle: bundle, hides: false, placement: nil, lua: nil)
-      appFocus.run(press)
+      appFocus.run(AppsHeld.shared.press("launcher", bundle: bundle))
     case .quit:
       NSApp.terminate(nil)
     case .list, .query, .hammerspoon:
       NSLog("Olm launcher: %@ is not run after the launcher hides", "\(plan)")
     }
   }
-
-  /// Step 8.6c. Whether the app lays out every list's bar, actions pane and field keys itself,
-  /// migration.toml's barsInApp, docs/DESIGN-APP-BARS.md. Off, it reads Hammerspoon's keys files.
-  nonisolated static func barsInApp() -> Bool { true }
 
   /// The info pane's header, the app's own name and version, since each Olm names itself.
   nonisolated static var ownTitle: String {
@@ -581,9 +567,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   /// Every list's keys document worked out by the app, by the list's name in lower case, built again
   /// only when a file it reads has changed, the keymap, this machine's apps, the icon set or the
-  /// saved settings, so a change reaches the next list opened. Nil while barsInApp is off.
-  nonisolated static func appBarDocs() -> [String: [String: Any]]? {
-    guard barsInApp() else { return nil }
+  /// saved settings, so a change reaches the next list opened.
+  nonisolated static func appBarDocs() -> [String: [String: Any]] {
     let config = home.appendingPathComponent(".config/olm")
     let files = [config.appendingPathComponent("keymap.toml"), config.appendingPathComponent("machine/apps.toml"),
       config.appendingPathComponent("icons.toml"), appStorePath]
@@ -614,16 +599,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var titles = SheetModel.shippedRoleTitles
     let person = (configTOML("settings.toml")?["policy"] as? [String: Any])?["roleTitles"] as? [String: Any] ?? [:]
     for (role, title) in person { if let t = title as? String, !t.isEmpty { titles[role] = t } }
-    var apps: [SheetModel.AppKeyed] = []
-    if keySwitches().appCatalog {
-      apps = AppCatalog.keyed(AppCatalog.table(currentShare())).apps.map {
-        SheetModel.AppKeyed(bundle: $0.bundle, leader: $0.key.leader, key: $0.key.key, mods: $0.key.mods)
-      }
+    let apps = AppCatalog.keyed(AppCatalog.table(currentShare())).apps.map {
+      SheetModel.AppKeyed(bundle: $0.bundle, leader: $0.key.leader, key: $0.key.key, mods: $0.key.mods)
     }
-    let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
     return SheetModel.leaders(made, plan: SheetModel.Plan(CoreSurfaces.sheetPlan), roleTitles: titles, apps: apps,
-      // Asked at each show, from what takeSheet read as the sheet came, else from now.
-      running: { runningNow.isEmpty ? running.contains($0) : runningNow.contains($0) },
+      // Asked at each show, since an app starts and quits between them.
+      running: { bundle in NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == bundle } },
       appInfo: { bundle in
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundle) else { return nil }
         let name = Bundle(url: url)?.object(forInfoDictionaryKey: "CFBundleName") as? String
@@ -680,12 +661,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return out
   }
 
-  /// A list key pressed with no Hammerspoon running, answered on the app's own list that is up, nil while
-  /// Hammerspoon runs, which answers it as before. The binding of the open list on that leader, key and
-  /// modifiers, exact ones before a catch all, sent as lib/nav.lua names its method, the verb
-  /// Hammerspoon posted. A repeat runs only a binding that repeats.
+  /// A list key pressed, answered on the app's own list that is up. The binding of the open list on that
+  /// leader, key and modifiers, exact ones before a catch all, sent as lib/nav.lua names its method. A
+  /// repeat runs only a binding that repeats.
   func ownListKey(_ leader: String, _ code: Int, _ mods: Set<Mod>, _ depth: Int) -> KeyOwner.ListAnswer? {
-    guard Self.keySwitches().keysAlone else { return nil }
     // No list up is the open key of a list that is also its close key, answered as a global key.
     guard let tool = stage.showing else { return KeyOwner.ListAnswer() }
     let keycodes = KeyCodeTable.live()
@@ -709,7 +688,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     if depth > 0 && !repeats { return KeyOwner.ListAnswer(ran: true, repeats: false) }
     let verb = ListShare.methodFor[action] ?? action
     stage.verb(tool, verb)
-    // Said in the keys log, since with no Hammerspoon nothing else tells what a list key did.
+    // Said in the keys log, since nothing else tells what a list key did.
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [stage] in
       Self.heldLog("list key %ld on %@ ran %@ in %@, highlight %ld", code, leader, verb, tool, stage.highlightedRow)
     }
@@ -718,16 +697,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   // MARK: The held keys, step 8.6e3
 
-  /// Whether the app serves the held keys, migration.toml's leadersInApp, only where the app catalog
-  /// keys apps, as the sheets' switches.
-  nonisolated static func leadersInApp() -> Bool {
-    true
-  }
   struct HeldFacts { var key: String?; var driven: Bool; var sheet: Bool }
   static var heldLeaderFacts: [String: HeldFacts] = [:]
   static var heldAllocation: [String: Any]?
   static var heldInUse: Set<String>?
-  static var heldHook: (@MainActor (Keymap, Keymap?, Bool) async -> Void)?
+  static var heldHook: (@MainActor (Keymap) async -> Void)?
   static var heldDropHook: (@MainActor () -> Void)?
   private var heldTap: HeldTap?
   private var heldRoutes: HeldRoutes?
@@ -743,16 +717,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return made
   }
 
-  /// Serves the held key of every held leader the config hands the app, Hammerspoon letting each go,
-  /// or none with the switch off, any served before given back.
-  fileprivate func heldTake(own: Keymap, shared: Keymap?, alone: Bool = false) async {
-    // Alone, step 9.2d1, every row is the app's own, so its own keymap stands for the shared one.
-    guard Self.leadersInApp(), let shared = alone ? own : shared else { return await heldStop() }
-    let wanted = shared.leaders.filter { $0.held && $0.keyCode != nil && own.appKeys.contains($0.name)
+  /// Serves the held key of every held leader the keymap uses, any served before and no longer wanted
+  /// given back.
+  fileprivate func heldTake(own: Keymap) async {
+    let wanted = own.leaders.filter { $0.held && $0.keyCode != nil && own.appKeys.contains($0.name)
       && Self.heldInUse?.contains($0.name) != false }.map(\.name)
     guard !wanted.isEmpty else { return await heldStop() }
     guard AppFocus.allowed else {
-      Self.heldLog("Accessibility is not allowed, so the held keys stay Hammerspoon's")
+      Self.heldLog("Accessibility is not allowed, so the app serves no held key")
       return await heldStop()
     }
     if heldTap == nil {
@@ -764,7 +736,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         tap: { _ in CapsLock.toggle() },
         log: { Self.heldLog("%@", $0) }))
       guard tap.start() else {
-        Self.heldLog("macOS refused the tap for the held keys, so they stay Hammerspoon's")
+        Self.heldLog("macOS refused the tap for the held keys, so the app serves none")
         return
       }
       heldTap = tap
@@ -772,8 +744,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Every held key the app's own, step 9.2e7, its list keys its own lists'.
     let released = wanted
     let lists = Self.ownListCombos()
-    let routes = HeldRoutes(own: own, shared: shared, replaced: own.appCatalog ? AppCatalog.luaPrefix : nil,
-      serving: released, lists: lists)
+    let routes = HeldRoutes(own: own, shared: own, serving: released, lists: lists)
     heldRoutes = routes
     heldServed = released
     let specs = released.compactMap { name -> HeldTap.Spec? in
@@ -798,13 +769,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
   }
 
-  /// Every held key given back, Hammerspoon told.
+  /// Every held key given back.
   private func heldStop() async {
     heldTap?.serve([], routes: nil, repeatDelay: 0.5, repeatInterval: 0.083)
     heldReset()
   }
 
-  /// The socket gone, every held key let go at once, Hammerspoon taking them back on its side.
+  /// Every held key let go at once.
   fileprivate func heldDrop() {
     heldTap?.serve([], routes: nil, repeatDelay: 0.5, repeatInterval: 0.083)
     heldReset()
@@ -912,11 +883,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   // MARK: The hold that shows a sheet, step 8.6e1
 
-  /// Whether the app shows a modifier leader's sheet on the hold, migration.toml's sheetHoldInApp,
-  /// only where the app catalog keys apps, as sheetsLaidInApp, since the sheet shown is the app's own.
-  nonisolated static func sheetHoldInApp() -> Bool {
-    true
-  }
   /// root/compose.lua's policy.chord.holdDelay, how long a leader is held before its sheet shows.
   nonisolated static let sheetHoldDelay = 0.6
   /// How often the live modifiers are asked while a sheet is up, lib/leader/triggers/modifier.lua's.
@@ -929,23 +895,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var sheetHoldOwned: Set<String> = []
   private var sheetArmTimer: Timer?
   private var sheetPollTimer: Timer?
-  /// Hammerspoon's answer, as a hold began, whether one of its lists is open, by leader.
 
-  /// The leaders of a release whose sheet the app may show: switched on, a sheet the app lays out,
-  /// and held as a set of modifiers.
+  /// The leaders of a take whose sheet the app shows on the hold: a sheet the app lays out, and held as
+  /// a set of modifiers.
   fileprivate func sheetHoldNames(_ names: [String]) -> [String] {
-    guard Self.sheetHoldInApp() else { return [] }
     let shown = Set(Self.cachedSheets().map(\.name))
     return names.filter { shown.contains($0) && !(Self.sheetLeaderMods[$0]?.isEmpty ?? true) }
   }
-  /// A release of these leaders, the app showing the sheet of those taken and of no other of them.
-  fileprivate func sheetHoldTaken(_ released: [String], _ taken: [String]) {
-    sheetHoldWanted.subtract(released)
-    sheetHoldWanted.formUnion(taken)
-    sheetHoldRefresh()
-  }
-  fileprivate func sheetHoldGiven(_ names: [String]) {
-    sheetHoldWanted.subtract(names)
+  /// Every take of the keys names the leaders whose sheet the app shows on the hold, those of the
+  /// keymap's leaders that sheetHoldNames keeps, met with the leaders it holds as the owner says. Lost
+  /// with the bridge's release in step 9.2e7a, so no modifier leader showed its sheet, kanata's Hyper
+  /// among them, found and put back in 9.2e7e.
+  fileprivate func sheetHoldWant(_ names: [String]) {
+    sheetHoldWanted = Set(sheetHoldNames(names))
     sheetHoldRefresh()
   }
   fileprivate func sheetHoldHeld(_ leaders: Set<String>) {
@@ -1027,20 +989,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return ["x": vf.minX + (vf.width - w) / 2, "y": primary - vf.maxY + (vf.height - h) / 2, "w": w, "h": h]
   }
 
-  /// Step 8.6d4. Whether the app draws its own cheat sheets, migration.toml's sheetsLaidInApp, only
-  /// where the app catalog keys apps, since the app toggler's rows are otherwise the sheet's apps.
-  @MainActor static func sheetsLaidInApp() -> Bool {
-    true
-  }
-
   /// Every leader's sheet model, kept while keymap.toml, machine/apps.toml, settings.toml and the
   /// settings store in use are unchanged. Whether an app runs is asked at each show.
   @MainActor static var sheetCache: (stamp: [Date?], leaders: [SheetModel.Leader])?
   /// The widths a sheet measured, kept across shows, since its labels seldom change.
   static let sheetMeasure = PaneMeasure()
-  @MainActor static var runningNow: Set<String> = []
-  /// The leaders whose sheet the shadow has written once this launch, so a match is said once a leader.
-  @MainActor static var sheetsSaid: Set<String> = []
 
   @MainActor static func cachedSheets() -> [SheetModel.Leader] {
     let config = home.appendingPathComponent(".config/olm")
@@ -1053,55 +1006,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return leaders
   }
 
-  /// One sheet notification: a hide passes on, a show is laid out by the app for its leader, drawn as
-  /// the app's own where sheetsLaidInApp says so and as Hammerspoon's otherwise, and the two compared
-  /// after it is up, into log/shadow-sheets.jsonl, every difference and the first match of a leader.
-  @MainActor static func takeSheet(_ params: Any, into host: SheetHost) {
-    guard let sent = params as? [String: Any], sent["hide"] as? Bool != true,
-      let leader = sent["leader"] as? String else { return host.take(params) }
-    let laid = sheetsLaidInApp()
-    // With the switch off Hammerspoon's sheet goes up first, and the app's own is laid out after.
-    if !laid { host.take(sent) }
-    let box = UncheckedSendable(sent)
-    let work = {
-      runningNow = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-      let own = cachedSheets().first { $0.name == leader }.flatMap { sheetGrid($0) }
-      if laid {
-        var drawn = box.value
-        if let own, let f = box.value["frame"] as? [String: Any], let x = f["x"] as? Double, let y = f["y"] as? Double,
-          let w = f["w"] as? Double, let h = f["h"] as? Double {
-          // Hammerspoon still places the panel, so the app's own is centred where its panel was.
-          let ow = own.w + 2 * own.pad, oh = own.h + 2 * own.pad
-          drawn["frame"] = ["x": x + (w - ow) / 2, "y": y + (h - oh) / 2, "w": ow, "h": oh]
-          drawn["radius"] = own.radius
-          drawn["elements"] = SheetGrid.shifted(own)
-        }
-        host.take(drawn)
-      }
-      let differences = own.map { SheetGrid.differences(sent: box.value, own: $0) } ?? ["the app has no sheet for this leader"]
-      guard !differences.isEmpty || !sheetsSaid.contains(leader) else { return }
-      sheetsSaid.insert(leader)
-      appendLine(["at": ISO8601DateFormatter().string(from: Date()), "leader": leader,
-        "drawn": laid && own != nil ? "app" : "hammerspoon",
-        "elements": (box.value["elements"] as? [Any])?.count ?? 0, "differences": differences],
-        to: olm.appendingPathComponent("log/shadow-sheets.jsonl"))
-    }
-    if laid { work() } else { DispatchQueue.main.async { MainActor.assumeIsolated { work() } } }
-  }
-
-  /// Whether a sheet row's gate is open, the predicates Hammerspoon answers for a sheet, an unknown
-  /// name open as the sheet host takes it.
+  /// Whether a sheet row's gate is open, the predicates a sheet row may name, an unknown name open as
+  /// the sheet host takes it.
   @MainActor static func sheetGate(_ when: String?) -> Bool {
     switch when {
     case nil: return true
     case "multipleDisplays": return NSScreen.screens.count > 1
-    case "olmAppLauncher": return true
     default: return true
     }
   }
-
-  /// When launcherkeys.json was last compared, so a timer that finds it unchanged does nothing.
-  nonisolated(unsafe) static var barsShadowStamp: Date?
 
   /// One JSON line added to a log file, the folder made when missing.
   nonisolated static func appendLine(_ entry: [String: Any], to log: URL) {
@@ -1123,8 +1036,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// in ~/.olm/log/shadow-settings.jsonl. The store is in memory, so nothing is written until the flip.
   /// Step 8.4d. Every setting the app's window shows, over store, built by the app alone: the
   /// declarations and defaults from ~/.config/olm, the look's rows, each plugin's shortcuts on the
-  /// leader its role lands on in the app's keymap, and a plugin setting naming a switch in liveWhen live
-  /// while migration.toml has it on, as the bridge's switchOn answers Hammerspoon.
+  /// leader its role lands on in the app's keymap. A setting naming a switch in liveWhen, the Applications
+  /// page's appCatalog, applies live, since the app runs everything its window shows.
   nonisolated static func appSettings(_ store: SettingsStore, log: @escaping (String) -> Void) -> SettingsInstance {
     let keymap = AppKeymap.config(keymapFile: configTOML("keymap.toml"), machineApps: configTOML("machine/apps.toml"))
     let made = AppKeymap.build(keymap: keymap, values: store.values(), keycodes: KeyCodeTable.live())
@@ -1134,8 +1047,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     LookModel.declareSettings(settings, typography: context.config.flatMap {
       try? String(contentsOf: $0.appendingPathComponent("typography.toml"), encoding: .utf8)
     }, icons: configTOML("icons.toml"))
-    // host/bridge's SWITCHES, the three a setting may name.
-    settings.liveWhen { ["appCatalog", "windowsInApp", "appToggler"].contains($0) }
+    settings.liveWhen { _ in true }
     return settings
   }
 
@@ -1144,38 +1056,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     settings.share(extra: AppSettings.extra(settings, files: { configTOML($0 + ".toml") }))
   }
 
-  /// The switches of the move into the app, settled on in step 9.2e4 of docs/PLAN-STANDALONE.md, so
-  /// migration.toml is read no more. Each one's off path goes with the bridge in 9.2e7.
-  struct KeySwitches {
-    var windowsInApp = true
-    var appCatalog = true
-    var launcherFlip = true
-    /// Every tool the app serves, the list migration.toml's serves held when it was settled.
-    var serves: Set<String> = AppDelegate.servedTools
-    var catalogInApp = true
-    var appToggler = true
-    var keysAlone = true
-  }
-
+  /// Every tool whose list the app shows as its own, lowercased, the list the move's serves switch held
+  /// when the switches were settled in step 9.2e4.
   nonisolated static let servedTools: Set<String> = ["filesearch", "caffeinate", "menusearch", "workspaces", "clipboard",
     "emoji", "inputsources", "textcase", "systemsettings", "displayprofiles", "vpn", "wifi", "audio", "volume",
     "dockautohide", "speedtest", "processes", "obsidian", "browsertabs", "capture", "colorpicker"]
 
-  nonisolated static func keySwitches() -> KeySwitches { KeySwitches() }
-
-  /// Whether the app runs an action of its own keymap itself now, step 8.3d. A window key once the
-  /// windowsInApp switch is on and the app may act, a list's open key where the app shows that list,
-  /// the launcher's where Hyper and Space opens the app's launcher. Every other row, the launcher's
-  /// lock among them, stays Hammerspoon's key.
-  nonisolated static func runsItself(_ id: String, _ switches: KeySwitches) -> Bool {
+  /// Whether the app runs an action of its own keymap now, step 8.3d. A window key once the app may act,
+  /// a list's open key where the app shows that list, the launcher's, a served tool's action and a
+  /// System Settings pane. Any other row binds no key, since nothing here would run it.
+  nonisolated static func runsItself(_ id: String) -> Bool {
     if let action = WindowRun.action(id) {
-      guard switches.windowsInApp, AppFocus.allowed, let settings = windowSettings() else { return false }
+      guard AppFocus.allowed, let settings = windowSettings() else { return false }
       return WindowRun.runs(action, settings)
     }
-    if id == "launcher.open" { return switches.launcherFlip }
-    if id.hasSuffix(".open") { return switches.serves.contains(String(id.dropLast(".open".count)).lowercased()) }
+    if id == "launcher.open" { return true }
+    if id.hasSuffix(".open") { return servedTools.contains(String(id.dropLast(".open".count)).lowercased()) }
     // A served tool's inApp action and a System Settings pane, step 9.2d2.
-    return CatalogRun.keyURL(id, serves: switches.serves, screen: nil) != nil
+    return CatalogRun.keyURL(id, serves: servedTools, screen: nil) != nil
   }
 
   /// The olm:// URL an open key of the app's own keymap opens, the one Hammerspoon's served key sent,
@@ -1192,7 +1090,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     guard id.hasSuffix(".open") else {
       let mode = (savedValues()["placement"] as? String)
         ?? ((configTOML("settings.toml")?["overlayDisplay"] as? [String: Any])?["mode"] as? String)
-      return CatalogRun.keyURL(id, serves: keySwitches().serves, screen: mode).flatMap(URL.init(string:))
+      return CatalogRun.keyURL(id, serves: servedTools, screen: mode).flatMap(URL.init(string:))
     }
     let tool = String(id.dropLast(".open".count)).lowercased()
     guard tool.range(of: "^[a-z][a-z0-9]*$", options: .regularExpression) != nil else { return nil }
@@ -1204,11 +1102,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   /// The keymap the app binds, step 8.3d: its own, built from its defaults, keymap.toml's [app] side,
   /// the machine's app keys and Olm Settings' keys and leaders, keeping the rows it runs itself.
-  @MainActor static func ownKeymap(_ switches: KeySwitches) -> Keymap {
+  @MainActor static func ownKeymap() -> Keymap {
     let keycodes = KeyCodeTable.live()
     let made = AppKeymap.build(keymap: AppKeymap.config(keymapFile: Self.configTOML("keymap.toml"),
       machineApps: configTOML("machine/apps.toml")), values: savedValues(), keycodes: keycodes)
-    var keymap = AppKeymap.keymap(made, keycodes: keycodes, runs: { runsItself($0, switches) })
+    var keymap = AppKeymap.keymap(made, keycodes: keycodes, runs: { runsItself($0) })
     // What serving a held key needs of each leader, step 8.6e3, and the remap the allocation answered.
     heldLeaderFacts = Dictionary(made.config.leaders.map { l in
       (l.name.lowercased(), HeldFacts(key: l.key as? String, driven: l.policy["drivenRepeat"] as? Bool == true,
@@ -1223,8 +1121,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var leaders = keymap.leaders.map(\.name)
     if !leaders.contains(KeyLeader.plainName) { leaders.append(KeyLeader.plainName) }
     keymap.appKeys = leaders
-    keymap.windowsInApp = switches.windowsInApp
-    keymap.appCatalog = switches.appCatalog
     return keymap
   }
 
@@ -1265,15 +1161,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // File Search's row and its typed word push the app's own file search over the launcher, step
     // 3.3e, the same source its own key opens.
     // Keep Awake, step 4.4, one for the app's life since its session outlives the list, restored at
-    // launch. Its key, its launcher row and its typed word open it here once plugins.toml's
-    // serves names caffeinate.
+    // launch. Its key, its launcher row and its typed word open it here.
     let keepAwake = KeepAwake(store: olm.appendingPathComponent("state/caffeinate"))
     self.keepAwake = keepAwake
-    // Menu Search, its key, its typed words and its list here once plugins.toml's serves names
-    // menuSearch, docs/DESIGN-APP-MENU-SEARCH.md.
+    // Menu Search, its key, its typed words and its list here, docs/DESIGN-APP-MENU-SEARCH.md.
     let menuSearch = MenuSearch(context: context)
     // Workspaces, step 6.4b, docs/DESIGN-APP-WORKSPACES.md, its launcher row and its typed words
-    // ws and layout opening it here once migration.toml's serves names workspaces, step 6.4d. An
+    // ws and layout opening it here since step 6.4d. An
     // apply's report goes to Hammerspoon's toast until stage 8.
     let workspaces = Workspaces(report: { shown in
       Messages.report(title: shown.title, rows: shown.rows.map {
@@ -1281,7 +1175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       })
     })
     // Clipboard History, step 6.5d, docs/DESIGN-APP-CLIPBOARD.md, its key, its launcher rows, Append
-    // Copy, Paste Next and its capture the app's once migration.toml's serves names clipboard, step
+    // Copy, Paste Next and its capture the app's since step
     // 6.5f. A message goes to Hammerspoon's toast until stage 8.
     let session = CBSession(engine: Paster.shared, notify: { text in
       Messages.say(text)
@@ -1292,7 +1186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }, accumulator: { await MainActor.run { session.accumulator() } })
     // The Emoji & Symbol Picker, step 6.6c, docs/DESIGN-APP-EMOJI.md, the dataset the bundle carries
     // and the pick memory Hammerspoon's list shares, its key, its launcher row and e, em and emoji
-    // opening it here once migration.toml's serves names emoji, step 6.6d.
+    // opening it here since step 6.6d.
     let emoji = Emoji(dataset: context.resources.appendingPathComponent("emoji/data.lua"))
     // Input Sources, step 6.8c, docs/DESIGN-APP-INPUT-SOURCES.md, Text Input Sources and the order
     // Hammerspoon's list shares, Previous Input Source's name said on Hammerspoon's toast until stage 8.
@@ -1322,39 +1216,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let curated: @Sendable () -> [DPProfile] = { curatedURL.map { DPCurated.read($0, host: host) } ?? [] }
     displayEngine = DPEngine(system: .live(), profiles: { DisplayProfiles.merged(curated: curated(), store: displayStore) })
     displayProfiles = DisplayProfiles(engine: displayEngine, store: displayStore, curated: curated)
-    // VPN, step 7.3c, docs/DESIGN-APP-VPN.md, its key, its launcher row, v and vpn opening it here once
-    // migration.toml's serves names vpn, step 7.3d. Its state and its order are the files under
+    // VPN, step 7.3c, docs/DESIGN-APP-VPN.md, its key, its launcher row, v and vpn opening it here since
+    // step 7.3d. Its state and its order are the files under
     // ~/.olm/data/vpn that Hammerspoon's list reads and writes too.
     let vpn = Vpn()
     // Wi-Fi, step 7.4c, docs/DESIGN-APP-WIFI.md, its launcher row, wi and wifi opening it here since
-    // migration.toml's serves names wifi, step 7.4d. A failed join is said on Hammerspoon's toast
+    // step 7.4d. A failed join is said on Hammerspoon's toast
     // until stage 8, as Input Sources says its name.
     let wifi = Wifi(notify: { text in
       Messages.say(text)
     })
     // Audio Devices and Volume, step 7.5, docs/DESIGN-APP-AUDIO.md, their launcher rows, au, audio and
-    // vol opening them here since migration.toml's serves names audio and volume, step 7.5d.
+    // vol opening them here since step 7.5d.
     let audio = Audio()
     let volume = Volume()
     // Dock, step 7.6, docs/DESIGN-APP-DOCK.md, its launcher row, d and dock opening it here since
-    // migration.toml's serves names dockAutoHide, step 7.6c.
+    // step 7.6c.
     let dock = Dock()
     // Speed Test, step 7.7b, docs/DESIGN-APP-SPEEDTEST.md, its launcher row, st and speed opening it here
-    // since migration.toml's serves names speedtest, step 7.7c. Its history is the file under
+    // step 7.7c. Its history is the file under
     // ~/.olm/data/speedtest that Hammerspoon's list reads and writes too.
     let speedTest = SpeedTest()
     // Local Servers, step 7.8b, docs/DESIGN-APP-PROCESSES.md, its launcher row opening it here since
-    // migration.toml's serves names processes, step 7.8c. Its policy is processes.toml in the person's
+    // step 7.8c. Its policy is processes.toml in the person's
     // config, and a stop's outcome is said on Hammerspoon's toast until stage 8, as Wi-Fi says its own.
     let processes = Processes(config: context.config, notify: { text in
       Messages.say(text)
     })
     // Obsidian, step 7.9b, docs/DESIGN-APP-OBSIDIAN.md, its launcher row opening it here since
-    // migration.toml's serves names obsidian, step 7.9c. The notes opened here are the recency.json under
+    // step 7.9c. The notes opened here are the recency.json under
     // ~/.olm/data/obsidian that Hammerspoon's list reads and touches too.
     let obsidian = Obsidian()
     // Browser tabs, step 7.10c, docs/DESIGN-APP-BROWSERTABS.md, its key, its launcher row, t and tabs
-    // opening it here since migration.toml's serves names browserTabs, step 7.10d. The tabs opened here
+    // opening it here since step 7.10d. The tabs opened here
     // and the Browsers switches are the files under ~/.olm/data/browserTabs Hammerspoon's list shares.
     let browserTabs = BrowserTabs(browsers: Self.browserTabsBrowsers(), defaults: Self.browserTabsBrowsers().map(\.bundleID),
       system: BTLiveSystem(scripts: context.resources.appendingPathComponent("browsertabs")))
@@ -1377,13 +1271,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       // A chosen catalog row run here, step 9.2b3b, one the app has no way to run said on a toast.
       runs: Runs(
         here: {
-          let switches = Self.keySwitches()
-          return (serves: switches.serves,
+          (serves: Self.servedTools,
             window: { name in
-              guard switches.windowsInApp, AppFocus.allowed, let settings = Self.windowSettings() else { return false }
+              guard AppFocus.allowed, let settings = Self.windowSettings() else { return false }
               return WindowRun.runs(name, settings)
             },
-            apps: switches.appToggler && AppFocus.allowed)
+            apps: AppFocus.allowed)
         },
         run: { plan in await Self.runOnDelegate(plan) },
         unrun: { key, why in NSLog("Olm launcher: %@ was not run, %@", key, why); Messages.say("Olm cannot run this row, " + why) },
@@ -1465,10 +1358,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Display Profiles' engine, step 7.1c, at launch and after every settled screen change, a list of
     // it on screen asked its rows again.
     let displayEngine = displayEngine, displayProfiles = displayProfiles
-    Task { await displayEngine.reconcile(applying: Self.servesDisplays()) }
+    Task { await displayEngine.reconcile(applying: true) }
     displayWatch.onSettled { [weak self] in
       Task { @MainActor in
-        await displayEngine.reconcile(applying: Self.servesDisplays())
+        await displayEngine.reconcile(applying: true)
         self?.stage.redraw(displayProfiles, hold: true)
       }
     }
@@ -1493,7 +1386,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     keyTap.start()
     // A press on an app Hammerspoon hands over, step 6.2, run on the app's own queue, and whether it
     // may, said once each session opens and again on a change. Accessibility is asked for once, by
-    // macOS's own prompt, and until it is given Hammerspoon runs every press as before.
+    // macOS's own prompt, and until it is given no app key or window key is claimed.
     let appFocus = appFocus
     // The motion every surface shares, before any of them shows, Look.applyMotion.
     applySharedMotion()
@@ -1507,10 +1400,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       // says its leaders started, the keymap read afresh, and every claim dropped as the session goes.
       let windowRun = self.windowRun
       let owner = KeyOwner(words: KeyOwner.Words(
-        // Every key is the app's own since step 9.2e7, so nothing is asked of Hammerspoon: a release
-        // hands back the leaders named, and a reclaim only lets the sheets' hold go.
-        release: { names, _ in KeyOwner.Released(leaders: names, lists: [:]) },
-        reclaim: { names in await MainActor.run { [weak self] in self?.sheetHoldGiven(names) } },
         run: { id, depth in
           // A row of the app's own keymap, step 8.3d, run here. An app's key the app keeps, step 6.2b, run with the table's mode and place.
           if id.hasPrefix(AppCatalog.prefix) {
@@ -1556,48 +1445,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.keyOwner = owner
         KeyRecording.hold = { [weak owner] on in owner?.hold(on) }
       }
-      let keymapURL = context.run.appendingPathComponent("keymap.json")
       let service = Self.settingsService()
-      // The keys the app claims, step 8.3d, docs/DESIGN-APP-KEYMAP.md: the rows of its own keymap
-      // whose action it runs itself, and its app keys, read from Olm's config and never from what
-      // Hammerspoon shares. keymap.json is still read for the shadow of 8.3c while Hammerspoon writes it.
+      // The keys the app claims, step 8.3d, docs/DESIGN-APP-KEYMAP.md: the rows of its own keymap whose
+      // action it runs itself, its app keys from the catalog it keeps, its list keys and then the held
+      // keys, every one read from Olm's config and the app's own store.
       let takeKeys: @Sendable () -> Void = {
         Task { @MainActor in
-          let sharedKeymap = try? Keymap.read(keymapURL)
-          // Every take serves the held keys after the combinations, step 8.6e3.
-          // Alone, steps 9.2d1 and 9.2e3: with keysAlone on the keys are the app's own, whether or not
-          // Hammerspoon runs, and nothing is asked of it. Off, Hammerspoon hands them over as before.
-          let alone = Self.keySwitches().keysAlone
           func took(_ keymap: Keymap) async {
-            await owner.take(keymap, alone: alone, lists: alone ? Self.ownListCombos() : [:])
-            await Self.heldHook?(keymap, sharedKeymap, alone)
+            await owner.take(keymap, lists: Self.ownListCombos())
+            await Self.heldHook?(keymap)
           }
-          let switches = Self.keySwitches()
-          WindowsSwitch.on = switches.windowsInApp
-          let keymap = Self.ownKeymap(switches)
-          guard switches.appCatalog else {
-            AppsHeld.shared.set(on: false, share: nil)
-            return await took(keymap)
-          }
+          let keymap = Self.ownKeymap()
           var share = Self.currentShare()
-          // Seeded once from what Hammerspoon binds and styles, so the flip loses no key and no popup.
-          if !FileManager.default.fileExists(atPath: AppCatalog.seededMark.path), let read = share,
-            let data = try? Data(contentsOf: keymapURL) {
-            let seeded = AppCatalog.seed(AppCatalog.table(read), keys: AppCatalog.luaKeys(data), catalog: AppCatalog.catalog(read))
+          // Seeded once on this Mac from the app keys Olm's own keymap gives, this machine's
+          // machine/apps.toml among them, and the styles of apps.toml, so a first launch loses no key
+          // and no popup. Hammerspoon's keymap.json was the seed until step 9.2e7e, which left a Mac
+          // with only Olm.app with no app key at all.
+          if !FileManager.default.fileExists(atPath: AppCatalog.seededMark.path), let read = share {
+            let seeded = AppCatalog.seed(AppCatalog.table(read), keys: Self.keymapAppKeys(), catalog: AppCatalog.catalog(read))
             let answer = seeded.map { next in Task { await service.change(AppCatalog.settingId, .apps(next), false) } }
             if let got = await answer?.value, !got.ok {
               NSLog("Olm apps: the catalog was not seeded, %@", got.why ?? "refused")
             } else {
               if let got = await answer?.value, let now = got.share { share = now }
               try? Data().write(to: AppCatalog.seededMark)
-              NSLog("Olm apps: the catalog is seeded from Hammerspoon's")
+              NSLog("Olm apps: the catalog is seeded from Olm's keymap")
             }
           }
-          AppsHeld.shared.set(on: true, share: share)
-          // The app runs an app's key only once it may act, so without Accessibility the app keys stay
-          // Hammerspoon's and its own toggler runs them.
+          AppsHeld.shared.set(share: share)
+          // The app runs an app's key only once it may act, so without Accessibility no app key is
+          // claimed, and the take after the grant claims them.
           guard AppFocus.allowed else {
-            NSLog("Olm apps: Accessibility is not allowed, so the app keys stay Hammerspoon's")
+            NSLog("Olm apps: Accessibility is not allowed, so no app key is claimed yet")
             return await took(keymap)
           }
           let own = AppCatalog.keyed(AppCatalog.table(share))
@@ -1606,7 +1485,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let mods = Set(a.key.mods.compactMap(Mod.init(rawValue:)))
             return KeyRow(id: a.id, leader: a.key.leader, key: a.key.key, keyCode: a.key.code, mods: mods.isEmpty ? nil : mods)
           }
-          let made = keymap.replacing(AppCatalog.luaPrefix, with: rows)
+          let made = keymap.replacing(AppCatalog.keymapPrefix, with: rows)
           for row in made.clashes { NSLog("Olm apps: %@'s key is held by another action, so it is left out", row.id) }
           await took(made.keymap)
           // The keys claimed, so the sheet and the launcher's app rows say what a press does.
@@ -1615,23 +1494,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
       }
       Self.retakeKeys = takeKeys
-      // Step 9.2e3, docs/DESIGN-APP-ALONE.md: with keysAlone on the app claims its own keys at launch and
-      // keeps them, Hammerspoon running or not, Milos's call of 2026-12-10, so running both Olms is a
-      // choice made knowing they compete for keys. The watch of Hammerspoon's process, 9.2d1, is gone.
-      if Self.keySwitches().keysAlone { takeKeys() }
       await MainActor.run {
-        Self.heldHook = { [weak self] own, shared, alone in await self?.heldTake(own: own, shared: shared, alone: alone) }
+        // A take serves the held keys after the combinations, step 8.6e3, and names the leaders whose
+        // sheet the app shows on the hold, step 8.6e1.
+        Self.heldHook = { [weak self] own in
+          self?.sheetHoldWant(own.appKeys)
+          await self?.heldTake(own: own)
+        }
         Self.ownListHook = { [weak self] leader, code, mods, depth in self?.ownListKey(leader, code, mods, depth) }
         Self.heldDropHook = { [weak self] in self?.heldDrop() }
       }
+      // Step 9.2e3, docs/DESIGN-APP-ALONE.md: the app claims its own keys at launch and keeps them,
+      // Hammerspoon running or not, Milos's call of 2026-12-10, so running both Olms is a choice made
+      // knowing they compete for keys.
+      takeKeys()
     }
     useOwnLook { Self.ownLook() }
-    // Step 8.4d2, every reader in the app draws from the share in use and the window exports the
-    // store in use, the app's own once settingsInApp is on.
+    // Step 8.4d2, every reader in the app draws from the app's own share and the window exports its
+    // own store.
     SettingsShare.current = { Self.currentShare() }
     SettingsShare.store = { Self.appStorePath }
-    // Step 8.6c, every list's bar, actions pane and field keys laid out by the app while barsInApp is
-    // on, built once now so the first list opened does not wait for it.
+    // Step 8.6c, every list's bar, actions pane and field keys laid out by the app, built once now so
+    // the first list opened does not wait for it.
     AppBars.docs = { Self.appBarDocs() }
     DispatchQueue.global(qos: .utility).async { _ = Self.appBarDocs() }
     // Every leader's sheet model built once ahead of the first hold, step 8.6d4.
@@ -1751,21 +1635,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let data = try? JSONSerialization.data(withJSONObject: grids, options: [.prettyPrinted, .sortedKeys]) {
           try? data.write(to: olm.appendingPathComponent("log/sheets-app-grid.json"))
         }
-      } else if url.host == "sheets", item("do") == "compare" {
-        // Each sheet notification written to log/sheet-probe.json compared with the app's own as the
-        // shadow compares one, drawing nothing, into log/sheets-compare.json, step 8.6d4.
-        let probe = olm.appendingPathComponent("log/sheet-probe.json")
-        let sent = (try? Data(contentsOf: probe)).flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [[String: Any]] ?? []
-        Self.runningNow = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-        var out: [String: Any] = [:]
-        for one in sent {
-          guard let leader = one["leader"] as? String else { continue }
-          let own = Self.cachedSheets().first { $0.name == leader }.flatMap { Self.sheetGrid($0) }
-          out[leader] = own.map { SheetGrid.differences(sent: one, own: $0) } ?? ["the app has no sheet for this leader"]
-        }
-        if let data = try? JSONSerialization.data(withJSONObject: out, options: [.prettyPrinted, .sortedKeys]) {
-          try? data.write(to: olm.appendingPathComponent("log/sheets-compare.json"))
-        }
       } else if url.host == "settings", let act = item("do"), act == "set" || act == "done", let id = item("id") ?? (act == "done" ? "" : nil) {
         // One setting changed or reset, or the window's close, through the service the window uses, with
         // no window, the answer written to ~/.olm/run/settings-set.json, step 8.4d2.
@@ -1865,9 +1734,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           stage.open(source, query: "", screen: item("screen"), cycle: idle)
         }
       } else if url.host == "tool", let name = Self.toolName(item("name"), in: sources), let source = sources[name],
-        Self.keySwitches().serves.contains(name.lowercased()) {
-        // A served tool's key sent the hosted way, the Globe key's cycle of input sources, which
-        // Hammerspoon still hears, step 6.8d, opening the app's own list.
+        Self.servedTools.contains(name.lowercased()) {
+        // A served tool's key sent the hosted way, the Globe key's cycle of input sources, step 6.8d,
+        // opening the app's own list.
         let host = name.lowercased()
         if item("cycle") == "1" {
           if stage.cycling(host) {
@@ -1881,7 +1750,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           stage.open(source, query: item("query") ?? "", screen: item("screen"))
         }
       } else if url.host == "tool", let name = item("name") {
-        // A tool the app holds no list for, Hammerspoon's alone, step 9.2e7, said rather than dropped.
+        // A tool the app holds no list for, step 9.2e7, said rather than dropped.
         plugins.explain(name.lowercased())
       } else if let host = Self.toolName(url.host, in: sources), let source = sources[host] {
         stage.open(source, query: item("query") ?? "", screen: item("screen"))
@@ -1911,31 +1780,19 @@ app.delegate = delegate
 app.setActivationPolicy(.accessory)
 app.run()
 
-/// Whether the app runs the window manager's keys, the keymap's windowsInApp, set each time the keys
-/// are taken.
-enum WindowsSwitch {
-  nonisolated(unsafe) static var on = false
-}
-
-/// The app catalog as the keys were last taken, step 6.2b, docs/DESIGN-APP-APPS.md: whether the app
-/// keeps it, the table and the mode an app with none of its own takes, read by every press.
+/// The app catalog as the keys were last taken, step 6.2b, docs/DESIGN-APP-APPS.md: the table and the
+/// mode an app with none of its own takes, read by every press.
 final class AppsHeld: @unchecked Sendable {
   static let shared = AppsHeld()
   private let lock = NSLock()
-  private var on = false
   private var table: [String: AppOverride] = [:]
   private var global = "cycle"
-  private var catalog: [CatalogApp] = []
 
-  func set(on: Bool, share: SettingsShare?) {
+  func set(share: SettingsShare?) {
     lock.lock(); defer { lock.unlock() }
-    self.on = on
     table = AppCatalog.table(share)
     global = AppCatalog.globalMode(share)
-    catalog = AppCatalog.catalog(share)
   }
-
-  var keeps: Bool { lock.lock(); defer { lock.unlock() }; return on }
 
   /// What a press on an app runs from the table, as AppFocus takes it.
   func press(_ id: String, bundle: String) -> AppPress {
@@ -1956,12 +1813,6 @@ final class AppsHeld: @unchecked Sendable {
   func leader(_ bundle: String) -> String? {
     lock.lock(); defer { lock.unlock() }
     return leaderOf[bundle]
-  }
-
-  /// Hammerspoon's action for an app, where its catalog has one, for a press the app cannot run.
-  func luaAction(_ bundle: String) -> String? {
-    lock.lock(); defer { lock.unlock() }
-    return catalog.first { $0.bundle == bundle }.map { AppCatalog.luaPrefix + $0.name }
   }
 }
 

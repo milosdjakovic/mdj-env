@@ -1,7 +1,8 @@
 // The app catalog kept by the app, step 6.2b of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-APPS.md.
 // One table, apptoggler.apps in Olm's store, by bundle id: each application's mode, its place and its
-// key. It is the catalog, so there is no second list of apps. Seeded once from what Hammerspoon binds
-// and styles, so the flip loses no key and no popup. Pure, so olm-apps-check reads it with no window.
+// key. It is the catalog, so there is no second list of apps. Seeded once on a Mac from the app keys
+// Olm's keymap gives and the styles apps.toml names, so a first launch loses no key and no popup. Pure,
+// so olm-apps-check reads it with no window.
 
 import Foundation
 import OlmApps
@@ -11,15 +12,15 @@ public enum AppCatalog {
   public static let modeId = "apptoggler.mode"
   /// The id a key the app keeps runs by, app: and the bundle id.
   public static let prefix = "app:"
-  /// Hammerspoon's actions for its catalog, which the app's keys stand in for while it keeps it.
-  public static let luaPrefix = "apptoggler."
+  /// The keymap's actions for the catalog, apptoggler.Safari, which the app's keys stand in for.
+  public static let keymapPrefix = "apptoggler."
 
   /// The table the share holds now.
   public static func table(_ share: SettingsShare?) -> [String: AppOverride] {
     setting(share)?.value.apps ?? [:]
   }
 
-  /// What Hammerspoon's app toggler knows of each application, its action names and styles.
+  /// What the app toggler's data knows of each application, its action names and styles.
   public static func catalog(_ share: SettingsShare?) -> [CatalogApp] { setting(share)?.catalog ?? [] }
 
   /// The mode an app with none of its own takes, cycle or hides.
@@ -60,8 +61,8 @@ public enum AppCatalog {
     return (hides, Placement(place.any))
   }
 
-  /// A key Hammerspoon binds on one of its catalog's actions, read from keymap.json for the seed.
-  public struct LuaKey: Equatable, Sendable {
+  /// A key Olm's keymap gives one of the catalog's actions, for the seed.
+  public struct KeymapKey: Equatable, Sendable {
     public let id: String
     public let leader: String?
     public let key: String
@@ -76,15 +77,15 @@ public enum AppCatalog {
     }
   }
 
-  /// The table with what Hammerspoon has laid in where the table has nothing of its own: each catalog
-  /// action's key, the first one it binds, and each styled application's mode and place, the popup
+  /// The table with what the keymap and the styles lay in where the table has nothing of its own: each
+  /// catalog action's key, the first one given, and each styled application's mode and place, the popup
   /// style of a terminal. A key whose combination the table already gives another application is left
   /// out. nil when nothing changes.
-  public static func seed(_ table: [String: AppOverride], keys: [LuaKey], catalog: [CatalogApp]) -> [String: AppOverride]? {
+  public static func seed(_ table: [String: AppOverride], keys: [KeymapKey], catalog: [CatalogApp]) -> [String: AppOverride]? {
     var next = table
     var held = Set(table.values.compactMap { $0.key?.slot })
     var byAction: [String: CatalogApp] = [:]
-    for app in catalog { byAction[luaPrefix + app.name] = byAction[luaPrefix + app.name] ?? app }
+    for app in catalog { byAction[keymapPrefix + app.name] = byAction[keymapPrefix + app.name] ?? app }
     var keyed = Set<String>()
     for k in keys {
       guard let app = byAction[k.id], keyed.insert(app.bundle).inserted else { continue }
@@ -109,16 +110,6 @@ public enum AppCatalog {
       if changed { next[app.bundle] = own }
     }
     return next == table ? nil : next
-  }
-
-  /// The keys of Hammerspoon's catalog actions in keymap.json, in the order it binds them.
-  public static func luaKeys(_ keymap: Data) -> [LuaKey] {
-    guard let doc = (try? JSONSerialization.jsonObject(with: keymap)) as? [String: Any] else { return [] }
-    return (doc["rows"] as? [[String: Any]] ?? []).compactMap { r in
-      guard let id = r["id"] as? String, id.hasPrefix(luaPrefix), let key = r["key"] as? String,
-        let code = (r["keyCode"] as? NSNumber)?.intValue else { return nil }
-      return LuaKey(id: id, leader: r["leader"] as? String, key: key, code: code, mods: r["mods"] as? [String] ?? [])
-    }
   }
 
   /// Whether the table was seeded on this Mac, a file beside Olm's store, so a key taken off on the
