@@ -270,7 +270,7 @@ public actor RunningPlugin: LevelPeer {
     let hello: JSON
     do {
       hello = try await send("hello", .object([
-        "protocol": .number(Double(Bridge.protocolVersion)), "app": .string(appVersion), "features": .array([]),
+        "protocol": .number(Double(PluginProtocol.version)), "app": .string(appVersion), "features": .array([]),
         "plugin": .object(["id": .string(manifest.id), "data": .string(data.path),
           "programs": .object(programs.mapValues { .string($0) })]),
       ]))
@@ -278,8 +278,8 @@ public actor RunningPlugin: LevelPeer {
       kill(.killed("it did not say hello, \(error)"))
       throw PluginError.unstartable("it did not say hello, \(error)")
     }
-    guard hello["protocol"].int == Bridge.protocolVersion else {
-      kill(.broken("it speaks protocol \(hello["protocol"].int ?? 0), Olm \(Bridge.protocolVersion)"))
+    guard hello["protocol"].int == PluginProtocol.version else {
+      kill(.broken("it speaks protocol \(hello["protocol"].int ?? 0), Olm \(PluginProtocol.version)"))
       throw PluginError.unstartable("it speaks another protocol")
     }
   }

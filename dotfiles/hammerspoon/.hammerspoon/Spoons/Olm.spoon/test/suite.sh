@@ -87,8 +87,8 @@ if [ "$tiers" = "dry" ]; then
   "$here/olmindex.sh"
   rc=$?
   [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || exit 1
-  # Olm.app's end of the bridge over a socket of its own, see olmbridge.sh. Exit 2 is the same skip.
-  "$here/olmbridge.sh"
+  # Olm.app's own rules that need no list on screen, see olmappcheck.sh. Exit 2 is the same skip.
+  "$here/olmappcheck.sh"
   rc=$?
   [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || exit 1
   # Olm.app's keys, the resolver and the shadow's pairing, see olmkeys.sh. Exit 2 is the same skip.

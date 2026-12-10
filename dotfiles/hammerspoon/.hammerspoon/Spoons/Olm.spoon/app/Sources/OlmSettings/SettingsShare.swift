@@ -3,7 +3,7 @@
 // in order, and each setting's declaration, its default and its current value. The window draws
 // whatever it lists, so a setting added later is one declaration in Lua and nothing here.
 //
-// Everything in this file is plain data and pure functions, so olm-bridge-check reads a share and
+// Everything in this file is plain data and pure functions, so olm-app-check reads a share and
 // searches it with no window.
 
 import Foundation

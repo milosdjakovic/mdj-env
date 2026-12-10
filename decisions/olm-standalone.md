@@ -4048,3 +4048,20 @@ Checked: the app builds, olm-launcher-check 77 and olm-keys-check 133 with no fa
 6388, the dry gate and the goldens clean. Restarted with Hammerspoon quit, Olm.app holds hyper 37,
 meta 16 and plain 3. The launcher has no off screen door, so opening it and running rows is left to
 Milos's hands-on pass. Hammerspoon was found running again at 09:39 and quit, as Milos asked.
+
+## 2026-12-10 09:48, 9.2e7b, the bridge's files out of the app
+
+`Bridge`, `BridgedLauncher` and the socket's `Listener` are deleted from the OlmBridge module. What
+external plugins need stays there: `BridgedLevel`, `Frame` and `JSON`. `BridgeError` moves next to
+`BridgedLevel`, and the plugin hello's protocol number is `PluginProtocol.version`. The key shadow, which
+paired each press with what Hammerspoon ran and ran a half-second timer to do it, is gone from the
+app. `olm-bridge-check` and `test/bridgecheck.sh` are deleted. The check's parts that tested the app
+rather than the bridge, the cycle rules, the Olm Settings share and the application scan, are kept
+as `olm-app-check`, 60 checks, run in the dry tier by `test/olmappcheck.sh`. Checked: the app builds,
+olm-app-check 60, olm-launcher-check 77, olm-keys-check 133, olm-fixtures 6388, the dry gate and the
+goldens clean. After a restart Olm.app holds hyper 37, meta 16 and plain 3, and no bridge.sock exists.
+The other shadows, `AppShadow`, `WindowShadow`, `DPShadow` and `CBShadow`, still log beside work
+the app does for real, and leave in their own step.
+
+Hammerspoon was found running again, started at 09:43:51 by something the log does not name, and
+was quit. It is not this repository's setup-olmapp.sh.

@@ -271,7 +271,7 @@ person would only set once with a text editor. Each can join later as one declar
    the move of the four saved keys, every reader in the table asking the accessor, and the share
    written at load. `test/settings.lua` pins precedence, the move, refusals and the share.
 2. **The window, read only.** `olm://settings` and the Olm Settings launcher row open it. The
-   sidebar, the search and every control drawn from the share. `olm-bridge-check` reads a share.
+   sidebar, the search and every control drawn from the share. `olm-app-check` reads a share, `olm-bridge-check` until step 9.2e7.
 3. **Changing a setting.** The bridge request `setting`, checked, saved, applied live or on close
    with one reload. The checks pin a refusal and both kinds of apply.
 4. **⌘, and one way in.** ⌘, in the app's panel and in Hammerspoon's field keys, reserved by the

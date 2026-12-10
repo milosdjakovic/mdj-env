@@ -12,8 +12,8 @@ import AppKit
 
 @MainActor
 public enum PaneElements {
-  /// What a drawing reads as, each element's kind in order and the kinds left out, for
-  /// olm-bridge-check, which cannot see the pane view's own types.
+  /// What a drawing reads as, each element's kind in order and the kinds left out, for a check that
+  /// cannot see the pane view's own types.
   public static func kinds(_ data: Data, w: Double, h: Double) -> (kinds: [String], unsupported: [String]) {
     let (elements, unsupported) = read(data, size: NSSize(width: w, height: h))
     let kinds = elements.map { e -> String in

@@ -96,7 +96,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private let keepAwake: KeepAwake
   // The catalog's shadow, reached by the tee over the launcher in use, step 6.1.
   // The keys in shadow and the tap it hears through, step 5.1, held for the app's life.
-  private var keyShadow: KeyShadow?
   private var keyTap: KeyTap?
   // Bringing an app forward, step 6.2, docs/DESIGN-APP-APPS.md, and whether it may, checked every ten
   // seconds and told to Hammerspoon on a change.
@@ -1453,13 +1452,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     stage.servesKeys = { Self.served().contains($0.lowercased()) }
     // List keys, step 1.4f, docs/DESIGN-APP-LIST-KEYS.md. The stage says up and down, a list verb
     // Hammerspoon's leaders heard comes back as "<tool>:<verb>", and an ask answers the state.
-    // The keys in shadow, step 5.1, docs/DESIGN-APP-KEYS.md. The app hears every press, resolves it
-    // against the keymap Hammerspoon compiled and pairs it with what Hammerspoon ran. A list of the
-    // app's own being up leaves its presses to it. Input Monitoring is asked for once, by macOS's own
-    // prompt, and the tap keeps trying until it is given.
-    let keyShadow = KeyShadow(run: context.run, log: olm.appendingPathComponent("log"))
-    self.keyShadow = keyShadow
-    keyShadow.start()
+    // Input Monitoring is asked for once, by macOS's own prompt, and the tap keeps trying until it is
+    // given. The key shadow that paired each press with what Hammerspoon ran left in step 9.2e7.
     // The clipboard's capture, step 6.5f, docs/DESIGN-APP-CLIPBOARD.md. Where migration.toml's serves
     // names clipboard the app's monitor captures into history.json, and Hammerspoon's stands aside
     // while the app runs, host/bridge's servesNow. Otherwise it is the shadow of step 6.5c, reading
@@ -1502,7 +1496,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // only ask the app, ~/.olm/state/app/grants.json.
     let grants = Grants(olm.appendingPathComponent("state/app/grants.json"))
     let keyTap = KeyTap(handle: { [weak self] event in
-      keyShadow.heard(event)
       // The hold that shows a modifier leader's sheet, step 8.6e1, in the order the tap heard it.
       if event.kind != .up {
         DispatchQueue.main.async { MainActor.assumeIsolated { self?.sheetHoldHeard(event) } }
@@ -1676,7 +1669,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // A plugin's list is told up by its own name too, and Hammerspoon's bridge, which serves no such
     // list, answers for it with a list context of its own, so the shared list keys reach it.
     stage.onShowing = { tool, up in
-      keyShadow.list(up: up)
       DistributedNotificationCenter.default().postNotificationName(Notification.Name("local.olm.Olm.state"),
         object: "\(tool):\(up ? "up" : "down")", userInfo: nil, deliverImmediately: true)
     }

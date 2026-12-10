@@ -126,8 +126,8 @@ let package = Package(
       "KeepAwakePlugin", "MenuSearchPlugin", "WorkspacesPlugin", "ClipboardPlugin", "EmojiPlugin", "InputSourcesPlugin", "TextCasePlugin", "SystemSettingsPlugin", "DisplayProfilesPlugin", "VpnPlugin", "WifiPlugin", "AudioPlugin", "VolumePlugin", "DockPlugin", "SpeedTestPlugin", "ProcessesPlugin", "ObsidianPlugin", "BrowserTabsPlugin", "CapturePlugin", "ColorPickerPlugin", "OlmLauncher", "OlmConfig", "OlmKeys", "OlmSettingsModel", "OlmLookModel", "OlmBridge"],
       path: "Sources/olm-fixtures", swiftSettings: v5),
     // The bridge checked over a socket of its own, a fake Hammerspoon answering it.
-    .executableTarget(name: "olm-bridge-check", dependencies: ["OlmKit", "OlmCore", "OlmBridge", "OlmSettings"],
-      path: "Sources/olm-bridge-check", swiftSettings: v5),
+    .executableTarget(name: "olm-app-check", dependencies: ["OlmKit", "OlmBridge", "OlmCore", "OlmSettings"],
+      path: "Sources/olm-app-check", swiftSettings: v5),
     // The launcher's catalog checked against host/launcher's order, step 6.1.
     .executableTarget(name: "olm-launcher-check", dependencies: ["OlmKit", "OlmBridge", "OlmLauncher", "OlmKeys"],
       path: "Sources/olm-launcher-check", swiftSettings: v5),

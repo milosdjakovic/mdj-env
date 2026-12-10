@@ -161,8 +161,26 @@ struct WireEffects {
   }
 }
 
-/// Who a hosted level's requests go to, Hammerspoon over the bridge's socket or an external plugin
-/// over its own pipes, docs/DESIGN-APP-PLUGINS.md, so one level reads the protocol for both.
+/// The protocol an external plugin speaks, said in each hello, docs/PROTOCOL-BRIDGE.md.
+public enum PluginProtocol {
+  public static let version = 1
+}
+
+/// Why a request to a level's peer failed, the peer an external plugin over its own pipes.
+public enum BridgeError: Error, Equatable {
+  /// No connection, or the one the request went on has gone.
+  case gone
+  /// The other side answered an error, its code and message.
+  case answered(Int, String)
+  /// An answer that is not the shape asked for.
+  case malformed(String)
+
+  /// JSON-RPC's code for a request superseded before it ran, never run.
+  public static let stale = -32011
+}
+
+/// Who a hosted level's requests go to, an external plugin over its own pipes,
+/// docs/DESIGN-APP-PLUGINS.md. Hammerspoon over the bridge's socket was the other until step 9.2e7.
 package protocol LevelPeer: Actor {
   func request(_ method: String, _ params: JSON) async throws -> JSON
   func notify(_ method: String, _ params: JSON) async
@@ -172,8 +190,6 @@ package protocol LevelPeer: Actor {
   func hold(_ level: BridgedLevel) async
   func release(_ id: String) async
 }
-
-extension Bridge: LevelPeer {}
 
 public actor BridgedLevel: ListSource {
   public nonisolated let manifest: Manifest
