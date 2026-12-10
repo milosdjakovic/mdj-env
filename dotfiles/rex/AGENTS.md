@@ -32,7 +32,10 @@ the block id, which Rex accepts wherever it wants a session.
 
 The rule that agents use it is `.config/rex/agent-rules.md`, stowed to `~/.config/rex/`. It names
 the script and no program, and applies only while `REX_BLOCK` is set: anything the person should
-see or use in a terminal opens in a pane beside the agent's own, never a window or a tab. It is
+see or use in a terminal opens in a pane beside the agent's own, never a window or a tab. It also
+sets the layout: the agent's pane is the main pane and is never taken over, the first pane opens
+to its right, and further ones stack below that side pane, split from its block id, so the main
+pane keeps its width. It is
 for every agent, not one program, so it is reached through `~/.config/agents/AGENTS.md`, the
 global rules of the agents package, which names it under the condition and imports it, and
 every agent's own global file points there. `src/open-for-person.sh` follows it for this

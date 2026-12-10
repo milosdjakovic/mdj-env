@@ -244,3 +244,9 @@ and `tools/upper-slots` into every float. `decisions/terminal-stack.md` has the 
 - 2026-12-07 18:45, Now no longer says Rex imports Ghostty's files or binds the `alt+z` keys, both
   out of date. Rex's keys and floating tools are the reference and the backups follow them,
   `decisions/terminal-stack.md`.
+- 2026-12-10 08:20, Milos wants a pane an agent opens for him, a schedule being the case that
+  came up, kept out of the agent's own pane and to its right, with written rules for how panes
+  are laid out. `agent-rules.md` now calls the agent's pane the main pane, never taken over or
+  moved, puts the first pane to its right, and stacks further ones below that side pane, split
+  from the side pane's block id, so the main pane keeps its width. `split-beside` is unchanged and
+  still splits below a pane taller than it is wide, which the rule tells the agent to say.

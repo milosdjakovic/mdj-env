@@ -31,3 +31,22 @@ own split.
 
 Background work you only need the output of, a build or a test, runs in your own shell as usual.
 A pane is for the person.
+
+## Your pane is the main pane, and what you open goes to its right
+
+The pane you run in, `REX_BLOCK`, is the main pane: the conversation with the person. Keep it that
+way when you open others.
+
+- Never run anything in the main pane that takes it over, and never close, resize or move it.
+- The first pane you open goes to the right of the main pane, which is what `split-beside` does in a
+  wide pane. Anything the person adds or keeps alongside the work, a schedule, a watcher, a viewer,
+  a log, belongs there, outside the main pane, never in it or above it.
+- Further panes stack in that right column, below the side pane already there, so the main pane
+  keeps its width. Split the side pane, not your own, with the block id `split-beside` printed:
+
+  ```bash
+  rex split -b SIDE_BLOCK --split=below -c "$PWD" --json -- COMMAND [ARGS...]
+  ```
+
+- When the main pane is taller than it is wide, `split-beside` splits below it instead. Say so in
+  your message rather than squeezing a narrow column to the right.
