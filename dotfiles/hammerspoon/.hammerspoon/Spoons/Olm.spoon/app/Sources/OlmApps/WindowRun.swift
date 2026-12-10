@@ -7,7 +7,7 @@
 // The frame is written size, position and size again, hs.window's workaround, since a window
 // growing as it crosses onto a larger screen is clamped to the screen it leaves by a single write,
 // and read back. A window that refuses it, an app with a minimum size or one sizing in whole cells,
-// is logged by the shadow, never retried. The memory of the frame a window had on each screen,
+// is said in the log, never retried. The memory of the frame a window had on each screen,
 // which a display move goes back to, lives here for the app's life, as Lua's does for a load.
 //
 // Everything runs on a queue of its own, each Accessibility call bounded to a second, so a hung app
@@ -18,12 +18,17 @@ import ApplicationServices
 
 public final class WindowRun: @unchecked Sendable {
   private let queue = DispatchQueue(label: "local.olm.windows.run")
-  private let shadow: WindowShadow?
   // On the queue: the frame each window had on each screen, by window number and screen uuid.
   private var memory: [UInt32: [String: WindowRect]] = [:]
 
-  public init(shadow: WindowShadow?) {
-    self.shadow = shadow
+  public init() {}
+
+  /// The window action a keymap row runs, windowmanager.leftHalf as leftHalf, nil for any other row.
+  public static func action(_ id: String) -> String? {
+    let prefix = "windowmanager."
+    guard id.hasPrefix(prefix) else { return nil }
+    let name = String(id.dropFirst(prefix.count))
+    return name.isEmpty ? nil : name
   }
 
   /// The actions run here: every one plan.lua answers that a key reaches, the named sizes and Hide
@@ -78,7 +83,9 @@ public final class WindowRun: @unchecked Sendable {
     setSize(element, f)
     setPosition(element, f)
     setSize(element, f)
-    if let got = WindowRead.frame(element) { shadow?.placed(action: action, asked: f, got: got) }
+    if let got = WindowRead.frame(element), [f.x - got.x, f.y - got.y, f.w - got.w, f.h - got.h].map(abs).max() ?? 0 > 20 {
+      NSLog("Olm windows: %@ was refused, asked %@, got %@", action, String(describing: f), String(describing: got))
+    }
   }
 
   @MainActor private static func hideOthers() {

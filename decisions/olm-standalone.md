@@ -4065,3 +4065,27 @@ the app does for real, and leave in their own step.
 
 Hammerspoon was found running again, started at 09:43:51 by something the log does not name, and
 was quit. It is not this repository's setup-olmapp.sh.
+
+## 2026-12-10 10:26, 9.2e7c, the shadow logs out of the app
+
+Every shadow that compared the app with Hammerspoon at run time is gone: `Shadow` and `ShadowTee`,
+`KeyShadow`, `AppShadow`, `WindowShadow`, the clipboard's `CBShadow` and Display Profiles' `DPShadow`,
+with the `~/.olm/log/shadow-*` files they wrote. The clipboard always captures in the app, since
+`servedTools` names it, so its shadow branch could not run. What the app and window shadows logged
+that is worth knowing alone, a window refusing the frame asked, a placing press whose window never
+came forward, a press run without Accessibility, is now a plain log line. `WindowShadow.action`,
+which routes a window key, moved to `WindowRun.action`. The parity checks the check programs run
+against what the Lua side recorded, `KeymapShadow` and `ListShare.shadow`, stay, since they guard
+against a feature lost between the two Olms. The test that the app's display read matches
+displayplacer's stays, comparing the two directly.
+
+Checked: olm-apps-check 98, olm-app-check 60, olm-launcher-check 77, olm-keys-check 128, olm-fixtures
+6374, the dry gate, the goldens and check-dependencies clean. Olm.app restarted holds hyper 37, meta 16
+and plain 3.
+
+Found the same morning: Hammerspoon kept starting during Milos's pass because `runtime-probe` and
+`test/swiftpane.sh` looked it up with AppleScript's `path to application id`, which launches it.
+`decisions/lua-version-align.md` has the fix. The order of the last steps follows Milos's ask for the
+most correct way: everything inside the app first with Hammerspoon kept quit, then the spoon's side in
+one announced session, since its units need Hammerspoon running and Hammerspoon clears the key remap
+as it quits, so Olm.app is restarted after it.

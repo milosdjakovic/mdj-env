@@ -4056,60 +4056,12 @@ await runWorkspacesList()
   monitor.stop()
   check("stop stops", !monitor.running)
 
-  // The shadow's match.
-  func stored(_ e: CBEntry, ts: Int) -> CBEntry {
-    var h = e
-    h.ts = ts
-    h.key = CBModel.key(e)
-    return h
-  }
-  let t = CBModel.textEntry("copied text", now: 1000)
-  let other = stored(CBModel.textEntry("else", now: 990), ts: 990)
-  check("the entry stored by the copy is the same", CBShadow.match(t, in: [stored(t, ts: 1000), other]) == .same)
-  check("one a second late is the same", CBShadow.match(t, in: [stored(t, ts: 1001)]) == .same)
-  check("one not refreshed is stale", CBShadow.match(t, in: [other, stored(t, ts: 900)]) == .stale(900))
-  check("none is missing", CBShadow.match(t, in: [other]) == .missing)
-  var retitled = stored(t, ts: 1000)
-  retitled.title = "other"
-  check("a differing field is named with both values",
-    CBShadow.match(t, in: [retitled]) == .differs(["title": ["copied text", "other"]]))
-  let img = CBModel.imageEntry(w: 10, h: 20, name: nil, now: 1000)
-  var storedImg = img
-  storedImg.size = 4096
-  storedImg.full = "/x/img-1.png"
-  check("an image is matched by time and size, its stored bytes not compared", CBShadow.match(img, in: [storedImg]) == .same)
-  var oldImg = storedImg
-  oldImg.ts = 900
-  check("an image from long before is missing", CBShadow.match(img, in: [oldImg]) == .missing)
-  var files = stored(CBModel.fileEntry([a.path], now: 1000)!, ts: 1000)
-  files.paths = nil
-  files.files = [CBFile(path: a.path, size: 1)]
-  check("a stored file entry is matched by the paths in its files", CBShadow.match(CBModel.fileEntry([a.path], now: 1000)!, in: [files]) == .same)
-  let h = CBShadow.keyHash(t)
-  check("the key is logged as a short hash", h?.count == 16 && h == CBShadow.keyHash(t) && h != CBShadow.keyHash(other) && CBShadow.keyHash(img) == nil)
-
-  // The shadow reads the history and never moves it.
+  // The history read by peek, never moved.
   let bad = CBStore(dir: dir.appendingPathComponent("bad"))
   try? fm.createDirectory(at: bad.dir, withIntermediateDirectories: true)
   try? Data("{ not json".utf8).write(to: bad.url)
   check("peek answers nil for a bad file and leaves it where it is", bad.peek() == nil && fm.fileExists(atPath: bad.url.path))
   check("and an empty history where there is no file", CBStore(dir: dir.appendingPathComponent("none")).peek()?.isEmpty == true)
-
-  // The counts, the history read after a wait.
-  let home = CBStore(dir: dir.appendingPathComponent("shadow"))
-  try? fm.createDirectory(at: home.dir, withIntermediateDirectories: true)
-  let doc: [String: Any] = ["schema": 2, "items": [stored(t, ts: 1000).json]]
-  try? JSONSerialization.data(withJSONObject: doc).write(to: home.url)
-  let shadow = CBShadow(log: nil, store: home, delays: [0, 0.05])
-  shadow.copied(.entry(t, image: nil), sourceApp: "com.example", count: 7)
-  shadow.copied(.entry(CBModel.textEntry("never stored", now: 1000), image: nil), sourceApp: nil, count: 8)
-  shadow.copied(.skipped(CBReaders.skipTypes[0]), sourceApp: nil, count: 9)
-  shadow.copied(.nothing("text"), sourceApp: nil, count: 10)
-  let until = Date().addingTimeInterval(2)
-  while Date() < until, shadow.current.same + shadow.current.missing < 2 { usleep(10_000) }
-  let n = shadow.current
-  check("the counts say what each copy came to", n.copies == 2 && n.same == 1 && n.differs == 0 && n.stale == 0 && n.missing == 1
-    && n.skipped == 1 && n.nothing == 1, "\(n)")
 }
 
 func runClipboardStore() async {
@@ -4511,24 +4463,13 @@ actor SSFake {
   func take() -> [String] { defer { calls = [] }; return calls }
 }
 
-/// The display reads in shadow, step 7.1b, docs/DESIGN-APP-DISPLAY-PROFILES.md: the comparison each
-/// log line carries, and the app's own read and displayplacer's agreeing on this Mac where it is installed.
-func runDisplayShadow() async {
-  let file = "display shadow"
+/// The app's own read of the attached displays, step 7.1b, docs/DESIGN-APP-DISPLAY-PROFILES.md,
+/// agreeing with displayplacer's on this Mac where it is installed.
+func runDisplayReads() async {
+  let file = "display reads"
   func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
     if ok { passed += 1 } else { fail(file, name, detail()) }
   }
-  let a = DPAttached(ids: ["P1", "s1"], count: 1)
-  let same = DPShadow.compare(native: a, placer: a)
-  check("the same read is same", same["outcome"] as? String == "same" && same["onlyNative"] == nil, "\(same)")
-  let other = DPShadow.compare(native: a, placer: DPAttached(ids: ["P1", "s2"], count: 1))
-  check("a different serial differs, named on each side", other["outcome"] as? String == "differs"
-    && other["onlyNative"] as? [String] == ["s1"] && other["onlyPlacer"] as? [String] == ["s2"], "\(other)")
-  let count = DPShadow.compare(native: a, placer: DPAttached(ids: ["P1", "s1"], count: 2))
-  check("a different count differs with no id named", count["outcome"] as? String == "differs"
-    && (count["onlyNative"] as? [String])?.isEmpty == true, "\(count)")
-  let none = DPShadow.compare(native: a, placer: nil)
-  check("no answer from displayplacer", none["outcome"] as? String == "noAnswer" && none["placer"] == nil, "\(none)")
   let native = DPDisplays.attached()
   check("the app reads at least one display", native.count >= 1 && native.ids.count >= native.count, "\(native.count)")
   if let tool = DPDisplays.tool() {
@@ -4536,9 +4477,10 @@ func runDisplayShadow() async {
     let placer = out.map { DPModel.attached($0) }
     check("displayplacer answers the list", placer != nil)
     if let placer {
-      let line = DPShadow.compare(native: native, placer: DPAttached(ids: placer.ids, count: placer.count))
-      check("the app's read is displayplacer's", line["outcome"] as? String == "same",
-        "only the app \(line["onlyNative"] ?? []), only displayplacer \(line["onlyPlacer"] ?? []), counts \(native.count) and \(placer.count)")
+      let onlyNative = Set(native.ids).subtracting(placer.ids).sorted()
+      let onlyPlacer = Set(placer.ids).subtracting(native.ids).sorted()
+      check("the app's read is displayplacer's", onlyNative.isEmpty && onlyPlacer.isEmpty && native.count == placer.count,
+        "only the app \(onlyNative), only displayplacer \(onlyPlacer), counts \(native.count) and \(placer.count)")
     }
   }
 }
@@ -6558,7 +6500,7 @@ func runVpnList() async {
 
 await runTextCaseList()
 await runSystemSettings()
-await runDisplayShadow()
+await runDisplayReads()
 await runDisplayProfilesList()
 await runVpnList()
 await runWifiList()

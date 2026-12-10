@@ -99,12 +99,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var keyTap: KeyTap?
   // Bringing an app forward, step 6.2, docs/DESIGN-APP-APPS.md, and whether it may, checked every ten
   // seconds and told to Hammerspoon on a change.
-  private let appFocus = AppFocus(shadow: AppShadow(log: olm.appendingPathComponent("log")),
+  private let appFocus = AppFocus(
     log: { NSLog("Olm apps: %@", $0) })
   private var appsAllowed = AppFocus.allowed
   // The window manager in shadow, step 6.3b, docs/DESIGN-APP-WINDOWS.md: each META window key read
   // here before Hammerspoon runs it, and compared with what Hammerspoon read and planned.
-  private let windowShadow = WindowShadow(log: olm.appendingPathComponent("log"))
   // The clipboard's monitor in shadow, step 6.5c, docs/DESIGN-APP-CLIPBOARD.md, held for the app's
   // life while Hammerspoon serves the clipboard.
   private var clipboardMonitor: CBMonitor?
@@ -140,7 +139,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     show: { hex in Messages.color(hex) })
   /// The attached displays read by the app beside displayplacer's list, step 7.1b,
   /// docs/DESIGN-APP-DISPLAY-PROFILES.md, logged and never applied.
-  private let displayShadow = DPShadow(log: olm.appendingPathComponent("log"))
   /// Display Profiles' engine and the screen watch it shares with the shadow, step 7.1c, applying only
   /// while migration.toml's serves names displayProfiles, the one applier rule, since the flip, 7.1d.
   private let displayEngine: DPEngine
@@ -159,7 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     keySwitches().serves.contains(DisplayProfiles.id)
   }
   // The window manager run here once windowsInApp is on, step 6.3b, its refusals in the same log.
-  private lazy var windowRun = WindowRun(shadow: windowShadow)
+  private lazy var windowRun = WindowRun()
   /// The window manager's settings as Olm's settings share holds them, by each setting's key.
   /// The numbers by each setting's key, and the named sizes by the action each is, read again only
   /// when the share's file changed, since a held key asks on every repeat.
@@ -187,7 +185,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// Window size answered and run here while the app runs the window manager, step 6.10c, the
   /// focused window's screen read as a window key reads it.
   nonisolated static func sizeHooks() -> SizeHooks {
-    let run = WindowRun(shadow: nil)
+    let run = WindowRun()
     return SizeHooks(
       here: { WindowsSwitch.on && AppFocus.allowed },
       read: {
@@ -1172,7 +1170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// the launcher's where Hyper and Space opens the app's launcher. Every other row, the launcher's
   /// lock among them, stays Hammerspoon's key.
   nonisolated static func runsItself(_ id: String, _ switches: KeySwitches) -> Bool {
-    if let action = WindowShadow.action(id) {
+    if let action = WindowRun.action(id) {
       guard switches.windowsInApp, AppFocus.allowed, let settings = windowSettings() else { return false }
       return WindowRun.runs(action, settings)
     }
@@ -1454,13 +1452,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Hammerspoon's leaders heard comes back as "<tool>:<verb>", and an ask answers the state.
     // Input Monitoring is asked for once, by macOS's own prompt, and the tap keeps trying until it is
     // given. The key shadow that paired each press with what Hammerspoon ran left in step 9.2e7.
-    // The clipboard's capture, step 6.5f, docs/DESIGN-APP-CLIPBOARD.md. Where migration.toml's serves
-    // names clipboard the app's monitor captures into history.json, and Hammerspoon's stands aside
-    // while the app runs, host/bridge's servesNow. Otherwise it is the shadow of step 6.5c, reading
-    // each copy beside Hammerspoon's, storing nothing and logging how the two compare. Read once at
-    // launch, so a change to serves takes effect when the app restarts. Either way a genuine copy is
-    // the append's new target and ends a walk, session.lua's noteCapture.
-    if Self.keySwitches().serves.contains("clipboard") {
+    // The clipboard's capture, step 6.5f, docs/DESIGN-APP-CLIPBOARD.md, the app's monitor capturing
+    // into history.json. A genuine copy is the append's new target and ends a walk.
+    do {
       let monitor = CBMonitor(withImage: true) { [weak self] capture, source, _ in
         guard case .entry(let read, let image) = capture else { return }
         self?.clipboardSession?.captured(read, image: image, sourceApp: source)
@@ -1469,22 +1463,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       monitor.ignore = { _ in Paster.shared.isReading }
       clipboardMonitor = monitor
       monitor.start()
-    } else {
-      let shadow = CBShadow(log: olm.appendingPathComponent("log"))
-      let monitor = CBMonitor(withImage: false) { [weak self] capture, source, count in
-        shadow.copied(capture, sourceApp: source, count: count)
-        if case .entry(let e, _) = capture { self?.clipboardSession?.noteCapture(e.key ?? CBModel.key(e)) }
-      }
-      clipboardMonitor = monitor
-      monitor.start()
     }
-    // The display reads in shadow, step 7.1b, and Display Profiles' engine, 7.1c, at launch and after
-    // every settled screen change, a list of it on screen asked its rows again.
-    let displayShadow = displayShadow, displayEngine = displayEngine, displayProfiles = displayProfiles
-    displayShadow.check("launch")
+    // Display Profiles' engine, step 7.1c, at launch and after every settled screen change, a list of
+    // it on screen asked its rows again.
+    let displayEngine = displayEngine, displayProfiles = displayProfiles
     Task { await displayEngine.reconcile(applying: Self.servesDisplays()) }
     displayWatch.onSettled { [weak self] in
-      displayShadow.check("change")
       Task { @MainActor in
         await displayEngine.reconcile(applying: Self.servesDisplays())
         self?.stage.redraw(displayProfiles, hold: true)
@@ -1537,7 +1521,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
           }
           // A window key, step 6.3b.
-          if let action = WindowShadow.action(id), let settings = Self.windowSettings() {
+          if let action = WindowRun.action(id), let settings = Self.windowSettings() {
             await windowRun.run(action, depth: depth, settings: settings)
             return
           }

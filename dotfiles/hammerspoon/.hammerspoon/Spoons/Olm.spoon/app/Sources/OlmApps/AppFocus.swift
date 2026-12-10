@@ -1,6 +1,6 @@
 // Bringing an app forward from Olm.app, step 6.2, docs/DESIGN-APP-APPS.md. It reads an app the way
 // Hammerspoon reads it, decides with AppPlan, acts, places the window when the press asked for it,
-// and hands each press to the shadow beside what Lua would have done.
+// and says in the log a press it could not finish.
 //
 // Everything runs on a queue of its own, never the main thread, since an Accessibility call waits on
 // the app it asks, and each is bounded to a second so a hung app costs its own press and no other.
@@ -52,14 +52,12 @@ public final class AppFocus: @unchecked Sendable {
   }
 
   private let queue = DispatchQueue(label: "local.olm.apps")
-  private let shadow: AppShadow?
   private let timing: Timing
   private let log: @Sendable (String) -> Void
   // Each placing press's number, so an older press's wait stops once a newer one starts. On the queue.
   private var placing = 0
 
-  public init(shadow: AppShadow?, timing: Timing = Timing(), log: @escaping @Sendable (String) -> Void) {
-    self.shadow = shadow
+  public init(timing: Timing = Timing(), log: @escaping @Sendable (String) -> Void) {
     self.timing = timing
     self.log = log
   }
@@ -163,7 +161,7 @@ public final class AppFocus: @unchecked Sendable {
     // and takes the focus and the pointer's meaning with it.
     let target = press.placement.flatMap { targetScreen($0.display) }
     let (plan, app, listed) = read(press.bundle, hides: press.hides)
-    shadow?.ran(press, plan: plan, trusted: Self.allowed)
+    if !Self.allowed { log("\(press.id) ran without Accessibility") }
 
     switch plan.outcome {
     case .launched, .focused:
@@ -220,7 +218,7 @@ public final class AppFocus: @unchecked Sendable {
       if left > 1 {
         queue.asyncAfter(deadline: .now() + timing.every) { self.wait(press, placement, target, mine, left: left - 1) }
       } else {
-        shadow?.unplaced(press)
+        log("\(press.id) was not placed, its window never came forward")
       }
       return
     }
@@ -235,7 +233,10 @@ public final class AppFocus: @unchecked Sendable {
     setSize(window, asked)
     setPosition(window, asked)
     setSize(window, asked)
-    if let got = frame(window) { shadow?.placed(press, asked: asked, got: got) }
+    // A window that refuses the frame, an app with a minimum size, is said in the log, never retried.
+    if let got = frame(window), [asked.x - got.x, asked.y - got.y, asked.w - got.w, asked.h - got.h].map(abs).max() ?? 0 > 2 {
+      log("\(press.id) refused its placement, asked \(asked), got \(got)")
+    }
   }
 
   private func frame(_ window: AXUIElement) -> Box? {
