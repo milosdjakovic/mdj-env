@@ -3975,3 +3975,28 @@ Hammerspoon's Olm twice.
      serves. Another tool's entries stay.
 
 After both fixes the table held Caps Lock to F18 and Right Command to F17 only.
+
+## 2026-12-10 08:33, the hands-on pass, first findings
+
+Milos's pass, with Hammerspoon quit and kanata stopped, found these.
+
+1. **Hyper and W said "Olm has no plugin called browsertabs".** A key's URL lowercases the tool's
+   name, and two tools are filed under ids with capitals, `browserTabs` and `dockAutoHide`. While
+   Hammerspoon sent those keys it spelled the id. Now a URL's host and a `tool` URL's name are
+   matched whatever their case, `AppDelegate.toolName`.
+2. **The secure-input toast was long.** Milos wants only what is happening. It now reads
+   "Safari holds secure input", or "Secure input is on" when the holder is unknown, the same for
+   every leader. Super said it. Whether Hyper said it is to be checked on the next round.
+3. **Globe did nothing.** The 2026-10-25 measurement of the Globe tap as code 179 was made through
+   kanata. With kanata stopped, how the physical key reaches the app is unmeasured. A listen-only
+   probe that records only codes 63 and 179 goes to the next round.
+4. **Olm Settings "does not work".** The window opens and its service saves in the app. What fails
+   is to be asked.
+5. **Milos asked for the key conflict rule:**
+   - a plugin's keys are proposals;
+   - a key never points at a plugin that is not there;
+   - keys in conflict are shown in red in Olm Settings, and none of them works until it is resolved.
+   This differs from today's keymap rule, where the person's chord wins a default's slot with a
+   routine line. To be designed before it is built.
+
+The window role was moved back to Meta, `keymap.toml` as committed, for a Meta round.

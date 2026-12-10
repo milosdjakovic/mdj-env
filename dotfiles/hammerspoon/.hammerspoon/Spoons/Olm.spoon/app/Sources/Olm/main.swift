@@ -1301,6 +1301,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   /// The olm:// URL an open key of the app's own keymap opens, the one Hammerspoon's served key sent,
   /// with Olm's placement choice read at the press, nil for any other row.
+  /// The name a list is held under for a URL's host or tool name, matched whatever its case, since a
+  /// key's URL is lowercased and browserTabs and dockAutoHide are not, found on 2026-12-10.
+  static func toolName(_ name: String?, in sources: [String: any ListSource]) -> String? {
+    guard let name else { return nil }
+    if sources[name] != nil { return name }
+    return sources.keys.first { $0.lowercased() == name.lowercased() }
+  }
+
   nonisolated static func openURL(_ id: String) -> URL? {
     guard id.hasSuffix(".open") else {
       let mode = (savedValues()["placement"] as? String)
@@ -2185,7 +2193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           await textCase.enter()
           stage.open(textCase, query: query, screen: screen)
         }
-      } else if let host = url.host, let source = sources[host], item("cycle") == "1" {
+      } else if let host = Self.toolName(url.host, in: sources), let source = sources[host], item("cycle") == "1" {
         // A cycle key of a list the app holds as its own, step 6.8c, the list shown bare as a hosted
         // one is, and a further press while it is up stepping it.
         if stage.cycling(host) {
@@ -2195,7 +2203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           stage.expectCycle(host)
           stage.open(source, query: "", screen: item("screen"), cycle: idle)
         }
-      } else if url.host == "tool", let name = item("name"), let source = sources[name.lowercased()],
+      } else if url.host == "tool", let name = Self.toolName(item("name"), in: sources), let source = sources[name],
         Self.keySwitches().serves.contains(name.lowercased()) {
         // A served tool's key sent the hosted way, the Globe key's cycle of input sources, which
         // Hammerspoon still hears, step 6.8d, opening the app's own list.
@@ -2222,7 +2230,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           guard let level = await launcher.openTool(name, query: query, cycle: cycle) else { return }
           stage.open(level, query: query, screen: screen, cycle: cycle ? (level.cycleIdle ?? 0.8) : nil)
         }
-      } else if let host = url.host, let source = sources[host] {
+      } else if let host = Self.toolName(url.host, in: sources), let source = sources[host] {
         stage.open(source, query: item("query") ?? "", screen: item("screen"))
       } else if let host = url.host, ExternalPlugins.plugin(host) != nil {
         // A plugin the app runs, its list opened as its launcher row opens it.

@@ -565,10 +565,9 @@ do {
     "secure notice: the holder is read from the session that records one")
   check(SecureNotice.holders([]).isEmpty, "secure notice: no session, no holder")
   check(SecureNotice.message(holder: "Safari", leader: "Hyper")
-    == "Safari holds secure input, so Hyper is not heard until its password field loses focus",
-    "secure notice: a known holder is named, lib/securenotice.lua's words")
+    == "Safari holds secure input", "secure notice: a known holder is named, in short, 2026-12-10")
   check(SecureNotice.message(holder: nil, leader: "Hyper")
-    == "Secure input is on, so Hyper is not heard until the password field loses focus",
+    == "Secure input is on",
     "secure notice: an unknown one is not")
   check(SecureNotice.spelled("hyper") == Kbd.hyper.glyph + "\u{2009}Hyper" && SecureNotice.spelled("super2") == "Super2",
     "secure notice: a shipped leader is spelled with its symbol, a named one by its word")

@@ -20,10 +20,11 @@ public enum SecureNotice {
 
   /// The words a press says, with the holder's name when one is known.
   public static func message(holder: String?, leader: String) -> String {
-    if let holder {
-      return holder + " holds secure input, so " + leader + " is not heard until its password field loses focus"
-    }
-    return "Secure input is on, so " + leader + " is not heard until the password field loses focus"
+    // Short, what is happening and nothing more, Milos's call of 2026-12-10. The leader is not named,
+    // since every held leader is silent alike while a password field has focus.
+    _ = leader
+    if let holder { return holder + " holds secure input" }
+    return "Secure input is on"
   }
 
   /// A leader as a person reads it, its symbol and its word, ✦ Hyper.
