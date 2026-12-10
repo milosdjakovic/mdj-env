@@ -3916,3 +3916,26 @@ Otherwise it starts at the next login and competes for the keys.
 **Gates.** `test/units.sh` runs through a live Hammerspoon, so it cannot run on this Mac any
 more. This change is Swift alone. Until 9.2e7 settles what the Lua gates become, a change to the
 spoon's Lua needs Hammerspoon started for its units, then quit again.
+
+## 2026-12-10 07:49, 9.2e4 begun, the shadows that read Hammerspoon's files removed
+
+Each file Hammerspoon writes that the app still read was read for one of two reasons:
+- a shadow comparing the app's own answer with Hammerspoon's;
+- a fallback used only while a `migration.toml` switch is off.
+
+Every one of those switches is on, so this commit removes the shadows that read the files:
+- the look, `chooser.json`;
+- the settings, `run/settings.json`;
+- the keymap, `keymap.json`;
+- the bars, `<tool>keys.json`;
+- the catalog, `launchercatalog.json`;
+- the keys page, `keypage.json`.
+
+Their timer and their `olm://` links go too. The fallbacks go with the switches in the next
+commit. The ranking shadows of the launcher and File Search are fed over the bridge, so they go
+with it in 9.2e7.
+
+Asked by Milos the same morning: before the move to its own repository, a hands-on pass with
+Hammerspoon quit and kanata stopped, over Hyper, Meta and Super. The app sets the key remap itself,
+Caps Lock to F18 and Right Option to F16, so with kanata stopped the held keys still reach it. Super
+binds nothing by default, so testing it needs a chord on it for the pass.

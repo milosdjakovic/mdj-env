@@ -209,7 +209,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       })
   }
   private var appsTimer: Timer?
-  private var lookShadowTimer: Timer?
   // The leaders whose modifier combinations the app claims, step 5.3, docs/DESIGN-APP-KEYS.md.
   private var keyOwner: KeyOwner?
   // The leaders' cheat sheets, step 5.2, drawn from what Hammerspoon laid out.
@@ -224,7 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   // The external plugins the app runs, docs/DESIGN-APP-PLUGINS.md, Browser Switcher the first.
   private let plugins: PluginHost
   // The Olm Settings window, its changes sent over the bridge, S.3 of docs/DESIGN-APP-SETTINGS.md.
-  private lazy var settingsWindow = SettingsWindow(share: { Self.shadowSettings(); return ExternalPlugins.merged(Self.currentShare()) },
+  private lazy var settingsWindow = SettingsWindow(share: { ExternalPlugins.merged(Self.currentShare()) },
     service: Self.settingsService(bridge), permissions: Self.permissions(), installer: plugins.installer,
     stored: Self.stored)
 
@@ -534,40 +533,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return TypedGate.own(aliases: config.aliases, serves: Set(keySwitches().serves), smallestEdge: edge)
   }
 
-  /// The catalog shadow, step 9.2b2: the app's own catalog against the one Hammerspoon shares, each
-  /// difference a line of ~/.olm/log/shadow-catalog.jsonl and the count in shadow-catalog-count.json.
-  @MainActor static func shadowCatalog() {
-    guard let data = try? Data(contentsOf: olm.appendingPathComponent("run/launchercatalog.json")),
-      let shared = CatalogShare.parse(data) else { return }
-    var diff = CatalogBuild.differences(own: ownCatalog(), shared: shared.entries)
-    if let gate = shared.gate { diff += TypedGate.differences(own: ownGate(), shared: gate).map { "typed: " + $0 } }
-    // The rest of the share the app now builds, step 9.2d4: each app's subtitle and the usage kinds.
-    let mine = ownShare()
-    for id in Set(mine.apps.keys).union(shared.apps.keys).sorted() {
-      let a = mine.apps[id], b = shared.apps[id]
-      if a?.closed != b?.closed || a?.open != b?.open {
-        diff.append("app \(id): \(a.map { $0.closed } ?? "none") here, \(b.map { $0.closed } ?? "none") shared")
-      }
-    }
-    if mine.ignoreUsage != shared.ignoreUsage { diff.append("ignoreUsage: \(mine.ignoreUsage.sorted()) here, \(shared.ignoreUsage.sorted()) shared") }
-    let at = ISO8601DateFormatter().string(from: Date())
-    var lines = ""
-    for d in diff {
-      if let json = try? JSONSerialization.data(withJSONObject: ["at": at, "difference": d], options: [.sortedKeys]),
-        let line = String(data: json, encoding: .utf8) { lines += line + "\n" }
-    }
-    let log = olm.appendingPathComponent("log/shadow-catalog.jsonl")
-    if !lines.isEmpty {
-      if let handle = try? FileHandle(forWritingTo: log) {
-        handle.seekToEndOfFile(); handle.write(Data(lines.utf8)); try? handle.close()
-      } else { try? Data(lines.utf8).write(to: log) }
-    }
-    let count: [String: Any] = ["at": at, "rows": shared.entries.count, "differences": diff.count]
-    if let json = try? JSONSerialization.data(withJSONObject: count, options: [.sortedKeys]) {
-      try? json.write(to: olm.appendingPathComponent("log/shadow-catalog-count.json"), options: .atomic)
-    }
-  }
-
   /// The Olm Keys page worked out by the app, step 9.2c2: every key this machine's keymap binds and
   /// every list's keys, an app's name from where it is installed, an app toggler's action read as the
   /// app apps.toml names it for.
@@ -590,50 +555,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       },
       appFor: { _, action in bundles[action] },
       contexts: contexts)
-  }
-
-  /// The keys shadow, step 9.2c2: the app's own Olm Keys page against the one Hammerspoon hands it,
-  /// ~/.olm/run/keypage.json, each line only one side has a line of ~/.olm/log/shadow-keypage.jsonl, and
-  /// the counts and whether the shared lines come in the same order in shadow-keypage-count.json.
-  @MainActor static func shadowKeys() {
-    guard let data = try? Data(contentsOf: olm.appendingPathComponent("run/keypage.json")),
-      let doc = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
-    let theirs = (doc["entries"] as? [[String: Any]] ?? []).map {
-      [$0["chord"] as? String ?? "", $0["description"] as? String ?? "", $0["owner"] as? String ?? "",
-        $0["list"] as? String ?? "-"].joined(separator: "\t")
-    }
-    let mine = KeyPage.lines(ownKeyPage())
-    // Each side's lines counted, so a key listed twice on one side and once on the other differs.
-    var left = Dictionary(mine.map { ($0, 1) }, uniquingKeysWith: +)
-    var onlyTheirs: [String] = []
-    for line in theirs { if let n = left[line], n > 0 { left[line] = n - 1 } else { onlyTheirs.append(line) } }
-    var onlyMine: [String] = []
-    var spent: [String: Int] = [:]
-    for line in mine where (left[line] ?? 0) > (spent[line] ?? 0) { spent[line, default: 0] += 1; onlyMine.append(line) }
-    let shared = Set(mine).intersection(theirs)
-    let sameOrder = mine.filter(shared.contains) == theirs.filter(shared.contains)
-    let at = ISO8601DateFormatter().string(from: Date())
-    var lines = ""
-    for (side, list) in [("app", onlyMine), ("hammerspoon", onlyTheirs)] {
-      for d in list {
-        if let json = try? JSONSerialization.data(withJSONObject: ["at": at, "only": side, "entry": d], options: [.sortedKeys]),
-          let line = String(data: json, encoding: .utf8) { lines += line + "\n" }
-      }
-    }
-    let log = olm.appendingPathComponent("log/shadow-keypage.jsonl")
-    if !lines.isEmpty {
-      if let handle = try? FileHandle(forWritingTo: log) {
-        handle.seekToEndOfFile(); handle.write(Data(lines.utf8)); try? handle.close()
-      } else { try? Data(lines.utf8).write(to: log) }
-    }
-    let count: [String: Any] = ["at": at, "app": mine.count, "hammerspoon": theirs.count,
-      "differences": onlyMine.count + onlyTheirs.count, "sameOrder": sameOrder,
-      // The layout the app spelled its keys on. Hammerspoon spells its page when it loads, so a layout
-      // switched since then shows as differences in the keys each layout types differently.
-      "layout": KeyCodeTable.layoutID() ?? "?"]
-    if let json = try? JSONSerialization.data(withJSONObject: count, options: [.sortedKeys]) {
-      try? json.write(to: olm.appendingPathComponent("log/shadow-keypage-count.json"), options: .atomic)
-    }
   }
 
   /// The delegate's run, reached through NSApp since the launcher is made before the delegate is.
@@ -723,51 +644,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     if let json = try? JSONSerialization.data(withJSONObject: count, options: [.sortedKeys]) {
       try? json.write(to: olm.appendingPathComponent("log/shadow-memory-count.json"), options: .atomic)
     }
-  }
-
-  nonisolated static func shadowLook(force: Bool = false) {
-    let url = olm.appendingPathComponent("run/chooser.json")
-    let stamp = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
-    guard force || stamp != lookShadowStamp else { return }
-    lookShadowStamp = stamp
-    guard let data = try? Data(contentsOf: url),
-      let theirs = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
-    let inputs = lookInputs()
-    let mine = (try? JSONSerialization.data(withJSONObject: LookModel.document(inputs, measure: LookSource.measure)))
-      .flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any] ?? [:]
-    let provider = inputs.saved["chooser"] as? String
-      ?? (configTOML("settings.toml")?["chooser"] as? [String: Any])?["provider"] as? String ?? "default"
-    let glass = provider == "swift"
-    let colorFields: Set<String> = ["text", "textDim", "sub", "subDim", "highlight", "number", "background", "caption",
-      "badge", "keycap", "colors", "meter"]
-    var lines: [[String: Any]] = []
-    var compared = 0
-    func walk(_ a: Any?, _ b: Any?, _ path: [String]) {
-      if !glass, path.count == 3, ["style", "pane"].contains(path[0]), colorFields.contains(path[2]) { return }
-      if let x = a as? [String: Any], let y = b as? [String: Any] {
-        for k in Set(x.keys).union(y.keys).sorted() { walk(x[k], y[k], path + [k]) }
-        return
-      }
-      if let x = a as? [Any], let y = b as? [Any], x.count == y.count {
-        for (i, (p, q)) in zip(x, y).enumerated() { walk(p, q, path + [String(i)]) }
-        return
-      }
-      compared += 1
-      if let x = a as? NSNumber, let y = b as? NSNumber, abs(x.doubleValue - y.doubleValue) < 1e-6 { return }
-      if let x = a as? String, let y = b as? String, x == y { return }
-      if a == nil && b == nil { return }
-      var line: [String: Any] = ["at": path.joined(separator: ".")]
-      if let a { line["app"] = a }
-      if let b { line["hammerspoon"] = b }
-      lines.append(line)
-    }
-    walk(mine, theirs, [])
-    var entry: [String: Any] = ["at": ISO8601DateFormatter().string(from: Date()), "differences": lines.count, "compared": compared,
-      "colors": glass ? "compared" : "left out, Hammerspoon serves the \(provider) chooser"]
-    entry["inUse"] = ownLook() != nil ? "the app's own, lookInApp" : "chooser.json"
-    if !lines.isEmpty { entry["lines"] = Array(lines.prefix(60)) }
-    NSLog("Olm look shadow: %d difference(s) from Hammerspoon's chooser.json", lines.count)
-    appendLine(entry, to: olm.appendingPathComponent("log/shadow-look.jsonl"))
   }
 
   /// Step 8.6c. Whether the app lays out every list's bar, actions pane and field keys itself,
@@ -1351,28 +1227,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// When launcherkeys.json was last compared, so a timer that finds it unchanged does nothing.
   nonisolated(unsafe) static var barsShadowStamp: Date?
 
-  /// Step 8.6b. Every list's keys document worked out by the app, ListShare, compared with each
-  /// ~/.olm/run/<tool>keys.json the last load of Hammerspoon wrote, value for value, pictures aside,
-  /// one line in ~/.olm/log/shadow-bars.jsonl. Run when launcherkeys.json has changed since the last
-  /// check, which every load rewrites, or always when forced. The app still reads Hammerspoon's files.
-  nonisolated static func shadowBars(force: Bool = false) {
-    let run = olm.appendingPathComponent("run")
-    let url = run.appendingPathComponent("launcherkeys.json")
-    let stamp = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
-    guard force || stamp != barsShadowStamp else { return }
-    barsShadowStamp = stamp
-    guard stamp != nil else { return }
-    let launcher = (try? JSONSerialization.jsonObject(with: Data(contentsOf: url))) as? [String: Any]
-    let inputs = barInputs(title: (launcher?["bar"] as? [String: Any])?["title"] as? String)
-    let shadow = ListShare.shadow(inputs, run: run)
-    var entry: [String: Any] = ["at": ISO8601DateFormatter().string(from: Date()), "compared": shadow.compared.count,
-      "differences": shadow.differences.values.reduce(0) { $0 + $1.count }]
-    if !shadow.stale.isEmpty { entry["stale"] = shadow.stale }
-    if !shadow.differences.isEmpty { entry["lines"] = Array(shadow.differences.keys.sorted().flatMap { shadow.differences[$0]! }.prefix(60)) }
-    NSLog("Olm bars shadow: %d list(s) compared, %d differ", shadow.compared.count, shadow.differences.count)
-    appendLine(entry, to: olm.appendingPathComponent("log/shadow-bars.jsonl"))
-  }
-
   /// One JSON line added to a log file, the folder made when missing.
   nonisolated static func appendLine(_ entry: [String: Any], to log: URL) {
     guard var line = try? JSONSerialization.data(withJSONObject: entry, options: [.sortedKeys]) else { return }
@@ -1413,41 +1267,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// The share the window draws from the app's own settings, with what each page draws beside a row.
   nonisolated static func appShare(_ settings: SettingsInstance) -> [String: Any] {
     settings.share(extra: AppSettings.extra(settings, files: { configTOML($0 + ".toml") }))
-  }
-
-  nonisolated static func shadowSettings() {
-    let run = olm.appendingPathComponent("run/settings.json")
-    guard let data = try? Data(contentsOf: run),
-      let theirs = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
-    let given = (try? JSONSerialization.data(withJSONObject: ["values": savedValues()])) ?? Data()
-    let store = SettingsStore(path: "memory", read: { _ in given }, write: { _, _ in true })
-    var said: [String] = []
-    let settings = appSettings(store, log: { said.append($0) })
-    let lines = AppSettings.differences(app: appShare(settings), hammerspoon: theirs)
-    var entry: [String: Any] = ["at": ISO8601DateFormatter().string(from: Date()), "differences": lines.count]
-    if !lines.isEmpty { entry["lines"] = lines }
-    if !said.isEmpty { entry["said"] = said }
-    NSLog("Olm settings shadow: %d difference(s) from Hammerspoon's share", lines.count)
-    let log = olm.appendingPathComponent("log/shadow-settings.jsonl")
-    guard var line = try? JSONSerialization.data(withJSONObject: entry, options: [.sortedKeys]) else { return }
-    line.append(0x0A)
-    try? FileManager.default.createDirectory(at: log.deletingLastPathComponent(), withIntermediateDirectories: true)
-    if let h = try? FileHandle(forWritingTo: log) {
-      h.seekToEndOfFile()
-      h.write(line)
-      try? h.close()
-    } else {
-      try? line.write(to: log)
-    }
-  }
-
-  /// Step 8.3c, docs/DESIGN-APP-KEYMAP.md. The app's own keymap compared with the rows Hammerspoon
-  /// shares for the same actions, each time the keys are taken while it still writes keymap.json, a
-  /// difference a shadow line.
-  @MainActor static func shadowKeymap(_ share: Keymap) {
-    KeymapShadow.compare(keymap: AppKeymap.config(keymapFile: configTOML("keymap.toml"), machineApps: configTOML("machine/apps.toml")),
-      values: savedValues(), share: share, keycodes: KeyCodeTable.live(), log: olm.appendingPathComponent("log"),
-      say: { NSLog("%@", $0) })
   }
 
   /// The switches of the move into the app the keys follow, read by the app from migration.toml as
@@ -2024,7 +1843,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             await owner.take(keymap, alone: alone, lists: alone ? Self.ownListCombos() : [:])
             await Self.heldHook?(keymap, sharedKeymap, alone)
           }
-          if let share = sharedKeymap { Self.shadowKeymap(share) }
           let switches = Self.keySwitches()
           WindowsSwitch.on = switches.windowsInApp
           let keymap = Self.ownKeymap(switches)
@@ -2104,8 +1922,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       // moved it, Look.applyMotion.
       await bridgeForApps.onOpen { Task { @MainActor in applySharedMotion() } }
     }
-    // The look shadow, step 8.5b, run once now and whenever chooser.json has changed, read off its
-    // modification time every half minute, which costs one stat while it has not.
     useOwnLook { Self.ownLook() }
     // Step 8.4d2, every reader in the app draws from the share in use and the window exports the
     // store in use, the app's own once settingsInApp is on.
@@ -2114,12 +1930,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Step 8.6c, every list's bar, actions pane and field keys laid out by the app while barsInApp is
     // on, built once now so the first list opened does not wait for it.
     AppBars.docs = { Self.appBarDocs() }
-    DispatchQueue.global(qos: .utility).async { _ = Self.appBarDocs(); Self.shadowLook(); Self.shadowBars() }
+    DispatchQueue.global(qos: .utility).async { _ = Self.appBarDocs() }
     // Every leader's sheet model built once ahead of the first hold, step 8.6d4.
     DispatchQueue.main.asyncAfter(deadline: .now() + 2) { MainActor.assumeIsolated { _ = Self.cachedSheets() } }
-    lookShadowTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in
-      DispatchQueue.global(qos: .utility).async { Self.shadowLook(); Self.shadowBars() }
-    }
     appsTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated {
         guard let self else { return }
@@ -2158,8 +1971,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       configuration.activates = true
       NSWorkspace.shared.open(url, configuration: configuration)
     }
-    // The catalog shadow once the load has settled and Hammerspoon has shared its own, step 9.2b2.
-    DispatchQueue.main.asyncAfter(deadline: .now() + 10) { Self.shadowCatalog(); Self.shadowKeys() }
     // The settings window built ahead, hidden, so its first open is quick and does not flicker.
     DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.settingsWindow.prepare() }
     // The first run, step 9.1: the first launch missing a permission Olm needs opens the Permissions
@@ -2290,25 +2101,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let data = try? JSONSerialization.data(withJSONObject: out, options: [.prettyPrinted, .sortedKeys]) {
           try? data.write(to: olm.appendingPathComponent("log/sheets-compare.json"))
         }
-      } else if url.host == "bars", item("do") == "shadow" {
-        // The bars shadow alone, run now whatever the keys files' times, step 8.6b.
-        DispatchQueue.global().async { Self.shadowBars(force: true) }
-      } else if url.host == "catalog", item("do") == "shadow" {
-        // The catalog shadow alone, step 9.2b2.
-        Self.shadowCatalog()
-      } else if url.host == "catalog", item("do") == "keys" {
-        // The keys shadow alone, step 9.2c2.
-        Self.shadowKeys()
       } else if url.host == "catalog", item("do") == "memory" {
         // The launcher memory shadow alone, with no list shown, seeding the memory first when it has none, step 9.2b3a.
         let launcher = nativeLauncher
         Task { await launcher?.checkMemory() }
-      } else if url.host == "look", item("do") == "shadow" {
-        // The look shadow alone, run now whatever chooser.json's time, step 8.5b.
-        DispatchQueue.global().async { Self.shadowLook(force: true) }
-      } else if url.host == "settings", item("do") == "shadow" {
-        // The settings shadow alone, with no window, step 8.4b.
-        DispatchQueue.global().async { Self.shadowSettings() }
       } else if url.host == "settings", let act = item("do"), act == "set" || act == "done", let id = item("id") ?? (act == "done" ? "" : nil) {
         // One setting changed or reset, or the window's close, through the service the window uses, with
         // no window, the answer written to ~/.olm/run/settings-set.json, step 8.4d2.
