@@ -4240,3 +4240,22 @@ script's line.
 **Checked live.** Olm.app on the build: hyper 37, meta 16 and plain 3, as before, both held keys
 served. Rough arithmetic over this Mac's files finds no proposal displaced, so its Settings shows
 no conflict today. No screen was looked at. The units were not run, since no Lua changed.
+
+### 2026-12-10 19:31, key conflicts tried live, and a saved none drops the proposal
+
+Tried on this Mac by Claude, Milos's go ahead "do tests yourself", read through accessibility with
+no key posted. A temporary `"hyper+p" = "caffeinate.open"` in keymap.toml, Olm.app restarted, gave
+what the design says: the Key Conflicts card on General reading VPN · Open, Hyper P, Already used by
+Keep Awake · Open, the sidebar's mark helped One key in conflict, its gear opening the VPN page,
+whose Open row carried the same words and a Remove link.
+
+**Bug found.** Remove saves `vpn.open = false` and the row turned to Suggested Hyper P, but the
+conflict stayed in the sidebar and the card. `savedKeys`, the port of the root's, drops only the
+chords the keymap file gives an action, so the plugin's proposal stayed laid out, displaced, and a
+saved none could never clear a suggested key at all. `AppKeymap.build` now leaves out the proposals
+of every action saved as none, Olm.app's alone, KeymapBuild still the port. Three checks in
+olm-keys-check, 139. Live after the fix: no conflict, no mark, no card. The test line and the
+settings store were put back, and Olm.app relaunched on Hyper 37, META 16 and 3 plain, as before.
+
+**Noted, not changed.** Olm.app reads keymap.toml at launch and on a change saved in Olm Settings,
+not when the file changes, so an edit to the file waits for the next launch.

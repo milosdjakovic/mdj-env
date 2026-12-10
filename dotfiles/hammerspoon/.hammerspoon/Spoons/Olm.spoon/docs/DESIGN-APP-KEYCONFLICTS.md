@@ -49,3 +49,8 @@ proposes nothing, and a person's key naming it waits with a routine line. The re
 `app/Sources/OlmSettings/Components.swift`, rule 26 of `docs/DESIGN-APP-SETTINGS.md`. An app
 toggler proposal is counted and listed on the first page, but not yet drawn on the Applications
 page.
+
+Tried live on 2026-12-10: the card, the sidebar mark, the gear and the row's words as above. Remove
+saves the action as none, and from then its proposal is not laid out at all, `AppKeymap.build`
+leaving out the defaults of every action saved as none, since `savedKeys` drops only the file's
+chords, so the conflict ends with it.

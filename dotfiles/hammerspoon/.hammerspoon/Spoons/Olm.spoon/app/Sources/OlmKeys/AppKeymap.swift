@@ -148,7 +148,11 @@ public enum AppKeymap {
                            defaults: [AppKeyDefaults.Binding] = AppKeyDefaults.all,
                            descriptors: [String: Any] = [:], contexts: [String: Any] = [:]) -> Result {
     let off = switchedOff(values)
-    let defaults = defaults.filter { !off.contains($0.owner) }
+    // An action the person set to none in Olm Settings, Delete on its recorder, keeps none of its
+    // proposals either, since savedKeys only drops the chords the keymap file gives it. Olm.app's
+    // alone, so KeymapBuild stays the port, docs/DESIGN-APP-KEYCONFLICTS.md.
+    let none = Set((values["keys"] as? [String: Any] ?? [:]).compactMap { id, v in (v as? Bool) == false ? id : nil })
+    let defaults = defaults.filter { !off.contains($0.owner) && !none.contains($0.owner + "." + $0.action) }
     let (side, sideProblems) = R.forSide(keymap, "app")
     let (saved, savedLines) = savedKeys(side, values)
     var opts = KeymapReader.Options()

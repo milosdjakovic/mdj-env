@@ -368,6 +368,20 @@ do {
       values: [:], keycodes: keycodes, defaults: twins)
     check(AppKeymap.chords(moved)["vpn.open"] == "hyper+v" && AppKeymap.chords(moved)["caffeinate.open"] == "hyper+p"
       && moved.conflicts.isEmpty, "conflicts: moving one of two ends the clash, the other bound, \(moved.conflicts)")
+    let freed = AppKeymap.build(keymap: AppKeymap.config(keymapFile: [:], machineApps: nil),
+      values: ["keys": ["caffeinate.open": false]], keycodes: keycodes, defaults: twins)
+    check(AppKeymap.chords(freed)["vpn.open"] == "hyper+p" && AppKeymap.chords(freed)["caffeinate.open"] == nil
+      && freed.conflicts.isEmpty, "conflicts: setting one of two to none in Olm Settings ends the clash, \(freed.conflicts)")
+  }
+  do {
+    // Remove on a displaced key, Olm Settings saving the action as none, drops its proposal too.
+    let held = AppKeymap.build(keymap: AppKeymap.config(keymapFile: ["keys": ["hyper+p": "caffeinate.open"]], machineApps: nil),
+      values: ["keys": ["vpn.open": false]], keycodes: keycodes)
+    check(AppKeymap.chords(held)["vpn.open"] == nil && AppKeymap.chords(held)["caffeinate.open"] == "hyper+p"
+      && held.conflicts.isEmpty, "conflicts: a displaced key removed is no conflict, \(held.conflicts)")
+    let before = AppKeymap.build(keymap: AppKeymap.config(keymapFile: ["keys": ["hyper+p": "caffeinate.open"]], machineApps: nil),
+      values: [:], keycodes: keycodes)
+    check(before.conflicts.map(\.id) == ["vpn.open"], "conflicts: and before it is removed it is one, \(before.conflicts)")
   }
   do {
     let off = AppKeymap.build(keymap: AppKeymap.config(keymapFile: ["keys": ["hyper+n": "vpn.open"]], machineApps: nil),
