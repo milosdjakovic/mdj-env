@@ -35,8 +35,10 @@ if [[ -z "$bundle_id" ]]; then
 fi
 
 # Launch Services picks the copy a person would open, which is the installed one even where a
-# development build of the same bundle id sits elsewhere on disk.
-app="$(osascript -e "POSIX path of (path to application id \"$bundle_id\")" 2>/dev/null)"
+# development build of the same bundle id sits elsewhere on disk. Asked through NSWorkspace, which
+# finds the app without starting it, since AppleScript's `path to application id` launches it, and
+# every gate that started Lua launched Hammerspoon that way until 2026-12-10.
+app="$(osascript -l JavaScript -e "ObjC.import('AppKit'); var u = \$.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier('$bundle_id'); u.isNil() ? '' : u.path.js" 2>/dev/null)"
 if [[ -z "$app" || ! -d "$app" ]]; then
     echo "runtime-probe: $bundle_id is not installed, so the Lua it embeds cannot be read" >&2
     exit $CANNOT_ANSWER_HERE

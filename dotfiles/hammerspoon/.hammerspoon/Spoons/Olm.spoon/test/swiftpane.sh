@@ -23,8 +23,9 @@ if [ ! -x "$compiler" ] || [ ! -x "$tools/usr/bin/clang" ] || [ -z "$sdk" ]; the
 fi
 
 # The application, found the way runtime-probe finds it, from the module's own declaration.
+# Asked through NSWorkspace, which never starts it, as runtime-probe says.
 bundle_id="$(awk -F'|' '/^[[:space:]]*#/ { next } { k = $2; gsub(/[[:space:]]/, "", k) } k == "app" { v = $3; gsub(/^[[:space:]]+|[[:space:]]+$/, "", v); print v; exit }' "$module_root/dependencies-module")"
-app="$(osascript -e "POSIX path of (path to application id \"$bundle_id\")" 2>/dev/null)"
+app="$(osascript -l JavaScript -e "ObjC.import('AppKit'); var u = \$.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier('$bundle_id'); u.isNil() ? '' : u.path.js" 2>/dev/null)"
 if [ -z "$app" ] || [ ! -d "$app/Contents/Frameworks/LuaSkin.framework" ]; then
   echo "swiftpane: Hammerspoon is not installed here, skipped"
   exit 2

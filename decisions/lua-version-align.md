@@ -35,3 +35,11 @@ Status still said the alignment was not yet installed on this machine, though th
 2026-10-28 12:55 records the install. `mise ls lua` shows 5.4.9 from `conf.d/machine.toml`, and
 `lua5.4` is in this machine's tools row. Status says so. Found by an audit of this directory
 against the repository on this date.
+
+2026-12-10 10:26, a bug found. `runtime-probe` found Hammerspoon with AppleScript's
+`path to application id`, which launches the app it names, so every gate that started Lua through
+`test/embedded-lua.sh` started Hammerspoon. It showed while Milos kept Hammerspoon quit for Olm.app's
+hands-on pass and it kept coming back. `test/swiftpane.sh` did the same. Both ask NSWorkspace's
+`URLForApplicationWithBundleIdentifier` through `osascript -l JavaScript` now, which finds the copy
+Launch Services would open without starting it. Reproduced and checked: with Hammerspoon quit,
+`runtime-probe` answers `lua 5.4`, and the whole dry gate and `src/check-dependencies.sh` leave it quit.
