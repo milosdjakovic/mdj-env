@@ -804,6 +804,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   struct HeldFacts { var key: String?; var driven: Bool; var sheet: Bool }
   static var heldLeaderFacts: [String: HeldFacts] = [:]
   static var heldAllocation: [String: Any]?
+  static var heldInUse: Set<String>?
   static var heldHook: (@MainActor (Keymap, Keymap?, Bool) async -> Void)?
   static var heldDropHook: (@MainActor () -> Void)?
   private var heldTap: HeldTap?
@@ -826,7 +827,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   fileprivate func heldTake(own: Keymap, shared: Keymap?, alone: Bool = false) async {
     // Alone, step 9.2d1, every row is the app's own, so its own keymap stands for the shared one.
     guard Self.leadersInApp(), let shared = alone ? own : shared else { return await heldStop() }
-    let wanted = shared.leaders.filter { $0.held && $0.keyCode != nil && own.appKeys.contains($0.name) }.map(\.name)
+    let wanted = shared.leaders.filter { $0.held && $0.keyCode != nil && own.appKeys.contains($0.name)
+      && Self.heldInUse?.contains($0.name) != false }.map(\.name)
     guard !wanted.isEmpty else { return await heldStop() }
     guard AppFocus.allowed else {
       Self.heldLog("Accessibility is not allowed, so the held keys stay Hammerspoon's")
@@ -876,9 +878,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     heldNotice.watch(specs.map { ($0.fkey, $0.name) })
     // The remap merged beside any other tool's entries, the app's only for the leaders it serves.
     var allocation = Self.heldAllocation ?? [:]
+    let every = RemapTable.entries(allocation)
     allocation["remaps"] = (allocation["remaps"] as? [[String: Any]] ?? []).filter { released.contains(($0["name"] as? String ?? "").lowercased()) }
     let entries = RemapTable.entries(allocation)
-    if !entries.isEmpty, !HIDRemap.merge(entries) { Self.heldLog("the key remap could not be written") }
+    if !HIDRemap.merge(entries, retired: every) { Self.heldLog("the key remap could not be written") }
     heldWrite()
     for s in specs {
       Self.heldLog("the app serves %@'s held key %d%@%@%@", s.name, s.fkey, s.sheet ? ", its sheet" : "",
@@ -1265,7 +1268,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// The switches of the move into the app, settled on in step 9.2e4 of docs/PLAN-STANDALONE.md, so
   /// migration.toml is read no more. Each one's off path goes with the bridge in 9.2e7.
   struct KeySwitches {
-    var appKeys = ["meta", "hyper", "plain"]
     var windowsInApp = true
     var appCatalog = true
     var launcherFlip = true
@@ -1326,7 +1328,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sheet: !KeymapReader.isNil(l.policy["sheet"]) && l.policy["sheet"] as? Bool != false))
     }, uniquingKeysWith: { a, _ in a })
     heldAllocation = made.config.allocation
-    keymap.appKeys = switches.appKeys
+    // Only a leader some row or list key binds on is served and remapped, lib/keymap.lua's
+    // leadersInUse, so a leader left with no key, META once the window role is on Super, types as itself.
+    heldInUse = Set(KeymapBuild.leadersInUse(made.built).map { $0.lowercased() })
+    // Every leader the keymap holds and the plain one, so a role moved to Super, or a leader the person
+    // names, is claimed as Hammerspoon's binder claims it, found in the hands-on pass on 2026-12-10.
+    var leaders = keymap.leaders.map(\.name)
+    if !leaders.contains(KeyLeader.plainName) { leaders.append(KeyLeader.plainName) }
+    keymap.appKeys = leaders
     keymap.windowsInApp = switches.windowsInApp
     keymap.appCatalog = switches.appCatalog
     return keymap

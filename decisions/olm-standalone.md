@@ -3957,3 +3957,21 @@ Hammerspoon's Olm until then.
 Milos clarified the hands-on pass: it is due as soon as Olm.app works alone with Hammerspoon quit,
 which it does, rather than after the bridge is gone. It is handed over after this commit, with the
 window role on Super for the pass.
+
+## 2026-12-10 08:15, two key bugs found preparing the hands-on pass, a role moved to Super
+
+Preparing Milos's pass, the window role was put on Super for it, `window = "super"` in
+`keymap.toml`. That edit is uncommitted and is reverted after the pass. The app then fell short of
+Hammerspoon's Olm twice.
+
+1. **The window keys were dropped from META and claimed nowhere.** `appKeys`, the leaders the app
+   claims on, was the migration's fixed `meta, hyper, plain`. It is now every leader the keymap
+   holds plus the plain one, so any role moved to any leader is claimed. After the fix the app held
+   hyper 37, super 16, plain 3, and remapped Right Command to F17.
+2. **META kept its held key and remap with no key on it, so Right Option stayed F16.** Hammerspoon
+   serves and remaps only the leaders in use. Now the app does too:
+   - It serves a held leader only when `KeymapBuild.leadersInUse` names it.
+   - `HIDRemap.merge` takes out, exactly as written, the app's own entry for a leader it no longer
+     serves. Another tool's entries stay.
+
+After both fixes the table held Caps Lock to F18 and Right Command to F17 only.

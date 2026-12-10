@@ -33,9 +33,11 @@ enum HIDRemap {
   }
 
   /// The app's entries merged in, written only on a difference, answering whether the table holds them.
-  static func merge(_ ours: [RemapTable.Entry]) -> Bool {
+  /// `retired` are the app's entries for every leader the config remaps; those it no longer serves are
+  /// taken out exactly as written, so a leader left with no key types as itself again.
+  static func merge(_ ours: [RemapTable.Entry], retired: [RemapTable.Entry] = []) -> Bool {
     let current = read()
-    let wanted = RemapTable.merged(current, ours)
+    let wanted = RemapTable.merged(RemapTable.without(current, retired.filter { !ours.contains($0) }), ours)
     if wanted == current { return true }
     return write(wanted)
   }
