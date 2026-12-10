@@ -78,6 +78,15 @@ older than a week before each write, so the folder cleans itself with no hook an
 `decisions/claude-handoff.md` has what was turned down on the way, a plain command file, a mod
 pane with a copy button, and a session end hook for the cleanup.
 
+## The project flow skill
+
+`project-flow` walks the project flow's procedures in a repository with a `.flow.conf`: starting,
+resuming, finishing and abandoning a change, capturing and sorting the backlog, writing, overriding
+and reverting a decision, a release's changelog, and setting a repository up. The rules and the
+`flow` command live in the agents package, `.config/agents/flow/`, so the skill only says which
+command and which edit, in which order. Change it in the same change that moves `FLOW.md` or the
+command. `decisions/project-flow.md` has why.
+
 ## Dependencies
 
 Declared in `DEPENDENCIES` at this package root, by hand, since the module has no swappable

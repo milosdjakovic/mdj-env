@@ -59,6 +59,7 @@ fzf           | brew      | fzf
 fd            | brew      | fd
 ripgrep       | brew      | ripgrep
 git           | brew      | git
+gh            | brew      | gh
 bat           | brew      | bat
 eza           | brew      | eza
 chafa         | brew      | chafa

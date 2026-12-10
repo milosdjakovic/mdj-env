@@ -238,7 +238,9 @@ Each line says what to read before changing the module. The module's own `AGENTS
 - **Agents**, `dotfiles/agents/AGENTS.md`. `~/.config/agents/AGENTS.md` holds the rules every coding
   agent follows on any machine, whichever program runs it, and names each tool's own rule file with
   the condition it applies under. Each agent's own global file only points at it, Claude Code's
-  `~/.claude/CLAUDE.md` by an import. Never write a rule into an agent's own file.
+  `~/.claude/CLAUDE.md` by an import. Never write a rule into an agent's own file. It also carries
+  the project flow, `.config/agents/flow/`, and its `flow` command, for repositories with a
+  `.flow.conf`, `decisions/project-flow.md`.
 - **Hammerspoon**, `dotfiles/hammerspoon/.hammerspoon/AGENTS.md`, for the reload,
   `hs -c "hs.reload()"` with the parentheses, and the test lock, `bin/hs-devlock`, taken only while
   testing and released at once.

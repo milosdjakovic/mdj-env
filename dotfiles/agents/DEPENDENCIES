@@ -1,0 +1,5 @@
+# What this module needs on the machine, name | kind | locator | policy | consumer | reason.
+# The format and the kinds are documented in the repository root AGENTS.md. Written by hand, since
+# the module has no sub units. The flow command is the only part of the module that runs a tool.
+git | path | git | required | .config/agents/flow/bin/flow | the project flow's branches, worktrees, merges and checks
+gh | path | gh | optional | .config/agents/flow/bin/flow | the project flow's issues, labels and backlog, without it flow status says GitHub cannot be reached and flow note keeps the idea in a file

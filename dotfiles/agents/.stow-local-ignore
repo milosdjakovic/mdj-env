@@ -2,3 +2,4 @@
 # Anchored to the root, since .config/agents/AGENTS.md is the global rule file and is linked.
 ^/AGENTS\.md
 ^/CLAUDE\.md
+^/DEPENDENCIES

@@ -7,6 +7,7 @@ end
 # Terminal tools
 brew "duti"
 brew "git"
+brew "gh"
 brew "stow"
 brew "tmux" if on?(:tmux)
 brew "tpm" if on?(:tmux)

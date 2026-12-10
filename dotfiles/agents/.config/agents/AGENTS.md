@@ -15,3 +15,11 @@ When `REX_BLOCK` is set in your shell, you run in a Rex pane, and the rules in
 in a pane beside your own, never in a window or a tab.
 
 @~/.config/rex/agent-rules.md
+
+## In a repository with a `.flow.conf`
+
+A repository with a `.flow.conf` at its root uses the project flow: its work, decisions, backlog,
+worktrees and releases are recorded as `~/.config/agents/flow/FLOW.md` says, and `flow status` is the
+first thing to run.
+
+@~/.config/agents/flow/FLOW.md

@@ -130,3 +130,4 @@ than discovered.
 - [dependency-layer](dependency-layer.md), how the rule that a module declares and installs nothing came to be, the reconciler's checks and the leaks each one was written for
 - [herdr-module-history](herdr-module-history.md), the measurements and stories moved verbatim out of the herdr module's AGENTS.md on 2026-12-07 so it holds only current rules
 - [tmux-module-history](tmux-module-history.md), the status bar and session strip history moved verbatim out of the tmux module's AGENTS.md on 2026-12-07, with the caps, the whole bar colour and the dash turned down
+- [project-flow](project-flow.md), how a repository with a `.flow.conf` records work: state in files, transitions in git, a worktree per change in `.worktrees/`, the backlog as labelled issues, the `flow` command and the `project-flow` skill, after Spec Kit and OpenSpec were turned down
