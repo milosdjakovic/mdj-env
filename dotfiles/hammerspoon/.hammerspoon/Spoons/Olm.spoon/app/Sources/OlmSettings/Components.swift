@@ -399,13 +399,16 @@ extension View {
   func onTitleLine() -> some View { alignmentGuide(.titleLine) { $0[VerticalAlignment.center] } }
 }
 
-/// Rows on one glass card, a divider between each, every list in the window.
+/// Rows on one glass card, a divider between each, every list in the window. A row in conflict,
+/// `conflicted`, is drawn in the conflict's red on its red fill, ConflictFill.
 struct CardList<Item: Identifiable, Row: View>: View {
   let items: [Item]
+  let conflicted: (Item) -> Bool
   @ViewBuilder let row: (Item) -> Row
 
-  init(_ items: [Item], @ViewBuilder row: @escaping (Item) -> Row) {
+  init(_ items: [Item], conflicted: @escaping (Item) -> Bool = { _ in false }, @ViewBuilder row: @escaping (Item) -> Row) {
     self.items = items
+    self.conflicted = conflicted
     self.row = row
   }
 
@@ -413,10 +416,79 @@ struct CardList<Item: Identifiable, Row: View>: View {
     VStack(spacing: 0) {
       ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
         if index > 0 { CardDivider() }
-        row(item).cardRow()
+        if conflicted(item) {
+          row(item).cardRow().foregroundStyle(Conflict.ink).background(ConflictFill())
+        } else {
+          row(item).cardRow()
+        }
       }
     }
     .glassCard()
+  }
+}
+
+// MARK: Key conflicts, docs/DESIGN-APP-KEYCONFLICTS.md
+
+/// What a key in conflict wears. The red is macOS's own, which follows light and dark, Milos's call on
+/// 2026-12-10, and never stands alone: the mark's shape and the words say it too.
+enum Conflict {
+  static let ink = Color.red
+  static let mark = "exclamationmark.triangle"
+}
+
+/// A row in conflict's red fill, inset from the card's edge as a highlighted row is, its corner the
+/// card's less the inset.
+struct ConflictFill: View {
+  var body: some View {
+    RoundedRectangle(cornerRadius: max(0, Space.corner - Space.related / 2), style: .continuous)
+      .fill(Conflict.ink.opacity(0.12))
+      .padding(Space.related / 2)
+  }
+}
+
+/// A key in conflict's words under its title, the mark before them: Already used by the action
+/// holding its chord, or In conflict with the proposal asking for it too, and Remove beside them.
+struct ConflictNote: View {
+  let conflict: SettingsConflict
+  /// An action id as a person reads it.
+  let name: (String) -> String
+  var remove: (() -> Void)? = nil
+
+  var body: some View {
+    HStack(spacing: Space.related) {
+      Image(systemName: Conflict.mark)
+      Text((conflict.taken ? "Already used by " : "In conflict with ") + conflict.others.map(name).joined(separator: ", "))
+      if let remove { Button("Remove", action: remove).buttonStyle(.link) }
+    }
+    .font(.caption)
+    .foregroundStyle(Conflict.ink)
+  }
+}
+
+/// The chord a key in conflict proposes, in its recorder, the mark before it, since it is not bound.
+struct ConflictChord: View {
+  let chord: String
+
+  var body: some View {
+    HStack(spacing: Space.related / 2) {
+      Image(systemName: Conflict.mark)
+      Text(KeyName.words(chord))
+    }
+    .foregroundStyle(Conflict.ink)
+  }
+}
+
+/// How many keys are in conflict on a plugin or a page, the mark and the count beside its title.
+struct ConflictCount: View {
+  let count: Int
+
+  var body: some View {
+    if count > 0 {
+      Label("\(count)", systemImage: Conflict.mark)
+        .font(.caption)
+        .foregroundStyle(Conflict.ink)
+        .help(count == 1 ? "One key in conflict" : "\(count) keys in conflict")
+    }
   }
 }
 

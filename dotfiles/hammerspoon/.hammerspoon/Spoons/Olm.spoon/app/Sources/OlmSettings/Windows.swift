@@ -114,9 +114,13 @@ struct WindowsView: View {
   @ViewBuilder private func card(_ title: String, _ list: [WindowAction]) -> some View {
     if !list.isEmpty {
       CardSection(title) {
-        CardList(list) { a in
+        CardList(list, conflicted: { conflict($0.action) != nil }) { a in
           HStack(spacing: Space.pad) {
-            Text(a.title).frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: Space.related / 2) {
+              Text(a.title)
+              if let c = conflict(a.action) { ConflictNote(conflict: c, name: name) { setKey(a.action, nil) } }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             recorder(a.action)
           }
           .searchMark(model, SearchTarget.window(a.action))
@@ -133,11 +137,12 @@ struct WindowsView: View {
         editor.draft = WindowSize(id: "", name: "", width: 1200, height: 800)
       }
     } content: {
-      CardList(sizes) { z in
+      CardList(sizes, conflicted: { conflict(action(of: $0)) != nil }) { z in
         HStack(spacing: Space.pad) {
           VStack(alignment: .leading, spacing: Space.related / 2) {
             Text(z.name)
             Text(WindowsPage.words(z)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            if let c = conflict(action(of: z)) { ConflictNote(conflict: c, name: name) { setKey(action(of: z), nil) } }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           Button("Edit") {
@@ -184,15 +189,25 @@ struct WindowsView: View {
     return page.keys[id(action)]
   }
 
+  /// The conflict of an action's proposed key, while it has no key of its own.
+  private func conflict(_ action: String) -> SettingsConflict? {
+    keysTable[id(action)] != nil ? nil : model.conflict(id(action))
+  }
+
+  /// An action id as a person reads it, the window's one rule.
+  private func name(_ action: String) -> String { model.actionName(action) }
+
   private func recorder(_ action: String) -> some View {
     let own = keysTable[id(action)] != nil
     let recording = page.recording == id(action)
     let held = chord(action)
+    let conflict = conflict(action)
     return HStack(spacing: Space.related) {
       UndoButton(shown: own, help: "Back to the key in the config files") { resetKey(action) }
       Button { record(action) } label: {
         Field(width: AppColumns.recorder, leading: false, set: held != nil || recording) {
-          Text(recording ? "Press a key" : (held.map(KeyName.words) ?? "None"))
+          if !recording, let conflict { ConflictChord(chord: conflict.chord) }
+          else { Text(recording ? "Press a key" : (held.map(KeyName.words) ?? "None")) }
         }
       }
       .buttonStyle(.plain)
@@ -218,6 +233,14 @@ struct WindowsView: View {
       }
       model.change(keys, to: .keys(next))
     }
+  }
+
+  /// Sets an action's own key, nil for none, which frees a proposal in conflict.
+  private func setKey(_ action: String, _ chord: String?) {
+    guard let keys = keysSetting else { return }
+    var next = keysTable
+    next[id(action)] = .some(chord)
+    model.change(keys, to: .keys(next))
   }
 
   private func resetKey(_ action: String) {

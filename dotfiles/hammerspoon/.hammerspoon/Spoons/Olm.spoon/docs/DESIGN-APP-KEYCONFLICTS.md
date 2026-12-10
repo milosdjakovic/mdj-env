@@ -37,3 +37,15 @@ Olm Settings draws that list. The binder binds only rows with no unresolved conf
 
 Colour comes from the look, so red is a role, not a hex. The UI kit has no red role today, so
 adding it is a change to the eight roles and goes through Milos first.
+
+## Built, 2026-12-10
+
+`app/Sources/OlmKeys/KeyConflicts.swift` finds the conflicts over two builds of the same keymap, the
+proposals alone and the person's keys laid over them, and `AppKeymap.build` answers them as
+`conflicts`, its bound rows holding no proposal in a clash. `KeymapBuild` and `lib/keymap.lua` are
+unchanged, so Hammerspoon keeps its rule. A plugin switched off, in Olm Settings or by `plugins.toml`,
+proposes nothing, and a person's key naming it waits with a routine line. The red is macOS's own,
+`Color.red`, Milos's answer of 2026-12-10, so the eight roles stay eight. The parts are in
+`app/Sources/OlmSettings/Components.swift`, rule 26 of `docs/DESIGN-APP-SETTINGS.md`. An app
+toggler proposal is counted and listed on the first page, but not yet drawn on the Applications
+page.

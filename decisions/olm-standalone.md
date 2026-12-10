@@ -4180,3 +4180,63 @@ Checked offline: the dry gate, fixtures 5107, olm-fixtures 6370, olm-app-check 6
 `swift build`, and the dependency check. The units were not run, since no Lua and nothing
 Hammerspoon reads changed and Hammerspoon stays quit for the pass. Olm.app restarted on the build:
 hyper 37, meta 16 and plain 3, both held keys served, as before.
+
+## 2026-12-10 16:18, key conflicts built, docs/DESIGN-APP-KEYCONFLICTS.md
+
+**The rule lives in Olm.app alone.** `KeymapBuild` stays the line-for-line port of `lib/keymap.lua`,
+held to its fixtures, so Hammerspoon's rule is unchanged. `OlmKeys/KeyConflicts.swift` reads what
+the build answered:
+- **The proposals.** The same build with none of the person's keys.
+- **What the full build binds.**
+
+A proposal is a conflict in two cases:
+- **Already used.** A person's key holds its slot, and the person did not give that action keys
+  of their own.
+- **In conflict.** Two proposals ask for one slot and no key of the person's holds it. Both are
+  taken out of what is bound, so a key never answers by order.
+
+A proposal the person moved or freed is not a conflict.
+
+**Switched-off plugins.** `AppKeymap.build` lays out no proposal of a plugin switched off, by Olm
+Settings' `plugins.off` or `plugins.toml`'s false. A person's key naming that plugin waits, with
+one routine line. So a key never points at a plugin that is not there.
+
+**Where conflicts show.** Each conflict is logged at every take. Olm Settings reads them through
+`SettingsKeys.conflicts` and shows them:
+- **The row.** On the plugin's Shortcuts card and on the Window Management page, red on a red
+  fill. The mark is before the chord it proposes, and "Already used by" or "In conflict with" is
+  under the title, with Remove.
+- **The counts.** A mark and a count beside the plugin's name in Plugins and on each sidebar
+  section.
+- **The first page.** A Key Conflicts card on the window's first page, each row with a way to its
+  page.
+
+The parts are `ConflictFill`, `ConflictNote`, `ConflictChord`, `ConflictCount` and `CardList`'s
+`conflicted`, in `Components.swift`.
+
+**The red.** Asked of Milos first, since the design named a red role. The answer was macOS's own
+system red, `Color.red`, which follows light and dark. No ninth role was added to the eight, and
+the mark and the words carry the meaning without colour.
+
+**Bug found.** The first build trapped at launch, `dispatch_assert_queue`. The reader of
+`plugins.toml`'s switches was a closure made in `applicationDidFinishLaunching`, which Swift isolates
+to the main actor even when marked `@Sendable`, and the bars build a keymap off the main thread. It
+is a nonisolated static function now, `AppDelegate.offInPluginsFile`. The restart script said
+"restarted" while the app was down, so after a restart the running process is checked, never the
+script's line.
+
+**Not done.**
+- An app toggler proposal, Finder's, is counted and listed on the first page, but the Applications
+  page draws no red row for it yet.
+- A switched-off plugin's launcher rows and background work are not part of this rule, which is
+  about keys.
+
+**Checked offline.**
+- olm-keys-check 136, ten new: the displaced proposal, a clash, a clash ended by moving one, the
+  person taking a clashing chord, and a switched-off plugin with a waiting key.
+- olm-app-check 60, olm-launcher-check 75 and olm-apps-check 87.
+- `suite.sh dry`: fixtures 5107, olm-fixtures 6370, goldens match, dry gate 0 findings.
+
+**Checked live.** Olm.app on the build: hyper 37, meta 16 and plain 3, as before, both held keys
+served. Rough arithmetic over this Mac's files finds no proposal displaced, so its Settings shows
+no conflict today. No screen was looked at. The units were not run, since no Lua changed.

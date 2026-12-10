@@ -128,12 +128,27 @@ public enum AppKeymap {
     public var problems: [[String: Any]]
     /// Every routine line.
     public var notes: [String]
+    /// Every proposal that does not hold its chord, docs/DESIGN-APP-KEYCONFLICTS.md. built's bound
+    /// rows hold no proposal in a clash.
+    public var conflicts: [KeyConflict] = []
+  }
+
+  /// The plugins switched off in a file rather than in Olm Settings, plugins.toml's false, asked at
+  /// each build. Olm Settings' own list is plugins.off in the values.
+  nonisolated(unsafe) public static var offInFiles: @Sendable () -> Set<String> = { [] }
+
+  /// Every plugin switched off, whose keys are not laid out at all, so a key never points at a
+  /// plugin that is not there.
+  public static func switchedOff(_ values: [String: Any]) -> Set<String> {
+    Set((values["plugins.off"] as? [Any] ?? []).compactMap { $0 as? String }).union(offInFiles())
   }
 
   /// The app's keymap over lib/config.lua's keymap, the settings store's values and a key table.
   public static func build(keymap: Any?, values: [String: Any], keycodes: KeymapReader.Keycodes,
                            defaults: [AppKeyDefaults.Binding] = AppKeyDefaults.all,
                            descriptors: [String: Any] = [:], contexts: [String: Any] = [:]) -> Result {
+    let off = switchedOff(values)
+    let defaults = defaults.filter { !off.contains($0.owner) }
     let (side, sideProblems) = R.forSide(keymap, "app")
     let (saved, savedLines) = savedKeys(side, values)
     var opts = KeymapReader.Options()
@@ -218,19 +233,40 @@ public enum AppKeymap {
     inputs.refusedActions = [String: Any]()
     inputs.hostRun = { $0 == "launcher" ? "launcher.open" : nil }
     inputs.standalone = { KeyCodeTable.standalone($0) }
-    inputs.personKeys = config.keys.map(\.foundation)
+    // A key the person wrote for a plugin switched off waits for it, said in one routine line.
+    var offLines: [String] = []
+    inputs.personKeys = config.keys.filter { entry in
+      guard let owner = entry.owner, off.contains(owner) else { return true }
+      offLines.append("the keymap entry for \(owner).\(entry.action ?? "") waits, since \(owner) is switched off")
+      return false
+    }.map(\.foundation)
     inputs.modifierLeaders = modifierSets
     inputs.compositeLeaders = compositeSets
     inputs.listLeader = listCatalog.lowercased()
     inputs.known = { _ in true }
-    let built = (try? KeymapBuild.build(inputs)) ?? ["rows": [Any](), "bound": [Any](), "problems": [Any](), "notes": [Any]()]
+    var built = (try? KeymapBuild.build(inputs)) ?? ["rows": [Any](), "bound": [Any](), "problems": [Any](), "notes": [Any]()]
+
+    // The proposals alone, the same build with none of the person's keys, against which a displaced
+    // one is found, and every clash taken out of what is bound.
+    var bare = inputs
+    bare.personKeys = [Any]()
+    let proposals = ((try? KeymapBuild.build(bare))?["bound"] as? [Any]) ?? []
+    let found = KeyConflicts.find(proposals: proposals, bound: built["bound"] as? [Any] ?? [], modifierLeaders: modifierSets)
+    built["bound"] = found.bound
 
     var problems = sideProblems.map(\.foundation)
     problems += config.problems.map(\.foundation)
     problems += built["problems"] as? [[String: Any]] ?? []
-    var notes = savedLines + config.notes
+    var notes = savedLines + config.notes + offLines
     notes += built["notes"] as? [String] ?? []
-    return Result(built: built, config: config, problems: problems, notes: notes)
+    for c in found.conflicts {
+      notes.append(c.kind == .taken
+        ? "\(c.id) proposes \(c.chord), which \(c.others.joined(separator: ", ")) holds, so it is unbound until the person moves it"
+        : "\(c.id) and \(c.others.joined(separator: ", ")) both propose \(c.chord), so neither is bound until the person moves one")
+    }
+    var result = Result(built: built, config: config, problems: problems, notes: notes)
+    result.conflicts = found.conflicts
+    return result
   }
 
   /// Step 8.6d2. The keymap every leader's cheat sheet reads: the app's own defaults and the keys

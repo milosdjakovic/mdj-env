@@ -343,6 +343,39 @@ do {
   check(chords["apptoggler.Notes"] == "hyper+;", "chords: an app key of apps.toml is shown")
   check(chords["caffeinate.open"] == nil, "chords: a freed key shows none")
   check(chords["menuSearch.open"] == "hyper+e", "chords: a default is shown, \(chords["menuSearch.open"] ?? "none")")
+
+  // Key conflicts, docs/DESIGN-APP-KEYCONFLICTS.md: the proposal a person's key displaced is said,
+  // a moved or freed one is not, and two proposals on one chord bind neither.
+  check(made.conflicts == [KeyConflict(id: "fileSearch.open", chord: "hyper+;", kind: .taken, others: ["apptoggler.Notes"])],
+    "conflicts: the app key displacing file search's is the one conflict, \(made.conflicts)")
+  check(made.notes.contains { $0.hasPrefix("fileSearch.open proposes hyper+;") }, "conflicts: and a routine line says it")
+  do {
+    var twin = AppKeyDefaults.all.first { $0.id == "vpn.open" }!
+    twin.owner = "caffeinate"
+    let clash = AppKeymap.build(keymap: AppKeymap.config(keymapFile: [:], machineApps: nil), values: [:], keycodes: keycodes,
+      defaults: AppKeyDefaults.all.filter { $0.owner != "caffeinate" } + [twin])
+    let ids = Set(clash.conflicts.map(\.id)), mine = AppKeymap.chords(clash)
+    check(ids == ["vpn.open", "caffeinate.open"] && clash.conflicts.allSatisfy { $0.kind == .clash },
+      "conflicts: two proposals on one chord are both a clash, \(clash.conflicts)")
+    check(clash.conflicts.first { $0.id == "vpn.open" }?.others == ["caffeinate.open"], "conflicts: each names the other")
+    check(mine["vpn.open"] == nil && mine["caffeinate.open"] == nil, "conflicts: and neither is bound")
+    let twins = AppKeyDefaults.all.filter { $0.owner != "caffeinate" } + [twin]
+    let taken = AppKeymap.build(keymap: AppKeymap.config(keymapFile: ["keys": ["hyper+p": "vpn.open"]], machineApps: nil),
+      values: [:], keycodes: keycodes, defaults: twins)
+    check(AppKeymap.chords(taken)["vpn.open"] == "hyper+p" && taken.conflicts.map(\.id) == ["caffeinate.open"]
+      && taken.conflicts.first?.kind == .taken, "conflicts: the person taking the chord for one leaves the other displaced, \(taken.conflicts)")
+    let moved = AppKeymap.build(keymap: AppKeymap.config(keymapFile: ["keys": ["hyper+v": "vpn.open"]], machineApps: nil),
+      values: [:], keycodes: keycodes, defaults: twins)
+    check(AppKeymap.chords(moved)["vpn.open"] == "hyper+v" && AppKeymap.chords(moved)["caffeinate.open"] == "hyper+p"
+      && moved.conflicts.isEmpty, "conflicts: moving one of two ends the clash, the other bound, \(moved.conflicts)")
+  }
+  do {
+    let off = AppKeymap.build(keymap: AppKeymap.config(keymapFile: ["keys": ["hyper+n": "vpn.open"]], machineApps: nil),
+      values: ["plugins.off": ["vpn"]], keycodes: keycodes)
+    check(AppKeymap.chords(off)["vpn.open"] == nil, "switched off: a plugin's keys go with it, the person's too")
+    check(off.conflicts.isEmpty && off.problems.isEmpty, "switched off: and nothing is a conflict or a problem, \(off.conflicts) \(off.problems)")
+    check(off.notes.contains { $0.contains("vpn.open waits, since vpn is switched off") }, "switched off: the person's key waits, said")
+  }
   let share = Keymap(leaders: [], rows: [
     KeyRow(id: "caffeinate.open", leader: "hyper", key: "k", keyCode: 40, mods: nil),
     KeyRow(id: "windowmanager.moveLeft", leader: "meta", key: "a", keyCode: 0, mods: nil, repeats: true),

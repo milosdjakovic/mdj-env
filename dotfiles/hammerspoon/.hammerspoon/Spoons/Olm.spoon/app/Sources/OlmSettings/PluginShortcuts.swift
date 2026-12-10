@@ -4,9 +4,11 @@
 // setting, the one the Applications and Window Management pages record into, which Hammerspoon lays
 // over keymap.toml at its next load, so the person's key wins over the plugin's suggestion.
 //
-// A suggested key another action already holds is said on the row, naming the holder, with the two
-// ways out, record another key or remove this one. A key recorded here that another action holds is
-// refused the same way, so a key is never taken from another action without the person seeing it.
+// A suggested key in conflict, docs/DESIGN-APP-KEYCONFLICTS.md, is drawn red on a red fill with the
+// mark before its chord, saying Already used by the action holding the chord or In conflict with the
+// one proposing it too, with the two ways out, record another key or remove this one. It is unbound
+// until the person does. A key recorded here that another action holds is refused, its holder named,
+// so a key is never taken from another action without the person seeing it.
 
 import SwiftUI
 
@@ -23,7 +25,7 @@ struct ShortcutsCard: View {
 
   var body: some View {
     CardSection("Shortcuts") {
-      CardList(shortcuts) { s in row(s) }
+      CardList(shortcuts, conflicted: { conflict($0) != nil }) { s in row(s) }
     }
     .onAppear { page.refreshKeys() }
   }
@@ -38,10 +40,9 @@ struct ShortcutsCard: View {
     return page.keys[s.action]
   }
 
-  /// Who holds its suggested key, when it has none of its own and another action took that key.
-  private func takenBy(_ s: PluginShortcut) -> String? {
-    guard !isOwn(s), page.keys[s.action] == nil, let chord = s.chord else { return nil }
-    return holder(of: chord, besides: s.action)
+  /// Its suggested key's conflict, while it has no key of its own.
+  private func conflict(_ s: PluginShortcut) -> SettingsConflict? {
+    isOwn(s) ? nil : model.conflict(s.action)
   }
 
   /// The action holding a chord now besides one, named for a person, the keys set here over the
@@ -57,52 +58,39 @@ struct ShortcutsCard: View {
     return nil
   }
 
-  /// An action id as a person reads it, the plugin's name and the shortcut's words.
-  private func name(_ action: String) -> String {
-    for setting in allSettings where setting.plugin != nil {
-      if let s = setting.shortcuts.first(where: { $0.action == action }) { return "\(setting.title) · \(s.title)" }
-    }
-    let parts = action.split(separator: ".", maxSplits: 1).map(String.init)
-    if parts.count == 2, parts[0] == "apptoggler" { return parts[1] }
-    if parts.first == "windowmanager" { return "Window Management" }
-    return model.pluginTitle(parts.first ?? action)
-  }
+  /// An action id as a person reads it, the window's one rule.
+  private func name(_ action: String) -> String { model.actionName(action) }
 
   // MARK: The row
 
   private func row(_ s: PluginShortcut) -> some View {
-    let taken = takenBy(s)
+    let conflict = conflict(s)
     let held = now(s)
     let moved = s.chord != nil && held.map(KeyRecording.normal) != s.chord.map(KeyRecording.normal)
     return HStack(spacing: Space.pad) {
       VStack(alignment: .leading, spacing: Space.related / 2) {
         Text(s.title)
-        if let taken, let chord = s.chord {
-          // The suggested key lost to another action, and the two ways out.
-          HStack(spacing: Space.related) {
-            Image(systemName: "exclamationmark.triangle")
-            Text("\(KeyName.words(chord)) is taken by \(taken). Record another key or remove this one.")
-            Button("Remove") { set(s, nil) }.buttonStyle(.link)
-          }
-          .font(.caption)
-          .foregroundStyle(.secondary)
+        if let conflict {
+          // The suggested key in conflict, what holds or asks for it, and Remove beside record.
+          ConflictNote(conflict: conflict, name: name) { set(s, nil) }
         } else if moved, let chord = s.chord {
           Text("Suggested \(KeyName.words(chord))").font(.caption).foregroundStyle(.secondary)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      recorder(s, held: held)
+      recorder(s, held: held, conflict: conflict)
     }
   }
 
-  private func recorder(_ s: PluginShortcut, held: String?) -> some View {
+  private func recorder(_ s: PluginShortcut, held: String?, conflict: SettingsConflict?) -> some View {
     let recording = page.recording == s.action
     return HStack(spacing: Space.related) {
       UndoButton(shown: isOwn(s), help: s.chord.map { "Back to \(KeyName.words($0)), the key \(plugin) suggests" }
         ?? "Back to the key in the config files") { reset(s) }
       Button { record(s) } label: {
         Field(width: AppColumns.recorder, leading: false, set: isOwn(s) || recording) {
-          Text(recording ? "Press a key" : (held.map(KeyName.words) ?? "None"))
+          if !recording, let conflict { ConflictChord(chord: conflict.chord) }
+          else { Text(recording ? "Press a key" : (held.map(KeyName.words) ?? "None")) }
         }
       }
       .buttonStyle(.plain)
@@ -146,5 +134,27 @@ struct ShortcutsCard: View {
     var next = keysTable
     next[s.action] = nil
     model.change(keys, to: .keys(next))
+  }
+}
+
+/// Every key in conflict, on the window's first page, so a conflict is seen before it is looked for,
+/// each row red with what holds its chord and the gear to the page its row is on.
+struct KeyConflictsCard: View {
+  @ObservedObject var model: SettingsModel
+
+  var body: some View {
+    CardSection("Key Conflicts") {
+      CardList(model.conflicts, conflicted: { _ in true }) { c in
+        HStack(spacing: Space.pad) {
+          VStack(alignment: .leading, spacing: Space.related / 2) {
+            Text(model.actionName(c.action))
+            ConflictNote(conflict: c, name: model.actionName)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          ConflictChord(chord: c.chord)
+          PageButton(help: "Go to \(model.actionName(c.action))") { model.open(c) }
+        }
+      }
+    }
   }
 }

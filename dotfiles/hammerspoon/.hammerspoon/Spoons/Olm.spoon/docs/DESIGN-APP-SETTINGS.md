@@ -235,7 +235,14 @@ defect, not a choice.
    naming the holder, with the two ways out, record another key or Remove, and a key recorded that
    another action holds is refused with its holder named in the header, so no key is taken from
    another action unseen. A plugin with shortcuts has a page for them. The app toggler's and the window
-   manager's are on their own pages. Asked by Milos on 2026-12-07.
+   manager's are on their own pages. Asked by Milos on 2026-12-07. A suggested key in conflict,
+   rule 26, replaces the line saying who took it.
+26. **A key in conflict is drawn by the conflict parts,** `docs/DESIGN-APP-KEYCONFLICTS.md`. Its row
+   in a `CardList` is `conflicted`, red on `ConflictFill`, `ConflictChord` in its recorder, the mark
+   before the chord it proposes, and `ConflictNote` under its title, Already used by or In conflict
+   with, naming the other action, with Remove. `ConflictCount` stands beside a plugin's name in
+   Plugins and at the end of each sidebar section, and the first page lists every conflict in a Key
+   Conflicts card. The red is macOS's own, `Conflict.ink`, never alone. Added 2026-12-10.
 
 ## What it holds, for Milos to trim
 

@@ -313,6 +313,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// The values Olm Settings saved, the app's own store, step 9.2e5.
   nonisolated static func savedValues() -> [String: Any] { appStore().values() }
 
+  /// Every plugin plugins.toml switches off, its value false.
+  nonisolated static func offInPluginsFile() -> Set<String> {
+    var off = Set<String>()
+    for (id, v) in configTOML("plugins.toml") ?? [:] where SettingsModel.bool(v) == false { off.insert(id) }
+    return off
+  }
+
   /// The app's own store, ~/.olm/settings.json, Milos's call of 2026-12-02.
   nonisolated static let appStorePath = olm.appendingPathComponent("settings.json")
 
@@ -1107,6 +1114,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let made = AppKeymap.build(keymap: AppKeymap.config(keymapFile: Self.configTOML("keymap.toml"),
       machineApps: configTOML("machine/apps.toml")), values: savedValues(), keycodes: keycodes)
     var keymap = AppKeymap.keymap(made, keycodes: keycodes, runs: { runsItself($0) })
+    // Each proposal left unbound by a key conflict, said at every take, docs/DESIGN-APP-KEYCONFLICTS.md.
+    for c in made.conflicts {
+      NSLog("Olm keys, %@ proposes %@, %@ %@, so it is unbound", c.id, c.chord,
+        c.kind == .taken ? "held by" : "in conflict with", c.others.joined(separator: ", "))
+    }
     // What serving a held key needs of each leader, step 8.6e3, and the remap the allocation answered.
     heldLeaderFacts = Dictionary(made.config.leaders.map { l in
       (l.name.lowercased(), HeldFacts(key: l.key as? String, driven: l.policy["drivenRepeat"] as? Bool == true,
@@ -1305,10 +1317,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Every message the app says goes through Messages, onto the app's own toasts or Hammerspoon's,
     // step 8.7. Toasts stand where a cheat sheet does, on the screen Olm's placement picks.
     // Olm Settings shows each action's key from the app's own keymap, step 9.2a.
+    // A plugin plugins.toml switches off takes its keys with it, as one Olm Settings switches off does.
+    // A nonisolated function, since a keymap is built off the main thread too, which a closure made
+    // here would assert, found when the app trapped at launch on 2026-12-10.
+    AppKeymap.offInFiles = Self.offInPluginsFile
     SettingsKeys.source = {
       let made = AppKeymap.build(keymap: AppKeymap.config(keymapFile: Self.configTOML("keymap.toml"),
         machineApps: Self.configTOML("machine/apps.toml")), values: Self.savedValues(), keycodes: KeyCodeTable.live())
       return AppKeymap.chords(made)
+    }
+    // And every key in conflict, from the same build, which Olm Settings draws red, docs/DESIGN-APP-KEYCONFLICTS.md.
+    SettingsKeys.conflicts = {
+      let made = AppKeymap.build(keymap: AppKeymap.config(keymapFile: Self.configTOML("keymap.toml"),
+        machineApps: Self.configTOML("machine/apps.toml")), values: Self.savedValues(), keycodes: KeyCodeTable.live())
+      return made.conflicts.map { SettingsConflict(action: $0.id, chord: $0.chord, taken: $0.kind == .taken, others: $0.others) }
     }
     Messages.host = ToastHost(tokens: { SheetLook.paneTokens() }, place: { Self.sheetFrame($0) })
     // The browsers and their profiles for Browser Switcher, found once at launch and again before

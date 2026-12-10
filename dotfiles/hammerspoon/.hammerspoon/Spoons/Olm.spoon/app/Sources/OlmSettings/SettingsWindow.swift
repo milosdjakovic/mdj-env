@@ -29,7 +29,62 @@ final class SettingsModel: ObservableObject {
   /// What every page draws, with each change still being applied showing the value it was set to, so a
   /// control moves the moment it is used and never waits on the answer, rule 22 of Parts in docs/DESIGN-APP-SETTINGS.md.
   @Published var share: SettingsShare? {
-    didSet { if !shownEarly.isEmpty, let share, share.showing(shownEarly) != share { self.share = share.showing(shownEarly) } }
+    didSet {
+      if !shownEarly.isEmpty, let share, share.showing(shownEarly) != share { self.share = share.showing(shownEarly) }
+      refreshConflicts()
+    }
+  }
+  /// Every key conflict of the app's keymap, read again whenever the share changes, since a key or a
+  /// switch moved, docs/DESIGN-APP-KEYCONFLICTS.md.
+  @Published var conflicts: [SettingsConflict] = []
+
+  /// Reads the conflicts off the main thread, publishing only a change.
+  func refreshConflicts() {
+    Task.detached(priority: .userInitiated) {
+      let now = SettingsKeys.conflicts?() ?? []
+      await MainActor.run { if self.conflicts != now { self.conflicts = now } }
+    }
+  }
+
+  /// The conflicts of one plugin's proposals.
+  func conflicts(of plugin: String) -> [SettingsConflict] { conflicts.filter { $0.plugin == plugin } }
+
+  /// The conflict of one action, the first where it proposes several chords.
+  func conflict(_ action: String) -> SettingsConflict? { conflicts.first { $0.action == action } }
+
+  /// The section whose page shows a conflict's row: the window manager's on Window Management, an
+  /// app's on Applications, any other plugin's on its own page in Plugins.
+  static func section(of conflict: SettingsConflict) -> String {
+    switch conflict.plugin {
+    case "windowmanager": return "windows"
+    case "apptoggler": return "applications"
+    default: return "plugins"
+    }
+  }
+
+  /// How many conflicts a section's pages show, beside its name in the sidebar.
+  func conflictCount(_ section: String) -> Int { conflicts.filter { Self.section(of: $0) == section }.count }
+
+  /// Opens the page showing a conflict's row.
+  func open(_ conflict: SettingsConflict) {
+    let section = Self.section(of: conflict)
+    jump(to: SearchHit(id: section == "plugins" ? SearchTarget.setting("plugin." + conflict.plugin) : SearchTarget.window(""),
+      section: section, title: "", detail: "", symbol: "", page: section == "plugins" ? conflict.plugin : nil, words: []))
+  }
+
+  /// An action id as a person reads it: a plugin's shortcut by the plugin and its words, a window
+  /// action by its title, an app by its name, else the plugin's name.
+  func actionName(_ action: String) -> String {
+    let parts = action.split(separator: ".", maxSplits: 1).map(String.init)
+    let all = share?.sections.flatMap(\.settings) ?? []
+    if parts.count == 2, parts[0] == "windowmanager",
+      let a = all.lazy.flatMap(\.windowActions).first(where: { $0.action == parts[1] }) { return a.title }
+    if parts.count == 2, parts[0] == "apptoggler" { return parts[1] }
+    for setting in all where setting.plugin != nil {
+      if let s = setting.shortcuts.first(where: { $0.action == action }) { return "\(setting.title) · \(s.title)" }
+    }
+    if parts.first == "windowmanager" { return "Window Management" }
+    return pluginTitle(parts.first ?? action)
   }
   /// The values set and not answered yet, by setting id.
   private var shownEarly: [String: SettingValue] = [:]
@@ -167,6 +222,7 @@ final class SettingsModel: ObservableObject {
     self.permissions = permissions
     selection = share?.sections.first?.id ?? (permissions.isEmpty ? nil : PermissionsPage.id)
     appsPage.warm(share)
+    refreshConflicts()
     markRunning()
     settled = place
   }
@@ -673,7 +729,7 @@ struct SettingsSidebar: View {
       ScrollView {
         VStack(spacing: Space.row) {
           ForEach(model.sections) { section in
-            SidebarRow(section: section, selected: section.id == model.current?.id) {
+            SidebarRow(section: section, selected: section.id == model.current?.id, conflicts: model.conflictCount(section.id)) {
               model.selection = section.id
             }
           }
@@ -718,6 +774,8 @@ struct SettingsSidebar: View {
 struct SidebarRow: View {
   let section: SettingsSection
   let selected: Bool
+  /// How many keys in conflict its pages show, the mark and the count at the row's end.
+  var conflicts = 0
   let choose: () -> Void
 
   var body: some View {
@@ -729,6 +787,7 @@ struct SidebarRow: View {
         Text(section.title)
           .lineLimit(1)
         Spacer(minLength: 0)
+        ConflictCount(count: conflicts)
       }
       .padding(.horizontal, Space.pad)
       .frame(height: Space.rowHeight)
@@ -972,6 +1031,10 @@ struct SectionPage: View {
       GlassGroup {
         VStack(alignment: .leading, spacing: Space.group) {
           PageHeader(title: owner?.title ?? section.title, note: note)
+          if plugin == nil, section.id == model.sections.first?.id, !model.conflicts.isEmpty {
+            // Every key in conflict on the window's first page, each a way to its row.
+            KeyConflictsCard(model: model)
+          }
           if installs { InstallRow(model: model) }
           if plugin != nil, let text = owner.flatMap({ $0.details ?? $0.summary }), !text.isEmpty {
             // What the plugin is, its long description or else its short one, under its name.
@@ -1205,6 +1268,10 @@ struct SettingRow: View {
     VStack(alignment: .leading, spacing: Space.related / 2) {
       HStack(spacing: Space.pad) {
         Text(ownSwitch ? "Enabled" : setting.title)
+        // A plugin's keys in conflict, on its row in Plugins, docs/DESIGN-APP-KEYCONFLICTS.md.
+        if !ownSwitch, setting.kind == .switch, let plugin = setting.plugin {
+          ConflictCount(count: model.conflicts(of: plugin).count)
+        }
         // Beside the title, so a change grows no row and a row keeps no room for it.
         if setting.locked == nil, model.waitsForReload(setting) {
           Label("Applies on reload", systemImage: "arrow.clockwise").font(.caption).foregroundStyle(.secondary)

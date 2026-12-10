@@ -76,6 +76,32 @@ public enum AppScan {
 /// root, step 9.2a, nil for the one Hammerspoon wrote.
 public enum SettingsKeys {
   nonisolated(unsafe) public static var source: (@Sendable () -> [String: String])?
+  /// Every key conflict of the app's keymap, docs/DESIGN-APP-KEYCONFLICTS.md, none where the app set
+  /// no source.
+  nonisolated(unsafe) public static var conflicts: (@Sendable () -> [SettingsConflict])?
+}
+
+/// A plugin's proposed key that does not hold its chord, as Olm Settings shows it, KeyConflict of
+/// the app's keymap.
+public struct SettingsConflict: Equatable, Sendable, Identifiable {
+  /// The proposal's action id, owner and action, `vpn.open`.
+  public var action: String
+  /// The chord it proposes, hyper+p.
+  public var chord: String
+  /// true where a key of the person's holds the chord, false where another proposal asks for it too.
+  public var taken: Bool
+  /// The action ids holding the chord or asking for it.
+  public var others: [String]
+  public var id: String { action + " " + chord }
+  /// The plugin proposing it.
+  public var plugin: String { String(action.prefix { $0 != "." }) }
+
+  public init(action: String, chord: String, taken: Bool, others: [String]) {
+    self.action = action
+    self.chord = chord
+    self.taken = taken
+    self.others = others
+  }
 }
 
 @MainActor
