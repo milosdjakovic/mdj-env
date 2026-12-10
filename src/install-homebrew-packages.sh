@@ -89,8 +89,35 @@ while IFS=$'\t' read -r token app; do
     fi
 done <<< "$(unmanaged_casks)"
 
+# A formula from a tap outside Homebrew's own is loaded only once the person trusts it, its tap or
+# the formula, and brew bundle fails the whole run on the first one that is not. Trusting is a
+# supply chain call for the person, never made here, so each such formula not installed yet is
+# skipped and named in the closing notes with the command that trusts it. Trust is read from
+# `brew trust --json=v1`, which only lists. A Homebrew without the command has no such guard.
+untrusted_formulae() {
+    local trust wanted installed
+    trust="$(brew trust --json=v1 2>/dev/null)" || return 0
+    command -v jq >/dev/null 2>&1 || return 0
+    wanted="$(brew bundle list --formula --file="$BREWFILE" 2>/dev/null | grep '/' || true)"
+    installed="$(brew list --formula --full-name -1 2>/dev/null)"
+    comm -23 <(sort <<< "$wanted") <(sort <<< "$installed") | while read -r formula; do
+        [[ -n "$formula" ]] || continue
+        jq -e --arg f "$formula" --arg t "${formula%/*}" \
+            '(.formulae | index($f)) or (.taps | index($t))' <<< "$trust" >/dev/null \
+            || printf '%s\n' "$formula"
+    done
+}
+
+BREW_SKIP=""
+while read -r formula; do
+    [[ -n "$formula" ]] || continue
+    BREW_SKIP="${BREW_SKIP:+$BREW_SKIP }$formula"
+    mdj_note "Formula $formula skipped, its tap ${formula%/*} is not trusted. If you want it, run \`brew trust --formula $formula\` yourself, then this step again."
+done <<< "$(untrusted_formulae)"
+
 echo "Installing packages from Brewfile..."
 HOMEBREW_BUNDLE_CASK_SKIP="${HOMEBREW_BUNDLE_CASK_SKIP:+$HOMEBREW_BUNDLE_CASK_SKIP }$SKIP" \
+HOMEBREW_BUNDLE_BREW_SKIP="${HOMEBREW_BUNDLE_BREW_SKIP:+$HOMEBREW_BUNDLE_BREW_SKIP }$BREW_SKIP" \
     brew bundle --no-upgrade --file="$BREWFILE"
 
 echo "Packages installed successfully"

@@ -13,6 +13,9 @@ moved here on 2026-12-07 when that file was cut down to rules, so the reasons su
   where its tool comes from, so a declaration may state an origin and the reconciler refuses
   any disagreement with the map. The entry is dated by the move, the change itself is older.
 - Before 2026-12-07, calling `hs.ipc.cliInstall()` from the Hammerspoon config. See the log.
+- 2026-12-10, the Homebrew step trusting a third party tap or formula itself. Homebrew refuses to
+  load a formula from a tap nobody trusted, and saying yes is a supply chain call for the person,
+  as mise's guard is. See the log.
 
 ## Log
 
@@ -85,3 +88,11 @@ short of trying to connect.
   through `mdj_scan` in `src/lib/scan.sh`, which greps only the files `git ls-files -co
   --exclude-standard` lists, and `field` splits a record in the shell instead of a pipe through
   cut. The check takes under thirty seconds, with the same output, compared scan by scan.
+- 2026-12-10 09:30, `qu8n/tap/mddog` failed to install with "Refusing to load formula
+  qu8n/tap/mddog from untrusted tap qu8n/tap", and `brew bundle` stopped the whole step on it.
+  Homebrew now loads a formula from a tap outside its own only once the person has trusted the
+  formula or the tap, kept in `~/.homebrew/trust.json`. The six other tapped formulae on this
+  machine were trusted before. `install-homebrew-packages.sh` now reads trust with `brew trust
+  --json=v1`, which only lists, skips every untrusted tapped formula not yet installed, and names
+  each in the closing notes with the command that trusts it, so the rest of the Brewfile still
+  installs. Trusting is left to the person.
