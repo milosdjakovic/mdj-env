@@ -1,5 +1,5 @@
 -- The Dock page's pure half, step 7.6a of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-DOCK.md. Every
--- answer takes plain values, so Olm.app's port, app/Plugins/Dock/Model.swift, is held to the same
+-- answer takes plain values, so Olm.app's port, olm/Plugins/Dock/Model.swift, is held to the same
 -- answers by test/fixtures/dockautohide/model.json, which test/dockautohide-record.lua records.
 
 local M = {}

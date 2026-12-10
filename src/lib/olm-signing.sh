@@ -1,5 +1,5 @@
 # Sourced by src/setup-olmapp.sh, never run. Makes this Mac's signing identity for Olm.app once and
-# names it for app/build.sh, step 2 of the permissions plan in
+# names it for the olm repository's build.sh, step 2 of the permissions plan in
 # dotfiles/hammerspoon/.hammerspoon/Spoons/Olm.spoon/docs/DESIGN-APP-PLUGINS.md.
 #
 # Why. Olm.app holds the macOS permissions every plugin asks it to use. Signed ad hoc with a

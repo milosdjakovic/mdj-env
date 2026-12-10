@@ -112,7 +112,7 @@ this section is true.
 - The settings API gained `lines` on a text, its box that many rows tall under the title, one
   entry per line, and a text of one line refuses a line break.
 
-- **Olm.app finds the browsers,** `app/Sources/OlmSettings/Browsers.swift`, at launch, before each
+- **Olm.app finds the browsers,** `olm/Sources/OlmSettings/Browsers.swift`, at launch, before each
   link and while the plugin's page shows, and writes them to `~/.olm/run/browsers.json`, which the
   plugin reads to open a profile. **Favourites are checkboxes** over that list alone, the
   settings API's `picks` kind. None checked shows everything, any checked shows only those. Olm.app is

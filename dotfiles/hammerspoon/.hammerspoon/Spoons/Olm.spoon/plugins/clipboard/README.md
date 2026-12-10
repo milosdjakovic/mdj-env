@@ -11,7 +11,7 @@ and paste next on Ctrl and Option and V walks backward through history one press
 at a time. Both, and manage history, are action descriptors the plugin answers,
 so Olm binds their keys and lists each as a launcher row beside Clipboard history.
 
-Olm.app has a clipboard of its own, `app/Plugins/Clipboard`, over the same `history.json`. The two
+Olm.app has a clipboard of its own, `olm/Plugins/Clipboard`, over the same `history.json`. The two
 Olms are independent and neither asks the other, so this plugin captures whether the app runs or
 not. Run one of them, `docs/DESIGN-APP-CLIPBOARD.md`.
 

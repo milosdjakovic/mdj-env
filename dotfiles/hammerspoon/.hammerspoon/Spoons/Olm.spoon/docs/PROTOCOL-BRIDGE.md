@@ -2,8 +2,8 @@
 
 **Status, 2026-12-10.** Hammerspoon's end, `host/bridge`, is gone with step 9.2e7 of
 `docs/PLAN-STANDALONE.md`, and Olm.app opens no socket for it. What follows still describes the
-framing and the messages Olm.app speaks to each external plugin it runs, `app/Sources/OlmBridge` and
-`app/Sources/OlmPlugins`, `docs/DESIGN-APP-PLUGINS.md`. Every part about the Lua side is history.
+framing and the messages Olm.app speaks to each external plugin it runs, `olm/Sources/OlmBridge` and
+`olm/Sources/OlmPlugins`, `docs/DESIGN-APP-PLUGINS.md`. Every part about the Lua side is history.
 
 Written 2026-11-07, step 0.4 of `docs/PLAN-STANDALONE.md`, and revised the same day after its
 adversarial review, whose findings and what became of each are in `decisions/olm-standalone.md`.

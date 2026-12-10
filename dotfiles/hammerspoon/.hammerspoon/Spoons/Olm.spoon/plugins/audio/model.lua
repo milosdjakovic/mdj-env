@@ -1,5 +1,5 @@
 -- The Audio list's pure half, step 7.5a of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-AUDIO.md. Every
--- answer here takes plain values, so Olm.app's port, app/Plugins/Audio/Model.swift, is held to the
+-- answer here takes plain values, so Olm.app's port, olm/Plugins/Audio/Model.swift, is held to the
 -- same answers by test/fixtures/audio/model.json, which test/audio-record.lua records.
 
 local M = {}

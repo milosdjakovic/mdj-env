@@ -17,7 +17,7 @@ switching behaviour, or the unavailable behaviour changes.
 `model.lua` holds everything that is a rule rather than a run: each backend's reading of its CLI's
 output, its connect arguments, the location contract, the status words, the labels, the flags, the
 target's rungs, the action row, the Provider choices and the rows. `init.lua`, `contract.lua` and
-both providers call it. Olm.app's `app/Plugins/Vpn/Model.swift` is held to it by
+both providers call it. Olm.app's `olm/Plugins/Vpn/Model.swift` is held to it by
 `test/fixtures/vpn/model.json`, recorded by `test/vpn-record.lua`. A change to a rule goes into
 `model.lua`, the fixture is recorded again and every changed case is read, and the Swift follows,
 `docs/DESIGN-APP-VPN.md`.
@@ -41,7 +41,7 @@ so Olm.app's list reads and writes the same three things.
 
 `test/cases/vpn-state.lua` pins the store.
 
-Olm.app's side, since step 7.3c, is `app/Plugins/Vpn/Store.swift` for `state.json` and the shared
+Olm.app's side, since step 7.3c, is `olm/Plugins/Vpn/Store.swift` for `state.json` and the shared
 `RecencyFile` for the order. Only this side fills a missing file from the settings, since the app
 must not read them.
 
@@ -52,7 +52,7 @@ A new file in `providers/`, one line in `PROVIDER_FILES` in `init.lua`, one entr
 half, a `DEPENDENCIES.map` line and a `Brewfile` entry. Nothing else in the plugin is
 touched, and the Provider choices pick the new backend up on their own.
 
-Olm.app's list needs it too: its arguments in `app/Plugins/Vpn/Cli.swift`, an entry in
+Olm.app's list needs it too: its arguments in `olm/Plugins/Vpn/Cli.swift`, an entry in
 `VPBackend.all`, and its readings in `model.lua`, which the Swift port follows through the fixture.
 
 The five required methods are the ones every VPN genuinely has, and a new backend owes them and

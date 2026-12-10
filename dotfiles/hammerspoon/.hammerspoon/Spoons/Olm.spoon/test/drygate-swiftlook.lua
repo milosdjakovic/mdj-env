@@ -1,5 +1,6 @@
--- The look rule over the Swift side, over every Swift file Olm.app and the swift chooser draw
--- with, app/Sources, app/Plugins and lib/chooser/providers/swift/native. Every icon and every font
+-- The look rule over the Swift side, over every Swift file the swift chooser draws with,
+-- lib/chooser/providers/swift/native. Olm.app's sources were read too until they moved to the olm
+-- repository on 2026-12-10, whose olm-gate holds them to the same rule. Every icon and every font
 -- follows one global set, the look the Lua side resolves and hands over, chooser.json's style and
 -- pane, so a Swift line that builds a font, writes a colour or picks a symbol weight by hand is a
 -- surface keeping a look of its own, the hole the white info icon in Olm.app's bar came through on
@@ -31,15 +32,12 @@ local READERS = {
   ["lib/chooser/providers/swift/native/Fields.swift"] = true,
   ["lib/chooser/providers/swift/native/Lua.swift"] = true,
   ["lib/chooser/providers/swift/native/Model.swift"] = true,
-  ["app/Sources/OlmCore/PaneElements.swift"] = true,
-  ["app/Sources/Olm/LookSource.swift"] = true,
 }
 
 --- M.applies(rel) -> whether the rule reads this file.
 function M.applies(rel)
   if READERS[rel] then return false end
-  return rel:match("^app/Sources/.+%.swift$") ~= nil or rel:match("^app/Plugins/.+%.swift$") ~= nil
-    or rel:match("^lib/chooser/providers/swift/native/.+%.swift$") ~= nil
+  return rel:match("^lib/chooser/providers/swift/native/.+%.swift$") ~= nil
 end
 
 local function exemptOf(line)

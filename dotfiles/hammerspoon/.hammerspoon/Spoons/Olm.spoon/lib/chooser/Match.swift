@@ -1,5 +1,7 @@
 // The shared search, the Swift port of lib/chooser/match.lua's fuzzy, step 1.3b of
-// docs/PLAN-STANDALONE.md. That file's comments hold the rules and the history of each, and
+// docs/PLAN-STANDALONE.md. File search's index helper is compiled with it, through the root's
+// matchsource. Olm.app keeps its own copy, Sources/OlmSearch/Match.swift in the olm repository,
+// since the move of 2026-12-10, and the two are not held to each other. That file's comments hold the rules and the history of each, and
 // test/fixtures/ranking/ pins them for both sides, so this file only says where the port has to
 // take care to answer exactly what Lua answers.
 //

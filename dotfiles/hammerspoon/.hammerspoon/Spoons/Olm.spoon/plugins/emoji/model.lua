@@ -1,7 +1,7 @@
 -- The Emoji picker's pure half, step 6.6a of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-EMOJI.md.
 --
 -- Everything here takes plain values and answers plain values, no hs, no file and no clock, so
--- test/emoji-record.lua can record what it answers and Olm.app's port, app/Plugins/Emoji/Model.swift,
+-- test/emoji-record.lua can record what it answers and Olm.app's port, olm/Plugins/Emoji/Model.swift,
 -- is held to the same answers. providers/hammerspoon.lua keeps the dataset's load, the settings and
 -- the paste, and calls these. The reasons behind each rule are in AGENTS.md beside this file.
 

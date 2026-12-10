@@ -24,7 +24,7 @@ into rows, labels, a stop's verdict and the pane's text lives in `model.lua`, wi
 step 7.8a of `docs/PLAN-STANDALONE.md` on 2026-12-07. The sources, the engine, the sampler, the
 chooser, the icons and the pane call it and keep only the shellouts, the timers and the drawing.
 `test/processes-record.lua` records it into `test/fixtures/processes/model.json`, the dry gate
-replays the cases, and Olm.app's `app/Plugins/Processes/Model.swift` passes the same ones, so a rule
+replays the cases, and Olm.app's `olm/Plugins/Processes/Model.swift` passes the same ones, so a rule
 changed here is recorded again and ported there in the same change. Both process sources stop a
 group through `util.stopGroup`, one copy of the escalation where each source carried its own. Two rows
 the merge places alike, of one tier, start and title, are settled by key, so both sides agree.

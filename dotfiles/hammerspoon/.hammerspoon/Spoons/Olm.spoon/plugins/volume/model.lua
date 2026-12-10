@@ -1,5 +1,5 @@
 -- The Volume field's pure half, step 7.5a of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-AUDIO.md.
--- Every answer here takes plain values, so Olm.app's port, app/Plugins/Volume/Model.swift, is held to
+-- Every answer here takes plain values, so Olm.app's port, olm/Plugins/Volume/Model.swift, is held to
 -- the same answers by test/fixtures/volume/model.json, which test/volume-record.lua records.
 
 local M = {}

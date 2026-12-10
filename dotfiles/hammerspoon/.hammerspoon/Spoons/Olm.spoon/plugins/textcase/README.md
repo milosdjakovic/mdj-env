@@ -18,6 +18,6 @@ While the list is open, j and k move, i applies the highlighted case, and x
 closes it.
 
 The preview and the rows are `model.lua`, plain values in and out, which Olm.app's port in
-`app/Plugins/TextCase` answers identically, held to `test/fixtures/textcase/model.json` by
+`olm/Plugins/TextCase` answers identically, held to `test/fixtures/textcase/model.json` by
 `test/textcase-record.lua`, every case in `transforms.lua` included. Rerun the recorder after
 changing either on purpose. `docs/DESIGN-APP-TEXT-CASE.md` has the port.

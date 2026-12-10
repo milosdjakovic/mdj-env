@@ -281,8 +281,8 @@ step_if_any "hammerspoon olmapp" "$SRC_DIR/setup-macos-shortcuts.sh"
 # to ~/.config/olm/machine/, where both Olms read them. Writes only on a difference.
 step_if_any "hammerspoon olmapp" "$SRC_DIR/setup-hammerspoon-apps.sh"
 
-# Build Olm.app from the spoon's own sources into /Applications and register it for olm:// URLs, where
-# the olmapp piece is on. Nothing starts it yet, docs/PLAN-STANDALONE.md in the spoon, step 1.1.
+# Build Olm.app from the olm repository beside this one into /Applications and register it for olm://
+# URLs, where the olmapp piece is on, docs/PLAN-STANDALONE.md in the spoon, steps 1.1 and 9.4.
 step_if olmapp on "$SRC_DIR/setup-olmapp.sh"
 
 # Install the Karabiner driver kanata types through, at the version dotfiles/kanata/DRIVER pairs

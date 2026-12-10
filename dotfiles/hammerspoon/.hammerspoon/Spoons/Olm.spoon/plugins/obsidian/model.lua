@@ -2,7 +2,7 @@
 -- function from what the reads found to the rows and the URL sent, taken out of init.lua, which
 -- keeps the walk, the registry read, the recency instance and the launch. No hs, so
 -- test/obsidian-record.lua records it into test/fixtures/obsidian/model.json and
--- app/Plugins/Obsidian/Model.swift passes the same cases.
+-- olm/Plugins/Obsidian/Model.swift passes the same cases.
 
 local M = {}
 

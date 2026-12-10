@@ -71,33 +71,14 @@ if [ "$tiers" = "dry" ]; then
   "$here/swiftpane.sh"
   rc=$?
   [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || exit 1
-  # The same sources as the Swift package Olm.app builds on, with no Lua in it, and a list shown
-  # from a fake source with no window, see swiftpackage.sh. Exit 2 is the same skip.
+  # The same sources as a Swift package, with no Lua in it, and a list shown from a fake source
+  # with no window, see swiftpackage.sh. Exit 2 is the same skip.
   "$here/swiftpackage.sh"
   rc=$?
   [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || exit 1
-  # The shared fixtures through Olm.app's Swift ports, see olmfixtures.sh. Exit 2 is the same skip.
-  "$here/olmfixtures.sh"
-  rc=$?
-  [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || exit 1
-  # Olm.app's file index over a small folder of its own, see olmindex.sh. Exit 2 is the same skip.
-  "$here/olmindex.sh"
-  rc=$?
-  [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || exit 1
-  # Olm.app's own rules that need no list on screen, see olmappcheck.sh. Exit 2 is the same skip.
-  "$here/olmappcheck.sh"
-  rc=$?
-  [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || exit 1
-  # Olm.app's keys, the resolver and the shadow's pairing, see olmkeys.sh. Exit 2 is the same skip.
-  "$here/olmkeys.sh"
-  rc=$?
-  [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || exit 1
-  # The launcher's catalog built in Olm.app, see olmlauncher.sh. Exit 2 is the same skip.
-  "$here/olmlauncher.sh"
-  rc=$?
-  [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || exit 1
-  # Bringing an app forward in Olm.app, see olmapps.sh. Exit 2 is the same skip.
-  "$here/olmapps.sh"
+  # File search's index helper built with the shared search's Swift copy, see fileindex.sh. Exit 2
+  # is the same skip.
+  "$here/fileindex.sh"
   rc=$?
   [ "$rc" -eq 0 ] || [ "$rc" -eq 2 ] || exit 1
   echo

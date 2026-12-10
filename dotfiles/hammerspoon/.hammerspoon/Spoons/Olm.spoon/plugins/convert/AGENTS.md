@@ -177,7 +177,7 @@ it.
 
 ## Olm.app runs it too, since 2026-11-28
 
-Olm.app's launcher converts a typed query itself, `app/Sources/OlmLauncher/Convert.swift`, step
+Olm.app's launcher converts a typed query itself, `olm/Sources/OlmLauncher/Convert.swift`, step
 6.10b of `docs/PLAN-STANDALONE.md`, with this file's gate, flags, retry, minus and cache. It was
 moved because this plugin's late answer is announced through `redraw`, which reaches only a list
 Hammerspoon draws, so in the app's launcher the placeholder stayed until a key asked again. The

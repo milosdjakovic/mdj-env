@@ -2,7 +2,7 @@
 -- rule that turns what ps, lsof and docker print, the person's policy and the sampler's readings into
 -- rows, labels, a stop's verdict and the pane's text, with no hs anywhere, so it loads in plain Lua.
 -- The plugin's files call it, test/processes-record.lua records it into
--- test/fixtures/processes/model.json, and app/Plugins/Processes/Model.swift passes the same cases.
+-- test/fixtures/processes/model.json, and olm/Plugins/Processes/Model.swift passes the same cases.
 -- The why of each rule is in AGENTS.md beside this file. The clock, the home directory and the pids
 -- that may never be signalled are handed in.
 

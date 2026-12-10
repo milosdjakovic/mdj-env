@@ -2,7 +2,7 @@
 ---
 --- The pure half of Speed Test, step 7.7a of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-SPEEDTEST.md.
 --- Plain values in and plain values out, no hs, no clock, no files, so Olm.app's port,
---- app/Plugins/SpeedTest/Model.swift, is held to the same answers by test/speedtest-record.lua.
+--- olm/Plugins/SpeedTest/Model.swift, is held to the same answers by test/speedtest-record.lua.
 ---
 --- It holds the settings and their words, every row of every level and what choosing one does,
 --- the tool's progress lines and its finished record, the history's arithmetic, and every view of

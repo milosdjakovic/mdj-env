@@ -4,7 +4,7 @@
 --- between what the scripts answer and the rows a list shows: the key a tab is remembered by, the
 --- order, every row, the Browsers choices, a listing's signature, how a failure reads and where a
 --- tab's window is found. No hs, so test/browsertabs-record.lua records it and Olm.app's
---- app/Plugins/BrowserTabs/Model.swift is held to the same answers.
+--- olm/Plugins/BrowserTabs/Model.swift is held to the same answers.
 ---
 --- The reasons behind each rule are in the AGENTS.md beside this file and stay there.
 

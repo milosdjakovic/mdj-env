@@ -3,7 +3,7 @@
 --- The pure half of the Wi-Fi plugin, step 7.4a of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-WIFI.md.
 --- Everything here takes plain values and answers plain values, with no hs, so
 --- test/wifi-record.lua records it under plain Lua into test/fixtures/wifi/model.json, the dry gate
---- replays it, and Olm.app's port, app/Plugins/Wifi/Model.swift, is held to the same answers.
+--- replays it, and Olm.app's port, olm/Plugins/Wifi/Model.swift, is held to the same answers.
 ---
 --- What lives here: reading a name macOS may have withheld, the signal words, how a network is
 --- joined, one entry per name from a scan, the sightings and how long they last, what a landed scan

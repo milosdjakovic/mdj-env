@@ -1,7 +1,9 @@
 #!/bin/bash
 #
 # Builds Olm.app from source and puts it where it runs, where the olmapp piece is on, step 1.1 of
-# dotfiles/hammerspoon/.hammerspoon/Spoons/Olm.spoon/docs/PLAN-STANDALONE.md. The app lives in
+# dotfiles/hammerspoon/.hammerspoon/Spoons/Olm.spoon/docs/PLAN-STANDALONE.md. Its source is the olm
+# repository, a checkout beside this one, ../olm, since step 9.4 moved it out on 2026-12-10, and a
+# machine without that checkout skips the build with a closing note. The app lives in
 # /Applications/Olm.app, an app a person opens like any other, and was built into ~/.olm/app until
 # 2026-11-23. It is registered with LaunchServices so the olm:// URLs reach it. Running this again
 # rebuilds it, which costs nothing when the sources did not change.
@@ -29,7 +31,11 @@ source "$ROOT/src/lib/backup.sh"
 # shellcheck source=src/lib/olm-signing.sh
 source "$ROOT/src/lib/olm-signing.sh"
 lsregister="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
-build="$ROOT/dotfiles/hammerspoon/.hammerspoon/Spoons/Olm.spoon/app/build.sh"
+build="$(dirname "$ROOT")/olm/build.sh"
+if [ ! -x "$build" ]; then
+  mdj_note "Olm.app was not built, its repository is not checked out beside mdj-env, as ../olm. Clone or copy it there and run src/setup-olmapp.sh again."
+  exit 0
+fi
 
 if ! olm_signing_ready; then
   mdj_note "Olm.app is signed by its bundle id alone, the signing certificate could not be made in ~/.olm/state/signing."

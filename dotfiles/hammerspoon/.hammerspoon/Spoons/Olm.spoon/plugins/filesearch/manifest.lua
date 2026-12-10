@@ -67,7 +67,7 @@ return {
       { name = "qlmanage", kind = "system", locator = "/usr/bin/qlmanage", policy = "optional", unit = "thumbs",
         reason = "drawing a preview of a pdf, a video, or anything else only Quick Look can render",
         origin = { macos = "ships with the system" } },
-      -- Run by Olm.app's half of file search alone, app/Plugins/FileSearch/Access.swift, declared
+      -- Run by Olm.app's half of file search alone, olm/Plugins/FileSearch/Access.swift, declared
       -- here as qlmanage is, since this manifest is the one file search declares its tools in.
       { name = "tccutil", kind = "system", locator = "/usr/bin/tccutil", policy = "optional", unit = "access",
         reason = "asking again for a folder macOS refused Olm.app, by forgetting the app's own answer",

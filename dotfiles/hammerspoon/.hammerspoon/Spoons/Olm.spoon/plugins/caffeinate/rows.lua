@@ -1,5 +1,5 @@
 --- The keep awake row, the grammar and the words, pure, so test/fixtures/keepawake/rows.json is
---- recorded from it and Olm.app's port, app/Plugins/KeepAwake/Grammar.swift, is checked against it.
+--- recorded from it and Olm.app's port, olm/Plugins/KeepAwake/Grammar.swift, is checked against it.
 --- AGENTS.md beside this file has why each rule is what it is. It reads the time only through the
 --- clock it is handed, now, date and time shaped as os.time and os.date, so a check can name its
 --- zone. Rows.localClock is the Mac's.

@@ -143,27 +143,11 @@ its cases come from the rules its header states.
 
 ## Olm.app
 
-`test/olmapp.sh` checks the app shell of `docs/PLAN-STANDALONE.md`, step 1.1. It builds the app
-from `app/` into `~/.olm/cache/olmapp-test`, starts it in the background with an `olm://ping`, and
-checks that the ping is answered, that a second ping reaches the same single instance, that a copy
-started by hand leaves, that the app has no Dock icon, that a bad URL writes nothing, and that
-Hammerspoon still answers once the app has quit. It shows no window and takes no key, so it needs
-no test lock, and it takes the bundle out of LaunchServices when it ends. It launches an app, so
-`suite.sh dry` does not run it. Run it after a change under `app/` or to the swift chooser's
-package. The app's checks are programs like this rather than `swift test`, since the command line
-tools ship no test framework, `decisions/olm-standalone.md`.
-
-`test/olmfixtures.sh` runs the shared fixtures through the app's Swift ports, `app/Sources/
-olm-fixtures`, which reads the same JSON files as `test/fixtures.lua`. A kind the app has not ported
-yet is reported as not ported, never as passed, so the count of ported kinds only grows as the
-plan's steps land. `suite.sh dry` runs it.
-
-`test/olmindex.sh` checks the app's file index, `app/Plugins/FileSearch/Index.swift`. It compiles
-the index helper from the plugin's own `fileindex.swift`, indexes a small folder it makes, and asks
-it the way the app does: words, types, the prune list, hidden paths, bundles and the recent list.
-It also checks that a cancelled ask throws, which is how a newer query supersedes an older one, and
-then the file search source over the index with the stage's ranking, its narrowing, its statuses,
-its effects and what the shadow skips. `suite.sh dry` runs it.
+Olm.app's checks moved with it to the olm repository, a checkout beside mdj-env, on 2026-12-10,
+`test/check.sh` there, with copies of the fixtures here frozen as its own. The fixtures here go on
+being read by `test/fixtures.lua` for the Lua side alone. `test/fileindex.sh` builds file search's
+index helper with the shared search's Swift copy, `lib/chooser/Match.swift`, the way the plugin
+does at load, and `suite.sh dry` runs it.
 
 ## The key inventory
 

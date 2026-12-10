@@ -28,7 +28,7 @@ Ticked on 2026-11-12, from Milos's three rounds of hand checks in Olm.app on ste
 - [x] A title cut in the middle, so the extension stays. built, 1.3.
 - [x] The subtitle, the folder, fitted to the row by dropping whole folders from the middle,
   `util.elideDir`, so the head and the folder holding the file stay. built, 1.5, `PathFit` in
-  `app/Sources/OlmLook/PathFit.swift` over the row's room, geometry.lua's `textBudget`, measured a
+  `olm/Sources/OlmLook/PathFit.swift` over the row's room, geometry.lua's `textBudget`, measured a
   character at a time in the subtitle's font as the Lua list measures, the `..` row's `up to` too.
 - [x] Every empty state a row with an icon, a title and a line saying what to do, `chooser.lua`'s
   `STATUS`, No matches with Try fewer words, or a bang for pruned folders, Empty folder, Timed out,

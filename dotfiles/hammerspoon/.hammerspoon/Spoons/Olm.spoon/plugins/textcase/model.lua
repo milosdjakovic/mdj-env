@@ -1,6 +1,6 @@
 -- The Text Case list's pure half, step 6.9a of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-TEXT-CASE.md.
 -- The preview a row shows and the rows themselves, plain values in and out, so Olm.app's port,
--- app/Plugins/TextCase/Model.swift, is held to the same answers by test/fixtures/textcase/model.json,
+-- olm/Plugins/TextCase/Model.swift, is held to the same answers by test/fixtures/textcase/model.json,
 -- which test/textcase-record.lua records with transforms.lua's every case. The order the cases are
 -- shown in is the caller's, lib/recency's, handed in already ordered.
 

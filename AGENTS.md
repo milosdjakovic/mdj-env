@@ -257,7 +257,8 @@ Each line says what to read before changing the module. The module's own `AGENTS
 - **kanata**, `dotfiles/kanata/AGENTS.md`, for applying a config, the two root daemons, the three
   grants, the driver pairing in `DRIVER`, and why the config never enables commands.
 - **Olm.app**, `dotfiles/olmapp/AGENTS.md`, its needs and grants where the olmapp piece is on,
-  built by `src/setup-olmapp.sh`, and its config the `olm` package's.
+  built by `src/setup-olmapp.sh` from the olm repository checked out beside this one as `../olm`,
+  its own repository since 2026-12-10, and its config the `olm` package's.
 - **mddog**, `dotfiles/mddog/AGENTS.md`, Markdown read in the terminal, painted from its own theme map.
 - **lf**, `dotfiles/lf/AGENTS.md`. **Neovim**, LazyVim, pinned by `lazy-lock.json`, which
   `bootstrap-nvim.sh` restores and never updates past. To record this machine's plugins run

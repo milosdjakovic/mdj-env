@@ -7,7 +7,7 @@
 # that runs Olm.app without Hammerspoon still has every need of the app declared, its grants walked
 # where the olmapp piece is on. The consumer is the app's own tool, as the app's sources name it.
 
-# The application itself, built from the Olm spoon's Swift package where the olmapp piece is on.
+# The application itself, built from the olm repository beside this one where the olmapp piece is on.
 olmapp | app | local.olm.Olm | required | olmapp | the application this module declares, every key, list and toast Olm.app serves
 
 # The three grants Olm.app asks for itself with macOS's own prompts. Only the app can be asked about

@@ -24,7 +24,7 @@
 // The index is mapped rather than read, so a search touches clean file backed pages that are
 // never counted as this process's memory, and only the matching lines are copied out.
 //
-// It is compiled together with the shared search, app/Sources/OlmSearch/Match.swift, the Swift
+// It is compiled together with the shared search, lib/chooser/Match.swift, the Swift
 // copy of lib/chooser/match.lua, which the root hands the plugin the path of. So a search keeps a
 // name exactly when the list would, one typo included, and typing on over held rows and asking
 // again for the same text find the same files.

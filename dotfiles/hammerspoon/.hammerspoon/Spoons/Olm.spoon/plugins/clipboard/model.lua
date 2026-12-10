@@ -6,7 +6,7 @@
 -- colour literals. The manager's files call into it and keep only what touches the pasteboard, the
 -- disk, a canvas or a timer. test/clipboard-record.lua records test/fixtures/clipboard/model.json
 -- from it, the dry gate replays that file and Olm.app's olm-fixtures holds
--- app/Plugins/Clipboard/Model.swift to it, so a change to a row's words lands here and is
+-- olm/Plugins/Clipboard/Model.swift to it, so a change to a row's words lands here and is
 -- recorded again, never written twice.
 --
 -- The clock is always an argument, now, never read here, and so is anything that formats a date,

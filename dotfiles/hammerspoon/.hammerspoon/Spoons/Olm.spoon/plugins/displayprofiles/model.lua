@@ -2,7 +2,7 @@
 -- How a displayplacer command and `displayplacer list` are read, how a profile is matched against
 -- the attached displays, how a command splits into the arguments the app runs it with, the rows of
 -- every level and the name check, plain values in and out. engine.lua, store.lua and chooser.lua
--- call it, and Olm.app's port, app/Plugins/DisplayProfiles/Model.swift, is held to the same answers
+-- call it, and Olm.app's port, olm/Plugins/DisplayProfiles/Model.swift, is held to the same answers
 -- by test/fixtures/displayprofiles/model.json, which test/displayprofiles-record.lua records.
 
 local M = {}

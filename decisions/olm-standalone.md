@@ -4259,3 +4259,33 @@ settings store were put back, and Olm.app relaunched on Hyper 37, META 16 and 3 
 
 **Noted, not changed.** Olm.app reads keymap.toml at launch and on a change saved in Olm Settings,
 not when the file changes, so an edit to the file waits for the next launch.
+
+### 2026-12-10 20:23, 9.4 done, Olm.app in a repository of its own
+
+Milos's calls of 2026-12-10, asked when the step was planned, each the recommended one: the files the
+app built from in the spoon are copied into the new repository at the move and owned there, the
+Lua-recorded fixtures go with it frozen as its own regression tests, mdj-env installs it from a
+local checkout beside it, `../olm`, skipping with a closing note where it is missing, and
+`~/.config/olm` stays mdj-env's `olm` package.
+
+**Done.** `~/Development/personal/olm`, one commit, `3bcb224`: the app's sources, the chooser
+library as `Chooser/` without its Lua seam, `Resources/` for the emoji dataset, the browser
+scripts and the index helper, `test/fixtures` and the check runners, `test/check.sh` running them,
+the 41 design notes and an AGENTS.md. The spoon's dry gate rules that read Swift, look, motion,
+kbd, glyph and names, are ported as `olm-gate`, proved against a probe file breaking each. The
+Mullvad test data naming a city and one home path in a thumbnail check were replaced there, the
+thumbnail's expected name recomputed by the same MD5. Every check passes there: olm-fixtures 6370,
+keys 139, launcher 75, app 60, apps 87, the index, the gate 0 findings. `src/setup-olmapp.sh`
+built Olm.app from it, signed with this Mac's certificate, and it runs on Hyper 37, META 16 and 3
+plain.
+
+**Left mdj-env.** `app/`, the eight `test/olm*.sh` runners and `test/pluginkit`, and the two gates
+that only read the app, `drygate-actions.lua`, the Lua and Swift twins' parity, and
+`drygate-glyph.lua`. The look and kbd gates read the spoon's own Swift alone.
+
+**Kept.** Hammerspoon's file search compiles its index helper with the shared search's Swift copy,
+which was the app's file, so the spoon has its own, `lib/chooser/Match.swift`, the root's
+`matchsource`, and `test/fileindex.sh` builds the helper in `suite.sh dry`. The `DESIGN-APP` notes
+stay as the record of the migration, cited by some 150 comments, the olm repository holding the
+living copies. A path `olm/Sources/...` or `olm/Plugins/...` in the spoon names that repository's
+file. The units were not run, Hammerspoon being quit on this Mac.

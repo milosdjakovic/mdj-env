@@ -17,6 +17,6 @@ Input Source action has a launcher row of its own.
 In the list, choosing a row switches to it and closes the list.
 
 The list and its rows are `model.lua`, plain values in and out, which Olm.app's port in
-`app/Plugins/InputSources` answers identically, held to `test/fixtures/inputsources/model.json` by
+`olm/Plugins/InputSources` answers identically, held to `test/fixtures/inputsources/model.json` by
 `test/inputsources-record.lua`. Rerun the recorder after changing either on purpose.
 `docs/DESIGN-APP-INPUT-SOURCES.md` has the port.

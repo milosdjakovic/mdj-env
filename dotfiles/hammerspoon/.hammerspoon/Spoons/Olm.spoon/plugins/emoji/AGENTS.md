@@ -65,7 +65,7 @@ dataset, a match, icons, and a pick memory to explain.
 
 `model.lua` holds every answer that takes plain values, the row an entry becomes, its names and
 keyword phrases, the recents and a pick's change to the memory, the resting order and a digest of
-the dataset, and the backend calls it. Olm.app's port, `app/Plugins/Emoji/Model.swift`, is held to
+the dataset, and the backend calls it. Olm.app's port, `olm/Plugins/Emoji/Model.swift`, is held to
 the same answers by `test/fixtures/emoji/model.json`, which `test/emoji-record.lua` records, so a
 change made here on purpose is recorded again and the Swift follows. `docs/DESIGN-APP-EMOJI.md`
 has the port.

@@ -3,7 +3,7 @@
 --- The pure half of the VPN plugin, step 7.3a of docs/PLAN-STANDALONE.md, docs/DESIGN-APP-VPN.md.
 --- Everything here takes plain values and answers plain values, with no hs, so
 --- test/vpn-record.lua records it under plain Lua into test/fixtures/vpn/model.json, the dry gate
---- replays it, and Olm.app's port, app/Plugins/Vpn/Model.swift, is held to the same answers.
+--- replays it, and Olm.app's port, olm/Plugins/Vpn/Model.swift, is held to the same answers.
 ---
 --- What lives here: each backend's reading of its CLI's output and the arguments it connects with,
 --- the location contract, and the list's policy, the status words, the labels, the target's rungs,

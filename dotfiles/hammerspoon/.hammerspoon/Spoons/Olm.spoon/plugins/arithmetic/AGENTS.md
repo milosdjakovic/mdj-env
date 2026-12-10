@@ -83,7 +83,7 @@ rather than a whitelist.
 
 ## Olm.app answers it too, since 2026-11-28
 
-Olm.app's launcher evaluates a typed sum itself, `app/Sources/OlmLauncher/Arithmetic.swift`, step
+Olm.app's launcher evaluates a typed sum itself, `olm/Sources/OlmLauncher/Arithmetic.swift`, step
 6.10a of `docs/PLAN-STANDALONE.md`, and asks Hammerspoon only for a query the scope, convert or
 window size could answer. It is this file's evaluator in Swift, Lua 5.4's numbers included, held to
 `test/fixtures/arithmetic/rows.json`, which `test/typedrows-record.lua` records from this plugin. A

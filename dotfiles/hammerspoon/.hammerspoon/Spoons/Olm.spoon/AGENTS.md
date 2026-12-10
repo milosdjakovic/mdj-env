@@ -9,7 +9,12 @@ the repository's `olm-plugin` skill.
 
 ## The migration to Olm.app, where it is planned and tracked
 
-Olm is moving out of Hammerspoon into Olm.app, a native app of its own. The goal, the stages, the
+Olm moved out of Hammerspoon into Olm.app, a native app of its own, which lives in the olm
+repository, a checkout beside this one, since step 9.4 on 2026-12-10, and is built from there by
+`src/setup-olmapp.sh`. A path written `olm/Sources/...` or `olm/Plugins/...` in this spoon names a
+file of that repository. This spoon is Hammerspoon's Olm, a product of its own, and neither Olm
+starts, asks or reads the other. The design notes `docs/DESIGN-APP-*.md` stay here as the record of
+the migration, and the olm repository's `docs/` holds the living copies. The goal, the stages, the
 rules every step follows, how it is tested, and the Progress list with its Next line are all in
 `docs/PLAN-STANDALONE.md`, the one place progress is kept. Any session on this work starts by reading
 its Progress section and its Next line, on a handoff and whenever Milos asks where things stand. What
@@ -65,15 +70,6 @@ swift chooser's `Panel.swift` is its window, so neither is a component and the w
 part a person sees. The **outer padding** and the **inner padding** are the two spacing values,
 `spacing.outer` and `spacing.inner` in `settings.toml`, see Corners in
 `docs/DESIGN-UI-KIT.md`.
-
-## Olm Settings, one set of parts
-
-Before changing any page of the Olm Settings window, read Parts in `docs/DESIGN-APP-SETTINGS.md`.
-Every page is built from the parts in `app/Sources/OlmSettings/Components.swift`: undo, the gear,
-Back and the page header. A row's right group is undo, gear, control in that order. A row's details
-open as a page in the window with Back at its top left, never a sheet. What is set is drawn in the
-accent. A need the parts do not meet adds a part there and a rule to that list, never a one off,
-stated by Milos on 2026-11-24.
 
 ## Goldens, refreshed in the commit that moves them
 
@@ -975,7 +971,7 @@ Olm.app draws with this chooser's look, `docs/PLAN-STANDALONE.md` rule 9. `M.loo
 engine over a view whose native table only records, `View.detached`, and has it describe each half,
 `Engine:describe`, which runs the restyle and the place a show runs and shows nothing.
 `test/look-record.lua` records the result, and Olm.app builds the same look with its own model,
-`app/Sources/OlmLookModel`, held to that recording. `native/Fields.swift` is the one list of field names
+`olm/Sources/OlmLookModel`, held to that recording. `native/Fields.swift` is the one list of field names
 a style, a placement and the motion are read by, through `LuaFields` here and `JSONFields` in the
 app, so a field added to `restyle` or `place` is added there once and both sides read it. The app
 places the rectangles with its port of `geometry.resolve`, which `test/fixtures/chooser/geometry.json`

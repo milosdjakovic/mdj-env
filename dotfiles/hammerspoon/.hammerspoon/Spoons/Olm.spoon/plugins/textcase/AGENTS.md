@@ -119,7 +119,7 @@ character, so a non-ASCII preview never ends in half a character, a fix made in 
 Olm.app migration so the app's port, which builds strings from bytes, answers the same.
 
 The preview and the rows live in `model.lua`, plain values in and out, which Olm.app's port in
-`app/Plugins/TextCase` answers byte for byte, held to `test/fixtures/textcase/model.json` by
+`olm/Plugins/TextCase` answers byte for byte, held to `test/fixtures/textcase/model.json` by
 `test/textcase-record.lua` together with every transform in `transforms.lua`. Rerun the recorder
 after changing either on purpose.
 

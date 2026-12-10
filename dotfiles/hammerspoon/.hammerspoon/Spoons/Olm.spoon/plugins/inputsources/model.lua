@@ -1,6 +1,6 @@
 -- The Input Sources list's pure half, step 6.8a of docs/PLAN-STANDALONE.md,
 -- docs/DESIGN-APP-INPUT-SOURCES.md. Every answer here takes plain values, so Olm.app's port,
--- app/Plugins/InputSources/Model.swift, is held to the same answers by
+-- olm/Plugins/InputSources/Model.swift, is held to the same answers by
 -- test/fixtures/inputsources/model.json, which test/inputsources-record.lua records. The order the
 -- list is shown in is lib/recency's, recorded beside these.
 

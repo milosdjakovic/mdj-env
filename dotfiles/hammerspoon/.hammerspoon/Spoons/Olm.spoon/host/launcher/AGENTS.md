@@ -433,17 +433,17 @@ the dispatcher gains no case and learns nothing new.
 
 ## The catalog Olm.app's launcher is held to
 
-Olm.app has a launcher of its own, `app/Sources/OlmLauncher`, built from the same config and answering
+Olm.app has a launcher of its own, `olm/Sources/OlmLauncher`, built from the same config and answering
 every row itself, and it asks this host nothing. The two are kept alike by fixtures rather than by a
 share. `catalogShare` answers every row this host shows that is not an application as data, and
 `test/launcher-catalog-record.lua` records it, which `test/fixtures.lua` replays and the app's port is
 held to. So a change to how a row is built here, its subtitle, its keywords, its key or its gate,
 records that fixture again, and a change to the order in `_orderedRows` or the scan has a twin in
-`app/Sources/OlmLauncher`. A row whose detail a live closure answers carries `live`, the words before
+`olm/Sources/OlmLauncher`. A row whose detail a live closure answers carries `live`, the words before
 and after the detail, so the port says a detail it reads itself. `docs/DESIGN-APP-LAUNCHER.md` has the
 design.
 
-The app keeps a recency and query memory of its own, `app/Sources/OlmLauncher/LauncherMemory.swift`,
+The app keeps a recency and query memory of its own, `olm/Sources/OlmLauncher/LauncherMemory.swift`,
 a port of `lib/queryassoc.lua` and of `_promote` held to `test/fixtures/launcher/memory.json`. So a
 change to how a pick is promoted or noted, or to the store's numbers or rules, records that fixture
 again with `test/launcher-memory-record.lua` and moves the port with it.

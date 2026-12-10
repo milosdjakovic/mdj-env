@@ -327,7 +327,7 @@ search ranks what comes back, the same as every other list, so the helper never 
 person sees.
 
 **The helper keeps a name exactly when the list would, since 2026-11-09.** It is compiled together
-with the shared search's Swift copy, `app/Sources/OlmSearch/Match.swift`, whose path the root
+with the shared search's Swift copy, `lib/chooser/Match.swift`, whose path the root
 hands this plugin as the `matchsource` lib, and asks it of every name. Until then it kept a name
 only when it held every word whole, while the shared search keeps a word one edit away or
 spelled in pieces, which the helper never returned. So
