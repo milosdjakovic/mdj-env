@@ -3939,3 +3939,21 @@ Asked by Milos the same morning: before the move to its own repository, a hands-
 Hammerspoon quit and kanata stopped, over Hyper, Meta and Super. The app sets the key remap itself,
 Caps Lock to F18 and Right Option to F16, so with kanata stopped the held keys still reach it. Super
 binds nothing by default, so testing it needs a chord on it for the pass.
+
+## 2026-12-10 08:07, 9.2e4, every migration switch settled on, migration.toml read no more
+
+The app no longer reads `migration.toml`. Every switch it read is settled on in code:
+- `settingsInApp`, `lookInApp`, `barsInApp`, `leadersInApp`, `sheetHoldInApp`,
+  `sheetsLaidInApp`, `toastsInApp`;
+- the key switches, `windowsInApp`, `appCatalog`, `launcherFlip`, `catalogInApp`,
+  `appToggler` and `keysAlone`;
+- `appKeys`, as meta, hyper and plain;
+- `serves`, as the 21 tools it named, `AppDelegate.servedTools`.
+
+A setting whose `liveWhen` names a switch is live. So none of the fallbacks to Hammerspoon's files
+can run any more. Their code goes with the bridge in 9.2e7. The file stays in `dotfiles/olm` for
+Hammerspoon's Olm until then.
+
+Milos clarified the hands-on pass: it is due as soon as Olm.app works alone with Hammerspoon quit,
+which it does, rather than after the bridge is gone. It is handed over after this commit, with the
+window role on Super for the pass.

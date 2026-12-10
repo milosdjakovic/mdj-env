@@ -16,7 +16,7 @@ enum Messages {
 
   /// Whether the app draws its own toasts, migration.toml's toastsInApp.
   nonisolated static func inApp() -> Bool {
-    AppDelegate.configTOML("migration.toml")?["toastsInApp"] as? Bool == true
+    true
   }
 
   /// A line of text, on the message toast.

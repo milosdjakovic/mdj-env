@@ -352,15 +352,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// Whether the app's store is the truth for Olm Settings, migration.toml's settingsInApp, step 8.4d2,
   /// read again at most once a second, since a held window key asks on every repeat.
   nonisolated static func settingsInApp() -> Bool {
-    settingsSwitchLock.lock()
-    defer { settingsSwitchLock.unlock() }
-    if let (at, on) = settingsSwitchCache, Date().timeIntervalSince(at) < 1 { return on }
-    let on = configTOML("migration.toml")?["settingsInApp"] as? Bool == true
-    settingsSwitchCache = (Date(), on)
-    return on
+    // Settled on in 9.2e4, migration.toml no longer read; the off path goes with the bridge.
+    true
   }
-  nonisolated(unsafe) static var settingsSwitchCache: (Date, Bool)?
-  nonisolated static let settingsSwitchLock = NSLock()
 
   /// The app's store, opened once, filled on its first open from the store Hammerspoon kept, so the
   /// flip loses no value. The app is its only writer, so what it holds in memory is the file.
@@ -453,7 +447,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     defer { ownLookLock.unlock() }
     if let cache = ownLookCache, cache.key == key { return cache.doc }
     var doc: [String: Any]?
-    if configTOML("migration.toml")?["lookInApp"] as? Bool == true {
+    do {
       doc = (try? JSONSerialization.data(withJSONObject: LookModel.document(lookInputs(), measure: LookSource.measure)))
         .flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
     }
@@ -648,7 +642,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   /// Step 8.6c. Whether the app lays out every list's bar, actions pane and field keys itself,
   /// migration.toml's barsInApp, docs/DESIGN-APP-BARS.md. Off, it reads Hammerspoon's keys files.
-  nonisolated static func barsInApp() -> Bool { configTOML("migration.toml")?["barsInApp"] as? Bool == true }
+  nonisolated static func barsInApp() -> Bool { true }
 
   /// The info pane's header, the app's own name and version, since each Olm names itself.
   nonisolated static var ownTitle: String {
@@ -805,7 +799,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// Whether the app serves the held keys, migration.toml's leadersInApp, only where the app catalog
   /// keys apps, as the sheets' switches.
   nonisolated static func leadersInApp() -> Bool {
-    configTOML("migration.toml")?["leadersInApp"] as? Bool == true && keySwitches().appCatalog
+    true
   }
   struct HeldFacts { var key: String?; var driven: Bool; var sheet: Bool }
   static var heldLeaderFacts: [String: HeldFacts] = [:]
@@ -1031,7 +1025,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// Whether the app shows a modifier leader's sheet on the hold, migration.toml's sheetHoldInApp,
   /// only where the app catalog keys apps, as sheetsLaidInApp, since the sheet shown is the app's own.
   nonisolated static func sheetHoldInApp() -> Bool {
-    configTOML("migration.toml")?["sheetHoldInApp"] as? Bool == true && keySwitches().appCatalog
+    true
   }
   /// root/compose.lua's policy.chord.holdDelay, how long a leader is held before its sheet shows.
   nonisolated static let sheetHoldDelay = 0.6
@@ -1154,7 +1148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// Step 8.6d4. Whether the app draws its own cheat sheets, migration.toml's sheetsLaidInApp, only
   /// where the app catalog keys apps, since the app toggler's rows are otherwise the sheet's apps.
   @MainActor static func sheetsLaidInApp() -> Bool {
-    configTOML("migration.toml")?["sheetsLaidInApp"] as? Bool == true && keySwitches().appCatalog
+    true
   }
 
   /// Every leader's sheet model, kept while keymap.toml, machine/apps.toml, settings.toml and the
@@ -1259,8 +1253,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       try? String(contentsOf: $0.appendingPathComponent("typography.toml"), encoding: .utf8)
     }, icons: configTOML("icons.toml"))
     // host/bridge's SWITCHES, the three a setting may name.
-    let migration = configTOML("migration.toml") ?? [:]
-    settings.liveWhen { ["appCatalog", "windowsInApp", "appToggler"].contains($0) && migration[$0] as? Bool == true }
+    settings.liveWhen { ["appCatalog", "windowsInApp", "appToggler"].contains($0) }
     return settings
   }
 
@@ -1269,35 +1262,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     settings.share(extra: AppSettings.extra(settings, files: { configTOML($0 + ".toml") }))
   }
 
-  /// The switches of the move into the app the keys follow, read by the app from migration.toml as
-  /// Hammerspoon reads them, step 8.3d, so taking the keys reads nothing Hammerspoon wrote.
+  /// The switches of the move into the app, settled on in step 9.2e4 of docs/PLAN-STANDALONE.md, so
+  /// migration.toml is read no more. Each one's off path goes with the bridge in 9.2e7.
   struct KeySwitches {
-    var appKeys: [String] = []
-    var windowsInApp = false
-    var appCatalog = false
-    var launcherFlip = false
-    var serves: Set<String> = []
-    /// Whether the app runs a chosen catalog row itself, step 9.2b3b.
-    var catalogInApp = false
-    /// Whether a press on an app is the app's, step 6.2.
-    var appToggler = false
-    /// Whether the app claims its own keys while Hammerspoon is not running, step 9.2d1.
-    var keysAlone = false
+    var appKeys = ["meta", "hyper", "plain"]
+    var windowsInApp = true
+    var appCatalog = true
+    var launcherFlip = true
+    /// Every tool the app serves, the list migration.toml's serves held when it was settled.
+    var serves: Set<String> = AppDelegate.servedTools
+    var catalogInApp = true
+    var appToggler = true
+    var keysAlone = true
   }
 
-  nonisolated static func keySwitches() -> KeySwitches {
-    let m = configTOML("migration.toml") ?? [:]
-    var out = KeySwitches()
-    out.appKeys = (m["appKeys"] as? [Any] ?? []).compactMap { ($0 as? String)?.lowercased() }
-    out.windowsInApp = m["windowsInApp"] as? Bool ?? false
-    out.appCatalog = m["appCatalog"] as? Bool ?? false
-    out.launcherFlip = m["launcherFlip"] as? Bool ?? false
-    out.serves = Set((m["serves"] as? [Any] ?? []).compactMap { ($0 as? String)?.lowercased() })
-    out.catalogInApp = m["catalogInApp"] as? Bool ?? false
-    out.appToggler = m["appToggler"] as? Bool ?? false
-    out.keysAlone = m["keysAlone"] as? Bool ?? false
-    return out
-  }
+  nonisolated static let servedTools: Set<String> = ["filesearch", "caffeinate", "menusearch", "workspaces", "clipboard",
+    "emoji", "inputsources", "textcase", "systemsettings", "displayprofiles", "vpn", "wifi", "audio", "volume",
+    "dockautohide", "speedtest", "processes", "obsidian", "browsertabs", "capture", "colorpicker"]
+
+  nonisolated static func keySwitches() -> KeySwitches { KeySwitches() }
 
   /// Whether the app runs an action of its own keymap itself now, step 8.3d. A window key once the
   /// windowsInApp switch is on and the app may act, a list's open key where the app shows that list,
