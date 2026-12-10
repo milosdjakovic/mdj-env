@@ -3892,3 +3892,27 @@ and Lock Screen is listed with its key. The two functions resolve on this macOS.
 since running them locks or sleeps the Mac, so the first real press is Milos's.
 
 The catalog shadow now reports these rows as differences, which is intended. The shadows go in 9.2e7.
+
+## 2026-12-10 07:37, 9.2e3, the keys always the app's, and Hammerspoon's Olm off on this Mac
+
+Milos's call on being asked how to roll it out: stop Hammerspoon's keys. Build 9.2e3, turn this
+Mac's `hammerspoon` piece off, quit Hammerspoon, and run Olm.app alone from now on.
+
+**9.2e3.** With `keysAlone` on, the app claims its keymap and held keys at launch and keeps them
+whether or not Hammerspoon runs:
+- `HammerspoonPresence`, the watch of Hammerspoon's process from 9.2d1, is gone.
+- A socket closing drops none of the app's keys.
+- A list key is answered on the app's own list whenever `keysAlone` is on.
+- Off, Hammerspoon hands the keys over as before, the way back while the bridge remains.
+
+**On this Mac:** `src/machine.sh set hammerspoon off`, and Hammerspoon quit. Its Olm stays in the
+repository, untouched, and nothing was removed. The app then held hyper 37, meta 16 and plain 3.
+Clipboard opened, moved and closed through both halves of Hyper.
+
+**Left to Milos.** Hammerspoon is still a login item. Removing it from here was refused by the
+session's permission check, so it is his to remove, in System Settings, General, Login Items.
+Otherwise it starts at the next login and competes for the keys.
+
+**Gates.** `test/units.sh` runs through a live Hammerspoon, so it cannot run on this Mac any
+more. This change is Swift alone. Until 9.2e7 settles what the Lua gates become, a change to the
+spoon's Lua needs Hammerspoon started for its units, then quit again.

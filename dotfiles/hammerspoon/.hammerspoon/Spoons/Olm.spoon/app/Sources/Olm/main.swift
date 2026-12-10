@@ -893,7 +893,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   /// modifiers, exact ones before a catch all, sent as lib/nav.lua names its method, the verb
   /// Hammerspoon posted. A repeat runs only a binding that repeats.
   func ownListKey(_ leader: String, _ code: Int, _ mods: Set<Mod>, _ depth: Int) -> KeyOwner.ListAnswer? {
-    guard HammerspoonPresence.running == false else { return nil }
+    guard Self.keySwitches().keysAlone else { return nil }
     // No list up is the open key of a list that is also its close key, answered as a global key.
     guard let tool = stage.showing else { return KeyOwner.ListAnswer() }
     let keycodes = KeyCodeTable.live()
@@ -2017,8 +2017,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
           let sharedKeymap = try? Keymap.read(keymapURL)
           // Every take serves the held keys after the combinations, step 8.6e3.
-          // Alone, step 9.2d1: keysAlone on and no Hammerspoon running, so nothing is asked of it.
-          let alone = Self.keySwitches().keysAlone && HammerspoonPresence.running == false
+          // Alone, steps 9.2d1 and 9.2e3: with keysAlone on the keys are the app's own, whether or not
+          // Hammerspoon runs, and nothing is asked of it. Off, Hammerspoon hands them over as before.
+          let alone = Self.keySwitches().keysAlone
           func took(_ keymap: Keymap) async {
             await owner.take(keymap, alone: alone, lists: alone ? Self.ownListCombos() : [:])
             await Self.heldHook?(keymap, sharedKeymap, alone)
@@ -2075,21 +2076,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
       }
       Self.retakeKeys = takeKeys
-      // Step 9.2d1, docs/DESIGN-APP-ALONE.md: with keysAlone on the app claims its own keys whenever
-      // Hammerspoon's process is not running, at launch and when it quits, and lets them go the moment
-      // it starts, Hammerspoon then handing over what it hands over as before. A reload keeps the
-      // process, so a reload never puts the app's keys beside Hammerspoon's.
-      await MainActor.run {
-        HammerspoonPresence.watch { running in
-          owner.drop()
-          Self.heldDropHook?()
-          Self.heldLog("Hammerspoon %@", running ? "started, so the app's own keys wait for it" : "quit, so the app claims its own keys")
-          // Taken again either way: alone after a quit, and after a start asked of Hammerspoon, since the
-          // notice can land after its socket opened and the take that opened it ran, found 2026-12-09.
-          takeKeys()
-        }
-        if HammerspoonPresence.running == false, Self.keySwitches().keysAlone { takeKeys() }
-      }
+      // Step 9.2e3, docs/DESIGN-APP-ALONE.md: with keysAlone on the app claims its own keys at launch and
+      // keeps them, Hammerspoon running or not, Milos's call of 2026-12-10, so running both Olms is a
+      // choice made knowing they compete for keys. The watch of Hammerspoon's process, 9.2d1, is gone.
+      if Self.keySwitches().keysAlone { takeKeys() }
       await bridgeForApps.onOpen(takeKeys)
       await bridgeForApps.onKeysReady(takeKeys)
       await MainActor.run {
@@ -2100,8 +2090,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       // A socket gone after Hammerspoon quit claims the app's own keys again, step 9.2d1, since the
       // close can land after the quit was told and would otherwise drop what the app just claimed.
       await bridgeForApps.onClose { Task { @MainActor in
+        // The app's own keys are not Hammerspoon's to take away, so with keysAlone a close drops nothing.
+        guard !Self.keySwitches().keysAlone else { return }
         owner.drop(); Self.heldDropHook?()
-        if Self.keySwitches().keysAlone, HammerspoonPresence.running == false { Self.retakeKeys?() }
       } }
       // Step 8.4d2, a change Hammerspoon missed while it was away told as it connects.
       let teller = Self.teller(bridgeForApps)
@@ -2625,34 +2616,3 @@ final class WindowSettingsCache: @unchecked Sendable {
 
 // The insertion engine as the clipboard session asks for it, step 6.5e.
 extension Paster: CBInserting {}
-
-/// Whether Hammerspoon's process runs, step 9.2d1, read from NSWorkspace's running applications and
-/// never from its files, told on every change. Watched by key value observing, since NSWorkspace's launch
-/// and quit notifications skip a menu bar only app, which Hammerspoon is, found 2026-12-09 in the first
-/// keysAlone trial.
-@MainActor enum HammerspoonPresence {
-  static let bundle = "org.hammerspoon.Hammerspoon"
-  private static var known: Bool?
-  private static var watching: NSKeyValueObservation?
-
-  private static func look() -> Bool {
-    NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == bundle && !$0.isTerminated }
-  }
-
-  static var running: Bool { MainActor.assumeIsolated { known ?? look() } }
-
-  static func watch(_ told: @escaping @MainActor (Bool) -> Void) {
-    guard watching == nil else { return }
-    known = look()
-    watching = NSWorkspace.shared.observe(\.runningApplications, options: [.new]) { _, _ in
-      DispatchQueue.main.async {
-        MainActor.assumeIsolated {
-          let now = look()
-          guard now != known else { return }
-          known = now
-          told(now)
-        }
-      }
-    }
-  }
-}
