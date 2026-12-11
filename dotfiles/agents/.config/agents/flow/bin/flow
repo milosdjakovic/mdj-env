@@ -163,52 +163,79 @@ count_label() {  # label -> open issues carrying it; inbox also counts those wit
 
 # ---------------------------------------------------------------- brief
 
-cmd_brief() {  # the few lines a person reads when a session opens
+# The few lines a person reads when a session opens. Plain text in a column grid, no rules or dots,
+# every line under 45 characters so a narrow pane never wraps it. It starts with a blank line, since
+# Claude Code puts its own label, "SessionStart:startup says:", in front of the first.
+brief_row() {  # label text: one row, the label padded to the grid's column
+  printf '%-13s%s\n' "$1" "$2"
+}
+
+brief_wrap() {  # text: wrapped to the text column, every line after the first indented to it
+  echo "$1" | fold -s -w 31 | sed 's/ *$//' | sed '2,$s/^/             /'
+}
+
+cmd_brief() {
   load_conf
-  local name branch dirty tag state
+  local name branch dirty tag where
   name="$(basename "$main_root")"
   branch="$(git branch --show-current)"
   dirty="$(git status --porcelain | wc -l | tr -d ' ')"
   tag="$(git -C "$main_root" describe --tags --abbrev=0 2>/dev/null)"
-  if [ "$dirty" = 0 ]; then state=clean; else state="$dirty uncommitted"; fi
-  say "┌─ $name · ${tag:-no release yet} · ${branch:-detached}, $state"
+  where="${branch:-detached}"
+  if [ "$dirty" = 0 ]; then where="$where, clean"; else where="$where, $dirty uncommitted"; fi
+  echo
+  say "$name  ${tag:-no release yet}  $where"
+  echo
 
-  local first="" path id tasks next n=0
+  local resume="" path id proposal issue title next label="Working on" n=0
   while read -r line; do
     case "$line" in
       "worktree "*) path="${line#worktree }"
         [ "$path" = "$main_root" ] && continue
-        id="$(basename "$path")"; tasks="$path/$FLOW_DOCS/changes/$id/tasks.md"
-        next="$(field "$tasks" Next)"; [ ${#next} -gt 56 ] && next="${next:0:55}…"
-        n=$((n + 1)); [ -z "$first" ] && first="$id"
-        if [ $n = 1 ]; then say "│  In progress  $id, next: ${next:-no tasks.md}"
-        else say "│               $id, next: ${next:-no tasks.md}"; fi ;;
+        id="$(basename "$path")"
+        proposal="$path/$FLOW_DOCS/changes/$id/proposal.md"
+        issue="$(field "$proposal" Issue)"; issue="${issue#\#}"
+        title="$(sed -n '1s/^# *//p' "$proposal" 2>/dev/null)"
+        next="$(field "$path/$FLOW_DOCS/changes/$id/tasks.md" Next)"
+        n=$((n + 1)); [ -z "$resume" ] && resume="${issue:-$id}"
+        brief_row "$label" "$(brief_wrap "${issue:+#$issue }${title:-$id}")"
+        brief_row "" "$(brief_wrap "next: ${next:-no tasks.md yet}")"
+        label="" ;;
     esac
   done < <(git -C "$main_root" worktree list --porcelain)
-  [ $n = 0 ] && say "│  In progress  nothing"
+  [ $n = 0 ] && brief_row "Working on" "nothing"
 
   fetch_issues
   local inbox=0
-  case "$ISSUES_STATE" in
-    ok) inbox="$(count_label inbox)"
-        say "│  Backlog      inbox $inbox · next $(count_label next) · later $(count_label later) · maybe $(count_label maybe)" ;;
-    *) say "│  Backlog      GitHub not reachable" ;;
-  esac
+  if [ "$ISSUES_STATE" = ok ]; then
+    inbox="$(count_label inbox)"
+    brief_row "Backlog" "$(printf '%3d  to sort' "$inbox")"
+    brief_row "" "$(printf '%3d  next' "$(count_label next)")"
+    brief_row "" "$(printf '%3d  later' "$(count_label later)")"
+    brief_row "" "$(printf '%3d  maybe' "$(count_label maybe)")"
+  else
+    brief_row "Backlog" "GitHub not reachable"
+  fi
+
   local frags
   frags="$(cat "$here"/changelog.d/*.md 2>/dev/null | grep -cv '^[[:space:]]*$')"
-  if [ "${frags:-0}" = 1 ]; then say "│  Unreleased   1 changelog line since ${tag:-the start}"
-  elif [ "${frags:-0}" -gt 1 ]; then say "│  Unreleased   $frags changelog lines since ${tag:-the start}"
-  else say "│  Unreleased   nothing"; fi
+  case "${frags:-0}" in
+    0) brief_row "Unreleased" "nothing" ;;
+    1) brief_row "Unreleased" "1 changelog line" ;;
+    *) brief_row "Unreleased" "$frags changelog lines" ;;
+  esac
   local proposed=0 f
   for f in "$here/$FLOW_DOCS/decisions"/*.md; do
     [ -f "$f" ] && [ "$(field "$f" Status)" = Proposed ] && proposed=$((proposed + 1))
   done
-  [ $proposed -gt 0 ] && say "│  Decisions    $proposed proposed, waiting for a yes"
-  [ -s "$here/$FLOW_DOCS/inbox-offline.md" ] && say "│  Offline      $(grep -c . "$here/$FLOW_DOCS/inbox-offline.md") notes to file as issues"
+  [ $proposed -gt 0 ] && brief_row "Decisions" "$proposed proposed, waiting for a yes"
+  [ -s "$here/$FLOW_DOCS/inbox-offline.md" ] \
+    && brief_row "Offline" "$(grep -c . "$here/$FLOW_DOCS/inbox-offline.md") notes to file as issues"
 
-  if [ "$inbox" -gt 0 ]; then say "└─ say \"sort the inbox\", or what to work on"
-  elif [ -n "$first" ]; then say "└─ say \"resume $first\", or what to work on"
-  else say "└─ say what to work on"; fi
+  echo
+  if [ "$inbox" -gt 0 ]; then say "→ say \"sort the inbox\" to begin"
+  elif [ -n "$resume" ]; then say "→ say \"resume $resume\" to continue"
+  else say "→ say what to work on"; fi
 }
 
 json_str() {  # stdin text -> its JSON string body, escaped

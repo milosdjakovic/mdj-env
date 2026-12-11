@@ -87,3 +87,8 @@ hook's output goes to the model only. Every hook now runs `flow status --json`, 
 and the full status as `additionalContext`. The issues are fetched once per run, and `gh auth status`
 was dropped as a check before each call, since each call reports its own failure, taking the hook
 from 1.9 s to 1.2 s.
+
+**2026-12-11 11:05.** The first box showed badly in Claude Code: its own label, `SessionStart:startup says:`,
+runs into the first line, and its frame doubled with the box's lines. The summary is now plain text in
+a column grid, the backlog's counts aligned one above another, no rules or dots, opening with a blank
+line so the label sits alone, and every line under 45 characters. Shaped with Milos before it was built.

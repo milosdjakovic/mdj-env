@@ -33,7 +33,7 @@ changed it says who, when and why. Nothing reads state out of commit messages.
 Run `flow status` first, whichever agent you are. A start hook does it by itself where the
 agent has one, Claude Code's `.claude/settings.json`, Codex's `.codex/hooks.json` and Gemini CLI's
 `.gemini/settings.json`, and the repository's `AGENTS.md` says so for every other. Each hook runs
-`flow status --json`: the person sees a short box, `flow status --brief`, with the release, the
+`flow status --json`: the person sees a short summary in a column grid, `flow status --brief`, with the release, the
 branch, what is in progress and its next step, the backlog's counts, what waits for a release and
 what to say first, and the agent gets the full status. It says the last release,
 the branch and anything uncommitted, every worktree with its change's `Next:`, decisions still
