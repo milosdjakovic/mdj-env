@@ -5,8 +5,11 @@ description: Record and drive work in a repository that uses the project flow, o
 
 # The project flow
 
-The rules are `~/.config/agents/flow/FLOW.md`; read it once per session before acting. The `flow`
-command, `~/.local/bin/flow`, does the mechanical parts. This skill is the procedure for each case.
+The rules are `FLOW.md` in the repository's copy of the flow, the folder `FLOW_VENDOR` in
+`.flow.conf` names, or `~/.config/agents/flow/FLOW.md` where there is no copy; read it once per
+session before acting. The `flow` command does the mechanical parts, `<FLOW_VENDOR>/bin/flow` or
+`flow` on PATH. The copy comes from the kit by `flow sync`: a change to the flow goes into the kit in
+mdj-env, `dotfiles/agents/.config/agents/flow/`, then each repository syncs and commits its copy. This skill is the procedure for each case.
 State lives in files, transitions in git: every step below ends in a commit that names what it
 moved, `Refs: <decision id>`, `Refs: #N` or `Fixes: #N` on lines of their own before the
 attribution, in the repository's title form, `FLOW_TITLE` in `.flow.conf`.
@@ -102,11 +105,13 @@ both.
 
 ## Set up a repository
 
-1. `flow init` in the main checkout. It writes `.flow.conf`, the folders, `.worktrees/` with its
-   ignore lines, the GitHub labels and a session start hook in `.claude/settings.json`.
+1. `flow init` in the main checkout. It writes `.flow.conf`, the repository's copy of the flow in
+   `tools/flow`, the folders, `.worktrees/` with its ignore lines, the GitHub labels and a session
+   start hook in `.claude/settings.json` that runs the copy.
 2. Set `.flow.conf`: the docs folder, the living specs, the gate command, the commit title form,
-   the main branch and the prefix of the flow's own commits.
-3. Add to the repository's `AGENTS.md` that it uses the project flow, pointing at
-   `~/.config/agents/flow/FLOW.md`, and run `flow check` among its gates.
+   the main branch, the prefix of the flow's own commits and the copy's folder.
+3. Add to the repository's `AGENTS.md` that it uses the project flow, pointing at the copy's
+   `FLOW.md`, and run `<FLOW_VENDOR>/bin/flow check` among its gates, so the gate needs nothing
+   outside the repository.
 4. Find every tool of the repository's own that walks the file tree and make it skip `.worktrees`.
 5. Record the adoption as the first decision.

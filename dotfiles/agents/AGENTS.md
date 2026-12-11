@@ -23,7 +23,10 @@ among them, and read as a plain path by any other. `decisions/terminal-stack.md`
 `.config/agents/flow/` is the project flow, how work is recorded in any repository that takes it,
 one with a `.flow.conf` at its root, set by Milos on 2026-12-11. `FLOW.md` holds its rules, every
 agent's, `bin/flow` the command, linked as `~/.local/bin/flow` from this package's `.local/bin`, and
-`templates/` the files it writes. Claude's `project-flow` skill, in the claude package, walks the
+`templates/` the files it writes. This is the kit: each repository that takes the flow keeps a copy
+of it, `FLOW_VENDOR` in its `.flow.conf`, so anyone who clones the repository has the flow without
+mdj-env. `flow sync` refreshes a copy and `flow check` refuses one that differs from the kit, so a
+change goes into the kit and each repository syncs. Claude's `project-flow` skill, in the claude package, walks the
 procedures. The global `AGENTS.md` names `FLOW.md` with its condition, as it does Rex's rules. The
 command is written for macOS's own bash 3.2, and `DEPENDENCIES` declares git and gh, gh optional
 since the flow says so when GitHub cannot be reached. Olm.app's repository was the first to take it.

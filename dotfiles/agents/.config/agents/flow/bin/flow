@@ -11,12 +11,14 @@
 #   flow decide "title"    a decision record from the template
 #   flow release X.Y.Z     gather changelog.d into CHANGELOG.md
 #   flow check             the governance check, for a repository's gates
-#   flow init              set a repository up for the flow
+#   flow init              set a repository up for the flow, its own copy of the kit included
+#   flow sync              refresh the repository's copy from the kit, ~/.config/agents/flow
 
 set -uo pipefail
 
 kit="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")/.." && pwd -P)"
 templates="$kit/templates"
+master="$HOME/.config/agents/flow"  # the kit every repository's copy comes from, mdj-env's agents package
 
 die() { echo "flow: $*" >&2; exit 1; }
 say() { echo "$*"; }
@@ -26,7 +28,7 @@ common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
 main_root="$(dirname "$common")"
 
 load_conf() {
-  FLOW_DOCS="docs" FLOW_SPECS="docs" FLOW_GATE="" FLOW_TITLE="" FLOW_MAIN="main" FLOW_PREFIX="flow:"
+  FLOW_DOCS="docs" FLOW_SPECS="docs" FLOW_GATE="" FLOW_TITLE="" FLOW_MAIN="main" FLOW_PREFIX="flow:" FLOW_VENDOR=""
   [ -f "$here/.flow.conf" ] || die "no .flow.conf here, run flow init first"
   # shellcheck disable=SC1091
   . "$here/.flow.conf"
@@ -48,6 +50,12 @@ fill() {  # template title issue id date
 
 field() {  # file name -> the value of "Name: value"
   sed -n "s/^$2: *//p" "$1" 2>/dev/null | head -1
+}
+
+same_dir() { [ -d "$1" ] && [ -d "$2" ] && [ "$(cd "$1" && pwd -P)" = "$(cd "$2" && pwd -P)" ]; }
+
+vendor_ok() {  # FLOW_VENDOR is a plain path inside the repository
+  [ -n "$FLOW_VENDOR" ] && [[ "$FLOW_VENDOR" =~ ^[A-Za-z0-9._/-]+$ ]] && [[ "$FLOW_VENDOR" != *..* ]] && [[ "$FLOW_VENDOR" != /* ]]
 }
 
 gh_ok() { command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; }
@@ -327,10 +335,31 @@ cmd_check() {
     [ -f "$f" ] || continue
     grep -v '^[[:space:]]*$' "$f" | grep -vqE '^(Added|Changed|Fixed|Removed): ' && bad "changelog.d/$(basename "$f"): a line not starting Added:, Changed:, Fixed: or Removed:"
   done
+  if [ -n "$FLOW_VENDOR" ]; then
+    if ! vendor_ok; then bad "FLOW_VENDOR '$FLOW_VENDOR' is not a plain path inside the repository"
+    elif [ ! -x "$here/$FLOW_VENDOR/bin/flow" ]; then bad "$FLOW_VENDOR/bin/flow, the repository's copy of the flow, is missing; run flow sync"
+    elif [ -d "$master" ] && ! same_dir "$master" "$here/$FLOW_VENDOR" \
+        && ! diff -rq -x .DS_Store "$master" "$here/$FLOW_VENDOR" >/dev/null 2>&1; then
+      bad "$FLOW_VENDOR differs from the kit at $master; change the kit, never the copy, then run flow sync"
+    fi
+  fi
   git -C "$here" check-ignore -q .worktrees/x 2>/dev/null || bad ".worktrees/ is not ignored"
   [ -f "$here/.worktrees/.gitkeep" ] || bad ".worktrees/.gitkeep is missing"
-  [ "$fails" = 0 ] && echo "flow-check: decisions, changes, changelog.d and .worktrees in order"
+  [ "$fails" = 0 ] && echo "flow-check: decisions, changes, changelog.d, .worktrees${FLOW_VENDOR:+ and $FLOW_VENDOR} in order"
   return "$fails"
+}
+
+# ---------------------------------------------------------------- sync
+
+cmd_sync() {
+  load_conf
+  vendor_ok || die "set FLOW_VENDOR in .flow.conf to the folder that holds the repository's copy, such as tools/flow"
+  [ -d "$master" ] || die "no kit at $master to copy from; it comes with mdj-env's agents package"
+  local dest="$here/$FLOW_VENDOR"
+  same_dir "$master" "$dest" && die "$dest is the kit itself"
+  rm -rf "$dest" && mkdir -p "$dest" && cp -R "$master/." "$dest/" || die "the copy into $FLOW_VENDOR failed"
+  find "$dest" -name .DS_Store -delete
+  say "$FLOW_VENDOR has the kit from $master; commit it"
 }
 
 # ---------------------------------------------------------------- init
@@ -339,6 +368,7 @@ cmd_init() {
   [ "$here" = "$main_root" ] || die "set up the flow from the main checkout"
   [ -f "$here/.flow.conf" ] || { cp "$templates/flow.conf" "$here/.flow.conf"; say "wrote .flow.conf, set its values"; }
   load_conf
+  [ -n "$FLOW_VENDOR" ] && cmd_sync
   mkdir -p "$here/$FLOW_DOCS/decisions" "$here/$FLOW_DOCS/changes/archive" "$here/changelog.d" "$here/.worktrees"
   touch "$here/.worktrees/.gitkeep" "$here/changelog.d/.gitkeep" "$here/$FLOW_DOCS/changes/archive/.gitkeep"
   touch "$here/.gitignore"
@@ -353,22 +383,16 @@ cmd_init() {
   else
     say "GitHub not reachable, run flow init again later for the labels"
   fi
+  local run='~/.local/bin/flow'
+  [ -n "$FLOW_VENDOR" ] && run="\\\"\$CLAUDE_PROJECT_DIR\\\"/$FLOW_VENDOR/bin/flow"
   if [ ! -f "$here/.claude/settings.json" ]; then
     mkdir -p "$here/.claude"
-    cat > "$here/.claude/settings.json" <<'JSON'
-{
-  "hooks": {
-    "SessionStart": [
-      { "hooks": [ { "type": "command", "command": "~/.local/bin/flow status" } ] }
-    ]
-  }
-}
-JSON
+    printf '{\n  "hooks": {\n    "SessionStart": [\n      { "hooks": [ { "type": "command", "command": "%s status" } ] }\n    ]\n  }\n}\n' "$run" > "$here/.claude/settings.json"
     say "wrote .claude/settings.json, a session start hook running flow status"
   elif ! grep -q 'flow status' "$here/.claude/settings.json"; then
-    say "add a SessionStart hook running ~/.local/bin/flow status to .claude/settings.json"
+    say "add a SessionStart hook running $run status to .claude/settings.json"
   fi
-  say "Add to the repository's AGENTS.md: this repository uses the project flow, ~/.config/agents/flow/FLOW.md."
+  say "Add to the repository's AGENTS.md: this repository uses the project flow, ${FLOW_VENDOR:-~/.config/agents/flow}/FLOW.md."
   say "Make any tool of the repository's own that walks the tree skip .worktrees, and run flow check among the gates."
 }
 
@@ -381,6 +405,7 @@ case "${1:-status}" in
   release) shift; cmd_release "$@" ;;
   check) shift; cmd_check ;;
   init) shift; cmd_init ;;
-  help|-h|--help) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' ;;
+  sync) shift; cmd_sync ;;
+  help|-h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) die "unknown command ${1}, see flow help" ;;
 esac

@@ -1,8 +1,17 @@
 # The project flow
 
 How work is recorded in a repository that uses this flow, one with a `.flow.conf` at its root. Every
-agent follows it, whichever program runs it. The `flow` command, `~/.local/bin/flow`, does the
-mechanical parts, and Claude's `project-flow` skill walks the procedures. Set by Milos on 2026-12-11.
+agent follows it, whichever program runs it. The `flow` command does the mechanical parts, and
+Claude's `project-flow` skill, where it is installed, walks the procedures. Set by Milos on 2026-12-11.
+
+## The repository's copy
+
+A repository keeps its own copy of the flow, this file, the command and its templates, in the folder
+`FLOW_VENDOR` in `.flow.conf` names, so anyone who clones it has all of it and needs only git and gh.
+Run the command from there, `<FLOW_VENDOR>/bin/flow`, or as `flow` where mdj-env's agents package
+links it. The copy comes from the kit, `~/.config/agents/flow/` in mdj-env, through `flow sync`, and
+`flow check` refuses a copy that differs from the kit wherever the kit is on the machine. Change the
+kit, never the copy, then sync.
 
 ## Where state lives
 

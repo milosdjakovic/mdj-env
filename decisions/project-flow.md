@@ -11,7 +11,9 @@ and the backlog as GitHub issues labelled inbox, next, later and maybe. Each cha
 branch and a worktree in `.worktrees/` at the repository's root, ignored but for its `.gitkeep`. A
 commit that moves a state names it on `Refs:` or `Fixes:` lines. `flow status` runs at a Claude
 session's start through a hook in the repository's `.claude/settings.json`, and `flow check` runs
-among the repository's gates. The kit is `dotfiles/agents/.config/agents/flow/`, the command linked
+among the repository's gates. Each repository keeps a copy of the kit in its own tree, `tools/flow`
+by default, so anyone who clones it has the flow; `flow sync` refreshes the copy from the kit and
+`flow check` refuses a copy that differs wherever the kit is on the machine. The kit is `dotfiles/agents/.config/agents/flow/`, the command linked
 as `~/.local/bin/flow`, and the global agents rules name `FLOW.md` with the `.flow.conf` condition.
 
 ## Rejected
@@ -33,6 +35,13 @@ as `~/.local/bin/flow`, and the global agents rules name `FLOW.md` with the `.fl
 - **One shared changelog section edited by every change**, 2026-12-11. Two branches would conflict on
   the same lines at merge, so each change writes its own file in `changelog.d/`.
 
+- **The flow only in mdj-env**, every repository pointing at `~/.config/agents/flow`, 2026-12-11.
+  Anyone who cloned Olm without mdj-env had no command, a start hook that failed and rules at a path
+  that did not exist. Each repository now carries a copy.
+- **A repository of its own for the kit**, installed per machine, 2026-12-11. Cleaner for many
+  repositories, but one more thing to install and keep current, and a clone still would not work
+  alone.
+
 ## Log
 
 **2026-12-11 00:50.** Built at Milos's request after Olm's 0.2.0 release, which set semantic
@@ -45,3 +54,9 @@ repository: status, a refused early finish, finish with its gate, archive, merge
 release and decide. Found there that macOS's awk takes no newline in a `-v` value, so `flow release`
 reads the new section from a file. `gh` was installed on this machine but declared nowhere; it is
 now in the Brewfile, the map and the agents package's `DEPENDENCIES`.
+
+**2026-12-11 09:15.** Asked by Milos whether anyone working on Olm has the flow; they did not, since
+only the settings and records were in Olm. Each repository now keeps a copy of the kit,
+`FLOW_VENDOR` in `.flow.conf`, written by `flow init` and refreshed by `flow sync`, with its start
+hook and gate running the copy, and `flow check` refusing drift from the kit. Tried with an empty
+home folder and no gh: the copy's check, status and decide all ran.
