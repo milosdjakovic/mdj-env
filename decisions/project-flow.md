@@ -80,3 +80,10 @@ text and gives no project folder, so its hook finds the root through git; Gemini
 `hookSpecificOutput.additionalContext`, so `flow status --json` was added. None of those agents is
 installed here, so each hook command was run as its agent would run it, and each file checked as
 JSON, not run inside the agent. The procedures moved from the skill into `PROCEDURES.md`.
+
+**2026-12-11 10:50.** Milos opened a Claude session in Olm and saw nothing of the flow, since a start
+hook's output goes to the model only. Every hook now runs `flow status --json`, the box of
+`flow status --brief` as `systemMessage`, which Claude Code, Codex and Gemini CLI show the person,
+and the full status as `additionalContext`. The issues are fetched once per run, and `gh auth status`
+was dropped as a check before each call, since each call reports its own failure, taking the hook
+from 1.9 s to 1.2 s.
