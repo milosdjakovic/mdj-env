@@ -30,6 +30,11 @@ long as wanted, and everything after it is optional and taken at any pace.
 
 ## Progress
 
+**Closed on 2026-12-11.** Olm.app lives in its own repository since 2026-12-10, step 9.4, and its
+work is recorded there by the project flow: `flow status` in that checkout, the backlog in its
+GitHub issues. The steps still open below were carried there as inbox issues #1 to #7 on
+2026-12-11. This file is the record of the migration and is no longer updated.
+
 This list is the one place progress is kept, so any session on any machine starts here. A step is
 ticked in the same commit that finishes it, with the date and the short hash of that commit after
 it, and the Next line moves to the step after. A step started and not finished stays unticked and
