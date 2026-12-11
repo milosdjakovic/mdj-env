@@ -28,36 +28,44 @@ For each inbox issue, ask the person which bucket, `next`, `later` or `maybe`, o
 
 ## Start a change
 
-1. From the main checkout: `flow start N` for an existing issue, `flow start "title"` for a new one.
-2. Work only in the worktree it prints, `.worktrees/<N>-<slug>`. Change into it for every command.
-3. Fill in `proposal.md` first, Problem, What changes, Out of scope, Done when, and `Spec:` naming
-   each living spec it will change, comma separated, or `none`. Turn the work into ticked-off tasks
-   in `tasks.md`. Commit.
-4. When the person asked to plan first, stop here and show the proposal.
+1. Size it, `FLOW.md` under A change. A small fix is one commit on the main branch with its
+   `changelog.d` line and `Fixes: #N`, and none of the steps below.
+2. From the main checkout, on the main branch with nothing uncommitted: `flow start N` for an
+   existing issue, `flow start "title"` for a new one. It checks out the change's branch in place.
+3. Only when the person asks for a worktree, or another change is under way and this one must run
+   beside it, ask first, then `flow start --worktree ...` and work in the worktree it prints.
+4. Fill in `proposal.md` first, Problem, What changes, Out of scope, Done when, and `Spec:` naming
+   each living spec it will change, comma separated, or `none`. Turn the work into tasks in
+   `tasks.md`. Commit.
+5. When the person asked to plan first, stop here and show the proposal.
 
 ## Work and stop
 
-- Commit as you go, in the worktree.
+- Commit as you go, on the change's branch.
 - Change the living spec in the same commit as the behaviour it describes.
 - Write the changelog line in `changelog.d/<N>-<slug>.md`: `Added:`, `Changed:`, `Fixed:` or
   `Removed:` and a sentence a person would understand.
 - Anything that installs into shared places, an app in `/Applications`, a daemon, keys, comes from
-  the main checkout only. Build and test the worktree into its own folders.
+  the main checkout, which in place is the change itself. A worktree builds and tests into its own
+  folders only.
+- To pause a change in place, commit, then `git checkout` the main branch. It stays in
+  `flow status` as paused.
 - **Before the session ends or the context is about to run out,** rewrite `## Stopped at` in
   `tasks.md`: `Last done:` the last finished step, `Next:` the exact next step, `Open questions:`
   what waits on the person or `none`. Commit. This is what makes the work resumable.
 
 ## Resume
 
-From `flow status`, change into the worktree, read `tasks.md` from `## Stopped at`, then the
+From `flow status`, check out the change's branch in the main checkout, or change into its
+worktree, read `tasks.md` from `## Stopped at`, then the
 proposal. Continue from `Next:`. Read nothing else first unless `Next:` points at it.
 
 ## Finish
 
-1. In the worktree, tick the tasks, set `Outcome: Done`, check the spec and changelog line exist.
+1. On the change's branch, in place or in its worktree, tick the tasks, set `Outcome: Done`, check the spec and changelog line exist.
 2. `flow finish`. It refuses with a list of what is missing; fix each and run it again. It runs the
    repository's gate, archives the change, merges into the main branch, closes the issue, and
-   removes the worktree and branch.
+   removes the branch and any worktree, leaving the main checkout on the main branch.
 3. Say it is merged and not pushed, and ask before pushing.
 
 ## Abandon

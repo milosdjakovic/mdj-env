@@ -7,8 +7,10 @@ Status. Every repository that takes it records its work by `~/.config/agents/flo
 A repository with a `.flow.conf` at its root uses the flow. State lives in files and transitions in
 git: decision records with a `Status:` line, a folder per change with a proposal and tasks ending in
 `## Stopped at`, archived with its `Outcome:`, changelog lines in `changelog.d/` gathered at release,
-and the backlog as GitHub issues labelled inbox, next, later and maybe. Each change is an issue, a
-branch and a worktree in `.worktrees/` at the repository's root, ignored but for its `.gitkeep`. A
+and the backlog as GitHub issues labelled inbox, next, later and maybe. A small fix is one commit on the
+main branch; a feature or larger fix is an issue and a branch, checked out in place in the main
+checkout by default; a worktree in `.worktrees/` at the repository's root, ignored but for its
+`.gitkeep`, is opened only when the person asks or a second change runs beside one under way. A
 commit that moves a state names it on `Refs:` or `Fixes:` lines. `flow status` runs at a Claude
 session's start through a hook in the repository's `.claude/settings.json`, and `flow check` runs
 among the repository's gates. Each repository keeps a copy of the kit in its own tree, `tools/flow`
@@ -53,6 +55,10 @@ as `~/.local/bin/flow`, and the global agents rules name `FLOW.md` with the `.fl
 - **The procedures only in Claude's skill**, 2026-12-11. Other agents got the rules without the
   steps. They are `PROCEDURES.md` in the kit and every copy, and the skill points at them.
 
+- **A worktree for every change**, 2026-12-11, the first rule. A repository whose trials need its
+  installed app, as Olm's do, builds the install from the main checkout, so work in a worktree had
+  to be merged before it could be tried. Worktrees are kept for parallel work and when asked.
+
 ## Log
 
 **2026-12-11 00:50.** Built at Milos's request after Olm's 0.2.0 release, which set semantic
@@ -92,3 +98,10 @@ from 1.9 s to 1.2 s.
 runs into the first line, and its frame doubled with the box's lines. The summary is now plain text in
 a column grid, the backlog's counts aligned one above another, no rules or dots, opening with a blank
 line so the label sits alone, and every line under 45 characters. Shaped with Milos before it was built.
+
+**2026-12-11 11:30.** Milos proposed worktrees only when asked or when work runs in parallel. Agreed,
+with the reason above, and the ceremony now fits the size: a small fix one commit on the main
+branch, a feature or larger fix its own branch in place, `flow start --worktree` for the rest.
+`flow finish` works from either, and `flow status` finds a change checked out, in a worktree, or
+paused on its branch. Tried in a throwaway repository with a stand-in gh: start in place, a second
+start in place refused, a pause, a worktree beside it, finish in place, finish the worktree.

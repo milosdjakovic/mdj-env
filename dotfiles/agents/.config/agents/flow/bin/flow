@@ -6,8 +6,8 @@
 #
 #   flow status [--brief|--json]  where things stand; --brief the box a person reads, --json for start hooks
 #   flow note "text"       capture an idea or bug into the inbox
-#   flow start ISSUE|"title"   a branch, a worktree and the change's proposal and tasks
-#   flow finish            check, archive, merge and close the change of the worktree you are in
+#   flow start [--worktree] ISSUE|"title"   a branch in place, or a worktree, and the change's proposal and tasks
+#   flow finish            check, archive, merge and close the change on this branch or in this worktree
 #   flow decide "title"    a decision record from the template
 #   flow release X.Y.Z     gather changelog.d into CHANGELOG.md
 #   flow check             the governance check, for a repository's gates
@@ -62,6 +62,33 @@ vendor_ok() {  # FLOW_VENDOR is a plain path inside the repository
 # what failed, so no separate check costs a round trip first.
 gh_ok() { command -v gh >/dev/null 2>&1; }
 
+# ---------------------------------------------------------------- changes in progress
+
+changes_in_progress() {  # one line per open change, id|kind|location: worktree, here (checked out in place) or branch (paused)
+  local line path seen=" " cur b
+  while read -r line; do
+    case "$line" in
+      "worktree "*) path="${line#worktree }"; [ "$path" = "$main_root" ] && continue
+        echo "$(basename "$path")|worktree|$path"; seen="$seen$(basename "$path") " ;;
+    esac
+  done < <(git -C "$main_root" worktree list --porcelain)
+  cur="$(git -C "$main_root" branch --show-current)"
+  for b in $(git -C "$main_root" for-each-ref --format='%(refname:short)' refs/heads/ | grep -E '^[0-9]+-'); do
+    case "$seen" in *" $b "*) continue ;; esac
+    git -C "$main_root" merge-base --is-ancestor "$b" "$FLOW_MAIN" 2>/dev/null && continue
+    if [ "$b" = "$cur" ]; then echo "$b|here|$main_root"; else echo "$b|branch|$b"; fi
+  done
+}
+
+change_read() {  # kind location id file -> that file of the change, from its folder or its branch
+  case "$1" in
+    branch) git -C "$main_root" show "$2:$FLOW_DOCS/changes/$3/$4" 2>/dev/null ;;
+    *) cat "$2/$FLOW_DOCS/changes/$3/$4" 2>/dev/null ;;
+  esac
+}
+
+fieldof() { sed -n "s/^$1: *//p" | head -1; }  # name, the text on stdin -> the value of "Name: value"
+
 # ---------------------------------------------------------------- status
 
 cmd_status() {
@@ -79,32 +106,24 @@ cmd_status() {
   say "  Last release: ${tag:-none}"
 
   say "In progress:"
-  local any=0 wt path wbranch id tasks
-  while read -r line; do
-    case "$line" in
-      "worktree "*) path="${line#worktree }" ;;
-      "branch "*) wbranch="${line#branch refs/heads/}" ;;
-      "") if [ -n "${path:-}" ] && [ "$path" != "$main_root" ]; then
-            any=1; id="$(basename "$path")"
-            tasks="$path/$FLOW_DOCS/changes/$id/tasks.md"
-            say "  $id, worktree $path, branch ${wbranch:-?}"
-            if [ -f "$tasks" ]; then
-              say "    Next: $(field "$tasks" Next)"
-              local q; q="$(field "$tasks" 'Open questions')"
-              [ -n "$q" ] && [ "$q" != none ] && say "    Open questions: $q"
-            else
-              say "    no $FLOW_DOCS/changes/$id/tasks.md there"
-            fi
-          fi
-          path="" wbranch="" ;;
+  local any=0 id kind loc tasks q
+  while IFS='|' read -r id kind loc; do
+    [ -n "$id" ] || continue
+    any=1
+    case "$kind" in
+      worktree) say "  $id, in the worktree $loc" ;;
+      here) say "  $id, in place: the main checkout is on its branch" ;;
+      branch) say "  $id, paused on its branch, check it out in the main checkout to continue" ;;
     esac
-  done < <(git -C "$main_root" worktree list --porcelain; echo)
-  for d in "$here/$FLOW_DOCS/changes"/*/; do
-    [ -d "$d" ] || continue
-    id="$(basename "$d")"; [ "$id" = archive ] && continue
-    [ -d "$main_root/.worktrees/$id" ] && continue
-    any=1; say "  $id, here with no worktree, Next: $(field "$d/tasks.md" Next)"
-  done
+    tasks="$(change_read "$kind" "$loc" "$id" tasks.md)"
+    if [ -n "$tasks" ]; then
+      say "    Next: $(echo "$tasks" | fieldof Next)"
+      q="$(echo "$tasks" | fieldof 'Open questions')"
+      [ -n "$q" ] && [ "$q" != none ] && say "    Open questions: $q"
+    else
+      say "    no $FLOW_DOCS/changes/$id/tasks.md"
+    fi
+  done < <(changes_in_progress)
   [ "$any" = 1 ] || say "  nothing"
 
   local proposed=""
@@ -187,22 +206,19 @@ cmd_brief() {
   say "$name  ${tag:-no release yet}  $where"
   echo
 
-  local resume="" path id proposal issue title next label="Working on" n=0
-  while read -r line; do
-    case "$line" in
-      "worktree "*) path="${line#worktree }"
-        [ "$path" = "$main_root" ] && continue
-        id="$(basename "$path")"
-        proposal="$path/$FLOW_DOCS/changes/$id/proposal.md"
-        issue="$(field "$proposal" Issue)"; issue="${issue#\#}"
-        title="$(sed -n '1s/^# *//p' "$proposal" 2>/dev/null)"
-        next="$(field "$path/$FLOW_DOCS/changes/$id/tasks.md" Next)"
-        n=$((n + 1)); [ -z "$resume" ] && resume="${issue:-$id}"
-        brief_row "$label" "$(brief_wrap "${issue:+#$issue }${title:-$id}")"
-        brief_row "" "$(brief_wrap "next: ${next:-no tasks.md yet}")"
-        label="" ;;
-    esac
-  done < <(git -C "$main_root" worktree list --porcelain)
+  local resume="" id kind loc proposal issue title next label="Working on" n=0
+  while IFS='|' read -r id kind loc; do
+    [ -n "$id" ] || continue
+    proposal="$(change_read "$kind" "$loc" "$id" proposal.md)"
+    issue="$(echo "$proposal" | fieldof Issue)"; issue="${issue#\#}"
+    title="$(echo "$proposal" | sed -n '1s/^# *//p')"
+    next="$(change_read "$kind" "$loc" "$id" tasks.md | fieldof Next)"
+    n=$((n + 1)); [ -z "$resume" ] && resume="${issue:-$id}"
+    if [ "$kind" = branch ]; then brief_row "$label" "$(brief_wrap "${issue:+#$issue }${title:-$id}, paused")"
+    else brief_row "$label" "$(brief_wrap "${issue:+#$issue }${title:-$id}")"; fi
+    brief_row "" "$(brief_wrap "next: ${next:-no tasks.md yet}")"
+    label=""
+  done < <(changes_in_progress)
   [ $n = 0 ] && brief_row "Working on" "nothing"
 
   fetch_issues
@@ -270,12 +286,22 @@ cmd_note() {
 
 # ---------------------------------------------------------------- start
 
+# A change is worked in place by default, on its own branch in the main checkout, where the
+# repository's install and trials build from. --worktree puts it in .worktrees/<id> instead, for when
+# the person asks or a second change has to run beside one already under way.
 cmd_start() {
   load_conf
-  [ $# -gt 0 ] || die 'flow start ISSUE or flow start "title"'
+  local wt=0
+  if [ "${1:-}" = --worktree ]; then wt=1; shift; fi
+  [ $# -gt 0 ] || die 'flow start [--worktree] ISSUE, or flow start [--worktree] "title"'
   [ "$here" = "$main_root" ] || die "start a change from the main checkout, $main_root"
+  if [ $wt = 0 ]; then
+    local current; current="$(git branch --show-current)"
+    [ "$current" = "$FLOW_MAIN" ] || die "the main checkout is on $current, a change under way; finish it first, or start this one with --worktree to work beside it"
+    [ -z "$(git status --porcelain)" ] || die "the main checkout has uncommitted work; commit it first, or start with --worktree"
+  fi
+  gh_ok || die "starting a change opens or reads its issue, and gh is not installed"
   local issue title
-  gh_ok || die "starting a change opens or reads its issue, and gh cannot reach GitHub"
   if [[ "$1" =~ ^#?[0-9]+$ ]]; then
     issue="${1#\#}"
     title="$(cd "$main_root" && gh issue view "$issue" --json title --jq .title 2>&1)" || die "no issue #$issue, $title"
@@ -288,9 +314,15 @@ cmd_start() {
   local id branch path change
   id="$issue-$(slug "$title")"
   branch="$id"
-  path="$main_root/.worktrees/$id"
-  [ -e "$path" ] && die "$path exists already"
-  git -C "$main_root" worktree add -q -b "$branch" "$path" "$FLOW_MAIN" || die "the worktree was not made"
+  git -C "$main_root" show-ref -q --verify "refs/heads/$branch" && die "the branch $branch exists already"
+  if [ $wt = 1 ]; then
+    path="$main_root/.worktrees/$id"
+    [ -e "$path" ] && die "$path exists already"
+    git -C "$main_root" worktree add -q -b "$branch" "$path" "$FLOW_MAIN" || die "the worktree was not made"
+  else
+    path="$main_root"
+    git -C "$main_root" checkout -q -b "$branch" "$FLOW_MAIN" || die "the branch was not made"
+  fi
   change="$path/$FLOW_DOCS/changes/$id"
   mkdir -p "$change" "$path/changelog.d"
   fill proposal.md "$title" "$issue" "$id" "" > "$change/proposal.md"
@@ -298,8 +330,8 @@ cmd_start() {
   git -C "$path" add "$change" && git -C "$path" commit -q -m "$FLOW_PREFIX start #$issue $title" -m "Refs: #$issue" \
     || die "the change's files were written but not committed, in $path"
   say "Started #$issue, $title"
-  say "  worktree: $path"
-  say "  branch:   $branch"
+  if [ $wt = 1 ]; then say "  in the worktree $path, branch $branch"
+  else say "  in place, the main checkout now on the branch $branch"; fi
   say "  write the proposal first: $change/proposal.md"
 }
 
@@ -307,13 +339,20 @@ cmd_start() {
 
 cmd_finish() {
   load_conf
-  [ "$here" != "$main_root" ] || die "run flow finish inside the change's worktree, .worktrees/<change>"
-  local id change proposal tasks outcome issue branch problems=""
-  id="$(basename "$here")"
+  local wt=1 id branch
+  branch="$(git branch --show-current)"
+  if [ "$here" = "$main_root" ]; then
+    wt=0
+    { [ -n "$branch" ] && [ "$branch" != "$FLOW_MAIN" ]; } \
+      || die "run flow finish on the change's branch, in place or in its worktree; the main checkout is on ${branch:-a detached head}"
+    id="$branch"
+  else
+    id="$(basename "$here")"
+  fi
+  local change proposal tasks outcome issue problems=""
   change="$here/$FLOW_DOCS/changes/$id"
   proposal="$change/proposal.md"; tasks="$change/tasks.md"
-  [ -f "$proposal" ] || die "no $FLOW_DOCS/changes/$id/proposal.md in this worktree"
-  branch="$(git branch --show-current)"
+  [ -f "$proposal" ] || die "no $FLOW_DOCS/changes/$id/proposal.md here"
   issue="$(field "$proposal" Issue)"; issue="${issue#\#}"
   outcome="$(field "$proposal" Outcome)"
   [ -z "$(git status --porcelain)" ] || problems="$problems\n  commit or put away what is uncommitted first"
@@ -341,17 +380,23 @@ cmd_finish() {
     say "Running the gate: $FLOW_GATE"
     (cd "$here" && eval "$FLOW_GATE") || die "the gate failed, nothing was archived or merged"
   fi
-  local main_branch
-  main_branch="$(git -C "$main_root" branch --show-current)"
-  [ "$main_branch" = "$FLOW_MAIN" ] || die "the main checkout is on $main_branch, not $FLOW_MAIN"
-  [ -z "$(git -C "$main_root" status --porcelain)" ] || die "the main checkout has uncommitted work, $main_root"
+  if [ $wt = 1 ]; then
+    local main_branch
+    main_branch="$(git -C "$main_root" branch --show-current)"
+    [ "$main_branch" = "$FLOW_MAIN" ] || die "the main checkout is on $main_branch, not $FLOW_MAIN; finish or pause what is there first"
+    [ -z "$(git -C "$main_root" status --porcelain)" ] || die "the main checkout has uncommitted work, $main_root"
+  fi
 
+  local title
+  title="$(sed -n '1s/^# //p' "$proposal")"
   mkdir -p "$here/$FLOW_DOCS/changes/archive"
   git mv "$change" "$here/$FLOW_DOCS/changes/archive/$id" || die "the change was not archived"
   git commit -q -m "$FLOW_PREFIX finish #$issue, $outcome" -m "Refs: #$issue" || die "the archive was not committed"
-  if ! git -C "$main_root" merge -q --no-ff "$branch" -m "$FLOW_PREFIX merge #$issue $(sed -n '1s/^# //p' "$here/$FLOW_DOCS/changes/archive/$id/proposal.md")" -m "Refs: #$issue"; then
+  [ $wt = 0 ] && { git checkout -q "$FLOW_MAIN" || die "could not go back to $FLOW_MAIN; the change is archived on $branch"; }
+  if ! git -C "$main_root" merge -q --no-ff "$branch" -m "$FLOW_PREFIX merge #$issue $title" -m "Refs: #$issue"; then
     git -C "$main_root" merge --abort 2>/dev/null
-    die "the merge into $FLOW_MAIN conflicted and was undone; merge $FLOW_MAIN into this branch, resolve, commit, and finish again"
+    [ $wt = 0 ] && git checkout -q "$branch"
+    die "the merge into $FLOW_MAIN conflicted and was undone; merge $FLOW_MAIN into $branch, resolve, commit, and finish again"
   fi
   local merged; merged="$(git -C "$main_root" rev-parse --short HEAD)"
   if [ -n "$issue" ] && gh_ok; then
@@ -361,12 +406,17 @@ cmd_finish() {
       (cd "$main_root" && gh issue close "$issue" --comment "Done in $merged, on $FLOW_MAIN, not yet pushed.") >/dev/null 2>&1 || say "  the issue #$issue was not closed, close it by hand"
     fi
   else
-    say "  GitHub not reachable, close #$issue by hand"
+    say "  gh is not installed, close #$issue by hand"
   fi
   cd "$main_root" || exit 1
-  git worktree remove "$here" || say "  the worktree $here was kept, remove it with git worktree remove"
-  git branch -q -d "$branch" || say "  the branch $branch was kept"
-  say "Finished $id, merged into $FLOW_MAIN as $merged, not pushed. You are in a folder that is gone: cd $main_root"
+  if [ $wt = 1 ]; then
+    git worktree remove "$here" || say "  the worktree $here was kept, remove it with git worktree remove"
+    git branch -q -d "$branch" || say "  the branch $branch was kept"
+    say "Finished $id, merged into $FLOW_MAIN as $merged, not pushed. You are in a folder that is gone: cd $main_root"
+  else
+    git branch -q -d "$branch" || say "  the branch $branch was kept"
+    say "Finished $id, merged into $FLOW_MAIN as $merged, not pushed. The main checkout is on $FLOW_MAIN again."
+  fi
 }
 
 # ---------------------------------------------------------------- decide

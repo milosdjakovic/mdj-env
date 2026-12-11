@@ -22,7 +22,7 @@ changed it says who, when and why. Nothing reads state out of commit messages.
 |---|---|
 | What is true now | the repository's living specs, `FLOW_SPECS` in `.flow.conf`, changed in the same commit as the code |
 | A decision | `FLOW_DOCS/decisions/YYYY-MM-DD-HHMM-slug.md`, its `Status:` line |
-| A feature or fix in progress | `FLOW_DOCS/changes/<issue>-<slug>/`, `proposal.md` and `tasks.md`, worked in `.worktrees/<issue>-<slug>` |
+| A feature or fix in progress | `FLOW_DOCS/changes/<issue>-<slug>/`, `proposal.md` and `tasks.md`, on the branch `<issue>-<slug>` |
 | A finished or abandoned change | `FLOW_DOCS/changes/archive/<issue>-<slug>/`, its `Outcome:` line |
 | A line for the next release | `changelog.d/<name>.md`, gathered into `CHANGELOG.md` by `flow release` |
 | Bugs, ideas, the backlog | GitHub issues, labelled `inbox`, `next`, `later` or `maybe` |
@@ -30,35 +30,49 @@ changed it says who, when and why. Nothing reads state out of commit messages.
 
 ## Starting a session
 
-Run `flow status` first, whichever agent you are. A start hook does it by itself where the
-agent has one, Claude Code's `.claude/settings.json`, Codex's `.codex/hooks.json` and Gemini CLI's
+Run `flow status` first, whichever agent you are. A start hook does it by itself where the agent has
+one, Claude Code's `.claude/settings.json`, Codex's `.codex/hooks.json` and Gemini CLI's
 `.gemini/settings.json`, and the repository's `AGENTS.md` says so for every other. Each hook runs
-`flow status --json`: the person sees a short summary in a column grid, `flow status --brief`, with the release, the
-branch, what is in progress and its next step, the backlog's counts, what waits for a release and
-what to say first, and the agent gets the full status. It says the last release,
-the branch and anything uncommitted, every worktree with its change's `Next:`, decisions still
-`Proposed`, the changelog lines waiting for a release, and the backlog. Offer to sort the inbox when
-it holds anything. To resume a change, go into its worktree and read its `tasks.md`, the
-`## Stopped at` section first.
+`flow status --json`: the person sees a short summary in a column grid, `flow status --brief`, with
+the release, the branch, what is in progress and its next step, the backlog's counts, what waits for
+a release and what to say first, and the agent gets the full status. It says the last release, the
+branch and anything uncommitted, every change in progress with its `Next:`, whether checked out, in
+a worktree or paused on its branch, decisions still `Proposed`, the changelog lines waiting for a
+release, and the backlog. Offer to sort the inbox when it holds anything. To resume a change, check
+out its branch in the main checkout, or go into its worktree, and read its `tasks.md`, the `##
+Stopped at` section first.
 
 ## A change
 
-1. **Start.** `flow start ISSUE` or `flow start "title"`, which opens the issue, makes the branch
-   `<issue>-<slug>` and its worktree `.worktrees/<issue>-<slug>`, and writes the proposal and tasks
-   from their templates. Fill in the proposal before the code: the problem, what changes, what is
-   out of scope, how it is known to be done, and `Spec:` naming each living spec it will change, or
-   `Spec: none`.
-2. **Work in the worktree,** never in the main checkout. Commit as you go. A build that installs
-   anything shared, an app into `/Applications`, a daemon, a key, comes from the main checkout only;
-   a worktree builds and tests into its own folders.
+The ceremony fits the size of the work.
+
+| Work | Where | Recorded |
+|---|---|---|
+| A small fix, one commit | on the main branch directly | a `changelog.d` line, and `Fixes: #N` in the commit when there was an issue |
+| A feature or a larger fix, the default | its own branch, checked out in the main checkout | the issue, the proposal and tasks, archived when it finishes |
+| Asked for, or beside a change already under way | a worktree, `.worktrees/<issue>-<slug>` | the same |
+
+A worktree is opened only when the person asks for one, or when a second change has to run while
+another is under way, and then the agent asks first. Working in place keeps the repository's own
+install and trials building from the change, since they build from the main checkout.
+
+1. **Start.** `flow start ISSUE` or `flow start "title"` opens the issue, makes the branch
+   `<issue>-<slug>` and checks it out in place; `flow start --worktree ...` makes the worktree
+   instead. Either writes the proposal and tasks from their templates. Fill in the proposal before
+   the code: the problem, what changes, what is out of scope, how it is known to be done, and
+   `Spec:` naming each living spec it will change, or `Spec: none`.
+2. **Work on the change's branch,** committing as you go. In place, a change that has to wait is
+   paused by committing and checking out the main branch; `flow status` still shows it. A build
+   that installs anything shared, an app into `/Applications`, a daemon, a key, runs from the main
+   checkout only, never from a worktree.
 3. **Stop well.** Before a session ends, or when its context is about to run out, update
    `## Stopped at` in `tasks.md`: `Last done:`, `Next:`, `Open questions:`, then commit. The next
    session continues from `Next:` without reading anything else first.
-4. **Finish.** `flow finish` from the worktree checks that every task is ticked, `Outcome:` is set,
-   each `Spec:` file changed on the branch, a `changelog.d` line exists, and the gate passes; then it
-   archives the change, merges the branch into the main branch, closes the issue, and removes the
-   worktree and the branch. It never pushes. An abandoned change sets `Outcome: Abandoned, <why>`
-   and needs no spec or changelog line.
+4. **Finish.** `flow finish`, on the change's branch in place or in its worktree, checks that every
+   task is ticked, `Outcome:` is set, each `Spec:` file changed on the branch, a `changelog.d` line
+   exists, and the gate passes; then it archives the change, merges the branch into the main branch,
+   closes the issue, and removes the branch and any worktree. It never pushes. An abandoned change
+   sets `Outcome: Abandoned, <why>` and needs no spec or changelog line.
 
 ## A decision
 
