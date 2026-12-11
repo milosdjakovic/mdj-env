@@ -2,7 +2,7 @@
 
 How work is recorded in a repository that uses this flow, one with a `.flow.conf` at its root. Every
 agent follows it, whichever program runs it. The `flow` command does the mechanical parts, and
-Claude's `project-flow` skill, where it is installed, walks the procedures. Set by Milos on 2026-12-11.
+`PROCEDURES.md` beside this file walks each case step by step. Set by Milos on 2026-12-11.
 
 ## The repository's copy
 
@@ -30,7 +30,9 @@ changed it says who, when and why. Nothing reads state out of commit messages.
 
 ## Starting a session
 
-Run `flow status` first, which a Claude session start hook does by itself. It says the last release,
+Run `flow status` first, whichever agent you are. A start hook does it by itself where the
+agent has one, Claude Code's `.claude/settings.json`, Codex's `.codex/hooks.json` and Gemini CLI's
+`.gemini/settings.json`, and the repository's `AGENTS.md` says so for every other. It says the last release,
 the branch and anything uncommitted, every worktree with its change's `Next:`, decisions still
 `Proposed`, the changelog lines waiting for a release, and the backlog. Offer to sort the inbox when
 it holds anything. To resume a change, go into its worktree and read its `tasks.md`, the

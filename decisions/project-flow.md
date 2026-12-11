@@ -13,7 +13,11 @@ commit that moves a state names it on `Refs:` or `Fixes:` lines. `flow status` r
 session's start through a hook in the repository's `.claude/settings.json`, and `flow check` runs
 among the repository's gates. Each repository keeps a copy of the kit in its own tree, `tools/flow`
 by default, so anyone who clones it has the flow; `flow sync` refreshes the copy from the kit and
-`flow check` refuses a copy that differs wherever the kit is on the machine. The kit is `dotfiles/agents/.config/agents/flow/`, the command linked
+`flow check` refuses a copy that differs wherever the kit is on the machine. Every agent finds the
+rules on its own: `AGENTS.md` opens with running `flow status` and reading `FLOW.md` and
+`PROCEDURES.md`, and `flow init` writes a start hook for each agent that has one, Claude Code's
+`.claude/settings.json`, Codex's `.codex/hooks.json`, and Gemini CLI's `.gemini/settings.json`, which
+takes `flow status --json` and is set to read `AGENTS.md`. The kit is `dotfiles/agents/.config/agents/flow/`, the command linked
 as `~/.local/bin/flow`, and the global agents rules name `FLOW.md` with the `.flow.conf` condition.
 
 ## Rejected
@@ -42,6 +46,13 @@ as `~/.local/bin/flow`, and the global agents rules name `FLOW.md` with the `.fl
   repositories, but one more thing to install and keep current, and a clone still would not work
   alone.
 
+- **A start hook as the only way in**, 2026-12-11. OpenCode, Cursor and Copilot have none that
+  runs a command at session start in a form this could rely on, and a hook in Codex or Gemini runs
+  only once the person trusts it. `AGENTS.md` telling every agent to run `flow status` works for
+  all, and the hooks only save the step where they exist.
+- **The procedures only in Claude's skill**, 2026-12-11. Other agents got the rules without the
+  steps. They are `PROCEDURES.md` in the kit and every copy, and the skill points at them.
+
 ## Log
 
 **2026-12-11 00:50.** Built at Milos's request after Olm's 0.2.0 release, which set semantic
@@ -60,3 +71,12 @@ only the settings and records were in Olm. Each repository now keeps a copy of t
 `FLOW_VENDOR` in `.flow.conf`, written by `flow init` and refreshed by `flow sync`, with its start
 hook and gate running the copy, and `flow check` refusing drift from the kit. Tried with an empty
 home folder and no gh: the copy's check, status and decide all ran.
+
+**2026-12-11 09:20.** Asked by Milos whether Codex, Gemini, OpenCode and the rest get the rules when
+started in Olm. They read `AGENTS.md`, except Gemini CLI, which reads `GEMINI.md` unless
+`context.fileName` says otherwise. Codex and Gemini both have project start hooks, from their
+documentation at developers.openai.com/codex/hooks and geminicli.com/docs/hooks: Codex takes plain
+text and gives no project folder, so its hook finds the root through git; Gemini takes only JSON,
+`hookSpecificOutput.additionalContext`, so `flow status --json` was added. None of those agents is
+installed here, so each hook command was run as its agent would run it, and each file checked as
+JSON, not run inside the agent. The procedures moved from the skill into `PROCEDURES.md`.
