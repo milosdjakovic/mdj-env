@@ -17,14 +17,22 @@ what is waiting for a release. When the inbox holds anything, offer to sort it.
 
 ## Capture an idea or bug
 
-`flow note "short title"`. One line, no triage now. If it lands offline, say so; the next
-`flow status` shows it until it is filed with `gh issue create`.
+First ask whether it earns an issue, `FLOW.md` under What earns an issue: fixed in this session it
+needs none, and a chore of another repository goes there. Then `flow note "short title"`, the title
+already in the form `FLOW.md` under How an issue is written gives. One line, no triage now. If it
+lands offline, say so; the next `flow status` shows it until it is filed with `gh issue create`.
 
 ## Sort the inbox
 
-For each inbox issue, ask the person which bucket, `next`, `later` or `maybe`, or declined. Then
-`gh issue edit N --remove-label inbox --add-label <bucket>`; declined is
-`gh issue close N --reason "not planned" --comment "<why>"`. Ask in one numbered list, not one by one.
+For each inbox issue, ask the person which bucket, `next`, `later` or `maybe`, or declined, with a
+suggestion for each. Ask in one numbered list, not one by one. Then:
+
+1. Write each kept one up as `FLOW.md` says under How an issue is written:
+   `gh issue edit N --title "..." --body "..."`.
+2. `gh issue edit N --remove-label inbox --add-label <bucket>`; declined is
+   `gh issue close N --reason "not planned" --comment "<why>"`.
+3. In the same pass, close what a later change settled or a duplicate, and any `later` or `maybe`
+   that no longer holds, each with its reason.
 
 ## Start a change
 

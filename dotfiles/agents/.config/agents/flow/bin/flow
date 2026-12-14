@@ -275,7 +275,7 @@ cmd_note() {
   [ $# -gt 0 ] || die 'flow note "what to remember"'
   local text="$*" out
   if gh_ok && out="$(cd "$main_root" && gh issue create --title "$text" --label inbox \
-      --body "Captured with flow note on $(date '+%Y-%m-%d %H:%M')." 2>&1)"; then
+      --body "Not yet written up." 2>&1)"; then
     say "In the inbox: $out"
   else
     mkdir -p "$main_root/$FLOW_DOCS"

@@ -98,8 +98,47 @@ lines of its own at the end of the message, before any attribution: `Refs: <deci
 - **inbox:** anything captured and not yet sorted. `flow note "text"` files one in a second. When
   GitHub cannot be reached it lands in `FLOW_DOCS/inbox-offline.md` and says so, and `flow status`
   shows it until it is filed.
-- **next:** coming soon. **later:** decided, not soon. **maybe:** kept so it is not lost.
-- Declined is closed as not planned with the reason in a comment, never deleted.
+- **next:** coming soon, kept to about five. **later:** decided, not soon. **maybe:** kept so it is
+  not lost.
+- Declined is closed as not planned with the reason in a comment, never deleted. Deleting is only for
+  an issue that should never have been filed, one not about the repository at all, and only when
+  the person says so.
+
+### What earns an issue
+
+An issue is for work that outlives the session and that someone outside the conversation would
+understand. Set by Milos on 2026-12-14.
+
+- **A bug or an idea not fixed now.** One fixed in the same session needs none: its commit and
+  `changelog.d` line are the record.
+- **A feature or a larger fix,** which `flow start` opens one for, since its branch needs it.
+- **A decision only the person can make,** when it cannot be settled in the conversation, written
+  as a question, Decide: whether ...
+- **A defect in the repository's own tooling,** a check that fails for no reason in the code.
+
+Never an issue: a chore in another repository, which belongs there; a checklist, a trial list or a
+note to self; anything already in a change's `tasks.md` or a decision record.
+
+### How an issue is written
+
+As in any public tracker, read by someone who was not there.
+
+- **A short title** naming the thing, `Launcher row icons render blurry`, never a sentence strung on
+  commas.
+- **The body** says Problem and Expected; a bug says Steps, Expected and Actual. Once known, Cause
+  and Fix, the fix naming its commit.
+- **A neutral voice.** No names, no "asked by" or "seen by", no dates in the text, since the
+  tracker shows who and when. No private context: another repository's paths, a machine, a
+  session's chatter.
+- `flow note` captures a title in a second. Sorting writes it up in this form.
+
+### Keeping it small
+
+- **Sort** at the start of a session whenever the inbox holds anything, and write each one up then.
+- **Close** with the commit that settles it, `Fixes: #N`, and in the same pass close a duplicate or
+  one a later change settled, its reason in a comment.
+- **Prune** `later` and `maybe` while sorting: one that no longer holds is closed with a line why.
+- Work is chosen from `next`. When it grows past about five, one moves to `later`.
 
 ## Releases
 
