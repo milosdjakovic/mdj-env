@@ -2,7 +2,7 @@
 
 How work is recorded in a repository that uses this flow, one with a `.flow.conf` at its root. Every
 agent follows it, whichever program runs it. The `flow` command does the mechanical parts, and
-`PROCEDURES.md` beside this file walks each case step by step. Set by Milos on 2026-12-11.
+`PROCEDURES.md` beside this file walks each case step by step.
 
 ## The repository's copy
 
@@ -107,7 +107,7 @@ lines of its own at the end of the message, before any attribution: `Refs: <deci
 ### What earns an issue
 
 An issue is for work that outlives the session and that someone outside the conversation would
-understand. Set by Milos on 2026-12-14.
+understand.
 
 - **A bug or an idea not fixed now.** One fixed in the same session needs none: its commit and
   `changelog.d` line are the record.
