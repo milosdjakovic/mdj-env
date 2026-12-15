@@ -168,3 +168,4 @@
 [lists]
 # all = { "hyper+n" = "selectNext" }
 # clipboard = { "hyper+e" = "deleteSelected" }
+browserswitcher = { "hyper+a" = "toggleAll" }
