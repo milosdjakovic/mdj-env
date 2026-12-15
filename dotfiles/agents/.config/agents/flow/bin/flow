@@ -18,7 +18,7 @@ set -uo pipefail
 
 kit="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")/.." && pwd -P)"
 templates="$kit/templates"
-master="$HOME/.config/agents/flow"  # the kit every repository's copy comes from, mdj-env's agents package
+master="$HOME/.config/agents/flow"  # the kit every repository's copy comes from
 
 die() { echo "flow: $*" >&2; exit 1; }
 say() { echo "$*"; }
@@ -514,7 +514,7 @@ cmd_check() {
 cmd_sync() {
   load_conf
   vendor_ok || die "set FLOW_VENDOR in .flow.conf to the folder that holds the repository's copy, such as tools/flow"
-  [ -d "$master" ] || die "no kit at $master to copy from; it comes with mdj-env's agents package"
+  [ -d "$master" ] || die "no kit at $master to copy from; install the flow kit there first"
   local dest="$here/$FLOW_VENDOR"
   same_dir "$master" "$dest" && die "$dest is the kit itself"
   rm -rf "$dest" && mkdir -p "$dest" && cp -R "$master/." "$dest/" || die "the copy into $FLOW_VENDOR failed"

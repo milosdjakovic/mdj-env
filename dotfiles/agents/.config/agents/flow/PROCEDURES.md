@@ -1,7 +1,7 @@
 # The project flow, procedures
 
 Step by step, for any agent, each case of `FLOW.md`, which holds the rules. `flow` below is the
-repository's copy, `<FLOW_VENDOR>/bin/flow`, or `flow` on PATH where mdj-env links it. Every step
+repository's copy, `<FLOW_VENDOR>/bin/flow`, or `flow` on PATH where the kit is installed. Every step
 ends in a commit that names what it moved, `Refs: <decision id>`, `Refs: #N` or `Fixes: #N` on
 lines of their own before any attribution, in the repository's title form, `FLOW_TITLE` in
 `.flow.conf`.

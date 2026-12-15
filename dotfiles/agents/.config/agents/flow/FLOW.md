@@ -8,8 +8,8 @@ agent follows it, whichever program runs it. The `flow` command does the mechani
 
 A repository keeps its own copy of the flow, this file, the command and its templates, in the folder
 `FLOW_VENDOR` in `.flow.conf` names, so anyone who clones it has all of it and needs only git and gh.
-Run the command from there, `<FLOW_VENDOR>/bin/flow`, or as `flow` where mdj-env's agents package
-links it. The copy comes from the kit, `~/.config/agents/flow/` in mdj-env, through `flow sync`, and
+Run the command from there, `<FLOW_VENDOR>/bin/flow`, or as `flow` where the kit is installed
+and on PATH. The copy comes from the kit, `~/.config/agents/flow/`, through `flow sync`, and
 `flow check` refuses a copy that differs from the kit wherever the kit is on the machine. Change the
 kit, never the copy, then sync.
 
