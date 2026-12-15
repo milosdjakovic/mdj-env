@@ -1,6 +1,6 @@
 # Global settings, every value Olm reads from one place.
 #
-# Olm's config is TOML in the subset docs/DESIGN-APP-CONFIG.md states, read the same by Olm.app and
+# Olm's config is TOML in the subset Olm.app's docs/DESIGN-CONFIG.md states, read the same by Olm.app and
 # by Hammerspoon's lib/config.lua. A file with a line outside the subset is named in the console
 # with that line, and Olm runs as if the file were empty, on what it ships. The theme files, the
 # typography and the icons sit beside this file, so nothing here names where they are.

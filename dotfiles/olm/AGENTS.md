@@ -1,8 +1,9 @@
 # Olm's config
 
 Olm's config, linked to `~/.config/olm/`, read by Olm.app through `OlmConfig` and by Hammerspoon
-through the Olm spoon's `lib/config.lua`. The design, the format and why this folder are in the
-spoon's `docs/DESIGN-APP-CONFIG.md`, and `decisions/olm-standalone.md` has what was turned down.
+through the Olm spoon's `lib/config.lua`. The design, the format and why this folder are in
+Olm.app's `docs/DESIGN-CONFIG.md`, in the olm repository, and the spoon's `decisions/olm-standalone.md`
+has what was turned down.
 
 ## Which machines
 
