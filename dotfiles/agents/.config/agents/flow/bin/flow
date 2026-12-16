@@ -468,6 +468,7 @@ cmd_check() {
   bad() { echo "flow-check: $*"; fails=1; }
   for f in "$here/$FLOW_DOCS/decisions"/*.md; do
     [ -f "$f" ] || continue
+    case "$(basename "$f")" in INDEX.md|README.md) continue ;; esac  # a list of decisions, not one
     s="$(field "$f" Status)"
     case "$s" in
       Proposed|Accepted) ;;
