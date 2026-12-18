@@ -19,6 +19,11 @@ copies, never synced from here. `cmd+shift+g` opens lazygit, `cmd+shift+e` lf an
 the fuzzy search. Adding a tool is a script in `tools/` and
 one `rex.bind` line.
 
+The one other action, `last_pane`, calls the server's `focus_history.reverse` through `rex.call` with
+no cursor. The server makes the pane it lands on the newest, so a second call comes back, which
+is a toggle. Rex's own Navigate Back keeps a cursor while repeated, so it walks deeper instead,
+and Navigate Forward undoes that walk.
+
 ## Panes an agent opens
 
 `tools/split-beside` opens a pane beside the pane an agent runs in, the way `cmd+enter` splits,
@@ -47,11 +52,13 @@ These keys are the reference. The Herdr app, a backup, carries the same set in
 key changes here first, and in the Herdr app only where its piece is used. Herdr's spaces are Rex's
 sessions. The set is small on purpose, one key per action, for splitting, new tabs and sessions,
 moving between panes, tabs and sessions, zoom and closing. `cmd+shift` acts on panes, hjkl
-moving between them, and the brackets step through a list, `cmd+shift+[` and `]` for tabs and
+moving between them, `;` toggling between the last two panes in any tab or session, `o` and `i` walking back and
+forward through every pane visited, as vim's jumplist does, and the brackets step through a list, `cmd+shift+[` and `]` for tabs and
 `cmd+alt+[` and `]` for sessions. `cmd+d`, `cmd+shift+d` and `cmd+enter` split right, down and
 along the longer side, and `cmd+shift+enter` zooms, all Rex's own, as are the session keys.
+Zoom is the one action with two keys, `cmd+shift+z` as well, tmux's zoom letter, asked by Milos.
 `init.lua` binds the Herdr keys Rex does not ship, the tab, session and pane keys above, the
-sidebar on `cmd+b`, tab numbers, renames on F2, and Rex's Go to Anything
+sidebar on `cmd+b`, `cmd+/` and `cmd+shift+b`, the last since the Herdr app hides its sidebar there, tab numbers, renames on F2, and Rex's Go to Anything
 on `cmd+p`, which searches the tabs and panes of every session, View Activity on `cmd+k`, and
 Change Session, which lists only sessions, on `cmd+s`. The keys Rex ships beyond that set are
 taken away with `rex.unbind` at the end of `init.lua`, `ctrl+tab` for tabs, the arrow copies of

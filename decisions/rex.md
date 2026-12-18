@@ -250,3 +250,19 @@ and `tools/upper-slots` into every float. `decisions/terminal-stack.md` has the 
   moved, puts the first pane to its right, and stacks further ones below that side pane, split
   from the side pane's block id, so the main pane keeps its width. `split-beside` is unchanged and
   still splits below a pane taller than it is wide, which the rule tells the agent to say.
+- 2026-12-08 17:31, `cmd+shift+;` goes back to the last used pane through `client.navigate.back`,
+  which steps back through the server's focus history across panes, tabs and sessions, so pressing
+  it twice toggles between two panes. Rex ships no key for it and none for Navigate Forward, which
+  stays unbound, asked by Milos.
+- 2026-12-08 17:52, the entry of 17:31 was wrong to say Navigate Back pressed twice toggles. The
+  server's `focus_history.reverse` toggles only when called without a cursor, and the app's Navigate
+  Back keeps the cursor while the key repeats, which is why Navigate Forward exists. So the toggle
+  is our own action, `last_pane`, on `cmd+shift+;`, calling the method with no cursor through
+  `rex.call`, and Navigate Back and Forward move to `cmd+shift+o` and `cmd+shift+i`, free in Rex's
+  menus and the keymap, asked by Milos.
+- 2026-12-18, zoom takes a second key, `cmd+shift+z`, beside Rex's own `cmd+shift+enter`. z is tmux's zoom key and sits with the other pane keys under the left
+  hand. `cmd+shift+o` was already Navigate Back, and Rex ships `cmd+shift+z` only as the text field
+  redo, which a terminal pane does not use. The one exception to one key per action, asked by Milos.
+  The Herdr app is a backup and was left as it is.
+- 2026-12-18, the sidebar toggle also takes `cmd+shift+b`, the chord the Herdr app already uses
+  to hide its sidebar, so the same key works in both apps, asked by Milos.

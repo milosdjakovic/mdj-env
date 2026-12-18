@@ -65,6 +65,17 @@ rex.action{
   end,
 }
 
+-- Back to the pane focus was on before, in any tab or session. The server makes where it lands
+-- the newest, so calling it again returns, which is what makes it a toggle rather than a walk.
+rex.action{
+  name  = "last_pane",
+  title = "Go to the Last Pane",
+  run   = function()
+    local _, err = rex.call("focus_history.reverse", {})
+    if err ~= nil then error(err, 0) end
+  end,
+}
+
 -- These keys are the reference. The Herdr app, a backup, carries the same set in
 -- dotfiles/herdr-app/.config/herdr-app/keys.json, so the fingers do not change between the two, and
 -- a key changes here first and there only where the herdr-app piece is used. A binding here stacks over the key the app ships with, so taking a key Rex
@@ -107,8 +118,20 @@ rex.bind("cmd+shift+h", "pane.focus.left")
 rex.bind("cmd+shift+j", "pane.focus.down")
 rex.bind("cmd+shift+k", "pane.focus.up")
 rex.bind("cmd+shift+l", "pane.focus.right")
+-- The last two panes, and a walk through the rest. Rex's server keeps one focus history across
+-- panes, tabs and sessions. last_pane asks it with no cursor, so each call starts from where focus
+-- is now and two in a row come back, a toggle. Navigate Back and Forward are the app's walk, which
+-- keeps its place while repeated, as vim's jumplist does on ctrl+o and ctrl+i.
+rex.bind("cmd+shift+;", "last_pane")
+rex.bind("cmd+shift+o", "client.navigate.back")
+rex.bind("cmd+shift+i", "client.navigate.forward")
+-- Zoom keeps Rex's own cmd+shift+enter and also takes z, tmux's zoom key, so it sits on the left
+-- hand beside the other pane keys. The one exception to one key per action, asked by Milos.
+rex.bind("cmd+shift+z", "pane.zoom")
 rex.bind("cmd+b", "client.sidebar.toggle")
 rex.bind("cmd+/", "client.sidebar.toggle")
+-- The Herdr app uses cmd+shift+b for its sidebar too, so the chord works in both, asked by Milos.
+rex.bind("cmd+shift+b", "client.sidebar.toggle")
 
 -- Keys Rex ships that this set leaves out, taken away so each action has one key and Rex matches
 -- Herdr. The second keys for tabs, the arrow copies of the pane keys, moving a tab or a pane, the
